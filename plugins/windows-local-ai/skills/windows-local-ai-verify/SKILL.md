@@ -16,6 +16,8 @@ Start with the requested claim, not the hardware list. "Does our installed class
 
 ## Test only the authorized scope
 
+First find the earliest mismatch between expected and actual behavior. A local test may cover a different platform or flag. Distinguish a wrong input tensor, wrong output decoding and a provider failure before assigning a cause. For an explicit repair hand the reproducible case to implementation; diagnosis alone permits no edits.
+
 2. Trace the same request from requested device through selection and assignment to actual execution. Distinguish CPU preprocessing from CPU graph partitions. Report mixed execution, fallback reason and opaque partitions explicitly. Inventory, activity graphs, successful session creation and faster timings cannot establish placement.
 4. Distinguish first use from cached restart. Check attempted egress as well as disconnected operation. Use authorized isolated failure cases only. On cancellation or denial stop; after partial output reconcile side effects before any explicit restart. Require bounded recovery, no duplicate actions, no silent cloud transfer and a usable rest of the app. If a required accelerator is lost, expect unavailable rather than hidden CPU fallback.
 

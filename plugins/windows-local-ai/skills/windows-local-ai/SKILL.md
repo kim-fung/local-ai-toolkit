@@ -8,13 +8,13 @@ description: Use for on-device AI in Windows or cross-platform apps. Windows ML 
 Route by action. Ignore unrelated work and product names in sample data. Respect explicit providers and exclusions. Advice stops before edits. Implement only the requested change and verify it.
 
 |---|---|
-| Feature, model choice or fallback policy | This entry |
-| Existing behavior, speed or placement | `windows-local-ai-verify`; no unsolicited migration |
+| Feature, model choice, fallback policy or requested fix | This entry |
+| Diagnose behavior, speed or placement | `windows-local-ai-verify`; no unsolicited migration |
 | Provider switch assessment, migration, second backend or rollback | `windows-local-ai-migrate` |
 
 ## Establish the contract
 
-1. Inspect permitted project instructions, manifests, locks, active calls, flags, tests and installer. Identify language, framework, processes, provider per task, supported OS builds, architectures and audience. Separate observations from assumptions, defaults and unknowns.
+1. Trace one request through permitted project instructions, manifests, locks, active calls, flags, tests and installer. Identify framework, processes, provider per task, target builds, architectures and audience. Check whether existing tests exercise the reported path. Separate observations from assumptions and unknowns.
 2. Define inputs, output and quality threshold. Infer captions from a missing alt-text action. If “image understanding” is ambiguous, ask whether people need descriptions, words, labels or locations. Never substitute a label for a caption.
 3. Distinguish host from target fleet, first offline launch from cached restart, and required from preferred acceleration. Check privacy, licensing, delivery and servicing. Ask only consequential questions: “May Windows update the model or must weights be identical?”
 
@@ -39,6 +39,6 @@ Skip competing recipes for a named provider. Read shared prerequisites and the m
 
 ## Verify and report
 
-For implementation or standalone diagnosis and migration use [verification and recovery](references/proof.md). Start with supplied evidence. Review the [optional Windows inventory](scripts/inspect-windows.ps1) before authorized `-Inspect` use. Inventory cannot prove execution. Selection requires no script or network.
+For implementation or standalone diagnosis and migration use [verification and recovery](references/proof.md). Reproduce the failure, then verify the fix and a previously working path. Start with supplied evidence. Review the [optional Windows inventory](scripts/inspect-windows.ps1) before authorized `-Inspect` use. Inventory cannot prove execution. Selection requires no script or network.
 
 Report the choice and switch condition, changes, commands and exits, target, observed result and provider, failures, fallback and smallest next check. Redact evidence. Without target access continue safe work; mark installation, inference and acceleration unverified.

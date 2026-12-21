@@ -24,6 +24,10 @@ Measure cold initialization and warm runs separately. Report sample count, laten
 
 ## Test the failure path
 
+Trace a defect to the first diverging step. Compare one known input at the application boundary, immediately before inference, at raw output and after decoding. Use independently derived expectations. For images use an asymmetric fixture that exposes channel, stride and layout errors. Check the input buffer remains valid for the incumbent. For a classifier verify revision, output name, number and order of labels, finite values, score semantics and the business threshold. Test the representable values on either side of the threshold. Never treat a missing prediction as a negative prediction.
+
+Count calls as well as outputs. A successful answer can conceal a prohibited attempt. With test doubles, assert zero remote calls under local-only policy, zero downloads on normal startup and zero CPU retries if acceleration is mandatory. Withhold claims about real egress or device placement until independently observed.
+
 - Unavailable API, missing language, unsupported hardware or identity: distinguish each cause and preserve input. Recheck readiness; use at most one previously qualified equivalent local alternative if allowed. Required NPU means no CPU substitute. Otherwise offer an actionable unavailable state and leave the rest of the app usable.
 - Missing or corrupt assets: reject unsafe revisions, use a permitted known-good copy or offer explicit repair. Never loop downloads. Test clean disconnected launch, interrupted provisioning, offline restart after setup and eviction independently.
 - Memory or initialization failure: release idle resources, bound concurrency and retry only within policy. Never silently truncate required content or switch to a lower quality tier. Verify recovery after repair.

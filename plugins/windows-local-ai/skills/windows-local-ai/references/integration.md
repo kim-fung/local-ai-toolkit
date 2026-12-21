@@ -12,6 +12,8 @@ Find the feature call site and follow it through registration, feature flags, wo
 
 ## Choose the boundary already present in the app
 
+For a repair, follow the active feature flag through the packaged entry point, including any portable path. A smoke test with the flag off can stay green through a broken rollout. Add an adverse case that fails before the fix, or describe it precisely when tests are out of scope. Keep changes inside the requested boundary.
+
 Follow the applicable row only. These are integration patterns, not a compatibility certification. Prefer a small adapter over changing UI frameworks, deploying a second service or requiring a new installer. For optional capabilities, prevent the unsupported branch from loading native libraries at startup.
 
 | Project signals | Change and verification boundary |
@@ -31,6 +33,8 @@ For captions, first check the existing cross-platform provider. If none fits, co
 Keep privileged inference in an existing app service or [utility process](https://www.electronjs.org/docs/latest/api/utility-process). Expose a narrow request/cancel interface via the application's validated IPC boundary. Validate sender, file access, type and decoded dimensions; cap concurrent work. Avoid arbitrary renderer-controlled paths or shell commands. Load Windows-only dependencies conditionally. Verify [native modules](https://www.electronjs.org/docs/latest/tutorial/using-native-node-modules), assets and startup in the installed app. Preserve existing Mac/Linux behavior. Check a text-free scene, a different action, corrupt input and denied model acquisition. [Microsoft's Electron classification sample](https://learn.microsoft.com/windows/apps/dev-tools/winapp-cli/guides/electron-js-winml) cannot demonstrate captioning or NPU use.
 
 For a JavaScript CPU experiment, the [image-to-text task list](https://github.com/huggingface/transformers.js/blob/main/.ai/skills/transformers-js/references/TASKS.md) and a [versioned ONNX caption model](https://huggingface.co/Xenova/vit-gpt2-image-captioning/tree/077550ae0729f9af280c9d885ea9b0380fc8e815) give a starting point. Check processor files, runtime support, provenance and rights first. Do not promise accuracy or packaged support. Compare two scenes with similar objects doing different things. With screen-reader users, check that the description is associated with the selected photo, announced once, editable or dismissible and never overwrites human alt text. Label generated suggestions and offer a correction path.
+
+Bound retained handles and decoded pixels across windows, including cancelled work still draining. Keep optional native modules out of unconditional startup imports. Choose a qualified route before sending private input. If a worker stalls, enforce a deadline and wait for confirmed termination before reusing capacity. Never send the same input to a second backend after an ambiguous failure.
 
 ## Combine capabilities without merging their requirements
 

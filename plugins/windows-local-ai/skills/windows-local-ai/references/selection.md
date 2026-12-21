@@ -14,6 +14,19 @@ Use the fewest routes that satisfy the whole application. For each task × targe
 
 If a required fact is unknown, state the next probe and make the choice conditional. A reversible evaluation can be possible even when deployment is blocked. Recheck sources on SDK, driver, service, region or model changes. Use the pinned release for existence, vendor policy for support, terms for rights and real execution for observed behavior.
 
+## Narrow the decision
+
+Check for answers in the active project before asking. Ask the first unresolved question that changes the route and explain its effect. Skip questions that affect only later tuning.
+
+| Developer says | Find first | Ask only if still unclear |
+|---|---|---|
+| “Make it work offline.” | Setup flow, installed assets, catalog traffic and endpoints behind local helpers | Must a new machine work before any connection, or can setup provision it once? |
+| “Use the accelerator.” | Existing graph, supported devices, output thresholds and provider registration | Is CPU acceptable on an unsupported machine, or must the feature be unavailable? |
+| “Help organize photos.” | Existing action and data model: tags, descriptions or similarity index | Should people filter by category, read a description, or find similar images? |
+| “We have to keep data here.” | Scope of processing, logs, backups, exports and remote sessions | Does the boundary include managed servers or only the endpoint? Withhold transfer until resolved. |
+
+When no deployment qualifies, still complete authorized work independent of that decision: isolate the adapter, preserve manual operation, write a failing fixture or verify the existing path. Don't add a speculative dependency to demonstrate progress.
+
 ## Shortlist by who should manage the model
 
 **No local inference needed?** Keep a simpler compliant solution. No cloud permission follows. Otherwise examine each applicable row, starting with the active implementation. These are candidates, not a ranking.
