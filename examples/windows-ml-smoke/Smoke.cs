@@ -8,7 +8,27 @@ using Microsoft.ML.OnnxRuntime;
 
 if (args.Length is < 1 or > 2 || args[0] != "--run-local") return 2;
 var orders = new List<int[]>();
-if (args.Length == 2)
+var swatches = new List<byte[]>();
+const string classify = "--classify=";
+if (args.Length == 2 && args[1].StartsWith(classify, StringComparison.Ordinal))
+{
+    var colors = args[1][classify.Length..].Split(';');
+    if (colors.Length > 100)
+    {
+        Console.WriteLine("FAIL: maximum 100 swatches");
+        return 1;
+    }
+    foreach (var color in colors)
+    {
+        if (color.Length != 6 || !color.All(Uri.IsHexDigit))
+        {
+            Console.WriteLine($"FAIL: swatch {swatches.Count + 1} requires six hex digits RRGGBB");
+            return 1;
+        }
+        swatches.Add(Convert.FromHexString(color));
+    }
+}
+else if (args.Length == 2)
 {
     const string prefix = "--batch=";
     if (!args[1].StartsWith(prefix, StringComparison.Ordinal)) return 2;
@@ -65,6 +85,7 @@ const string hex =
 
 try
 {
+    if (swatches.Count > 0) return Classify(swatches);
     using var session = new InferenceSession(Convert.FromHexString(hex.Replace(" ", "")));
     using var options = new RunOptions();
     float[] Add(float[] left, float[] right)
@@ -97,6 +118,41 @@ catch (Exception e)
 {
     Console.Error.WriteLine($"FAIL: inference ({e.GetBaseException().GetType().Name})");
     return 1;
+}
+
+static int Classify(List<byte[]> swatches)
+{
+    // IR 8, opset 13: MatMul(x[1,3], w[3,3]) -> y[1,3], all FLOAT.
+    const string graph =
+        "0808 3A55" +
+        "0A11 0A0178 0A0177 120179 22064D61744D756C 120167" +
+        "5A13 0A0178 120E0A0C080112080A0208010A020803" +
+        "5A13 0A0177 120E0A0C080112080A0208030A020803" +
+        "6213 0A0179 120E0A0C080112080A0208010A020803" +
+        "4202100D";
+    using var session = new InferenceSession(Convert.FromHexString(graph.Replace(" ", "")));
+    using var options = new RunOptions();
+    float[] weights = [2, -1, -1, -1, 2, -1, -1, -1, 2];
+    using var w = OrtValue.CreateTensorValueFromMemory(weights, [3, 3]);
+    string[] labels = ["RED", "GREEN", "BLUE"];
+    var report = new List<string> { "rgb,redScore,greenScore,blueScore,label" };
+    foreach (var rgb in swatches)
+    {
+        var features = Array.ConvertAll(rgb, channel => channel / 256f);
+        using var x = OrtValue.CreateTensorValueFromMemory(features, [1, 3]);
+        using var result = session.Run(options, new Dictionary<string, OrtValue> { ["x"] = x, ["w"] = w }, ["y"]);
+        var scores = result.Single().GetTensorDataAsSpan<float>();
+        if (scores.Length != labels.Length) throw new InvalidOperationException();
+        int winner = 0;
+        for (int i = 0; i < scores.Length; i++)
+        {
+            if (!float.IsFinite(scores[i])) throw new InvalidOperationException();
+            if (scores[i] > scores[winner]) winner = i;
+        }
+        report.Add(FormattableString.Invariant($"{Convert.ToHexString(rgb)},{scores[0]},{scores[1]},{scores[2]},{labels[winner]}"));
+    }
+    foreach (var line in report) Console.WriteLine(line);
+    return 0;
 }
 
 int ProcessOrders(Func<float[], float[], float[]> add)

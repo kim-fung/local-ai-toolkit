@@ -1,7 +1,11 @@
-param([switch]$RunLocal, [string]$Batch)
+param([switch]$RunLocal, [string]$Batch, [string]$Classify)
 $ErrorActionPreference = 'Stop'
 function Block($reason) { Write-Output "BLOCKED: $reason"; exit 2 }
 if (!$RunLocal) { Block 'opt-in required (-RunLocal)' }
+if ($PSBoundParameters.ContainsKey('Batch') -and $PSBoundParameters.ContainsKey('Classify')) {
+    Write-Output 'FAIL: choose either -Batch or -Classify'
+    exit 1
+}
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {
     Block 'requires Windows x64 PowerShell 7'
 }
@@ -45,6 +49,7 @@ try {
         Set-Content -LiteralPath "$temp/Smoke.runtimeconfig.json"
     $appArgs = @('--run-local')
     if ($PSBoundParameters.ContainsKey('Batch')) { $appArgs += "--batch=$Batch" }
+    if ($PSBoundParameters.ContainsKey('Classify')) { $appArgs += "--classify=$Classify" }
     & $hostExe "$temp/Smoke.dll" @appArgs
     exit $LASTEXITCODE
 } finally {
