@@ -1,1 +1,9 @@
 /dist/
+# External pretrained assets belong in an approved cache, never in the source tree.
+*.onnx
+*.onnx.data
+*.safetensors
+*.gguf
+.partial-*
+/examples/pretrained/vocab.txt
+/examples/pretrained/synset.txt
