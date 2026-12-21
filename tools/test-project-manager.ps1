@@ -8,7 +8,9 @@ $project=Join-Path $scratch 'project'
 $id='windows-local-ai'
 $cases=0
 function Reject([scriptblock]$Run,[string]$Pattern) {
-    try { & $Run | Out-Null } catch {
+    $messages=@()
+    try { & $Run | ForEach-Object { $messages+=$_ } } catch {
+        if (($messages + $_.Exception.Message) -match 'PRIVATE-FIXTURE') { throw 'Diagnostic leaked fixture contents' }
         if ($_.Exception.Message -notmatch $Pattern) { throw }
         $script:cases++
         return
@@ -67,8 +69,9 @@ try {
         & $isolated -Project $folder -HostName Copilot -Action Install -Apply | Out-Null
         Check ([IO.File]::Exists("$folder\.github\skills\$id\SKILL.md")) 'allowed project boundary'
     }
-    & $manager @options -Action Install | Out-Null
-    Reject { & $manager @options -Action Doctor -Apply } 'not installed'
+    $plan=(& $manager @options -Action Install) -join "`n"
+    Check ($plan -match 'Dry run' -and $plan.Contains("Install files: $($SkillFiles[$id] -join ', ')") -and $plan -match 'trusted.*-Apply') 'reviewable install plan'
+    Reject { & $manager @options -Action Doctor -Apply } 'not installed.*-Action Install without -Apply'
     Reject { & $manager @options -Action Update -Apply } 'Install first'
     Reject { & $manager @options -Action Rollback -Apply } 'No history'
     Reject { & $manager @options -Action Install -Apply -Skill '../bad' } 'Unknown skill'
@@ -91,7 +94,8 @@ try {
     Make (Split-Path $other)
     [IO.File]::WriteAllText($other,'keep')
     & $manager @options -Action Install -Apply | Out-Null
-    & $manager @options -Action Doctor | Out-Null
+    $report=(& $manager @options -Action Doctor -Apply) -join "`n"
+    Check ($report -match 'read-only' -and $report -match 'PASS: managed files match checkout.*active host origin') 'Doctor scope'
     $pending=Join-Path $history 'pending'
     Make $pending
     Reject { & $manager @options -Action Uninstall -Apply } 'interrupted'
@@ -115,19 +119,38 @@ try {
     [IO.File]::WriteAllText($extra,'local')
     Reject { & $manager @options -Action Uninstall -Apply } 'Unexpected file'
     [IO.File]::Delete($extra)
-    [IO.File]::AppendAllText($entry,'local')
+    $resource='references/proof.md'
+    $installedResource=Join-Path $target $resource
+    $checkoutResource=Join-Path (Split-Path $source) $resource
+    $originalBytes=Inventory $target
+    $savedResource=Join-Path $scratch 'saved.md'
+    [IO.File]::Move($installedResource,$savedResource)
+    Reject { & $manager @options -Action Doctor } 'Installation: Missing: references/proof\.md'
+    Reject { & $manager @options -Action Update -Apply } 'Installation: Missing: references/proof\.md'
+    [IO.File]::Move($savedResource,$installedResource)
+    [IO.File]::Move($checkoutResource,$savedResource)
+    Reject { & $manager @options -Action Update -Apply } 'Checkout: Missing: references/proof\.md'
+    [IO.File]::Move($savedResource,$checkoutResource)
+    [IO.File]::AppendAllText($entry,'PRIVATE-FIXTURE-local')
     foreach ($verb in 'Doctor','Install','Update','Rollback','Uninstall') {
-        Reject { & $manager @options -Action $verb -Apply } 'edited'
+        Reject { & $manager @options -Action $verb -Apply } 'edited.*checkout: SKILL\.md'
     }
     Check ([IO.File]::ReadAllText($entry).EndsWith('local')) 'preserved edits'
+    $sourceBytes=[IO.File]::ReadAllBytes($source)
+    [IO.File]::Copy($entry,$source,$true)
+    Reject { & $manager @options -Action Update -Apply } 'Edited installation.*none; checkout also differs from recorded state'
+    [IO.File]::WriteAllBytes($source,$sourceBytes)
     [IO.File]::Copy($source,$entry,$true)
+    Check ((Inventory $target) -ceq $originalBytes -and @(Get-ChildItem -LiteralPath $history -Force).Count -eq 1) 'unsafe upgrades left installation and history intact'
+    [IO.File]::AppendAllText($checkoutResource,"`nPRIVATE-FIXTURE`n")
+    Reject { & $manager @options -Action Doctor } 'differs from checkout: references/proof\.md\. Review.*-Action Update'
     [IO.File]::AppendAllText($source,"`nScratch revision`n")
-    Reject { & $manager @options -Action Doctor } 'differs'
+    Reject { & $manager @options -Action Doctor } 'differs from checkout: SKILL\.md, references/proof\.md'
     Reject { & $manager @options -Action Install -Apply } 'Already managed'
-    & $manager @options -Action Update | Out-Null
+    $plan=(& $manager @options -Action Update) -join "`n"
+    Check ($plan -cmatch "Update files: SKILL\.md, references/proof\.md`n" -and $plan -notmatch 'PRIVATE-FIXTURE') 'exact update plan without contents'
     Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'update preview'
     # Throw after each successful move, with the recovery flag already set.
-    $originalBytes=Inventory $target
     $replacement=Inventory (Split-Path $source)
     $committed=@(Get-ChildItem -LiteralPath $history -Force).Name -join '|'
     foreach ($point in 'moved','published') {
@@ -157,10 +180,18 @@ try {
     & $manager @first -Action Doctor | Out-Null
     & $manager @options -Action Update -Apply | Out-Null
     & $manager @options -Action Doctor | Out-Null
-    & $manager @options -Action Rollback | Out-Null
+    $plan=(& $manager @options -Action Rollback) -join "`n"
+    Check ($plan -cmatch "Rollback files: SKILL\.md, references/proof\.md`n" -and $plan -match 'will differ from checkout' -and $plan -notmatch 'PRIVATE-FIXTURE') 'rollback compares against backup'
+    $latest=Get-ChildItem -LiteralPath $history | Sort-Object Name | Select-Object -Last 1
+    $priorResource=Join-Path $latest.FullName "before/$resource"
+    [IO.File]::Move($priorResource,$savedResource)
+    Reject { & $manager @options -Action Rollback -Apply } 'Backup 00000002: Missing: references/proof\.md'
+    Check ((Inventory $target) -ceq $replacement -and @(Get-ChildItem -LiteralPath $history -Force).Count -eq 2) 'incomplete rollback blocked before moves'
+    [IO.File]::Move($savedResource,$priorResource)
     & $manager @options -Action Doctor | Out-Null
     & $manager @options -Action Rollback -Apply | Out-Null
-    Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'rollback bytes'
+    Check ((Inventory $target) -ceq $originalBytes) 'all rollback bytes'
+    Reject { & $manager @options -Action Doctor } 'differs from checkout: SKILL\.md, references/proof\.md'
     & $manager @options -Action Uninstall | Out-Null
     Check ([IO.File]::Exists($entry)) 'uninstall preview'
     & $manager @options -Action Uninstall -Apply | Out-Null

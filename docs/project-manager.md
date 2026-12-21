@@ -1,4 +1,4 @@
-# Manage one project skill (0.6 preview)
+# Manage one project skill (0.7 preview)
 
 Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1` and the selected `plugins/windows-local-ai/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
 
@@ -8,6 +8,11 @@ The manager normalizes paths before writing. It refuses profile and application-
 
 ```powershell
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode
+```
+
+Pause here. Check `Install files` against the reviewed skill, confirm the destination and backup location belong to this project, and keep the history out of source control. Run the next commands only after approving the plan. Each invocation reads the checkout again; repeat the preview if anything changed.
+
+```powershell
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode -Apply
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Doctor -Project 'C:\work\example' -HostName OpenCode
 ```
@@ -23,6 +28,14 @@ pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Doctor -Project 'C:\wor
 | `Uninstall` | Move the intact managed folder into history. Keep sibling files, parent directories and backups. |
 
 All changes default to a dry run. Each invocation checks the exact allowlisted tree and a SHA-256 inventory of relative names and file contents. Unknown files, extra directories, links, edited copies and inconsistent history block changes. Keep the same file allowlist across revisions. If the layout changes, use the original trusted checkout to review and retire the old installation separately.
+
+## Read the diagnostics
+
+- **`Managed copy differs from checkout: references/proof.md`** means the installation agrees with history. Review that resource in the checkout. To adopt it, preview `-Action Update` with the same project, host and skill. `Update files` lists the differences. Apply only after review, then run `Doctor` again. After a deliberate rollback, check against the corresponding trusted checkout.
+- **`Edited installation`** means the recorded inventory failed. Preserve the target and history before recovery. The listed differences compare the target with today's checkout. History records one aggregate hash, so even zero differences from today's checkout cannot prove the recorded copy is intact.
+- **`Installation: Missing: references/proof.md`** identifies the missing relative resource. For `Checkout`, verify the trusted source first. For `Installation` or a numbered `Backup`, follow recovery below. Avoid patching individual files from a different revision.
+
+Plans list relative names for files whose bytes change or which appear or disappear. The manager still replaces or moves the whole skill folder. Diagnostics omit file contents; review local paths and inventory hashes before sharing output.
 
 ## History and recovery
 

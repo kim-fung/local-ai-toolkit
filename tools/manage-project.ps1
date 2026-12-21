@@ -24,18 +24,25 @@ function Test-Directory([string]$Path) {
     return $true
 }
 
-function Get-Fingerprint([string]$Folder) {
+function Get-Fingerprint([string]$Folder,[string]$Label='Payload',[hashtable]$Hashes) {
     if (!(Test-Directory $Folder)) { return 'absent' }
-    Assert-Payload $Folder $files
+    try { Assert-Payload $Folder $files }
+    catch { throw "${Label}: $($_.Exception.Message) Review the allowlist and preserve existing files." }
     $lines=foreach ($file in $files) {
         $path=Join-Path $Folder $file
-        if ((Get-Item -Force -LiteralPath $path).LinkType) { throw "Linked file: $path" }
-        "$file=$((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash)"
+        if ((Get-Item -Force -LiteralPath $path).LinkType) { throw "${Label}: Linked file: $file" }
+        $hash=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        if ($null -ne $Hashes) { $Hashes[$file]=$hash }
+        "$file=$hash"
     }
     $bytes=[Text.Encoding]::UTF8.GetBytes($lines -join "`n")
     $sha=[Security.Cryptography.SHA256]::Create()
     try { [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
     finally { $sha.Dispose() }
+}
+
+function Get-Differences([hashtable]$Left,[hashtable]$Right) {
+    ($files | Where-Object { $Left[$_] -cne $Right[$_] }) -join ', '
 }
 
 function Get-NormalPath([string]$Path) {
@@ -78,8 +85,11 @@ if (!(Test-Directory $base)) { throw 'Choose an existing local project' }
 $package=Join-Path (Split-Path $PSScriptRoot) $PluginRoot
 if ($base -eq $package -or $base.StartsWith("$package\",[StringComparison]::OrdinalIgnoreCase)) { throw 'Choose a project outside the source package' }
 $source=Join-Path $package "skills/$Skill"
-$reviewed=Get-Fingerprint $source
-if ($reviewed -eq 'absent') { throw 'Missing checkout source' }
+$checkoutHashes=@{}
+$reviewed=Get-Fingerprint $source 'Checkout' $checkoutHashes
+if ($reviewed -eq 'absent') { throw "Missing checkout source: $PluginRoot/skills/$Skill. Verify the trusted checkout." }
+if ($Action -eq 'Doctor') { 'Doctor: read-only project check.' }
+elseif (!$Apply) { 'Dry run: no files will be changed.' }
 "$Action $target from $source (SHA256 inventory $reviewed)"
 foreach ($root in $roots.Values) {
     $candidate=Join-Path $base "$root/skills/$Skill"
@@ -101,24 +111,35 @@ if (Test-Directory $history) {
         $result=$Matches[1]
         $previous=$current
         $backup=Join-Path $record.FullName 'before'
+        $backupHashes=@{}
         if (@(Get-ChildItem -LiteralPath $record.FullName -Force | Where-Object Name -CNE 'before').Count -or
-            (Get-Fingerprint $backup) -cne $previous -or $result -ceq $previous) { throw "Invalid backup or history: $($record.FullName)" }
+            (Get-Fingerprint $backup "Backup $number" $backupHashes) -cne $previous -or $result -ceq $previous) { throw "Invalid backup or history: $($record.FullName)" }
         $current=$result
     }
 }
-$actual=Get-Fingerprint $target
-if ($actual -cne $current) { throw "Unmanaged, missing or edited installation: $target. Preserve local changes." }
+$installedHashes=@{}
+$actual=Get-Fingerprint $target 'Installation' $installedHashes
+if ($actual -cne $current) {
+    if ($current -eq 'absent') { throw 'Unmanaged installation. Preserve and review the existing folder before installing.' }
+    if ($actual -eq 'absent') { throw "Missing managed installation: $scope/skills/$Skill. Restore the matching target and history from a trusted backup." }
+    $diff=Get-Differences $installedHashes $checkoutHashes
+    if (!$diff) { $diff='none; checkout also differs from recorded state' }
+    throw "Edited installation. Differences from checkout: $diff. Preserve local changes and recover the recorded copy before updating."
+}
 "Installed: $current; history: $history ($count changes)"
+if ($Action -in 'Doctor','Install' -and $current -ne 'absent' -and $current -cne $reviewed) {
+    $drift="Managed copy differs from checkout: $(Get-Differences $installedHashes $checkoutHashes). Review the checkout and preview -Action Update without -Apply."
+    if ($Action -eq 'Doctor') { throw $drift }
+    throw "Already managed. $drift"
+}
 $next=$reviewed
 $inputFolder=$source
 switch ($Action) {
     Doctor {
-        if ($current -eq 'absent') { throw 'Skill is not installed' }
-        if ($current -cne $reviewed) { throw 'Managed copy differs from checkout; review Update' }
-        'PASS: managed files match checkout. Check active host origin separately.'
+        if ($current -eq 'absent') { throw 'Skill is not installed. Preview -Action Install without -Apply.' }
+        "PASS: managed files match checkout ($($files.Count) files). Check active host origin separately; see docs/install.md."
         return
     }
-    Install { if ($current -ne 'absent' -and $current -cne $reviewed) { throw 'Already managed; review Update' } }
     Update { if ($current -eq 'absent') { throw 'Install first' } }
     Uninstall {
         if ($current -eq 'absent') { throw 'Nothing installed' }
@@ -128,14 +149,18 @@ switch ($Action) {
         if (!$count) { throw 'No history to roll back' }
         $next=$previous
         $inputFolder=$backup
+        if ($next -eq 'absent') { 'Rollback will remove the installed copy.' }
+        elseif ($next -cne $reviewed) { "Restored files will differ from checkout: $(Get-Differences $backupHashes $checkoutHashes)" }
     }
 }
 if ($next -ceq $current) { 'Already matches; no changes.'; return }
+$nextHashes=if ($Action -eq 'Rollback') { $backupHashes } elseif ($next -eq 'absent') { @{} } else { $checkoutHashes }
+"$Action files: $(Get-Differences $installedHashes $nextHashes)"
 $destination=Join-Path $history ('{0:D8}-{1}' -f ($count+1),$next)
 "Record change in $destination"
 if ($current -ne 'absent') { "Move existing installation to $destination\before" }
 if ($next -ne 'absent') { "Copy $inputFolder to $target and verify $next" }
-if (!$Apply) { 'Dry run; repeat with -Apply to commit this change.'; return }
+if (!$Apply) { 'Review the files and paths. Only if trusted, repeat with -Apply to commit this change.'; return }
 
 $pending=Join-Path $history 'pending'
 $stage=Join-Path $pending 'stage'
