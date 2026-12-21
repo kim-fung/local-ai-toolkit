@@ -34,8 +34,9 @@ static class Workflow
                 ct.ThrowIfCancellationRequested();
                 if (!await model.Registered(ct)) return new(3, "Registration incomplete. Review before retrying.");
             }
-            if (!await model.Cached(ct)) return new(3, "Cache or location mismatch. Verify local assets.");
+            bool cached = await model.Cached(ct);
             ct.ThrowIfCancellationRequested();
+            if (!cached || !model.Staged) return new(3, "Registration exists but assets are unavailable. Verify staging, cache and location before retrying.");
             if (setup) return new(0, "Registered locally. Inference not tested.");
 
             var draft = new System.Text.StringBuilder();

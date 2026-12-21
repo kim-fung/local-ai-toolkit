@@ -8,8 +8,6 @@
 dotnet run --project examples/foundry-local-notes/tests
 ```
 
-The dependency-free executable compiles `Workflow.cs` with an in-memory fake, not the native project. It checks missing assets, consent, interrupted registration, explicit recovery, restart, cancellation, truncation and independent prompts. This does **not** establish SDK compatibility, persistent registration, quality, placement or offline behavior.
-
 ## Manual acceptance only — separate approval required
 
    ```powershell
@@ -20,8 +18,11 @@ The dependency-free executable compiles `Workflow.cs` with an in-memory fake, no
    ```
 
 2. With no assets expect exit 3 and no draft. For setup require a licensed, administrator-verified CPU ONNX Runtime GenAI chat model (4096 context, weights, tokenizer, template and `genai_config.json`) already staged read-only at `C:\ProgramData\FoundryNotes\cpu-v1`. Verify digests, permissions and directory identity externally. The app checks a marker, ID, cache and path, **not** integrity. With files but no registration, ordinary startup must still decline.
-3. Only with consent to write the current user's local SDK catalog entry `notes-generic-cpu:1`, run `& $app --approve-registration`. No inference during setup. Try Ctrl+C during setup in a disposable profile. Registration may finish before cancellation takes effect; wait for exit, recheck state and retry setup explicitly if needed. Never delete a shared cache.
-4. Restart disconnected under the same account. Run `& $app garden` then `& $app orbit`. Expect one draft each: Mira chose tulips, rejected roses and has no delivery date; Mina's satellite test was postponed and June 8 is tentative. Reject mixed names, invented commitments or duplicate output. Cancel during generation (Ctrl+C or two-minute cooperative deadline): expect exit 130 without a draft, then retry in a fresh process. Missing runtime, failed load or incomplete output must not produce a summary.
+3. Only with consent to write the current user's local SDK catalog entry `notes-generic-cpu:1`, run `& $app --approve-registration`. Setup does not run inference. Try Ctrl+C during setup in a disposable profile. If cancellation takes effect, expect exit 130, not a success message. Wait for exit before restarting under the same account. Cancellation does not guarantee rollback.
+   - No entry: ordinary startup declines. Only an approved retry may register it.
+   - Entry and assets pass checks: an approved retry validates the existing entry without another write. Ordinary startup checks again before inference.
+4. Restart disconnected. Run `& $app garden` then `& $app orbit`. Expect one draft each. For `garden`, Mira chose tulips for April. **The team rejected roses.** The delivery date is open. For `orbit`, Mina postponed the satellite test; June 8 is proposed, not confirmed. Reject mixed names, misattributed decisions, invented commitments or duplicate output.
+5. Cancel during generation (Ctrl+C or two-minute cooperative deadline): expect exit 130 without a draft, then retry in a fresh process. Missing runtime, failed load or incomplete output must not produce a summary.
 
 Keep only approved versions, stage, exit code, fact checks and observed network behavior. No private notes, transcripts, paths, raw logs or prompts in evidence. The null logger and disabled nonessential telemetry do not prove silence; verify traffic and local traces independently. Treat attempted acquisition or dependence on online refresh as failed acceptance.
 
