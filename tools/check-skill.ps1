@@ -71,6 +71,24 @@ try {
     Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $dest
   }
   Assert-Collection $stage
+  function Expect-ManifestFailure($Name, $Patch, $Prefix) {
+    $target = Join-Path $stage $Name
+    $original = Get-Content -LiteralPath $target -Raw
+    $data = $original | ConvertFrom-Json
+    & $Patch $data
+    try {
+        $data | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $target
+        try { Assert-Collection $stage } catch {
+            if ($_.Exception.Message.StartsWith($Prefix)) { return }
+            throw
+        }
+        throw "Malformed manifest accepted: $Name ($Prefix)"
+    } finally { Set-Content -LiteralPath $target -Value $original -NoNewline }
+  }
+  Expect-ManifestFailure '.agents/plugins/marketplace.json' { param($c) $c.interface.displayName='' } 'Invalid catalog display'
+  Expect-ManifestFailure '.agents/plugins/marketplace.json' { param($c) $c.plugins[0].category=1 } 'Invalid catalog display'
+  Expect-ManifestFailure "$PluginRoot/plugin.json" { param($c) $c.keywords[0]=42 } 'Invalid plugin identity'
+  Expect-ManifestFailure "$PluginRoot/plugin.json" { param($c) $c.version='1.0.0' } 'Invalid plugin identity'
   foreach ($file in $CatalogFiles) {
     $target=Join-Path $stage $file
     $original=Get-Content $target -Raw
