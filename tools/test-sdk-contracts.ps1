@@ -1,0 +1,67 @@
+#Requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$check = "$PSScriptRoot/check-sdk-contracts.ps1"
+$guides = 'plugins/windows-local-ai/skills/windows-local-ai/references'
+$foundry = "$guides/foundry-local.md"
+$ml = "$guides/windows-ml.md"
+$ai = "$guides/windows-ai-apis.md"
+$bindings = 'tools/test-windows-bindings.ps1'
+$notes = 'docs/binding-checks.md'
+$fixture = @{}
+foreach ($path in $foundry,$ml,$ai,$bindings,$notes) {
+    $fixture[$path] = Get-Content -LiteralPath "$root/$path" -Raw
+}
+$null = & $check -Snapshot $fixture
+$control = $fixture.Clone()
+$control[$ml] = "Unrelated editorial change.`n" + $control[$ml].Replace('session.Run(run, feeds,', "session.Run(run,`n    feeds,")
+$null = & $check -Snapshot $control
+
+# Change only the first occurrence so another valid reference cannot hide drift.
+$cases = @(
+    @($foundry,'2.5.0 release','2.5.1 release','source'),
+    @($foundry,'releases/tag/v2.5.0','releases/tag/main','source'),
+    @($foundry,'src/Session.cs','src/ChatSession.cs','source'),
+    @($foundry,'pin the SDK to 2.2.1','pin the SDK to 2.5.0','evidence'),
+    @($foundry,'compilation unverified','compilation confirmed','evidence'),
+    @($foundry,'GetModelVariantAsync(approvedId, ct)','GetModelVariantAsync(approvedId)','inline'),
+    @($foundry,'names, reportProgress, ct','reportProgress, ct','inline'),
+    @($foundry,'ProcessStreamingRequestAsync(request, ct)','ProcessStreamingRequestAsync(request)','streaming'),
+    @($foundry,'stream.FinalResponse','stream.finalResponse','streaming'),
+    @($ml,'MachineLearning 2.6.93','MachineLearning 2.6.94','source'),
+    @($ml,'MachineLearning/2.6.93','MachineLearning/2.5.96','source'),
+    @($ml,'mapped to ORT 1.30.1','mapped to ORT 1.28.3','source'),
+    @($ml,'blob/v1.30.1','blob/main','source'),
+    @($ml,'cached 2.5.96','cached 2.6.93','evidence'),
+    @($ml,'session.Run(run, feeds','session.Run(feeds, run','score'),
+    @($ml,'catalog.RegisterCertifiedAsync','catalog.EnsureAndRegisterCertifiedAsync','provider'),
+    @($ml,'AppendExecutionProvider(env, devices','AppendExecutionProvider(devices','provider'),
+    @($ai,'2026-12-21','2026-12-22','evidence'),
+    @($ai,'2.7.2 stable','2.7.0 stable','source'),
+    @($ai,'?pivots=stable','?pivots=experimental','source'),
+    @($ai,'cached AI 2.7.0','cached AI 2.7.2','evidence'),
+    @($ai,'TryCreateFromLanguage(language)','TryCreateFromUserProfileLanguages()','classic OCR'),
+    @($ai,'TextRecognizer.CreateAsync()','TextRecognizer.CreateAsync(device)','modern OCR'),
+    @($ai,'RecognizeTextFromImage(input)','RecognizeTextFromImage(bitmap)','modern OCR'),
+    @($ai,'TextRecognizer.EnsureReadyAsync()','TextRecognizer.GetReadyState()','inline'),
+    @($ai,'```csharp','```text','C# examples'),
+    @($bindings,'/2.5.96/','/2.6.93/','evidence'),
+    @($bindings,'/2.7.0/','/2.7.2/','evidence'),
+    @($bindings,'/10.0.26100.87/','/10.0.19041.0/','evidence'),
+    @($notes,'does not verify','verifies','evidence'),
+    @($notes,'CS1701 warnings','no warnings','evidence')
+)
+foreach ($case in $cases) {
+    $path,$old,$new,$diagnostic = $case
+    $copy = $fixture.Clone()
+    $index = $copy[$path].IndexOf($old, [StringComparison]::Ordinal)
+    if ($index -lt 0) { throw "Stale mutation in ${path}: $old" }
+    $copy[$path] = $copy[$path].Remove($index,$old.Length).Insert($index,$new)
+    try { $null = & $check -Snapshot $copy }
+    catch {
+        if (!$_.Exception.Message.Contains("${path}: ") -or !$_.Exception.Message.Contains($diagnostic)) { throw }
+        continue
+    }
+    throw "Missed SDK drift in ${path}: $old -> $new"
+}
+"Passed SDK contract controls and $($cases.Count) offline mutations."

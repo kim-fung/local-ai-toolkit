@@ -1,0 +1,157 @@
+{
+  "foundry-local.md": {
+    "evidence": [
+      "Scope: C# `Microsoft.AI.Foundry.Local` [2.5.0 release, 17 November 2026]",
+      "All sources below checked **2026-12-21**",
+      "pin the SDK to 2.2.1.",
+      "Source-reviewed calls; compilation and device behavior unverified.",
+      "Illustrative method; compilation unverified."
+    ],
+    "sources": {
+      "2.5.0 release, 17 November 2026": "https://github.com/microsoft/Foundry-Local/releases/tag/v2.5.0",
+      "Learn's native chat walkthrough": "https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-native-chat-completions",
+      "tagged sample dependencies": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/samples/cs/Directory.Packages.props",
+      "distribution terms": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/LICENSE",
+      "Usage tracing defaults on": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cpp/docs/Privacy.md",
+      "Public": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/README.md",
+      "2.5.0 an empty list becomes null": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/FoundryLocalManager.cs#L406-L489",
+      "look up": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/Catalog.cs",
+      "C# streaming": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/Session.cs",
+      "finish reasons": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/Enums.cs",
+      "request preflight": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/ChatSession.cs#L132-L142",
+      "2.5 typed inputs and limits": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/INFERENCING.md",
+      "live ASR": "https://github.com/microsoft/Foundry-Local/tree/v2.5.0/samples/python/realtime-transcription",
+      "vector handling": "https://github.com/microsoft/Foundry-Local/blob/v2.5.0/samples/python/embeddings/src/app.py"
+    },
+    "inline": [
+      "UseSharedHost = false", "DisableNonessentialTelemetry = true",
+      "await FoundryLocalManager.CreateAsync(configuration, logger, ct)", "FoundryLocalManager.Instance",
+      "var catalog = await manager.GetCatalogAsync(CatalogType.Local, ct);",
+      "var catalog = await manager.GetCatalogAsync(ct);",
+      { "member": "var model = await catalog.GetModelVariantAsync(approvedId, ct);", "count": 2 },
+      { "member": "model.Id", "count": 2 }, { "member": "await model.IsCachedAsync(ct)", "count": 2 },
+      "await model.GetPathAsync(ct)",
+      "await catalog.RegisterModelAsync(folder, approvedId, metadata, ct)", "ModelInfoBuilder",
+      "manager.DiscoverEps()", "names.Length > 0", "Action<string, double>",
+      "await manager.DownloadAndRegisterEpsAsync(names, reportProgress, ct)", "Success",
+      "await model.DownloadAsync(progress, ct)", "AudioSession", "EmbeddingsSession"
+    ],
+    "examples": {
+      "streaming": [
+        "using Microsoft.AI.Foundry.Local;",
+        "static async Task<string> SummarizeAsync(IModel model, string note, Action<string> previewDelta, CancellationToken ct)",
+        "await model.LoadAsync(ct);", "using var session = new ChatSession(model);",
+        "session.SetStreaming(true);", "using var request = new Request();", "request.AddItem(MessageItem.User(",
+        "request.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = 192, Temperature = 0.0f } });",
+        "if (!(await session.PreflightRequestAsync(request, ct)).Fits)",
+        "await using var stream = session.ProcessStreamingRequestAsync(request, ct);",
+        "await foreach (var item in stream)", "item is TextItem { Type: TextItemType.Default } text",
+        "draft.Append(text.Text);", "using var final = await stream.FinalResponse;",
+        "final.FinishReason != FinishReason.Stop", "await model.UnloadAsync();"
+      ]
+    }
+  },
+  "windows-ml.md": {
+    "evidence": [
+      "Sources and release examples checked 2026-12-21.",
+      "The C# fragments compiled against cached 2.5.96 with assembly warnings.",
+      "The 2.6.93 target below is source-reviewed;"
+    ],
+    "sources": {
+      "Microsoft.Windows.AI.MachineLearning 2.6.93": "https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning/2.6.93",
+      "mapped to ORT 1.30.1": "https://learn.microsoft.com/windows/ai/new-windows-ml/onnx-versions",
+      "Learn walkthrough": "https://learn.microsoft.com/windows/ai/new-windows-ml/tutorial",
+      "tagged ORT binding test": "https://github.com/microsoft/onnxruntime/blob/v1.30.1/csharp/test/Microsoft.ML.OnnxRuntime.Tests.Common/InferenceTest.cs",
+      "register installed certified EPs": "https://learn.microsoft.com/windows/ai/new-windows-ml/register-execution-providers",
+      "EnsureAndRegisterCertifiedAsync": "https://learn.microsoft.com/windows/ai/new-windows-ml/initialize-execution-providers",
+      "explicit selection": "https://learn.microsoft.com/windows/ai/new-windows-ml/select-execution-providers",
+      "ORT setting": "https://github.com/microsoft/onnxruntime/blob/v1.30.1/include/onnxruntime/core/session/onnxruntime_session_options_config_keys.h#L343-L356",
+      "winml-cli v0.5.0": "https://github.com/microsoft/winml-cli/blob/v0.5.0/README.md"
+    },
+    "inline": [
+      "Microsoft.ML.OnnxRuntime", "InputMetadata", "OutputMetadata",
+      "using var cpu = new InferenceSession(modelPath);", "Score(cpu, pixels)",
+      "options.AddSessionConfigEntry(\"session.disable_cpu_ep_fallback\", \"1\");"
+    ],
+    "examples": {
+      "score": [
+        "static float[] Score(InferenceSession session, float[] pixels)",
+        "using var image = OrtValue.CreateTensorValueFromMemory<float>( pixels, new long[] { 1, 3, 224, 224 });",
+        "new Dictionary<string, OrtValue> { [\"image\"] = image };", "new RunOptions();",
+        "using var outputs = session.Run(run, feeds, new[] { \"scores\" });",
+        "return outputs[0].GetTensorDataAsSpan<float>().ToArray();"
+      ],
+      "provider": [
+        "var env = OrtEnv.Instance();", "var catalog = Microsoft.Windows.AI.MachineLearning.ExecutionProviderCatalog.GetDefault();",
+        "await catalog.RegisterCertifiedAsync();",
+        "env.GetEpDevices().Where(d => d.EpName == epName && d.HardwareDevice.Type == OrtHardwareDeviceType.NPU).ToArray();",
+        "using var options = new SessionOptions();",
+        "options.AppendExecutionProvider(env, devices, new Dictionary<string, string>());",
+        "using var candidate = new InferenceSession(modelPath, options);", "Score(candidate, pixels);"
+      ]
+    }
+  },
+  "windows-ai-apis.md": {
+    "evidence": [
+      "Documentation snapshot: 2026-12-21**", "Production baseline: [Windows App SDK 2.7.2 stable]",
+      "Compilation only: cached AI 2.7.0 and Windows SDK 10.0.26100.87, with assembly warnings.",
+      "Recognition here is synchronous.", "stable 2.2.0, CPU from 2.3.1.", "experimental only; no production or Store release."
+    ],
+    "sources": {
+      "Windows App SDK 2.7.2 stable": "https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads",
+      "stable release notes": "https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-2-0?pivots=stable",
+      "2.7.1-experimental": "https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-2-0?pivots=experimental",
+      "OcrEngine contract": "https://learn.microsoft.com/uwp/api/windows.media.ocr.ocrengine",
+      "C# binding": "https://learn.microsoft.com/windows/ai/apis/text-recognition",
+      "CPU/NPU selection": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.imaging.textrecognizer.createasync",
+      "GetReadyState": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.aifeaturereadystate",
+      "manifest setup": "https://learn.microsoft.com/windows/ai/apis/get-started",
+      "LanguageModel": "https://learn.microsoft.com/windows/ai/apis/phi-silica",
+      "structured JSON": "https://learn.microsoft.com/windows/ai/apis/phi-silica-structured-output",
+      "captions": "https://learn.microsoft.com/windows/ai/apis/image-description",
+      "VideoScaler": "https://learn.microsoft.com/windows/ai/apis/video-super-resolution",
+      "Speech recognition": "https://learn.microsoft.com/windows/ai/apis/speech-recognition",
+      "App Content Search": "https://learn.microsoft.com/windows/ai/apis/app-content-search"
+    },
+    "inline": [
+      "net10.0-windows10.0.19041.0", "ApiInformation.IsTypePresent(\"Windows.Media.Ocr.OcrEngine\")",
+      "Windows.Graphics.Imaging.SoftwareBitmap", "Windows.Globalization.Language", "using Windows.Media.Ocr;",
+      "Microsoft.Windows.AI", "Microsoft.Windows.AI.Imaging", "Microsoft.Graphics.Imaging", "MatchConfidence",
+      "<systemai:Capability Name=\"systemAIModels\"/>", "10.0.26226.0",
+      "await TextRecognizer.EnsureReadyAsync()", "Status == AIFeatureReadyResultState.Success",
+      "GetUsablePromptLength", "GenerateResponseAsync", "GenerateStructuredJsonResponseAsync", "GetVectorSpaceId",
+      "ImageDescriptionGenerator", "DescribeAsync", "SpeechRecognitionModelFactory.Default", "BatchRecognition", "StreamingRecognition"
+    ],
+    "examples": {
+      "classic OCR": [
+        "bitmap.PixelWidth > OcrEngine.MaxImageDimension || bitmap.PixelHeight > OcrEngine.MaxImageDimension",
+        "!OcrEngine.IsLanguageSupported(language)", "var engine = OcrEngine.TryCreateFromLanguage(language);",
+        "engine.RecognizerLanguage.LanguageTag, language.LanguageTag, StringComparison.OrdinalIgnoreCase",
+        "return (await engine.RecognizeAsync(bitmap)).Text;"
+      ],
+      "modern OCR": [
+        "TextRecognizer.GetReadyState() != AIFeatureReadyState.Ready",
+        "using var recognizer = await TextRecognizer.CreateAsync();",
+        "using var input = ImageBuffer.CreateForSoftwareBitmap(bitmap);",
+        "var result = recognizer.RecognizeTextFromImage(input);",
+        "return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));"
+      ]
+    }
+  },
+  "tools/test-windows-bindings.ps1": {
+    "evidence": [
+      "$win = 'microsoft.windows.sdk.net.ref/10.0.26100.87/lib/net9.0'",
+      "$ml = 'microsoft.windows.ai.machinelearning/2.5.96/lib/net8.0-windows10.0.17763.0'",
+      "$ai = 'microsoft.windowsappsdk.ai/2.7.0/lib/net6.0-windows10.0.17763.0'",
+      "\"$ml/Microsoft.ML.OnnxRuntime.dll\"", "\"$ai/Microsoft.Windows.AI.Imaging.Projection.dll\""
+    ]
+  },
+  "docs/binding-checks.md": {
+    "evidence": [
+      "Microsoft.Windows.AI.MachineLearning 2.5.96 |", "Not 2.6.93; does not verify the guide's ORT 1.30.1 pairing.",
+      "Microsoft.WindowsAppSDK.AI 2.7.0 |", "Not the 2.7.2 Windows App SDK baseline.",
+      "Microsoft.Windows.SDK.NET.Ref 10.0.26100.87 |", "Not a build of the example .NET 10 WPF target with Windows 19041 contracts.",
+      "On 2026-12-21, SDK 11.0.101 and reference pack 11.0.1 compiled all four fragments with CS1701 warnings"
+    ]
+  }
+}
