@@ -8,6 +8,45 @@ static void Check(bool condition, string name)
     if (!condition) throw new InvalidOperationException(name);
 }
 
+static void CheckIdentity(IdentityStatus expected, int first, uint required, int? second = null,
+    uint? returned = null, bool terminate = true)
+{
+    int count = 0;
+    int Fake(ref uint length, char[]? buffer)
+    {
+        if (++count == 1)
+        {
+            Check(length == 0 && buffer == null, "identity sizing arguments");
+            length = required;
+            return first;
+        }
+        Check(count == 2 && length == required && buffer?.Length == required, "identity fill arguments");
+        Array.Fill(buffer!, 'x');
+        if (terminate) buffer![^1] = '\0';
+        length = returned ?? required;
+        return second ?? throw new InvalidOperationException("unexpected fill");
+    }
+    Check(IdentityProbe.Check(Fake) == expected && count == (second.HasValue ? 2 : 1),
+        $"identity decision: {first}, {required}, {second}, {returned}");
+}
+
+CheckIdentity(IdentityStatus.Present, 122, 31, 0);
+CheckIdentity(IdentityStatus.Present, 122, 128, 0);
+CheckIdentity(IdentityStatus.Missing, 15700, 0);
+CheckIdentity(IdentityStatus.Missing, 122, 40, 15700);
+foreach (uint size in new uint[] { 0, 1, 30, 129, uint.MaxValue })
+    CheckIdentity(IdentityStatus.Unknown, 122, size);
+CheckIdentity(IdentityStatus.Unknown, 0, 40);
+CheckIdentity(IdentityStatus.Unknown, 50, 40);
+CheckIdentity(IdentityStatus.Unknown, 122, 40, 50);
+CheckIdentity(IdentityStatus.Unknown, 122, 40, 122);
+CheckIdentity(IdentityStatus.Unknown, 122, 40, 0, 39);
+CheckIdentity(IdentityStatus.Unknown, 122, 40, 0, 41);
+CheckIdentity(IdentityStatus.Unknown, 122, 40, 0, terminate: false);
+Check(IdentityProbe.Check((ref uint length, char[]? buffer) => throw new EntryPointNotFoundException())
+    == IdentityStatus.Unknown, "unsupported identity API");
+Console.WriteLine("PASS: synthetic identity sizing, fill, missing, unsupported and malformed responses");
+
 var calls = 0;
 var late = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 CancellationToken observed = default;

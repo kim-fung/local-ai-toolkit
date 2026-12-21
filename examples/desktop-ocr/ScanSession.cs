@@ -4,6 +4,36 @@ using System.Threading.Tasks;
 
 namespace DesktopOcr;
 
+internal enum IdentityStatus { Unknown, Missing, Present }
+
+internal static class IdentityProbe
+{
+    internal delegate int Query(ref uint length, char[]? buffer);
+
+    internal static IdentityStatus Check(Query query)
+    {
+        const int insufficientBuffer = 122, noPackage = 15700;
+        try
+        {
+            uint length = 0;
+            int status = query(ref length, null);
+            if (status == noPackage) return IdentityStatus.Missing;
+            // AppModel full names have 30–127 characters, plus the terminating NUL.
+            if (status != insufficientBuffer || length is < 31 or > 128) return IdentityStatus.Unknown;
+
+            var buffer = new char[length];
+            status = query(ref length, buffer);
+            if (status == noPackage) return IdentityStatus.Missing;
+            return status == 0 && length == buffer.Length && Array.IndexOf(buffer, '\0') == buffer.Length - 1
+                ? IdentityStatus.Present : IdentityStatus.Unknown;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or NotSupportedException)
+        {
+            return IdentityStatus.Unknown;
+        }
+    }
+}
+
 public enum ScanState { NoImage, Ready, Reading, Success, Empty, Cancelled, InvalidImage, Unavailable, LanguageUnavailable, Failed }
 public sealed class LanguageUnavailableException : Exception;
 public sealed class OcrUnavailableException : Exception;

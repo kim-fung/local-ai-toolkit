@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading;
 using System.Threading.Tasks;
-using Windows.ApplicationModel;
 using Windows.Foundation.Metadata;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
@@ -12,11 +12,17 @@ namespace DesktopOcr;
 
 public static class WindowsOcr
 {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetCurrentPackageFullName(ref uint length, [Out] char[]? buffer);
+
     public static Task<string> RecognizeAsync(GrayImage image, string languageTag, CancellationToken token) =>
         Task.Run(async () =>
         {
             if (!GrayImage.Fits(image.Width, image.Height) || image.Pixels.Length != image.Width * image.Height)
                 throw new ImageTooLargeException();
+
+            if (IdentityProbe.Check(GetCurrentPackageFullName) != IdentityStatus.Present)
+                throw new OcrUnavailableException();
 
             var engine = OpenEngine(languageTag, image);
             token.ThrowIfCancellationRequested();
@@ -31,7 +37,7 @@ public static class WindowsOcr
         try
         {
             const string type = "Windows.Media.Ocr.OcrEngine";
-            if (string.IsNullOrEmpty(Package.Current.Id.FullName) || !ApiInformation.IsTypePresent(type) ||
+            if (!ApiInformation.IsTypePresent(type) ||
                 !ApiInformation.IsMethodPresent(type, "RecognizeAsync"))
                 throw new OcrUnavailableException();
 
@@ -50,7 +56,7 @@ public static class WindowsOcr
         }
         catch (Exception ex) when (ex is not (LanguageUnavailableException or ImageTooLargeException or OcrUnavailableException))
         {
-            // Includes identity lookup failure. Do not expose package names or native messages.
+            // Do not expose native messages.
             throw new OcrUnavailableException();
         }
     }

@@ -41,7 +41,9 @@ Offer labeled, tab-reachable Read text, Cancel, Retry and Copy controls with vis
 | Unavailable | Check the installed app's identity and Windows OCR availability. Keep manual entry available. |
 | Failed / Cancelled | Explain that reading failed or stopped; offer Retry without reopening the image. |
 
-Do not log pixels, recognized text or raw exception details. Clearing drops references, not a guarantee of memory erasure. No clipboard, file, network or settings operation is part of recognition.
+Before WinRT access, the adapter calls [GetCurrentPackageFullName](https://learn.microsoft.com/windows/win32/api/appmodel/nf-appmodel-getcurrentpackagefullname) with zero length and a null buffer. Only an insufficient-buffer response with a [valid size](https://learn.microsoft.com/windows/win32/appxpkg/identity-constants) followed by a successful, matching fill permits OCR. `APPMODEL_ERROR_NO_PACKAGE` means missing identity; unexpected responses mean unknown, not proof that the app is unpackaged. Both stop the scan as `Unavailable` and retain the image.
+
+Do not log package names, pixels, recognized text or raw exception details. Clearing drops references, not a guarantee of memory erasure. No clipboard, file, network or settings operation is part of recognition.
 
 ## Offline evidence
 
@@ -52,4 +54,4 @@ pwsh -NoProfile -File examples/desktop-ocr/check.ps1
 pwsh -NoProfile -File examples/desktop-ocr/check.ps1 -Inspect
 ```
 
-The first builds with cleared package sources and an empty locked dependency graph. A cancellation-ignoring synthetic provider holds completion while the checks issue 1,000 cancel/retry cycles. They check that no second call starts, no retry waits or runs automatically, late success and failure are discarded, and explicit retry works after release. Other checks cover replacement, duplicate requests, snapshot isolation, blank text, readiness and language errors, failure, bounds and copy eligibility. A source-name check guards against direct clipboard calls; it does not observe the clipboard.
+The first builds with cleared package sources and an empty locked dependency graph. A fake identity query checks both calls, invalid lengths, missing identity and unsupported responses without invoking Windows. A cancellation-ignoring synthetic provider holds completion while the checks issue 1,000 cancel/retry cycles. They check that no second call starts, no retry waits or runs automatically, late success and failure are discarded, and explicit retry works after release. Other checks cover replacement, duplicate requests, snapshot isolation, blank text, readiness and language errors, failure, bounds and copy eligibility. A source-name check guards against direct clipboard calls; it does not observe the clipboard.
