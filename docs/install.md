@@ -4,9 +4,9 @@ Start with a non-sensitive sample repository. Choose **one** route for a host. I
 
 ## Choose the right ZIP
 
-Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. In `dist/0.2.0-preview.1/`, compare `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>` with the matching entry in `SHA256SUMS`. An adjacent checksum detects accidental change; for distribution, obtain the expected digest from a trusted independent channel as well.
+Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. In `dist/0.3.0-preview.1/`, compare `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>` with the matching entry in `SHA256SUMS`. An adjacent checksum detects accidental change; for distribution, obtain the expected digest from a trusted independent channel as well.
 
-| Filename before `-0.2.0-preview.1.zip` | Contains | Extract to |
+| Filename before `-0.3.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-migrate` | Switching and rollback workflow | Same parent, in its own folder |
@@ -17,7 +17,15 @@ The standalone ZIP already includes the skill ID folder. Check for exactly one f
 
 ## Project-local folders
 
-For a standalone skill, copy the selected complete folder under the appropriate parent. Do not put a nested plugin tree there. Open a new session with that project as the workspace. Paths below were checked against published documentation on 2026-12-21. The package tests exercise extraction, not the hosts themselves.
+For example, from this checkout in PowerShell, choose an existing project you control. This example installs the main skill for OpenCode. Skip it when using a plugin.
+
+```powershell
+$project = 'C:\Projects\MyApp'   # change this first
+$id = 'windows-local-ai'
+$parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
+if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
+Expand-Archive -LiteralPath "dist/0.3.0-preview.1/$id-0.3.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+```
 
 | Surface | Parent | Recovery check |
 |---|---|---|
@@ -43,7 +51,7 @@ The standalone scripts are optional. Inventory needs separate permission for dev
 
 ## Verify, update or remove
 
-1. Ask an advice-only question without naming a skill: “How could this app describe an image offline?” Check which source was actually read. Then try an explicit request **in another session**. Check an unrelated request such as sorting filenames; no provider change should appear.
+1. Ask an advice-only question without naming a skill. For the main entry, try “How could this app describe an image offline?” For Verify, try “Our existing local tagger is slow. How can I tell which device ran it?” For Migrate, try “Should we switch our working offline summarizer from Ollama to Foundry Local?” Check which source was read. Then try an explicit request **in another session**. Check an unrelated request such as sorting filenames; no provider change should appear.
 2. If missing, verify folder depth, file case, selected host mode, project trust, disabled instructions and duplicate names. A blocked script does not prevent manual reasoning. Never disable a safety control to force discovery.
 3. Before updating, compare the new files and version to the installed copy and preserve local edits. Stage a verified copy separately. Replace only the intended folder or update through the same host manager. Restart and repeat the checks. Restore the previous reviewed version on regression.
 4. To remove a standalone install, remove only the specific copy you added after checking for changes. For managed plugins uninstall through the host first, then remove the catalog only if unused. End a `--plugin-dir` trial by exiting that session. Confirm in a fresh session. Library dependencies and model caches of a generated application remain separate.

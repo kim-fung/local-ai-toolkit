@@ -1,12 +1,12 @@
 # windows-local-ai
 
-**0.2.0-preview.1 · Independent project · Local preview**
+**0.3.0-preview.1 · Independent project · Local preview**
 
 Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
 
 > Add on-device image understanding to my Electron application, using hardware acceleration wherever available.
 
-For example, if the app needs alt text, the agent should check whether the description captures the scene. A classifier returning “dog” would miss the difference between a dog sleeping on a sofa and one catching a frisbee.
+The first decision is the output: captions, text, labels or locations. For alt text, a classifier returning “dog” would miss the difference between a dog sleeping on a sofa and one catching a frisbee. If the app already has an unfinished alt-text action, the agent should start from that clue.
 
 The skill favors **Microsoft Foundry on Windows — Windows ML (WinML), Foundry Local and Windows AI APIs** when they fit comparably well. It respects explicit provider choices, keeps a working implementation when migration has no clear benefit, and recommends alternatives where warranted. It does not grant tool permissions or install an inference runtime.
 
