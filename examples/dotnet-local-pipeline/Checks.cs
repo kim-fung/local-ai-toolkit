@@ -6,22 +6,23 @@ static class Checks
         int count = 0, failures = 0;
 
         async Task Check(string name, string expected, Outcome result = Outcome.Complete,
-            string chunk = "", Destination first = Destination.Local, Destination backup = Destination.Local,
-            string language = "en", bool rollback = false, bool cancelBefore = false, bool cancelDuring = false)
+            string[]? chunks = null, Destination first = Destination.Local, Destination backup = Destination.Local,
+            string language = "en", bool rollback = false, bool cancelBefore = false, bool cancelDuring = false,
+            string[]? backupChunks = null)
         {
             using var caller = new CancellationTokenSource();
             var request = new SummaryRequest("Meet at noon. Bring tea.", "en");
             var opened = new List<string>();
             var output = new List<string>();
-            Route Make(string id, Destination destination, string qualified, Outcome status, string text) =>
+            Route Make(string id, Destination destination, string qualified, Outcome status, string[] text) =>
                 new(destination, qualified, () =>
                 {
                     opened.Add(id);
                     return new Probe(request, caller.Token, status, text, cancelDuring ? caller.Cancel : null);
                 });
 
-            var old = Make("old", backup, language, Outcome.Complete, "noon");
-            var trial = Make("new", first, "en", result, chunk);
+            var old = Make("old", backup, language, Outcome.Complete, backupChunks ?? ["noon"]);
+            var trial = Make("new", first, "en", result, chunks ?? []);
             var pipeline = new Pipeline(old, rollback ? null : trial);
             if (cancelBefore) caller.Cancel();
             string end;
@@ -42,9 +43,17 @@ static class Checks
 
         const Outcome lost = Outcome.UnavailableBeforeEffects;
         await Check("safe local fallback", "new,old|noon|Complete", lost);
-        await Check("candidate only", "new|noon|Complete", chunk: "noon");
+        await Check("candidate only", "new|noon|Complete", chunks: ["noon"]);
+        await Check("content before trailing space", "new|noon, |Complete", chunks: ["noon", " "]);
+        await Check("silent candidate", "new||Incomplete");
+        await Check("empty candidate", "new||Incomplete", chunks: [""]);
+        await Check("blank candidate", "new| ,\t|Incomplete", chunks: [" ", "\t"]);
+        await Check("silent backup", "new,old||Incomplete", lost, backupChunks: []);
+        await Check("empty backup", "new,old||Incomplete", lost, backupChunks: [""]);
+        await Check("blank backup", "new,old| |Incomplete", lost, backupChunks: [" "]);
         await Check("rollback", "old|noon|Complete", rollback: true);
-        await Check("partial stream", "new|no|Incomplete", lost, "no");
+        await Check("partial stream", "new|no|Incomplete", lost, ["no"]);
+        await Check("empty publication prevents retry", "new||Incomplete", lost, [""]);
         await Check("possible tool action", "new||PossibleEffect", Outcome.PossibleEffect);
         await Check("refusal", "new||Denied", Outcome.Denied);
         await Check("cloud primary", "||Denied", first: Destination.Cloud);
@@ -53,13 +62,13 @@ static class Checks
         await Check("wrong language", "new||UnavailableBeforeEffects", lost, language: "fr");
         await Check("already cancelled", "||cancelled", cancelBefore: true);
         await Check("cancel before retry", "new||cancelled", lost, cancelDuring: true);
-        await Check("late chunk after cancellation", "new||cancelled", chunk: "late", cancelDuring: true);
+        await Check("late chunk after cancellation", "new||cancelled", chunks: ["late"], cancelDuring: true);
         Console.WriteLine($"1..{count}");
         return failures == 0 ? 0 : 1;
     }
 
     sealed class Probe(SummaryRequest original, CancellationToken caller, Outcome result,
-        string chunk, Action? interrupt) : IProvider
+        string[] chunks, Action? interrupt) : IProvider
     {
         public async Task<Outcome> SummarizeAsync(SummaryRequest request, Action<string> emit, CancellationToken token)
         {
@@ -67,7 +76,7 @@ static class Checks
                 throw new InvalidOperationException("Request or caller token changed");
             await Task.Yield();
             interrupt?.Invoke(); // Deliberately uncooperative: the pipeline must also check.
-            if (chunk.Length > 0) emit(chunk);
+            foreach (var chunk in chunks) emit(chunk);
             return result;
         }
     }
