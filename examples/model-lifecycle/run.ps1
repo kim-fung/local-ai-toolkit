@@ -1,9 +1,11 @@
 #Requires -Version 7.0
 param(
-    [ValidateSet('Status','Stage','Validate','Activate','Rollback')][string]$Action='Status',
+    [ValidateSet('Status','Stage','Validate','Activate','Rollback','Search')][string]$Action='Status',
     [ValidateSet('FP32','Compact')][string]$Model,
     [ValidatePattern('\A[a-zA-Z0-9-]{1,40}\z')][string]$Store='demo',
     [switch]$Apply,
+    [switch]$RunLocal,
+    [ValidateRange(1,72)][int]$Probe=1,
     [switch]$SimulateFailure
 )
 $ErrorActionPreference='Stop'
@@ -17,12 +19,13 @@ $pending=$null
 try {
     $mutate=$Action -in 'Stage','Activate','Rollback'
     if ($mutate -ne $Apply.IsPresent) {throw 'Stage, Activate and Rollback require -Apply; omit it for read-only actions'}
+    if (($Action -eq 'Search') -ne $RunLocal.IsPresent) {throw 'Search requires -RunLocal; omit it for other actions'}
+    if ($Action -ne 'Search' -and $PSBoundParameters.ContainsKey('Probe')) {throw '-Probe is for Search only'}
     if (($Action -in 'Stage','Validate','Activate') -ne [bool]$Model) {throw 'Specify -Model only for Stage, Validate or Activate'}
     if ($SimulateFailure -and $Action -notin 'Activate','Rollback') {throw 'Failure control requires a switch operation'}
     $base=Resolve-AssetRoot (Join-Path ([IO.Path]::GetTempPath()) 'windows-local-ai')
     $root=Resolve-AssetRoot "$base/packs-$Store"
     $docs=Resolve-AssetRoot "$base/documents-$Store"
-    $assets=Resolve-AssetRoot "$base/models"
     if (![IO.Directory]::Exists($root)) {
         if ($Action -eq 'Status') {Write-Output 'active=none staged=none'; return}
         if ($Action -ne 'Stage') {throw 'Stage a pair first'}
@@ -64,6 +67,7 @@ try {
 
     $target=if ($Action -eq 'Rollback') {$previous} else {$active}
     if (!$Model -and $target -eq 'none') {
+        if ($Action -eq 'Search') {throw 'No active pair'}
         if ($Action -eq 'Rollback') {throw 'No previous pair'}
         Write-Output "active=none staged=$($folders -join ',')"
         return
@@ -77,6 +81,7 @@ try {
     if ($target -cne "$export-$contract-$epoch") {throw 'Obsolete encoder contract; rebuild and stage a current pair'}
     $folder="$root/$target"
     if ($Action -eq 'Stage') {
+        $assets=Resolve-AssetRoot "$base/models"
         if ($target -cin $folders) {throw 'Immutable revision already staged; use Validate'}
         foreach ($pin in $pins) {Assert-Asset $pin "$assets/$($pin.name)"}
         Assert-Regular "$docs/index.bin" 4000000
@@ -105,6 +110,31 @@ try {
     }
     if ($target -cnotin $folders) {throw 'No staged pair for current catalog; rebuild and stage'}
     Assert-Pack $folder $export $pins $catalog
+    if ($Action -eq 'Search') {
+        if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {throw 'Search requires Windows x64 PowerShell 7'}
+        if ($export -eq 'compact' -and ![System.Runtime.Intrinsics.X86.Avx2]::IsSupported) {throw 'Compact requires AVX2'}
+        function Block($reason) {throw $reason}
+        . "$PSScriptRoot/../ort-runtime.ps1"
+
+        # Keep both original leases through scoring. Store opens its own lease in scratch.
+        $work=Resolve-AssetRoot "$base/pack-search-$([guid]::NewGuid())"
+        Assert-LocalRuntimePath $work
+        New-Item -ItemType Directory -Path $work | Out-Null
+        $pending=$work
+        foreach ($file in @($pins.name)+@('pair.json','index.bin')) {
+            [IO.File]::Copy("$folder/$file","$work/$file")
+        }
+        Assert-Pack $work $export $pins $catalog
+        [IO.File]::Copy("$docs/catalog.bin","$work/catalog.bin")
+        if ((Read-Snapshot "$work/catalog.bin").Hash -cne $epoch) {throw 'Current catalog changed'}
+
+        $src="$PSScriptRoot/../document-search"
+        $encoder="$PSScriptRoot/../pretrained/Retrieval.cs"
+        $hash=(Get-FileHash -LiteralPath $encoder -Algorithm SHA256).Hash
+        $sources=@("$src/Program.cs","$src/Fixtures.cs","$src/Search.cs","$src/Store.cs","$src/Tests.cs",$encoder)
+        Invoke-CachedRuntime -Work $work -Sources $sources -AppArgs 'search',$export,$work,'-','hybrid',$Probe,$hash
+        return
+    }
     if (!$mutate) {
         Write-Output "validated=$target active=$active previous=$previous staged=$($folders -join ',')"
         return

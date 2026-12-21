@@ -19,14 +19,19 @@ $pack = './examples/model-lifecycle/run.ps1'
 & $pack -Store $store -Action Stage -Model FP32 -Apply
 & $pack -Store $store -Action Validate -Model FP32
 & $pack -Store $store -Action Activate -Model FP32 -Apply
+& $pack -Store $store -Action Search -Probe 1 -RunLocal
 & $build -Store $store -RunLocal -Action Build -Model Compact
 & $pack -Store $store -Action Stage -Model Compact -Apply
 & $pack -Store $store -Action Activate -Model Compact -Apply
+& $pack -Store $store -Action Search -Probe 1 -RunLocal
 & $pack -Store $store -Action Rollback -Apply
 & $pack -Store $store   # validated and active FP32, previous Compact
+& $pack -Store $store -Action Search -Probe 1 -RunLocal
 ```
 
-`Build` replaces the document example's working index. Stage saves an independent copy **before** the next build. The lifecycle pointer controls only this example. Document-search continues using its own working index; use its Build command with the desired model to run queries there. Lifecycle validation checks bytes and index identity. Document-search owns row validation, inference and search quality checks.
+`Build` replaces the document example's working index. Stage saves an independent copy **before** the next build. After rollback, lifecycle Search uses FP32 while document-search's working index remains Compact.
+
+Search requires `-RunLocal` and rejects `-Model` and `-Apply`. Choose a numbered synthetic probe (1–72, default 1). Both leases stay held through hybrid scoring, so concurrent switches and catalog changes must wait or retry. Search validates the active pair against the current catalog, copies the pair and catalog into fresh temporary storage, rechecks them and runs the linked document-search code there. That code validates the rows and vectors before ranking. Scratch files are removed on normal exit. Status and Validate never invoke inference.
 
 Under the OS temp directory's `opencode` folder, `packs-<store>` holds immutable revisions named by export, encoder contract and catalog SHA-256. `pair.json` binds the graph and vocabulary pins, encoder source, runtime, pooling, normalization, lexical scheme, catalog and index digest. Equal vector width never allows cross-export reuse. The two exports share the upstream repository revision. The document store `documents-<store>` retains sole authority over its catalog. Use the same local temp directory for both tools.
 
@@ -35,7 +40,7 @@ Stage checks each source and copied asset with `assets.ps1`, verifies the index 
 ## Exercise failures
 
 ```powershell
-pwsh -NoProfile -File ./examples/model-lifecycle/test.ps1 -Apply
+pwsh -NoProfile -File ./examples/model-lifecycle/test.ps1 -Apply -RunLocal
 ```
 
-This builds both real indexes in disposable stores, exercises contention, cross-export copies, pointer and vocabulary drift, `-SimulateFailure` before publication, rollback and a revocation across processes. Cleanup removes only the generated test stores. The failure control tests a thrown error, not power loss. Interrupted writes can leave unrecognized entries that block the store; inspect it and repeat with a fresh name. No pruning or secure deletion is performed. Old copies may retain revoked synthetic rows. Use fictional data only. Checksums assume trusted local writers and a current, trusted catalog; they cannot detect coordinated replacement or restoration of all state.
+This builds both real indexes in disposable stores and runs FP32 → Compact → FP32 searches while holding the working Compact index open exclusively. It checks that revocation blocks Search before scoring. It also exercises contention, cross-export copies, pointer and vocabulary drift and `-SimulateFailure` before publication. Cleanup removes only the generated test stores. The failure control tests a thrown error, not power loss. Interrupted writes can leave unrecognized entries that block the store; inspect it and repeat with a fresh name. No pruning or secure deletion is performed. Old copies may retain revoked synthetic rows. Use fictional data only. Checksums assume trusted local writers and a current, trusted catalog; they cannot detect coordinated replacement or restoration of all state.
