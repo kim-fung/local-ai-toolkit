@@ -35,7 +35,7 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run vision -Directory 
 pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run search -Directory 'C:\fixtures\models'
 ```
 
-Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. Compact is available for verification only.
+Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the FP32 Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. `compact` is a `models verify` selection; for Compact inference choose `examples run documents -Model Compact` or `benchmark local`.
 
 ## Larger local examples
 

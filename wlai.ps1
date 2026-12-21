@@ -2,7 +2,8 @@
 # Parse literal tokens so abbreviated switches cannot grant permission.
 $ErrorActionPreference='Stop'
 $usage=@'
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 <command> [options]
+pwsh -NoProfile -File ./wlai.ps1 <command> [options]
+For noninteractive use, supply -Goal with guide.
   help
   guide                                    [-Goal install|search|vision|chat|performance|release]
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
@@ -97,7 +98,8 @@ try {
         $goal=$options.Goal
         if (!$goal) {
             'Choose a goal: ' + ($choices.Keys -join ', ')
-            $goal=Read-Host 'Goal (Enter to exit)'
+            try { $goal=Read-Host 'Goal (Enter to exit)' }
+            catch { Reject-Usage 'Use guide -Goal <name> in noninteractive mode' }
             if (!$goal) {exit 0}
         }
         if (!$choices.Contains($goal)) { Reject-Usage 'Unknown goal' }

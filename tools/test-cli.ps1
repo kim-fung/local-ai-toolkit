@@ -24,6 +24,7 @@ try {
     Check 0 'search: MiniLM' @('examples','list')
     Check 0 'No service' @('guide','-Goal','chat')
     Check 0 'without weights' @('guide','-Goal','search')
+    Check 2 'guide -Goal' @('guide')
     Check 0 'Dry run:.*-RunLocal' @('examples','run','qwen','-Model','Hybrid')
     Check 0 'Dry run:.*-RunLocal' @('examples','run','documents','-Model','Lexical')
     Check 0 'Dry run:.*-RunLocal' @('benchmark','local','-Directory',$data)
@@ -72,6 +73,25 @@ exit 0
     }
     Check 0 'fixture Vision' @('examples','run','vision','-Directory',$data,'-RunLocal')
     Check 2 'fixture Retrieval' @('examples','run','search','-RunLocal','-Directory',$data)
+    foreach ($example in 'cached-qwen','document-search','inference-bench') {
+        $stub=New-Item -ItemType Directory -Path "$copy/examples/$example"
+        @'
+[CmdletBinding()]param([string]$Model,[string]$Action,[string]$Mode,[string]$Directory,[switch]$RunLocal)
+if (!$RunLocal) { throw 'Missing explicit grant' }
+if ($Directory) {
+    if (!(Test-Path -LiteralPath $Directory)) {throw 'Missing fixture path'}
+    'fixture benchmark local'
+    exit 2
+}
+"fixture $Model $Action$Mode"
+if ($Model -eq 'Small') {exit 1}
+exit 0
+'@ | Set-Content -LiteralPath "$stub/run.ps1"
+    }
+    Check 0 'fixture Medium Generate' @('examples','run','qwen','-Model','Medium','-RunLocal')
+    Check 1 'fixture Small Generate' @('examples','run','qwen','-Model','Small','-RunLocal')
+    Check 0 'fixture Compact Evaluate' @('examples','run','documents','-Model','Compact','-RunLocal')
+    Check 2 'fixture benchmark local' @('benchmark','local','-Directory',$data,'-RunLocal')
     foreach ($name in 'install','update','uninstall','rollback') {
         Check 0 "fixture $name Claude sample True" @($name,'-Project',$data,'-HostName','Claude','-Skill','sample','-Apply')
     }
