@@ -1,10 +1,13 @@
 # Can this reader ship offline?
 
-A desktop app proposes bundling a fictional text reader. Compare two workloads before scheduling target tests. Run from the repository root with PowerShell 7. The example reads local data only. It needs no additional modules, inventory, downloads, model files or elevation.
+A desktop app proposes bundling a fictional text reader for a mixed x64 and Arm64 fleet. Compare two workloads and check both packages before scheduling target tests. Run from the repository root with PowerShell 7. The scripts read synthetic manifests only. They need no additional modules, inventory, downloads, model files or elevation.
 
 ```powershell
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1 -Scenario long-context
+pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1 -Scenario arm64
+pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1
+pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1 -Scenario failed-update
 pwsh -NoProfile -File examples/deployment-preflight/test.ps1
 ```
 
@@ -12,8 +15,22 @@ pwsh -NoProfile -File examples/deployment-preflight/test.ps1
 |---|---:|---:|---|
 | [Compact](compact.psd1) | 640 MiB | 1536 MiB | `CANDIDATE` for testing, exit 0 |
 | [Long context](long-context.psd1) | 640 MiB | 3072 MiB | `BLOCKED: memory`, exit 2 |
+| [Arm64](arm64.psd1) | 640 MiB | 1408 MiB | `CANDIDATE` for testing, exit 0 |
 
-Both fit the 768 MiB artifact allowance. Only compact fits the separate 2048 MiB runtime budget. The figures are synthetic. For a real estimate include loaded weights, working buffers, caches and concurrent requests. Measure startup and sustained peak on the target with the largest supported input. Check package dependencies and update space separately.
+All three fit the 768 MiB bundle allowance. Long context exceeds the x64 runtime budget despite having the same file size. All numbers and compatibility rules here are fictional application policies.
+
+## Troubleshoot a fleet hold
+
+[Fleet preflight](fleet.ps1) requires exactly one matching plan for each of `win-x64` and `win-arm64`. The default pairs compact with Arm64 and exits 0. `failed-update` changes the Arm64 plan in memory. Expect x64 to remain a candidate, four Arm64 blockers and `FLEET BLOCKED` (exit 2). Read the final status before scheduling fleet tests.
+
+| Blocker | What to check before retrying |
+|---|---|
+| `graph` | The update reused the x64 opset 18 export. Restore the reviewed Arm64 opset 17 graph. Check operator coverage, tensor shapes and output quality after export. |
+| `assets` | The graph references external weights. Restore `reader.data` from the same revision and verify the packaged relative path on a clean install. |
+| `update` | With the old version still installed, 700 MiB free falls short of 640 MiB for the new bundle plus 128 MiB scratch. Keep the working copy until validation succeeds. |
+| `rollback` | Interrupt staging and simulate a post-activation load failure. Confirm the previous graph, weights, tokenizer, configuration and runtime restore together and pass an offline smoke test. |
+
+To try other combinations, pass `-Plans` a hashtable keyed by both target names with imported manifests as values. Missing, mismatched and additional architectures block the fleet. The example performs no installation or rollback.
 
 ## Try a second failure
 
@@ -31,8 +48,9 @@ Expect both `rights` and `memory` blockers and exit 2. Reducing context leaves t
 The [script](preflight.ps1) uses one fixed application policy. Apply these checks independently:
 
 - **Network:** require `bundled` delivery and `RequiresNetwork = $false`. Check setup, first launch and inference on a clean offline target. Include runtime dependencies and any activation step.
-- **Target:** match `win-x64` and the fictional `ReaderCPU-2` runtime. If either differs, review the build, OS requirements, model format and operator support, then test loading and expected output on the intended target.
-- **Budgets:** require positive whole MiB within both limits. If peak is unknown, measure it. After changing model or workload, repeat quality and memory checks.
+- **Assets and permission:** require `reader.onnx`, `reader.data`, `tokenizer.json`, `config.json`, `NOTICE` and `<target>/ReaderCPU-2.dll`. If `permission` fails, verify the normal app identity can read each packaged file without elevation. Check runtime loading separately.
+- **Target and graph:** the fictional `ReaderCPU-2` profile accepts INT8 quantize/dequantize (`int8-qdq`) graphs at opset 17 or 18 on x64 and 17 on Arm64. Verify native dependencies, OS support, actual graph loading and expected output on each target.
+- **Budgets:** require positive whole MiB for `FileMiB` (complete staged bundle) and `PeakMiB` (2048 MiB maximum on x64, 1536 MiB on Arm64). Measure startup and sustained peaks including weights, caches, working buffers and concurrent requests at the largest supported input. Repeat after changing model or workload.
 - **Fallback:** require `manual` entry. Test the missing-model and failed-inference paths with synthetic text. Preserve the user's work and keep it local.
 
-This checks declarations only. Extra fields have no effect. A candidate still needs independent rights review and real target evidence for compatibility, resource use, quality, network behavior and fallback. The example runs no inference and makes no device placement or release claim.
+This checks declarations only. Additional asset names and extra manifest fields are ignored. A candidate still needs independent rights review and real target evidence for compatibility, resource use, quality, network behavior and fallback. The example runs no inference and makes no device placement or release claim.
