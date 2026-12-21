@@ -2,6 +2,8 @@
 
 Evidence guidance checked 2026-12-21. Recheck the runtime, device and model version for each claim.
 
+Use supplied evidence first. Obtain scoped permission before live workloads, device inspection, trace capture, network or hardware changes. A test description is not permission. If blocked, provide the exact unexecuted test, prerequisite and evidence expected. For a switch assessment establish a measurable gap first; preserve the incumbent and do not edit unless asked.
+
 ## Separate observed facts from claims
 
 Use the project's documented build and test commands. Record command, exit, revision, package, target architecture, OS build, SDK/model revision, data boundary and evidence location. Keep personal identifiers, private paths, model inputs and raw customer output out of reports. Record passed, failed, blocked or skipped with reasons. A timeout is a failure. Missing access is blocked. A simulated fault proves only the exercised control flow.

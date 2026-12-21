@@ -73,6 +73,7 @@ sealed class NativeModel : ILocalModel, IDisposable
             request.SetOptions(new RequestOptions {
                 Search = new SearchOptions { MaxOutputTokens = 192, Temperature = 0.0f }
             });
+            if (!(await session.PreflightRequestAsync(request, ct)).Fits) return false;
             await using var stream = session.ProcessStreamingRequestAsync(request, ct);
             await foreach (var item in stream)
             {

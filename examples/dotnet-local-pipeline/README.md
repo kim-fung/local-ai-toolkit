@@ -8,7 +8,7 @@ From this directory with PowerShell and .NET SDK 11.0.101 already installed:
 pwsh -NoProfile -File ./check.ps1
 ```
 
-The script disables CLI telemetry and workload update checks for its process, builds Release with warnings as errors and runs 13 deterministic checks. Expect `1..13` with all `ok` and exit 0. The project uses its own source-free NuGet.Config, locked empty dependency graph and disabled audit. Only `bin/` and `obj/` are build outputs.
+The script disables CLI telemetry and workload update checks for its process, builds Release with warnings as errors and runs 21 deterministic checks, including empty completions on both providers. Expect `1..21` with all `ok` and exit 0. The project uses its own source-free NuGet.Config, locked empty dependency graph and disabled audit. Only `bin/` and `obj/` are build outputs.
 
 Try both routes after building:
 
