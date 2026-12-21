@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai
-description: Use when choosing or adding on-device AI to Windows or cross-platform apps. Covers Windows ML (WinML), Foundry Local, Windows AI APIs, offline LLMs, OCR, image descriptions, speech, local search and ONNX inference. Not for cloud-only setup or unrelated edits.
+description: Use when choosing or adding on-device AI to Windows or cross-platform apps. Windows ML, Foundry Local, Windows AI APIs, ONNX, offline LLMs, OCR, captions, speech and search. Also handles slow inference, NPU use or migration if specialists are absent. Not for cloud-only setup or unrelated edits.
 ---
 
 # Windows local AI
@@ -11,8 +11,6 @@ Route by action. Ignore unrelated work and product names in sample data. Respect
 | Feature, model choice or fallback policy | This entry |
 | Existing behavior, speed or placement | `windows-local-ai-verify`; no unsolicited migration |
 | Provider switch assessment, migration, second backend or rollback | `windows-local-ai-migrate` |
-
-Use a specialist only if trusted, available and permitted. Let it follow its own guide and report once. Otherwise own the work here. A requested switch with a speed target is migration; “why is this slow?” is diagnosis.
 
 ## Establish the contract
 
@@ -30,7 +28,7 @@ Use a specialist only if trusted, available and permitted. Let it follow its own
 
 ## Load only the selected path
 
-Skip competing recipes for a named provider.
+Skip competing recipes for a named provider. Read shared prerequisites and the matching operation only. For non-OCR tasks skip the receipt walkthrough; for embeddings skip summary generation.
 
 | Need | Open |
 |---|---|

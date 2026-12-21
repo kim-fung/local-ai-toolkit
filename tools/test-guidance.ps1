@@ -12,7 +12,9 @@ $assertions = @{
     'references/windows-ml.md' = @('mixed execution','quality','CPU','device loss','experimental','no end-user distribution','session.disable_cpu_ep_fallback')
     'references/integration.md' = @('Electron','WinForms','WinUI','WPF','Tauri','Flutter','Node\.js','Python','C\+\+','revok')
     'references/selection.md' = @('no automatic engine switch','vendor SDK','(mandatory|required) NPU','Ollama','llama\.cpp','Foundry Local')
-    'SKILL.md' = @('advice','no unsolicited migration','Prefer Microsoft when comparable','failed route','No silent cloud fallback','switch assessment','Never accept terms','live workloads')
+    'SKILL.md' = @('advice','no unsolicited migration','Prefer Microsoft when comparable','failed route','No silent cloud fallback','switch assessment','Never accept terms','live workloads','if specialists are absent')
+    'references/proof.md' = @('revocations','drain or cancel','durable records','without restoring old permissions','offline restart')
+    '../windows-local-ai-verify/references/verification.md' = @('1.27','38 assigned','missing exporter','stop only that capture','opaque')
 }
 $missing = foreach ($name in $assertions.Keys) {
     $s = Get-Content -LiteralPath (Join-Path $root $name) -Raw

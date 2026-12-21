@@ -1,10 +1,12 @@
 # Windows AI APIs: choose and verify one local operation
 
-Use an OS-managed model when Windows supplies the exact result and the target machines can provision it. If you must freeze the weights, consider an app-distributed model instead. If the request is just to copy existing selectable text, use the app's normal Copy command. No recognition is needed.
+Use an OS-managed model if Windows supplies the required output and targets can provision it. For frozen weights consider app distribution. For selectable text use ordinary Copy; skip recognition.
 
 **Documentation snapshot: 2026-12-21** (access date for all links). Production baseline: [Windows App SDK 2.7.2 stable](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads). Check the app's resolved package, runtime, architecture and [stable release notes](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-2-0?pivots=stable) before using newer members. Keep [2.7.1-experimental](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-2-0?pivots=experimental) in a separate test build. Stable means the API shipped, not that a model is present or permitted.
 
 ## Copy receipt text in an existing WPF app
+
+Compilation only: cached AI 2.7.0 and Windows SDK 10.0.26100.87, with assembly warnings. Rebuild against resolved versions and test recognition.
 
 Keep the WPF window, commands and view model. Return text or a distinct no-text, unavailable, invalid-input, cancelled or failed outcome. Recognition alone does not identify the correct receipt total. Check currency, decimals and subtotal versus total against known answers.
 

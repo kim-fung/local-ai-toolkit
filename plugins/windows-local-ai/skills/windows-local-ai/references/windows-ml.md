@@ -4,7 +4,7 @@
 
 If placement is unclear and changes the plan, ask: **If the NPU is unavailable, may the app classify on CPU?** Record the answer, required devices, offline boundary (including first launch), maximum missed-defect rate and response deadline. Use the project's existing permissions for ordinary edits and tests. Obtain specific permission for device inspection, provisioning and trace collection. Without access, give the procedure and mark results unverified.
 
-Sources and release examples checked 2026-12-21. Recheck support before shipping.
+Sources and release examples checked 2026-12-21. The C# fragments compiled against cached 2.5.96 with assembly warnings. The 2.6.93 target below is source-reviewed; rebuild against the app's lock and test the installed binary before relying on it.
 
 ## Freeze the contract and package
 
