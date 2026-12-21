@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param([ValidateSet('Small','Medium','Hybrid')][string]$Model='Small',
       [ValidateSet('Inspect','Generate')][string]$Mode='Inspect', [switch]$RunLocal)
 $ErrorActionPreference='Stop'
@@ -12,13 +13,17 @@ $source=Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($entry.Fol
 $work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/qwen-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 Assert-LocalRuntimePath $source
+$required=128MB
 foreach ($name in $entry.Files.Keys) {
     if ($name -cnotin 'genai_config.json','tokenizer.json','model.onnx','model.onnx.data') {Block 'invalid manifest'}
     $file=Join-Path $source $name
     Assert-LocalRuntimePath $file
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) {Block "missing $name; no acquisition"}
-    if ((Get-Item -LiteralPath $file -Force).LinkType -or (Get-FileHash -LiteralPath $file).Hash -cne $entry.Files[$name]) {Block "unverified $name"}
+    $info=Get-Item -LiteralPath $file -Force
+    if ($info.LinkType -or ($info.Attributes -band [IO.FileAttributes]::Offline) -or (Get-FileHash -LiteralPath $file).Hash -cne $entry.Files[$name]) {Block "unverified $name"}
+    $required+=$info.Length
 }
+if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($work)).AvailableFreeSpace -lt $required) {Block 'insufficient local staging space'}
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
     foreach ($name in $entry.Files.Keys) {

@@ -24,6 +24,7 @@ internal static class Generate
             session.OutputMetadata["logits"].ElementType!=typeof(float) || session.OutputMetadata["logits"].Dimensions[^1]!=width)
             throw new InvalidDataException("Unsupported decoder");
         using var options=new RunOptions();
+        bool exact=false;
         foreach (var fixture in Fixtures)
         {
             var input=tokenizer.Format(fixture.Request);
@@ -67,6 +68,10 @@ internal static class Generate
                     var last=previous;
                     previous=result;
                     last?.Dispose();
+                    if(watch.Elapsed.TotalSeconds>90)throw new TimeoutException();
+                    var shape=result[0].GetTensorTypeAndShape().Shape;
+                    if (shape.Length!=3 || shape[0]!=1 || (shape[1]!=1 && shape[1]!=input.Length) || shape[2]!=width)
+                        throw new InvalidDataException("Unexpected logits shape");
                     var logits=result[0].GetTensorDataAsSpan<float>();
                     if(logits.Length<width || logits.Length%width!=0)throw new InvalidDataException();
                     var row=logits[^width..];
@@ -90,10 +95,11 @@ internal static class Generate
             }
             if(answer.Count==Limit)throw new InvalidDataException("Incomplete generation");
             string text=tokenizer.Decode(answer);
+            if(watch.Elapsed.TotalSeconds>90)throw new TimeoutException();
             Console.WriteLine(FormattableString.Invariant($"{fixture.Name} generated={answer.Count} firstMs={first:F1} totalMs={watch.Elapsed.TotalMilliseconds:F1} | {text}"));
-            if(fixture.Name=="copy" && text!="MAPLE")return 1;
+            if(fixture.Name=="copy") exact=text=="MAPLE";
         }
-        Console.WriteLine("PASS: exact copy and three completed synthetic generations; review summaries separately.");
-        return 0;
+        Console.WriteLine($"Completed three synthetic generations; exact copy={exact}. Review summaries separately.");
+        return exact ? 0 : 1;
     }
 }
