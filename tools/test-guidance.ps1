@@ -1,0 +1,23 @@
+#Requires -Version 7.0
+# A regression alarm for wording with known consequences. This cannot measure agent behavior.
+$ErrorActionPreference = 'Stop'
+$root = Join-Path (Split-Path $PSScriptRoot) 'plugins/windows-local-ai/skills/windows-local-ai'
+$assertions = @{
+    'references/windows-ai-apis.md' = @(
+        'VideoScaler.{0,150}optional','Developer Mode','26300\.8553','automatic.{0,160}CPU',
+        'OcrEngine\.IsLanguageSupported','OcrEngine\.MaxImageDimension','systemAIModels','clipboard history'
+    )
+    'references/foundry-local.md' = @('IsNullOrWhiteSpace','FinishReason\.Stop','offline','DownloadAndRegisterEpsAsync','UnloadAsync')
+    'references/windows-ml.md' = @('mixed execution','quality','CPU','device loss','experimental','no end-user distribution')
+    'references/integration.md' = @('Electron','WinForms','WinUI','WPF','Tauri','Flutter','Node\.js','Python','C\+\+','revok')
+    'references/selection.md' = @('no automatic engine switch','vendor SDK','mandatory NPU','Ollama','llama.cpp','Foundry Local')
+    'SKILL.md' = @('advice','no unsolicited migration','Prefer Microsoft when comparable','failed route','No silent cloud fallback')
+}
+$missing = foreach ($name in $assertions.Keys) {
+    $s = Get-Content -LiteralPath (Join-Path $root $name) -Raw
+    foreach ($pattern in $assertions[$name]) {
+        if ($s -notmatch $pattern) { "$name : $pattern" }
+    }
+}
+if ($missing) { throw "Missing guidance anchors; review the change:`n$($missing -join "`n")" }
+'PASS: scoped guidance anchors. Human review still required for changed semantics.'
