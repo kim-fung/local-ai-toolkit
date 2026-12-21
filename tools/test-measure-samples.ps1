@@ -23,7 +23,7 @@ function Assert-Rejected([string]$json) {
 try {
     $row = '{"cohort":"set1","route":"a","phase":"warm","ms":100,"serial":true}'
     $data = "[$row," + $row.Replace('100','300') + ',' + $row.Replace('warm','cold') + ',' +
-        $row.Replace('"a"','"b"').Replace('true','false') + ']'
+        $row.Replace('"a"','"b"') + ']'
     $groups = @(Read-Summary $data)
     if ($groups.Count -ne 3) { throw 'Expected separate warm, cold and second route distributions' }
     $warm = $groups.Where({ $_.route -eq 'a' -and $_.phase -eq 'warm' })[0]
@@ -32,6 +32,8 @@ try {
     foreach ($g in $groups.Where({ $_.phase -eq 'cold' -or $_.route -eq 'b' })) {
         if ($g.countSamples -ne 1 -or $null -ne $g.requestsPerSecond) { throw 'Unsupported rate' }
     }
+    $parallel = Read-Summary "[$row,$row]".Replace('true','false')
+    if ($null -ne $parallel.requestsPerSecond) { throw 'Overlapping requests cannot establish rate' }
     $series = 20..1 | ForEach-Object { $row.Replace('100',"$_") }
     $many = Read-Summary ('[' + ($series -join ',') + ']')
     if ($many.p95Ms -ne 19 -or $many.medianMs -ne 10.5) { throw 'Expected nearest-rank p95' }
