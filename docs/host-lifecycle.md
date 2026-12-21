@@ -13,7 +13,9 @@ pwsh -NoProfile -File tools/test-host-discovery.ps1 -Client OpenCode -Executable
 pwsh -NoProfile -File tools/test-host-discovery.ps1 -Client Copilot -Executable copilot -RunLocal
 ```
 
-The last command checks both opt-in gates. Without `-RunLocal`, discovery exits 2 before executable lookup. Each opted-in run uses a new temporary tree. Copilot uses a temporary profile, `COPILOT_OFFLINE=true`, disabled updates and telemetry, and a process-only plugin mount. OpenCode uses the existing service and its normal inherited discovery policy. The script closes only its temporary locations between changes. It checks for a unique marker and waits for three consistent catalog snapshots on empty controls. Initial indexing exceeded the old 12-second limit; the retry loop now allows 60 seconds per catalog, excluding any overrun by an individual CLI call.
+The last command checks both opt-in gates. Without `-RunLocal`, discovery exits 2 before executable lookup. Each opted-in run uses a new temporary tree. Copilot queries its catalog directly with a temporary profile, `COPILOT_OFFLINE=true`, disabled updates and telemetry, and a process-only plugin mount.
+
+OpenCode uses the existing service and its normal inherited discovery policy. Only the OpenCode branch closes its temporary locations between changes, checks for a unique marker and waits for three consistent catalog snapshots on empty controls. Initial indexing exceeded the old 12-second limit; the retry loop now allows 60 seconds per catalog, excluding any overrun by an individual CLI call.
 
 ## Observed on 2026-12-21
 
