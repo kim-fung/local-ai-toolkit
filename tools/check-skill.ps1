@@ -28,6 +28,7 @@ function Assert-Package([string]$Folder) {
         if (!$text.Trim() -or $text -match '(?i)[a-z]:[\\/]Users[\\/]|local-only[/\\]|internal-only[/\\]|[/\\]private-data[/\\]') { throw "Empty or private reference: $file" }
         if ($file -cne 'SKILL.md' -and !$entryText.Contains("]($file)")) { throw "Unreachable: $file" }
         if ($file -notlike '*.md') { continue }
+        if ($text -match '(?m)^\s*\[[^\]]+\]:|\]\s*\[|<\s*(a|img)\s') { throw "Unsupported link syntax: $file" }
         foreach ($match in [regex]::Matches($text,'\]\(([^)]+)\)')) {
             $target = $match.Groups[1].Value
             if ($target.StartsWith('https://')) { continue }
@@ -64,11 +65,8 @@ try {
     Set-Content $md $original -NoNewline
     Rename-Item -LiteralPath (Join-Path $copy 'references/proof.md') -NewName 'missing.md'
     Expect-Rejection $copy 'Missing:'
-    'PASS: standalone copy; rejected parent link, wrong name, private data marker and missing reference.'
+    'PASS: standalone copy; rejected parent link, indirect link, wrong name, private marker and missing reference.'
 } finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force
 }
-if ($CheckInventory) {
-    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'test-inventory.ps1')
-    if ($LASTEXITCODE -ne 0) { throw 'Inventory checks failed' }
-}
+& (Join-Path $PSScriptRoot 'test-inventory.ps1') -Inspect:$CheckInventory

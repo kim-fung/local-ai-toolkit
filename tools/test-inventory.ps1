@@ -84,15 +84,24 @@ if (!(Test-Path -LiteralPath $probe -PathType Leaf)) {
     '1..1'
     exit 1
 }
-Test-DeniedSources
-Test-PartialSources
+if ($IsWindows) {
+    Test-DeniedSources
+    Test-PartialSources
+}
 $default = & pwsh -NoProfile -NonInteractive -File $probe 2>&1
 Assert-Inventory ($LASTEXITCODE -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default process contract'
-$lines = & pwsh -NoProfile -NonInteractive -File $probe -Inspect 2>&1
-Assert-Inventory ($LASTEXITCODE -eq 0) 'inspection exit code'
-$live = Read-Report $lines
-Assert-Inventory ($live.osBuild -eq [Environment]::OSVersion.Version.Build) 'wrong Windows build'
-Assert-Inventory ($live.osArchitecture -eq [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) 'wrong OS architecture'
-Assert-Inventory ($live.processArchitecture -eq [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()) 'wrong PowerShell process architecture'
+if ($Inspect) {
+    $lines = & pwsh -NoProfile -NonInteractive -File $probe -Inspect 2>&1
+    Assert-Inventory ($LASTEXITCODE -eq 0) 'inspection exit code'
+    $live = Read-Report $lines
+    if ($IsWindows) {
+        Assert-Inventory ($live.osBuild -eq [Environment]::OSVersion.Version.Build) 'wrong Windows build'
+        Assert-Inventory ($live.osArchitecture -eq [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) 'wrong OS architecture'
+        Assert-Inventory ($live.processArchitecture -eq [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()) 'wrong PowerShell process architecture'
+    } else {
+        Assert-Inventory ($live.osBuild -eq 'unknown' -and $live.visibleMemoryMiB -eq 'unknown') 'non-Windows claims'
+    }
+    '# Explicit inventory output checked.'
+} else { '# Live inventory skipped; use -Inspect only with permission.' }
 "ok 1 - $target"
 '1..1'

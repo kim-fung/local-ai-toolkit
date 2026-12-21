@@ -15,15 +15,25 @@ $ErrorActionPreference = 'Stop'
 $WarningPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
 
-# Project only model labels and numeric versions, never serialize CIM objects.
+# Emit only fixed family labels. Even printable device names may embed asset IDs.
 function Format-Device([string]$Name, [string]$Driver) {
-    $Name = $Name.Trim()
-    if ($Name -notmatch '\A[A-Za-z0-9][A-Za-z0-9 ()+.,@®™_-]{0,119}\z' -or
-        $Name -match '[0-9a-f]{8}|S-1-\d|\b(serial|uuid|hostname|username)\b|\S@\S') {
-        $Name = 'unknown'
+    $label = switch -Regex ($Name.Trim()) {
+        '^AMD EPYC\b'                   { 'AMD EPYC'; break }
+        '^AMD Ryzen\b'                  { 'AMD Ryzen'; break }
+        '^AMD Radeon'                   { 'AMD Radeon'; break }
+        '^NVIDIA GeForce\b'             { 'NVIDIA GeForce'; break }
+        '^NVIDIA RTX\b'                 { 'NVIDIA RTX'; break }
+        '^Intel(?:\(R\))? Core'         { 'Intel Core'; break }
+        '^Intel(?:\(R\))? Xeon'         { 'Intel Xeon'; break }
+        '^Intel(?:\(R\))? Arc'          { 'Intel Arc'; break }
+        '^Intel(?:\(R\))? AI Boost'     { 'Intel AI Boost'; break }
+        '^(?:Qualcomm )?Snapdragon'     { 'Snapdragon'; break }
+        '^Qualcomm.*Hexagon'            { 'Qualcomm Hexagon'; break }
+        '^Microsoft (Hyper-V|Remote Display)' { 'Virtual display'; break }
+        default                          { 'unknown' }
     }
     if ($Driver -notmatch '\A[0-9]{1,6}(\.[0-9]{1,6}){1,3}\z') { $Driver = 'unknown' }
-    @{ name = $Name; driverVersion = $Driver }
+    @{ name = $label; driverVersion = $Driver }
 }
 
 $report = [ordered]@{
