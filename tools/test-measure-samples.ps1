@@ -34,6 +34,13 @@ try {
     }
     $parallel = Read-Summary "[$row,$row]".Replace('true','false')
     if ($null -ne $parallel.requestsPerSecond) { throw 'Overlapping requests cannot establish rate' }
+    $cold = Read-Summary "[$row,$row]".Replace('warm','cold')
+    if ($null -ne $cold.requestsPerSecond) { throw 'Cold observations must never produce a rate' }
+    foreach ($extreme in '1e308','1e-308') {
+        $result = Read-Summary "[$row,$row]".Replace('100',$extreme)
+        if ($null -ne $result.requestsPerSecond -or ![double]::IsFinite($result.medianMs) -or
+            ![double]::IsFinite($result.p95Ms)) { throw 'Do not report overflow or underflow as a valid rate' }
+    }
     $series = 20..1 | ForEach-Object { $row.Replace('100',"$_") }
     $many = Read-Summary ('[' + ($series -join ',') + ']')
     if ($many.p95Ms -ne 19 -or $many.medianMs -ne 10.5) { throw 'Expected nearest-rank p95' }
