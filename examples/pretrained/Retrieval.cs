@@ -40,6 +40,9 @@ internal static class Retrieval
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < lines.Length; i++)
             Require(!string.IsNullOrWhiteSpace(lines[i]) && ids.TryAdd(lines[i], i), "Invalid vocabulary entry.");
+        // Independently looked up in the pinned vocab (zero-based), including rec + ##har + ##ge.
+        Require(Encode(ids, TimingText).Ids.SequenceEqual(new long[] {101,2129,2079,1045,25141,1037,6404,20786,1029,102}), "Password token mismatch.");
+        Require(Encode(ids, Queries[1].Text).Ids.SequenceEqual(new long[] {101,2073,2064,1045,28667,8167,3351,2026,3751,2482,1029,102}), "Car token mismatch.");
         return ids;
     }
 
@@ -141,11 +144,36 @@ internal static class Retrieval
         return Pool(output.GetTensorDataAsSpan<float>(), mask);
     }
 
-    public static float[] Embed(InferenceSession session, string[] vocabulary, string text)
+    public static Func<float[]> TimingProbe(InferenceSession session, string[] vocabulary)
     {
-        Require(Documents.Any(d => d.Text == text) || Queries.Any(q => q.Text == text), "Only built-in fixtures are allowed.");
         CheckSession(session);
-        return Infer(session, Vocabulary(vocabulary), text);
+        var ids = Vocabulary(vocabulary);
+        return () => Infer(session, ids, TimingText);
+    }
+
+    public static void Compare(InferenceSession fp32, InferenceSession compact, string[] vocabulary)
+    {
+        CheckSession(fp32);
+        CheckSession(compact);
+        var ids = Vocabulary(vocabulary);
+        var corpus = Documents.Select(d => d.Text).Concat(Queries.Select(q => q.Text)).ToArray();
+        var a = corpus.Select(s => Infer(fp32, ids, s)).ToArray();
+        var b = corpus.Select(s => Infer(compact, ids, s)).ToArray();
+        double minCos = Enumerable.Range(0, corpus.Length).Min(i => Dot(a[i],b[i]));
+        int agree = 0;
+        double maxDelta = 0;
+        for (int q = 0; q < Queries.Length; q++)
+        {
+            int row = Documents.Length + q;
+            var scores = Documents.Select((d,i) => (d.Id, A:Dot(a[i],a[row]), B:Dot(b[i],b[row]))).ToArray();
+            maxDelta = Math.Max(maxDelta, scores.Max(s => Math.Abs(s.A - s.B)));
+            var left = scores.OrderByDescending(s => s.A).ThenBy(s => s.Id, StringComparer.Ordinal).ToArray();
+            var right = scores.OrderByDescending(s => s.B).ThenBy(s => s.Id, StringComparer.Ordinal).ToArray();
+            if (left[0].Id == right[0].Id) agree++;
+            Console.WriteLine(FormattableString.Invariant($"expected={Queries[q].Expected} fp32={left[0].Id} compact={right[0].Id} margins={left[0].A-left[1].A:F6}/{right[0].B-right[1].B:F6}"));
+        }
+        Console.WriteLine(FormattableString.Invariant($"vectors={a.Length} minCosine={minCos:F6} pairs={Documents.Length*Queries.Length} maxDelta={maxDelta:F6} top1Agreement={agree}/{Queries.Length}"));
+        Console.WriteLine("Descriptive comparison only. Rebuild the index and requalify before changing exports.");
     }
 
     static HashSet<string> Terms(string text) => Basic(text).Where(t => char.IsAsciiLetterOrDigit(t[0])).ToHashSet(StringComparer.Ordinal);
@@ -225,6 +253,7 @@ internal static class Retrieval
         states[0] = float.NaN;
         Reject(() => Pool(states, [1, 1, 0]));
         Require(Rank([], _ => throw new InvalidOperationException()).Length == 0, "Denied document scored.");
+        Require(Rank(["rooms"], i => Documents[i].Id == "rooms" ? 1 : throw new InvalidOperationException()).Single() == "rooms", "Denied row scored.");
         var allowed = Documents.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
         string[] winners = ["login", "parking", "print", "badge", "rooms"];
         Require(Queries.Select(q => Lexical(allowed, q.Text).First()).SequenceEqual(winners), "Lexical baseline mismatch.");

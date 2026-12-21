@@ -1,0 +1,42 @@
+[
+  {
+    "task": "Vision",
+    "name": "mobilenetv2-12.onnx",
+    "source": "https://huggingface.co/onnxmodelzoo/mobilenetv2-12/resolve/23a2a25eaaa6fcd61865414c8a1acf13dda66b7a/mobilenetv2-12.onnx",
+    "terms": "Apache-2.0 per the ONNX Model Zoo conversion card; ImageNet provenance needs separate review before distribution.",
+    "bytes": 13964571,
+    "sha256": "C0C3F76D93FA3FD6580652A45618618A220FCED18BABF65774ED169DE0432AD5"
+  },
+  {
+    "task": "Vision",
+    "name": "synset.txt",
+    "source": "https://raw.githubusercontent.com/onnx/models/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/validated/vision/classification/synset.txt",
+    "terms": "ONNX Models repository; check ImageNet and WordNet label attribution and terms separately.",
+    "bytes": 31675,
+    "sha256": "ACF75EF0ABE89694B19056E0796401068B459C457BAA30335F240C7692857355"
+  },
+  {
+    "task": "Retrieval",
+    "name": "minilm.onnx",
+    "source": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/onnx/model.onnx",
+    "terms": "Apache-2.0 per sentence-transformers/all-MiniLM-L6-v2 model card.",
+    "bytes": 90405214,
+    "sha256": "6FD5D72FE4589F189F8EBC006442DBB529BB7CE38F8082112682524616046452"
+  },
+  {
+    "task": "Compact",
+    "name": "minilm-avx2.onnx",
+    "source": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/onnx/model_quint8_avx2.onnx",
+    "terms": "Apache-2.0 per sentence-transformers/all-MiniLM-L6-v2 model card; quantized AVX2 export.",
+    "bytes": 23046789,
+    "sha256": "B941BF19F1F1283680F449FA6A7336BB5600BDCD5F84D10DDC5CD72218A0FD21"
+  },
+  {
+    "task": "Retrieval",
+    "name": "vocab.txt",
+    "source": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/raw/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/vocab.txt",
+    "terms": "Same pinned repository as MiniLM; confirm tokenizer provenance before redistribution.",
+    "bytes": 231508,
+    "sha256": "07ECED375CEC144D27C900241F3E339478DEC958F92FDDBC551F295C992038A3"
+  }
+]

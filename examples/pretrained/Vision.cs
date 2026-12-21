@@ -53,7 +53,10 @@ internal static class Vision
         using var options = new RunOptions();
         using var image = OrtValue.CreateTensorValueFromMemory(data, new long[] { 1, 3, Side, Side });
         using var result = session.Run(options, new Dictionary<string, OrtValue> { [input] = image }, new[] { output });
-        var logits = result.Single().GetTensorDataAsSpan<float>().ToArray();
+        var outputTensor = result.Single();
+        if (!outputTensor.GetTensorTypeAndShape().Shape.SequenceEqual(new long[] { 1, Classes }))
+            throw new InvalidDataException("Unexpected classifier result shape.");
+        var logits = outputTensor.GetTensorDataAsSpan<float>().ToArray();
         Validate(logits);
         return logits;
     }
@@ -117,6 +120,7 @@ internal static class Vision
             throw new ArgumentException("Expected 1000 single-line ImageNet labels.", nameof(labels));
 
         Console.WriteLine("Synthetic drawings are outside the training domain. Softmax percentages can be misleading.");
+        int positiveHits = 0;
         void Show(string name, byte[] rgb, params int[] targets)
         {
             var logits = Scores(session, rgb);
@@ -125,13 +129,19 @@ internal static class Vision
             foreach (var (i, probability) in top)
                 Console.WriteLine(FormattableString.Invariant($"  [{i,3}] logit={logits[i]:G7} softmax={100 * probability:F4}% {labels[i]}"));
             if (targets.Length > 0)
-                Console.WriteLine($"  expected={string.Join(',', targets)} top1={targets.Contains(top[0].Index)} top5={top.Any(t => targets.Contains(t.Index))}");
+            {
+                bool hit = top.Any(t => targets.Contains(t.Index));
+                if (hit) positiveHits++;
+                Console.WriteLine($"  expected={string.Join(',', targets)} top1={targets.Contains(top[0].Index)} top5={hit}");
+            }
             else
                 Console.WriteLine("  Texture-only control: no animal present. A classifier must still rank a class.");
         }
         Show("Analog wall clock", Draw(Clock), 409, 892);
         Show("Tennis ball", Draw(TennisBall), 852);
         Show("Zebra stripes", Draw(Stripes));
+        Console.WriteLine($"Drawing regression top-5: {positiveHits}/2");
+        if (positiveHits != 2) throw new InvalidDataException("Drawing regression");
     }
 
     public static void SelfTest()
