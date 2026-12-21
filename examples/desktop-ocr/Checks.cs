@@ -45,9 +45,14 @@ scan.Replace(1, 1, pixels);
 pixels[0] = 0;
 Check(observed.IsCancellationRequested, "replacement did not cancel");
 Expect(ScanState.Ready);
-await scan.ReadAsync("en-US");
+Check(scan.ReadAsync("en-US").IsCompletedSuccessfully, "replacement read queued behind old provider");
+Check(calls == 1, $"overlapping provider after replacement: expected 1 call, got {calls}");
+Expect(ScanState.Ready);
 late.SetResult("previous image");
 await old;
+Expect(ScanState.Ready);
+Check(calls == 1, "replacement started automatically");
+await scan.ReadAsync("en-US");
 Expect(ScanState.Success, "pixel 9");
 await scan.ReadAsync("blank");
 Expect(ScanState.Empty);
@@ -57,9 +62,28 @@ var pending = scan.ReadAsync("slow");
 scan.Cancel();
 Check(observed.IsCancellationRequested, "provider not signalled");
 Expect(ScanState.Cancelled);
+var atCancel = calls;
+for (int i = 0; i < 1000; i++)
+{
+    Check(scan.ReadAsync("slow").IsCompletedSuccessfully, "retry queued during cancellation");
+    scan.Cancel();
+}
+Check(calls == atCancel, "rapid retries started additional providers");
 late.SetResult("cancelled text");
 await pending;
 Expect(ScanState.Cancelled);
+Check(calls == atCancel, "queued retry started after cancellation");
+await scan.ReadAsync("en-US");
+Expect(ScanState.Success, "pixel 9");
+
+late = new(TaskCreationOptions.RunContinuationsAsynchronously);
+var failing = scan.ReadAsync("slow");
+scan.Replace(1, 1, [4]);
+scan.Replace(1, 1, [9]);
+late.SetException(new Exception("late failure"));
+await failing;
+Expect(ScanState.Ready);
+Console.WriteLine("PASS: single flight, no queued retries, late success and failure discarded");
 await scan.ReadAsync("offline");
 Expect(ScanState.Unavailable);
 await scan.ReadAsync("small-engine");
