@@ -1,0 +1,71 @@
+# Run only with permission to inspect this Windows machine.
+#requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$probe = Join-Path $PSScriptRoot '../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1'
+
+function Assert-Inventory($condition, $message) {
+    if (!$condition) { throw "Inventory assertion failed: $message" }
+}
+
+function Read-Report($lines) {
+    Assert-Inventory (@($lines).Count -eq 1) 'expected only one JSON line'
+    $report = $lines | ConvertFrom-Json -AsHashtable
+    $fields = 'status','osBuild','osArchitecture','processArchitecture','visibleMemoryMiB','cpu','gpu','npu','desktopRuntimeVersions','ocrResources','ocrReadiness','placement'
+    Assert-Inventory (!(Compare-Object $fields @($report.Keys))) 'unexpected report fields'
+    Assert-Inventory ($report.status -eq 'inspected' -and $report.placement -eq 'unknown' -and $report.ocrReadiness -eq 'unknown') 'inventory cannot establish execution or readiness'
+    Assert-Inventory ($report.ocrResources -in 'observed','unknown') 'invalid OCR hint'
+    foreach ($field in 'cpu','gpu','npu') {
+        Assert-Inventory ($report[$field] -is [array] -and $report[$field].Count) 'expected device array'
+        foreach ($device in $report[$field]) {
+            Assert-Inventory (!(Compare-Object @('name','driverVersion') @($device.Keys))) 'unexpected device fields'
+            Assert-Inventory ($device.driverVersion -match '^(unknown|\d+(\.\d+){1,3})$') 'invalid driver hint'
+        }
+    }
+    foreach ($version in $report.desktopRuntimeVersions) {
+        Assert-Inventory ($version -match '^(unknown|\d+\.\d+\.\d+)$') 'invalid runtime hint'
+    }
+    Assert-Inventory ($lines -notmatch 'private-canary|[\\/:]\\|[A-F0-9]{8}-[A-F0-9]{4}-|S-1-5-') 'sensitive output'
+    return $report
+}
+
+function Test-DeniedSources {
+    $calls = [Collections.Generic.List[string]]::new()
+    function Get-CimInstance($ClassName) {
+        $calls.Add($ClassName)
+        if ($ClassName -eq 'Win32_Processor') {
+            return [pscustomobject]@{ Name = 'C:\private-canary'; ProcessorId = 'private-canary' }
+        }
+        throw 'private-canary'
+    }
+    function Get-ChildItem { $calls.Add('directory'); throw 'private-canary' }
+    $default = & $probe *>&1
+    Assert-Inventory ($calls.Count -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default must not probe'
+    $report = Read-Report (& $probe -Inspect *>&1)
+    Assert-Inventory ($calls.Count -gt 0 -and $report.visibleMemoryMiB -eq 'unknown') 'denied memory source'
+    foreach ($field in 'cpu','gpu','npu') {
+        Assert-Inventory ($report[$field][0].name -eq 'unknown') 'unobservable or unsafe device name'
+    }
+    Assert-Inventory ($report.desktopRuntimeVersions[0] -eq 'unknown' -and $report.ocrResources -eq 'unknown') 'missing directory sources'
+}
+
+'TAP version 13'
+$target = 'Windows inventory is opt-in and redacted'
+if (!(Test-Path -LiteralPath $probe -PathType Leaf)) {
+    "not ok 1 - $target"
+    '  ---'
+    '  message: expected portable inventory script, got missing file'
+    '  ...'
+    '1..1'
+    exit 1
+}
+Test-DeniedSources
+$default = & pwsh -NoProfile -NonInteractive -File $probe 2>&1
+Assert-Inventory ($LASTEXITCODE -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default process contract'
+$lines = & pwsh -NoProfile -NonInteractive -File $probe -Inspect 2>&1
+Assert-Inventory ($LASTEXITCODE -eq 0) 'inspection exit code'
+$live = Read-Report $lines
+Assert-Inventory ($live.osBuild -eq [Environment]::OSVersion.Version.Build) 'wrong Windows build'
+Assert-Inventory ($live.osArchitecture -eq [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) 'wrong OS architecture'
+Assert-Inventory ($live.processArchitecture -eq [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()) 'wrong PowerShell process architecture'
+"ok 1 - $target"
+'1..1'
