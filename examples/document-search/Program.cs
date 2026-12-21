@@ -1,17 +1,26 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.ML.OnnxRuntime;
 
-if (args.Length != 7) return 2;
+if (args.Length is not (7 or 8)) return 2;
 string action = args[0], model = args[1], root = args[2], id = args[3], method = args[4];
+double? threshold = null;
+if (args.Length == 8)
+{
+    if (action != "search" || !double.TryParse(args[7], NumberStyles.AllowDecimalPoint,
+        CultureInfo.InvariantCulture, out double value) || !(value >= 0 && value <= 1)) return 2;
+    threshold = value;
+}
 string lexical = "v1/site-sentence/word-set/lexical";
 string stage = "open exclusive store";
 try
 {
-    using var store = new Store(root);
+    string working = action == "init" ? Path.Combine(AppContext.BaseDirectory, "state") : root;
+    using var store = new Store(working);
     if (action is "init" or "selftest" or "evaluate") store.Initialize();
     if (action is "update" or "delete" or "revoke")
     {
@@ -31,7 +40,11 @@ try
     void Run(string contract, Func<string,float[]> encode)
     {
         stage = "build index";
-        if (action is "init" or "build" or "rollback" or "evaluate") store.Build(contract, encode);
+        if (action is "init" or "build" or "rollback" or "evaluate")
+        {
+            var counts = store.Build(contract, encode);
+            Console.WriteLine($"reused={counts.Reused} built={counts.Built}");
+        }
         stage = "validate current catalog and compatible index; rebuild on mismatch";
         var rows = store.Read(contract, encode == null ? 0 : 384);
         Console.WriteLine($"model={model} documents={rows.DistinctBy(r => r.Source.Id).Count()} chunks={rows.Length} contract={contract}");
@@ -48,6 +61,8 @@ try
             var probe = Fixtures.HeldOut()[int.Parse(args[5]) - 1];
             Console.WriteLine(probe.Text);
             var result = Search.Rank(rows, probe.Text, encode).Single(r => r.Method == method);
+            if (threshold.HasValue) result = result with { Floor = threshold.Value };
+            Console.WriteLine(FormattableString.Invariant($"method={method} threshold={result.Floor}"));
             if (!result.Accepted) Console.WriteLine("abstain");
             else foreach (var hit in result.Hits.Where(h => h.Score >= result.Floor).Take(5))
                 Console.WriteLine(FormattableString.Invariant($"{hit.Source.Id} rev={hit.Source.Revision} part={hit.Source.Part} score={hit.Score:F4} {hit.Source.Text}"));
@@ -74,6 +89,12 @@ try
         string contract = Store.Hash(new { lexical, model, encoderSource = args[6], runtime = "1.28.3/CPU/384/mean/L2",
             graph = Convert.ToHexString(SHA256.HashData(graph)), vocab = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(vocab))) });
         Run(contract, encode);
+    }
+    if (action == "init")
+    {
+        stage = "publish initialized store";
+        store.Dispose(); // Release the Windows lease before moving the validated directory.
+        Directory.Move(working, root);
     }
     return 0;
 }

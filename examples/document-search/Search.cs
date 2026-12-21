@@ -10,6 +10,8 @@ record Ranking(string Method, double Floor, Hit[] Hits)
 {
     public bool Accepted => Hits.Length > 0 && Hits[0].Score >= Floor;
 }
+record Metrics(string Method, double Floor, int Positives, int Negatives, double Recall1, double Recall5,
+    double Recall10, double Mrr, int CorrectAccepted, int[] Misses, int[] Abstentions, int[] FalseAccepts);
 
 static class Search
 {
@@ -32,7 +34,7 @@ static class Search
 
     public static void Check(float[] vector, int width)
     {
-        if (vector.Length != width || width > 0 && !(Math.Abs(Dot(vector, vector) - 1) < 1e-5))
+        if (vector == null || vector.Length != width || width > 0 && !(Math.Abs(Dot(vector, vector) - 1) < 1e-5))
             throw new InvalidDataException();
     }
 
@@ -59,11 +61,10 @@ static class Search
             Order("hybrid", Fixtures.HybridFloor, (l, s) => (l + s) / 2)];
     }
 
-    public static void Evaluate(Row[] rows, Func<string,float[]> encode)
+    public static IEnumerable<Metrics> Measure(Row[] rows, Func<string,float[]> encode, Probe[] probes)
     {
-        var probes = Fixtures.HeldOut();
-        var results = probes.SelectMany(p => Rank(rows, p.Text, encode).Select(r =>
-            (r.Method, r.Floor, r.Accepted, Negative: p.Expected == null,
+        var results = probes.SelectMany((p, i) => Rank(rows, p.Text, encode).Select(r =>
+            (Probe: i + 1, r.Method, r.Floor, r.Accepted, Negative: p.Expected == null,
              Rank: Array.FindIndex(r.Hits, h => h.Source.Id == p.Expected) + 1))).ToArray();
         foreach (var group in results.GroupBy(x => x.Method))
         {
@@ -71,7 +72,20 @@ static class Search
             var neg = group.Where(x => x.Negative).ToArray();
             double Recall(int k) => pos.Count(x => x.Rank > 0 && x.Rank <= k) / (double)pos.Length;
             double mrr = pos.Average(x => x.Rank == 0 ? 0 : 1d / x.Rank);
-            Console.WriteLine(FormattableString.Invariant($"{group.Key} positives={pos.Length} recall@1={Recall(1):F4} recall@5={Recall(5):F4} recall@10={Recall(10):F4} MRR={mrr:F4} floor={group.First().Floor:F2} positiveAbstentions={pos.Count(x => !x.Accepted)} acceptedCorrect@1={pos.Count(x => x.Accepted && x.Rank == 1)} negativeFalseAccepts={neg.Count(x => x.Accepted)}/{neg.Length}"));
+            yield return new Metrics(group.Key, group.First().Floor, pos.Length, neg.Length, Recall(1), Recall(5),
+                Recall(10), mrr, pos.Count(x => x.Accepted && x.Rank == 1),
+                pos.Where(x => x.Rank != 1).Select(x => x.Probe).ToArray(),
+                pos.Where(x => !x.Accepted).Select(x => x.Probe).ToArray(),
+                neg.Where(x => x.Accepted).Select(x => x.Probe).ToArray());
+        }
+    }
+
+    public static void Evaluate(Row[] rows, Func<string,float[]> encode)
+    {
+        foreach (var m in Measure(rows, encode, Fixtures.HeldOut()))
+        {
+            Console.WriteLine(FormattableString.Invariant($"{m.Method} positives={m.Positives} recall@1={m.Recall1:F4} recall@5={m.Recall5:F4} recall@10={m.Recall10:F4} MRR={m.Mrr:F4} floor={m.Floor:F2} positiveAbstentions={m.Abstentions.Length} acceptedCorrect@1={m.CorrectAccepted} negativeFalseAccepts={m.FalseAccepts.Length}/{m.Negatives}"));
+            Console.WriteLine($"{m.Method} top1MissProbes=[{string.Join(',', m.Misses)}] abstainedPositiveProbes=[{string.Join(',', m.Abstentions)}] falseAcceptProbes=[{string.Join(',', m.FalseAccepts)}]");
         }
     }
 }

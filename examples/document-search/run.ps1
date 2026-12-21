@@ -6,6 +6,7 @@ param(
     [ValidateSet('Lexical','FP32','Compact')][string]$Model='Lexical',
     [ValidateSet('Lexical','Semantic','Hybrid')][string]$Method,
     [ValidateRange(1,72)][int]$Probe=1,
+    [string]$Threshold,
     [string]$Id='-',
     [ValidatePattern('\A[a-zA-Z0-9-]{1,40}\z')][string]$Store='demo'
 )
@@ -16,6 +17,10 @@ if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchite
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
 $Action=$Action.ToLowerInvariant()
+if ($PSBoundParameters.ContainsKey('Threshold')) {
+    if ($Action -ne 'search') {Block '-Threshold is for Search only'}
+    if ($Threshold -cnotmatch '\A(?:0|0?\.[0-9]+|1(?:\.0+)?)\z') {Block 'use a decimal threshold from 0 through 1'}
+}
 $Model=$Model.ToLowerInvariant()
 $actual=$Model -ne 'lexical'
 if ($actual -and $Action -notin 'init','build','evaluate','search') {Block 'omit -Model for this action'}
@@ -44,7 +49,7 @@ try {
     $root=Resolve-AssetRoot $root
     if ($Action -in 'init','evaluate','selftest') {
         if (Test-Path -LiteralPath $root) {Block 'store exists; use Build or choose a fresh -Store'}
-        New-Item -ItemType Directory -Path $root | Out-Null
+        New-Item -ItemType Directory -Path "$temp/state" | Out-Null
     } else {
         if (!(Test-Path -LiteralPath $root -PathType Container)) {Block 'missing store; use Init'}
         foreach ($name in 'catalog.bin','index.bin','lease') {
@@ -57,5 +62,7 @@ try {
     $encoder="$PSScriptRoot/../pretrained/Retrieval.cs"
     $hash=(Get-FileHash -LiteralPath $encoder -Algorithm SHA256).Hash
     $sources=@("$PSScriptRoot/Program.cs","$PSScriptRoot/Fixtures.cs","$PSScriptRoot/Search.cs","$PSScriptRoot/Store.cs","$PSScriptRoot/Tests.cs",$encoder)
-    Invoke-CachedRuntime -Work $temp -AppArgs $Action,$Model,$root,$Id,$Method.ToLowerInvariant(),$Probe,$hash -Sources $sources
+    $appArgs=@($Action,$Model,$root,$Id,$Method.ToLowerInvariant(),$Probe,$hash)
+    if ($PSBoundParameters.ContainsKey('Threshold')) { $appArgs += $Threshold }
+    Invoke-CachedRuntime -Work $temp -AppArgs $appArgs -Sources $sources
 } finally {Remove-Item -LiteralPath $temp -Recurse -Force}

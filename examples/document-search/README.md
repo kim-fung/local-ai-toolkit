@@ -20,7 +20,7 @@ For actual inference, use only the already staged `$env:TEMP/windows-local-ai/mo
 pwsh -NoProfile -File ./examples/document-search/test.ps1 -RunLocal -BothModels
 ```
 
-`Evaluate` and `SelfTest` use temporary stores, independent of the demo below. Each evaluation builds and reloads the snapshot, measures retrieval, then exercises stale-index refusal, edits, deletion, revocation, rebuild and lexical rollback. `test.ps1` verifies persistence across separate invocations; `-BothModels` adds an actual export mismatch check. Temporary compilation and test directories are removed on normal exit.
+`Evaluate` and `SelfTest` use temporary stores, independent of the demo below. Each evaluation builds and reloads the snapshot, measures retrieval, then exercises stale-index refusal, edits, deletion, revocation, rebuild and lexical rollback. `SelfTest` also counts encoder calls with a deterministic substitute, compares incremental and clean rows, and checks metrics against hand-calculated ranks 1, 2, 6 and 11. `test.ps1` verifies persistence across separate invocations, including failed initialization and revoking a single document from a current index; `-BothModels` adds actual export mismatch and rebuild checks. Temporary compilation and test directories are removed on normal exit.
 
 ## Try a persistent store
 
@@ -29,11 +29,13 @@ $run = './examples/document-search/run.ps1'
 $opts = @{ RunLocal = $true; Store = 'campus1' }
 & $run @opts -Action Init -Model FP32
 & $run @opts -Action Search -Model FP32 -Method Semantic -Probe 1
+& $run @opts -Action Search -Model FP32 -Method Semantic -Probe 1 -Threshold 0.70
 & $run @opts -Action Update -Id Cedar-01
 & $run @opts -Action Delete -Id Pine-10
 & $run @opts -Action Revoke -Id Z-copy
 & $run @opts -Action Search -Model FP32 -Probe 1  # expected refusal: stale index
-& $run @opts -Action Build -Model Compact
+& $run @opts -Action Build -Model FP32    # reused=234 built=2
+& $run @opts -Action Build -Model Compact # reused=0 built=236
 & $run @opts -Action Search -Model Compact -Method Hybrid -Probe 1
 & $run @opts -Action Rollback
 & $run @opts -Action Search -Probe 61
@@ -41,9 +43,11 @@ $opts = @{ RunLocal = $true; Store = 'campus1' }
 
 Use a fresh store name for each walkthrough. Omit `-Model` for a lexical-only store. Search must use the indexed model; MiniLM defaults to hybrid and also supports `-Method Lexical` or `Semantic`. Probes 1–60 are positives, 61–72 negatives. Results include document ID, revision, zero-based sentence part, score and excerpt. At most five hits clear the display filter; an empty result prints `abstain`.
 
-* `Init` creates `$env:TEMP/windows-local-ai/documents-<Store>` once. This scratch space persists between calls until removed or cleared by the OS. An exclusive lease covers each invocation. Keep the directory private and trusted. Only discard your own synthetic store when finished.
+`Search -Threshold` accepts a decimal from 0 through 1 inclusive. It replaces the selected method's cutoff for this invocation only. A score equal to the threshold qualifies, so zero can include zero-overlap hits. Other actions reject this option. `Evaluate` always uses the frozen cutoffs below.
+
+* `Init` stages the store in its temporary workspace, then moves it to `$env:TEMP/windows-local-ai/documents-<Store>` after validation. Cache or compilation failure leaves the name available for retry. This scratch space persists between calls until removed or cleared by the OS. An exclusive lease covers each invocation. Keep the directory private and trusted. Only discard your own synthetic store when finished.
 * The catalog records canonical IDs, revisions and access states. One update replaces a notice with a fictional relocation message at revision 2. Delete and revoke are terminal tombstones. The duplicate `Z-copy` shares `Birch-00`'s identity, including all changes. Mutations commit the catalog first. Until a rebuild, the prior snapshot remains on disk and every search refuses it.
-* `Build` reconstructs the entire allowed corpus and replaces the single snapshot via a flushed sibling file and rename. `Rollback` rebuilds lexical search from current permissions without opening a model or restoring an earlier catalog. Rebuilding with another export also requires explicit `Build`.
+* `Build` first reads current permissions. Schema 2 snapshots include the catalog used to create them so every prior row can be checked against it. Only currently allowed chunks matching ID, revision, position and text reuse a row under the same model contract. The CLI reports reused and newly built chunks. It still validates and rewrites the full snapshot via a flushed sibling file and rename. A missing, corrupt, older-schema or different-model index causes a full build; invalid current catalogs block all builds. Existing stores need one `Build` to upgrade. `Rollback` restores lexical search with current permissions without opening a model or restoring an earlier catalog.
 * Loading checks file checksums, catalog identity, exact allowed chunks and revisions, schema and model contract, vector width and unit norm. MiniLM identity includes graph, vocabulary and linked encoder source hashes, runtime and pooling. Missing or incompatible state blocks search. A damaged index can be rebuilt from an intact catalog. Checksums detect accidents; they cannot authenticate storage or prevent replay of both files. No secure erasure, crash recovery service, multi-user authorization or real-data support.
 
 ## Frozen evaluation
@@ -61,3 +65,13 @@ Observed locally with the staged exports:
 | FP32 hybrid | .8500 | .9500 | 1 | .9028 | 1 | 50 | 6 |
 | Compact semantic | .9000 | 1 | 1 | .9500 | 0 | 54 | 7 |
 | Compact hybrid | .8333 | .9500 | 1 | .8972 | 1 | 49 | 6 |
+
+`Evaluate` prints exact one-based probe IDs for top-1 misses before thresholding, positive abstentions and false accepts. Observed failures (ranges inclusive):
+
+| Method | Top-1 misses | Positive abstentions | False accepts |
+|---|---|---|---|
+| Lexical | 4–6, 10–18, 28–54, 58–60 | 4–6, 13–15 | 66–68, 70, 72 |
+| FP32 semantic | 7, 9, 46–48 | none | 66–72 |
+| FP32 hybrid | 16–18, 31–36 | 59 | 66–70, 72 |
+| Compact semantic | 3, 9, 31, 46–48 | none | 66–72 |
+| Compact hybrid | 16–18, 31–36, 38 | 59 | 66–70, 72 |

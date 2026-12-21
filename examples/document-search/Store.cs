@@ -6,11 +6,13 @@ using System.Text.Json;
 
 record Entry(string Id, int Revision, string Access);
 record Catalog(string Corpus, Entry[] Entries);
-record Snapshot(string Contract, string CatalogHash, Row[] Rows);
+record Snapshot(int Schema, string Contract, Catalog IndexedCatalog, Row[] Rows);
+record BuildCounts(int Reused, int Built);
 
 // One writer or reader at a time. The catalog is authoritative even if indexing fails.
 sealed class Store(string root) : IDisposable
 {
+    const int Schema = 2;
     readonly FileStream lease = File.Open(Path.Combine(root, "lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     public void Dispose() => lease.Dispose();
     static readonly Document[] All = Fixtures.Generate();
@@ -40,16 +42,21 @@ sealed class Store(string root) : IDisposable
         file.ReadExactly(digest);
         file.ReadExactly(bytes);
         if (!SHA256.HashData(bytes).SequenceEqual(digest)) throw new InvalidDataException();
-        return JsonSerializer.Deserialize<T>(bytes);
+        var value = JsonSerializer.Deserialize<T>(bytes);
+        // Only accept the exact schema emitted by Save, including required zero-valued fields.
+        if (value == null || !bytes.SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(value)))
+            throw new InvalidDataException();
+        return value;
     }
 
     public void Initialize() => Save("catalog", Initial, false);
 
-    Catalog Current()
+    Catalog Current() => Validate(Load<Catalog>("catalog"));
+
+    static Catalog Validate(Catalog c)
     {
-        var c = Load<Catalog>("catalog");
-        if (c.Corpus != Initial.Corpus || c.Entries.Length != Unique.Length || c.Entries.Where((e,i) =>
-            e.Id != Unique[i].Id || e.Revision is < 1 or > 2 || e.Access is not ("allowed" or "deleted" or "revoked")).Any())
+        if (c?.Corpus != Initial.Corpus || c.Entries?.Length != Unique.Length || c.Entries.Where((e,i) =>
+            e?.Id != Unique[i].Id || e.Revision is < 1 or > 2 || e.Access is not ("allowed" or "deleted" or "revoked")).Any())
             throw new InvalidDataException();
         return c;
     }
@@ -77,21 +84,51 @@ sealed class Store(string root) : IDisposable
             Revision = 2, Text = $"{pair.First.Text.Split('.')[0]}. Service {pair.First.Id} has moved. Contact the central office."
         }));
 
-    public void Build(string contract, Func<string,float[]> encode)
+    Snapshot ValidatedSnapshot(string contract, int width)
     {
-        var c = Current();
-        var rows = Allowed(c).Select(chunk => new Row(chunk, encode?.Invoke(chunk.Text) ?? [])).ToArray();
-        foreach (var row in rows) Search.Check(row.Vector, encode == null ? 0 : 384);
-        Save("index", new Snapshot(contract, Hash(c), rows));
+        var index = Load<Snapshot>("index");
+        if (index.Schema != Schema || index.Contract != contract || index.Rows == null ||
+            !index.Rows.Select(r => r?.Source).SequenceEqual(Allowed(Validate(index.IndexedCatalog))))
+            throw new InvalidDataException();
+        foreach (var row in index.Rows) Search.Check(row.Vector, width);
+        return index;
+    }
+
+    public BuildCounts Build(string contract, Func<string,float[]> encode)
+    {
+        var current = Current(); // A bad authoritative catalog must never trigger fallback.
+        var allowed = Allowed(current);
+        int width = encode == null ? 0 : 384;
+        Row[] previous;
+        try { previous = ValidatedSnapshot(contract, width).Rows; }
+        catch (Exception ex) when (ex is FileNotFoundException or InvalidDataException or JsonException or EndOfStreamException)
+        {
+            previous = [];
+        }
+
+        // Chunk record equality covers ID, revision, sentence position and exact text.
+        var cache = previous.ToDictionary(row => row.Source);
+        int reused = 0;
+        var rows = allowed.Select(chunk =>
+        {
+            if (cache.TryGetValue(chunk, out var row))
+            {
+                reused++;
+                return row;
+            }
+            var vector = encode == null ? [] : encode(chunk.Text);
+            Search.Check(vector, width);
+            return new Row(chunk, vector);
+        }).ToArray();
+        Save("index", new Snapshot(Schema, contract, current, rows));
+        return new BuildCounts(reused, rows.Length - reused);
     }
 
     public Row[] Read(string contract, int width)
     {
         var c = Current();
-        var index = Load<Snapshot>("index");
-        if (index.Contract != contract || index.CatalogHash != Hash(c) ||
-            !index.Rows.Select(r => r.Source).SequenceEqual(Allowed(c))) throw new InvalidDataException();
-        foreach (var row in index.Rows) Search.Check(row.Vector, width);
+        var index = ValidatedSnapshot(contract, width);
+        if (!index.IndexedCatalog.Entries.SequenceEqual(c.Entries)) throw new InvalidDataException();
         return index.Rows;
     }
 }
