@@ -8,6 +8,8 @@ Before distribution, review the provenance of prose, scripts, code fences, templ
 
 ## Inputs to review separately
 
+The [Qwen trial](../examples/cached-qwen/README.md) includes project-authored inference code and a manifest of locally observed digests. No cached weights, tokenizer files, original model templates, service binaries or runtime DLLs belong in a release. Before any third-party delivery, review each upstream model, export terms, template and tokenizer rights, permitted cache reuse and local implementation provenance independently. Success on the developer's machine grants no redistribution rights.
+
 The [pretrained walkthrough](../examples/pretrained/README.md) uses an external pack only. [Pinned metadata](../examples/pretrained/assets.json) covers an ONNX Model Zoo MobileNetV2 graph, two MiniLM exports, a vocabulary and labels. Verify each export's origin, upstream model card, notices, ImageNet and WordNet label obligations, tokenizer provenance and permitted uses. Local testing and a repository license tag are insufficient for redistribution. No model, vocabulary or label file belongs in the skill archives.
 
 | Surface | Evidence and open checks |

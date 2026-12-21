@@ -8,6 +8,14 @@ Start with one synthetic input and the first step that differs from expectation.
 2. From a trusted matching checkout, follow [folder verification](install.md#project-local-folders). Compare all files, including `references/selection.md`. A file count alone misses stale content.
 3. Preserve edits outside discovery roots. Restore the complete reviewed folder, repeat verification and start a fresh session. Confirm the selected path and ask the agent to read the guide before retrying the original prompt.
 
+## A generated answer looks correct but automation rejected it
+
+Separate factual meaning from the exact output contract. In [the Qwen exercise](../examples/cached-qwen/README.md), `Maple` conveyed the word but failed the case-sensitive `MAPLE` request. One accurate summary also exceeded its sentence limit. Check completion, casing, length, negation and unsupported facts independently. Never pass generated output to an action handler without validation. Keep the user's original work and provide a review or manual path.
+
+## Search gives an answer to every question
+
+Test questions with no relevant document separately from answerable questions. [The larger search fixture](../examples/document-search/README.md) shows how an apparently strong first result can still be irrelevant. Inspect site-name overlap, duplicate records and the score margin. Select a cutoff on a separate calibration set. A more restrictive cutoff can reject correct results too. Check the active encoder and catalog with [the lifecycle example](../examples/model-lifecycle/README.md); never restore a stale catalog to fix relevance.
+
 ## The app uses the wrong provider
 
 Follow one request from the saved preference through active flags, eligibility checks, adapter creation and the actual call. Compare with the [selection guide](../plugins/windows-local-ai/skills/windows-local-ai/references/selection.md). If a working route was explicitly requested, identify the first override before proposing a switch.

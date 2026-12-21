@@ -4,7 +4,18 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 ## Want to run pretrained inference?
 
-Start with the [Windows ML pretrained walkthrough](pretrained/README.md). The smallest pack contains a 13,964,571-byte MobileNetV2 model and 31,675-byte label index. With approval and the required runtime already present, classify generated pictures. For text, compare FP32 and quantized MiniLM on the same five queries. Both use public pretrained weights and synthetic inputs. The acquisition command previews by default; execution is a separate opt-in.
+The [CLI guide](../docs/cli.md) prints a suggested starting point without running a workload. Choose an example based on what you need to prove:
+
+| Developer question | Workflow | Evidence to inspect |
+|---|---|---|
+| Can we generate directly from an existing cache? | [Cached Qwen](cached-qwen/README.md) | Exact-copy failure versus factual and format checks. No Foundry service or SDK activation. |
+| Are my pinned files compatible? | [Artifact doctor](artifact-doctor/README.md) | Ports, declared preprocessing, tokenizer or labels, and digests before session creation. |
+| Does ranking improve? | [Persistent search](document-search/README.md) | 120 documents, 60 answerable questions, 12 negatives, incremental invalidation and false accepts. |
+| Can we change the export safely? | [Model lifecycle](model-lifecycle/README.md) | Reproducible active model/index pair, current permissions, interrupted switches and rollback. |
+| Does quantization help my workload? | [Local inference benchmark](inference-bench/README.md) | Alternating process order, latency samples, throughput, concurrency and memory boundaries. |
+| What changes a prediction? | [Vision robustness](vision-robustness/README.md) | Channel swaps, shifts, occlusion and unfamiliar inputs. Classification supplies no caption. |
+
+Start with the [Windows ML pretrained walkthrough](pretrained/README.md). The smallest pack contains a 13,964,571-byte MobileNetV2 model and 31,675-byte label index. With approval and the required runtime already present, classify generated pictures. For text, compare FP32 and quantized MiniLM on the same five queries. Both use public pretrained weights and synthetic inputs. The [acquisition command](pretrained/acquisition.md) previews by default; execution is a separate opt-in.
 
 ## Have Node installed? Compare search results
 

@@ -1,12 +1,12 @@
 # windows-local-ai
 
-**0.7.0-preview.1 · Independent project · Local preview**
+**0.8.0-preview.1 · Independent project · Local preview**
 
 Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
 
 > Add on-device image understanding to my Electron application, using hardware acceleration wherever available.
 
-The first decision is the output: captions, text, labels or locations. For alt text, a classifier returning “dog” would miss the difference between a dog sleeping on a sofa and one catching a frisbee. If the app already has an unfinished alt-text action, the agent should start from that clue.
+The first decision is the output: captions, text, labels or locations. For alt text, a classifier returning “dog” would miss the difference between a dog sleeping on a sofa and one catching a frisbee. If the app already has an unfinished alt-text action, the agent should start from that clue. See the [Electron caption acceptance checklist](examples/electron-image-service/README.md#manual-host-checklist-all-open) for the installed checks still needed.
 
 The skill favors **Microsoft Foundry on Windows — Windows ML (WinML), Foundry Local and Windows AI APIs** when they fit comparably well. It respects explicit provider choices, keeps a working implementation when migration has no clear benefit, and recommends alternatives where warranted. It does not grant tool permissions or install an inference runtime.
 
@@ -22,13 +22,15 @@ The skill favors **Microsoft Foundry on Windows — Windows ML (WinML), Foundry 
 
 ## Try it in a project
 
+From a trusted checkout, start `pwsh -NoProfile -File ./wlai.ps1 guide` to choose a goal. It prints instructions without installing a skill or running a model. `pwsh -NoProfile -File ./wlai.ps1 help` lists the commands and their separate permissions. The CLI stays in the checkout; the standalone skills work without it.
+
 **Windows quick start:** From this trusted checkout in PowerShell 7, preview the change for an existing local project you control. Substitute its path and one of `OpenCode`, `Copilot`, `Claude` or `Codex`.
 
 ```powershell
-pwsh -NoProfile -File tools/manage-project.ps1 -Project 'C:\work\MyApp' -HostName OpenCode -Action Install
+pwsh -NoProfile -File ./wlai.ps1 install -Project 'C:\work\MyApp' -HostName OpenCode
 ```
 
-The preview writes nothing. Review the destination and source before repeating with `-Apply`. Run the same command with `-Action Doctor` to check all managed files. [The manager](docs/project-manager.md) retains private history under `.windows-local-ai/` in that project. Keep it out of source control. Use `-Action Uninstall` to preview removal, then add `-Apply` to confirm.
+The preview writes nothing. Review the destination and source before repeating with `-Apply`. Replace `install` with `doctor` to check the managed files. [The manager](docs/project-manager.md) retains private history under `.windows-local-ai/` in that project. Keep it out of source control. Use `uninstall` to preview removal, then add `-Apply` to confirm.
 
 **Manual alternative:** Skip this copy step if you used the manager. See [installation options](docs/install.md) for ZIP verification and recovery.
 
@@ -54,6 +56,10 @@ Copy the entire [windows-local-ai folder](plugins/windows-local-ai/skills/window
 Look for a recommendation with a reason, a relevant alternative, and a clear distinction between measured results and open checks. The skill can guide edits when requested. Its optional PowerShell 7 inventory collects nothing unless explicitly invoked with `-Inspect`. It reports coarse hardware and runtime hints only; it cannot prove execution placement.
 
 ## Try a focused example
+
+- [Run three fixed generation requests](examples/cached-qwen/README.md) on a verified, already cached Qwen export. No service or download. Direct ONNX execution leaves the Foundry Local SDK path unverified.
+- [Compare search over 120 unique notices](examples/document-search/README.md), then [switch and roll back the model and index together](examples/model-lifecycle/README.md). Check no-answer cases as well as ranking.
+- [Inspect a verified ONNX pack](examples/artifact-doctor/README.md), [measure encoder performance](examples/inference-bench/README.md) or [stress image classification](examples/vision-robustness/README.md).
 
 **[Run MobileNetV2 or MiniLM locally](examples/pretrained/README.md)** with the pinned runtime on Windows x64. Classify generated drawings, search six fictional notices, or compare two embedding exports. Preview the exact missing files before granting a download. The model files are separate from every ZIP. For a no-download starting point see [the example gallery](examples/README.md).
 

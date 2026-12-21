@@ -39,6 +39,8 @@ Append **`-RunLocal`** to one `examples run` command to authorize temporary copi
 
 ## Larger local examples
 
+All three workflows require Windows x64, the pinned .NET SDK 11.0.101, .NET 11.0.1 and [cached runtime DLLs](../examples/ort-runtime.ps1), including the lexical document evaluation. Compact and `benchmark local` also require AVX2. Only the explicit grants below enable these workloads.
+
 ```powershell
 pwsh -NoProfile -File ./wlai.ps1 examples run documents -Model Compact
 pwsh -NoProfile -File ./wlai.ps1 examples run qwen -Model Medium
