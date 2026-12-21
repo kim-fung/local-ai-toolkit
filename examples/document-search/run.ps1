@@ -1,0 +1,61 @@
+#Requires -Version 7.0
+param(
+    [switch]$RunLocal,
+    [ValidateSet('SelfTest','Evaluate','Init','Build','Search','Update','Delete','Revoke','Rollback')]
+    [string]$Action='SelfTest',
+    [ValidateSet('Lexical','FP32','Compact')][string]$Model='Lexical',
+    [ValidateSet('Lexical','Semantic','Hybrid')][string]$Method,
+    [ValidateRange(1,72)][int]$Probe=1,
+    [string]$Id='-',
+    [ValidatePattern('\A[a-zA-Z0-9-]{1,40}\z')][string]$Store='demo'
+)
+$ErrorActionPreference='Stop'
+function Block($reason) { Write-Output "BLOCKED: $reason"; exit 2 }
+if (!$RunLocal) {Block 'opt-in required (-RunLocal)'}
+if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {Block 'requires Windows x64 PowerShell 7'}
+. "$PSScriptRoot/../pretrained/assets.ps1"
+. "$PSScriptRoot/../ort-runtime.ps1"
+$Action=$Action.ToLowerInvariant()
+$Model=$Model.ToLowerInvariant()
+$actual=$Model -ne 'lexical'
+if ($actual -and $Action -notin 'init','build','evaluate','search') {Block 'omit -Model for this action'}
+if ($Model -eq 'compact' -and ![System.Runtime.Intrinsics.X86.Avx2]::IsSupported) {Block 'Compact requires AVX2'}
+if (!$Method) { $Method=if ($actual) {'hybrid'} else {'lexical'} }
+if (!$actual -and $Method -ne 'lexical') {Block 'select FP32 or Compact'}
+if ($Action -in 'update','delete','revoke' -and $Id -cnotmatch '\A((Birch|Cedar|Maple|Pine|Willow|Oak)-[01][0-9]|Z-copy)\z') {Block 'select a synthetic document ID'}
+if ($Action -notin 'update','delete','revoke') { $Id='-' }
+$base=Resolve-AssetRoot "$env:TEMP/windows-local-ai"
+$temp=Join-Path $base "document-run-$([guid]::NewGuid())"
+Assert-LocalRuntimePath $temp
+New-Item -ItemType Directory -Path $temp | Out-Null
+try {
+    if ($actual) {
+        $pack=Resolve-AssetRoot "$base/models"
+        $task=if ($Model -eq 'compact') {'Compact'} else {'Retrieval'}
+        foreach ($item in (Select-Assets $task)) {
+            $original=Join-Path $pack $item.name
+            $local=Join-Path $temp $item.name
+            try {Assert-Asset $item $original} catch {Block $_.Exception.Message}
+            [IO.File]::Copy($original,$local,$false)
+            Assert-Asset $item $local
+        }
+    }
+    $root=if ($Action -in 'evaluate','selftest') {"$temp/state"} else {"$base/documents-$Store"}
+    $root=Resolve-AssetRoot $root
+    if ($Action -in 'init','evaluate','selftest') {
+        if (Test-Path -LiteralPath $root) {Block 'store exists; use Build or choose a fresh -Store'}
+        New-Item -ItemType Directory -Path $root | Out-Null
+    } else {
+        if (!(Test-Path -LiteralPath $root -PathType Container)) {Block 'missing store; use Init'}
+        foreach ($name in 'catalog.bin','index.bin','lease') {
+            $path=Join-Path $root $name
+            Assert-LocalRuntimePath $path
+            $file=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if ($file -and ($file.PSIsContainer -or $file.LinkType)) {Block 'linked or invalid state file'}
+        }
+    }
+    $encoder="$PSScriptRoot/../pretrained/Retrieval.cs"
+    $hash=(Get-FileHash -LiteralPath $encoder -Algorithm SHA256).Hash
+    $sources=@("$PSScriptRoot/Program.cs","$PSScriptRoot/Fixtures.cs","$PSScriptRoot/Search.cs","$PSScriptRoot/Store.cs","$PSScriptRoot/Tests.cs",$encoder)
+    Invoke-CachedRuntime -Work $temp -AppArgs $Action,$Model,$root,$Id,$Method.ToLowerInvariant(),$Probe,$hash -Sources $sources
+} finally {Remove-Item -LiteralPath $temp -Recurse -Force}
