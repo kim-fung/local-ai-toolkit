@@ -5,7 +5,7 @@ description: Use for deciding whether to keep or replace an existing Windows loc
 
 # Change providers without losing a working feature
 
-Own comparison, implementation evidence and rollback. "Should we switch?" ends with advice. A plan ends with acceptance criteria. For requested edits, explain the reason and test, then make only the authorized reversible change. A successful trial never authorizes shipping, removing the incumbent or changing defaults.
+Own comparison, implementation evidence and rollback. "Should we switch?" ends with advice. If no gap exists, recommend retention and stop before loading recipes. A plan ends with acceptance criteria. For requested edits, explain the reason and test, then make only the authorized reversible change. A successful trial never authorizes shipping, removing the incumbent or changing defaults.
 
 ## Decide what may change
 

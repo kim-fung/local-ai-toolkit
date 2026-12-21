@@ -12,6 +12,10 @@ Find the feature call site and follow it through registration, feature flags, wo
 
 ## Choose the boundary already present in the app
 
+For embedded generation distinguish **graph execution**, **generation runtime** and **product SDK**. A graph alone lacks orchestration: verify exact token IDs, chat template, masks, positions, decoder state, stop tokens, context limits and cleanup. A direct test on cached weights cannot certify SDK registration or the installed app. Never invoke a CLI, start a service or query a potentially networked catalog merely to discover a cache. If ordinary startup may not provision, test a missing provider separately from missing weights under the intended account. Expect manual operation without acquisition in both cases. Require separately approved repair.
+
+Use both exact-format and meaning checks. Ask for a case-sensitive identifier and summarize a note that rejects one option and leaves a date unconfirmed. Grade casing, negation, names, unresolved facts and leakage independently. Reject partial generations; never execute model-produced commands.
+
 For a repair, follow the active feature flag through the packaged entry point, including any portable path. A smoke test with the flag off can stay green through a broken rollout. Add an adverse case that fails before the fix, or describe it precisely when tests are out of scope. Keep changes inside the requested boundary.
 
 Follow the applicable row only. These are integration patterns, not a compatibility certification. Prefer a small adapter over changing UI frameworks, deploying a second service or requiring a new installer. For optional capabilities, prevent the unsupported branch from loading native libraries at startup.

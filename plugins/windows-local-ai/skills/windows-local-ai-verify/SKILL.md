@@ -16,7 +16,7 @@ Own the diagnosis. “Does our classifier use the NPU?” calls for evidence. �
 
 ## Test only the authorized scope
 
-Find the earliest mismatch. Check whether the test covers the right platform and flag. Distinguish wrong input, decoding and provider failure. Hand explicit repairs to implementation.
+Choose the checks below by claim. Stop at the earliest decisive mismatch. Check the active platform and flag. Hand explicit repairs to implementation.
 
 2. Trace the same request from requested device through selection and assignment to actual execution. Distinguish CPU preprocessing from CPU graph partitions. Report mixed execution, fallback reason and opaque partitions explicitly. Inventory, activity graphs, successful session creation and faster timings cannot establish placement.
 4. Distinguish first use from cached restart. Check attempted egress as well as disconnected operation. Use authorized isolated failure cases only. On cancellation or denial stop; after partial output reconcile side effects before any explicit restart. Require bounded recovery, no duplicate actions, no silent cloud transfer and a usable rest of the app. If a required accelerator is lost, expect unavailable rather than hidden CPU fallback.

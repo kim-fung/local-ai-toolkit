@@ -16,6 +16,8 @@ If a required fact is unknown, state the next probe and make the choice conditio
 
 ## Narrow the decision
 
+Before requesting an acquisition, check that the intended app has a runnable binding, target architecture, required CPU instructions or device support, local staging space and compatible assets. Separate permission for metadata access, provider acquisition, model files and rights acceptance. Count failed attempts against the approved budget. If any prerequisite blocks use, explain it before spending bandwidth. A successful first call on a developer PC cannot prove disconnected first launch on a clean target.
+
 For a pretrained model distinguish three budgets: cumulative downloads, peak disk during staging and rollback, and peak memory under load. Count all sidecars, attempted transfers and separate runtime or provider requirements. A small graph may reference much larger external weights. Report what is missing before requesting approval. A cached model is a lead: verify revision, binding, processor, rights and access before proposing reuse. Never start a service or run a potentially provisioning catalog command as inventory.
 
 Check for answers in the active project before asking. Ask the first unresolved question that changes the route and explain its effect. Skip questions that affect only later tuning.

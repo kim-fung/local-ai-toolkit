@@ -46,6 +46,8 @@ Stop new work, drain or cancel in-flight requests and fence late responses. Reco
 
 ## Choose an oracle outside the implementation
 
+For search, reserve queries with **no relevant answer**. Report ranking before filtering, then correct accepted hits, declined positives and false accepts separately. Choose any cutoff on independent calibration data. A top-ranked result is not evidence that the corpus answers the question. Test incremental builds against a full rebuild, including duplicates and revocations. Reuse stored embeddings only under a matching encoder contract and current access.
+
 Keep four findings separate: did the binding compile, did the model load, did the task produce the right result and did the intended device execute it? A compiled API may be unavailable on an older OS. When a user corrects the target, re-evaluate the deployment gates and retire incompatible advice, including setup instructions. A source read-back cannot prove behavior.
 
 For training examples, keep evaluation inputs outside fitting. Check a raw prediction against an independently computed answer and include one boundary where a plausible model can be wrong. Record data provenance, split, transform, classes and revision with the model. Synthetic fixtures can demonstrate wiring and reproducibility; reserve quality claims for representative data. Separate training, session creation, first prediction and steady-state timings.
