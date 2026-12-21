@@ -24,6 +24,10 @@ try {
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
     Run-Script 'tools/check-sources.ps1'
+    Run-Script 'tools/check-sdk-contracts.ps1'
+    Run-Script 'tools/test-sdk-contracts.ps1'
+    if ($IsWindows) { Run-Script 'tools/test-project-manager.ps1' }
+    else { Write-Output 'SKIPPED: Windows project manager checks.' }
     Run-Script 'tools/test-docs.ps1'
     Run-Script 'tools/check-docs.ps1'
     Run-Script 'examples/deployment-preflight/test.ps1'
@@ -31,16 +35,20 @@ try {
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')
+        Run-Check 'Local search index' 'node' @('examples/local-search/search.test.cjs')
+        Run-Check 'Local association model' 'node' @('examples/local-search/semantic.test.cjs')
         if ($IsWindows) {
             Run-Script 'examples/windows-ai-operations/check.ps1'
             if ($CheckBindings) { Run-Script 'examples/windows-ai-operations/check.ps1' @('-Inspect') }
-        } else { Write-Output 'SKIPPED: Windows-specific caption adapter checks.' }
+        } else { Write-Output 'SKIPPED: Windows-specific caption and text adapter checks.' }
         Run-Script 'examples/dotnet-local-pipeline/check.ps1'
         if ($CheckBindings) { Run-Script 'examples/desktop-ocr/check.ps1' @('-Inspect') }
         else { Run-Script 'examples/desktop-ocr/check.ps1' }
         Run-Check 'Synthetic note lifecycle' 'dotnet' @('run','--project','examples/foundry-local-notes/tests','--configuration','Release')
     }
-    if ($CheckBindings) { Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect') }
+    if ($CheckBindings) {
+        Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect')
+    }
     Run-Script 'tools/test-packages.ps1'
     Write-Output 'Selected offline checks passed. No live host, model or release verdict.'
 } finally { Pop-Location }

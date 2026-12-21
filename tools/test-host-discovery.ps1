@@ -85,7 +85,7 @@ function Close-Project {
         Query @('api','delete',('/api/debug/location?location[directory]='+[uri]::EscapeDataString($project))) | Out-Null
     }
 }
-function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Mounted='', [string]$MissingReferenceFor='') {
+function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Mounted='', [string]$MissingReferenceFor='', [switch]$AllGuides) {
     $rows=@(Get-Catalog $Directory $Mounted)
     if ($rows.Count -ne $Expected.Count) {throw "$Client expected $($Expected.Count) matching skills, found $($rows.Count). Check for inherited copies or stale discovery."}
     foreach($id in $Expected) {
@@ -104,10 +104,12 @@ function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Moun
             if ($entry.id -cne $id -or [IO.Path]::GetFullPath($entry.path) -ne $path -or
                 $entry.content.Trim().Replace("`r",'') -cne ($content -split '---',3)[2].Trim().Replace("`r",'')) {throw "Unexpected OpenCode body: $id"}
             if ($id -ceq $MissingReferenceFor) {continue}
-            $ref=$SkillFiles[$id][1]
-            $link="/api/fs/read/$scope/skills/$id/${ref}?location[directory]="+[uri]::EscapeDataString($Directory)
-            $actual=Query @('api','get',$link)
-            if ($actual.Trim().Replace("`r",'') -cne (Get-Content -LiteralPath (Join-Path $folder $ref) -Raw -Encoding utf8).Trim().Replace("`r",'')) {throw "Reference mismatch: $id"}
+            $references=if($AllGuides){$SkillFiles[$id] | Where-Object {$_ -like 'references/*'}}else{$SkillFiles[$id][1]}
+            foreach($ref in $references) {
+                $link="/api/fs/read/$scope/skills/$id/${ref}?location[directory]="+[uri]::EscapeDataString($Directory)
+                $actual=Query @('api','get',$link)
+                if ($actual.Trim().Replace("`r",'') -cne (Get-Content -LiteralPath (Join-Path $folder $ref) -Raw -Encoding utf8).Trim().Replace("`r",'')) {throw "Reference mismatch: $id/$ref"}
+            }
         }
     }
 }
@@ -184,17 +186,33 @@ try {
     if ($label -notmatch '\d+\.\d+\.\d+[-.\d]*') {throw 'Unsupported CLI version response'}
     "$Client $($Matches[0].TrimEnd('.'))"
     Assert-Discovery $empty @()
-    foreach($id in $SkillFiles.Keys) { Copy-Item -LiteralPath (Join-Path $repo "$PluginRoot/skills/$id") -Destination $parent -Recurse }
-    Assert-Discovery $project @($SkillFiles.Keys)
+    $manager=Join-Path $PSScriptRoot 'manage-project.ps1'
+    foreach($id in $SkillFiles.Keys) {
+        if($IsWindows) {
+            & $manager -HostName $Client -Project $project -Skill $id -Action Install -Apply | Out-Null
+            & $manager -HostName $Client -Project $project -Skill $id -Action Doctor | Out-Null
+        } else {
+            Copy-Item -LiteralPath (Join-Path $repo "$PluginRoot/skills/$id") -Destination $parent -Recurse
+        }
+    }
+    Assert-Discovery $project @($SkillFiles.Keys) -AllGuides
     'PASS: empty control and three project skills from expected sources.'
     if ($Client -eq 'Copilot') {
         Assert-Discovery $empty @($SkillFiles.Keys) (Join-Path $repo $PluginRoot)
         Assert-Discovery $empty @()
         'PASS: temporary plugin mount, three enabled skills, unmount.'
-    } else { 'PASS: actual entry contents and one supporting file per skill.' }
+    } else { 'PASS: actual entry contents and every supporting guide.' }
     Test-ProjectLifecycle
     Close-Project
-    [IO.Directory]::Move((Join-Path $project $scope),(Join-Path $scratch 'detached'))
+    if($IsWindows) {
+        foreach($id in $SkillFiles.Keys) {
+            & $manager -HostName $Client -Project $project -Skill $id -Action Doctor | Out-Null
+            & $manager -HostName $Client -Project $project -Skill $id -Action Uninstall -Apply | Out-Null
+        }
+        'PASS: managed install, doctor and uninstall in disposable Windows project.'
+    } else {
+        [IO.Directory]::Move((Join-Path $project $scope),(Join-Path $scratch 'detached'))
+    }
     Assert-Discovery $project @()
     'PASS: no matching IDs in the refreshed project after removal. No model prompt submitted.'
 } finally {
