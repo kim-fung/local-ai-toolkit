@@ -133,6 +133,14 @@ Check(await work == new Result(0, $"garden: first{Environment.NewLine}orbit: sec
     batch.Prompts[0] == session.Prompts.First() && batch.Prompts[1] == session.Prompts.Last(),
     "ordered independent prompts and drafts match single-note behavior");
 
+var multiline = Ready();
+multiline.Chunks = ["one\r", "\norbit: two\ngarden: three\rfour\u0085five\u2028six\u2029seven\feight\vnine"];
+Check(await Run(multiline, "garden") == new Result(0, string.Concat(multiline.Chunks)),
+    "single-note output preserves embedded line breaks");
+const string flat = "one orbit: two garden: three four five six seven eight nine";
+Check(await Run(multiline, both) == new Result(0, $"garden: {flat}{Environment.NewLine}orbit: {flat}"),
+    "generated line breaks cannot introduce extra batch labels");
+
 foreach (string failure in new[] { "first incomplete", "first cancel", "second blank", "second incomplete", "second fault", "second cancel", "cleanup fault", "cleanup cancel" })
 {
     using var caller = new CancellationTokenSource();

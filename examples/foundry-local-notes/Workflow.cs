@@ -77,11 +77,13 @@ static class Workflow
             ct.ThrowIfCancellationRequested();
             if (summaries.Count != notes.Length) return new(4, "Incomplete summary. Retry explicitly.");
             return new(0, summaries.Count == 1 ? summaries[0] :
-                $"garden: {summaries[0]}{Environment.NewLine}orbit: {summaries[1]}");
+                $"garden: {SingleLine(summaries[0])}{Environment.NewLine}orbit: {SingleLine(summaries[1])}");
         }
         catch (Exception) when (ct.IsCancellationRequested) { return new(130, "Cancelled. Recheck before retrying."); }
         catch (Exception) { return new(4, "Local operation failed. Check runtime, CPU provider and staged files."); }
     }
+
+    static string SingleLine(string summary) => summary.ReplaceLineEndings(" ").Replace('\v', ' ');
 
     static async Task<string?> Summarize(ILocalModel model, string note, CancellationToken ct)
     {

@@ -2,7 +2,9 @@
 
 **Native binding unverified.** `Program.cs` targets Windows x64 and pins `Microsoft.AI.Foundry.Local` to 2.5.0. It uses the in-process SDK, not a server. There is no public catalog, installer, model or provider download, cloud fallback, note input or path argument. Only `garden` (default) and `orbit` are accepted as note names.
 
-Run `Notes --both` to summarize `garden` then `orbit` in one process. Each note gets a fresh chat session, prompt and output buffer. The app prints both labeled summaries together after cleanup. A blank, interrupted or incomplete response stops the batch and discards both drafts. Single-note runs still print just the summary. Registration stays a separate command.
+Run `Notes --both` to summarize `garden` then `orbit` in one process. Each note gets a fresh chat session, prompt and output buffer. The app prints both labeled summaries together after cleanup. A blank, interrupted or incomplete response stops the batch and discards both drafts. Registration stays a separate command.
+
+Batch output has two lines, starting with `garden:` and `orbit:` respectively. The app replaces embedded line breaks with spaces, so generated labels stay within the summary text. Single-note runs print the unlabeled summary with embedded line breaks intact.
 
 ## Offline check (.NET 11, from repository root)
 
