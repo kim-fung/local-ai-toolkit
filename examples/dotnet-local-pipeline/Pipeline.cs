@@ -33,13 +33,16 @@ class Pipeline(Route incumbent, Route? candidate = null) : IProvider
             var provider = route.Open();
             token.ThrowIfCancellationRequested();
             bool published = false;
+            bool hasContent = false;
             var status = await provider.SummarizeAsync(request, chunk =>
             {
                 token.ThrowIfCancellationRequested();
                 published = true; // Commit before handing control to the consumer.
+                hasContent |= !string.IsNullOrWhiteSpace(chunk);
                 emit(chunk);
             }, token);
             token.ThrowIfCancellationRequested();
+            if (status == Outcome.Complete && !hasContent) return Outcome.Incomplete;
             return published && status == Outcome.UnavailableBeforeEffects ? Outcome.Incomplete : status;
         }
     }
