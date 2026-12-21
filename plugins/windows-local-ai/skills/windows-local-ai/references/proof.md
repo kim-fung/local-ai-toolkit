@@ -1,0 +1,28 @@
+# Verification and recovery
+
+## Separate observed facts from claims
+
+Use the project's documented build and test commands. Record command, exit, revision, package, target architecture, OS build, SDK/model revision, data boundary and evidence location. Keep personal identifiers, private paths, model inputs and raw customer output out of reports. Record passed, failed, blocked or skipped with reasons. A timeout is a failure. Missing access is blocked. A simulated fault proves only the exercised control flow.
+
+| Question | Evidence | Insufficient alone |
+|---|---|---|
+| Can the app ship? | Reproducible locked build, correct installed identity, launch, runtime assets and rights on the target | Editor run, package generation |
+| Does it work? | Installed app processes two distinct held-out inputs and a negative case; verify the output contract | Successful call, loaded model, listening server |
+| Is inference local? | Trace capture through service, model, tools, logs and output. Observe outbound behavior on synthetic data and repeat with external networking denied under permission. | Loopback URL, cached weights, airplane mode alone |
+| Which device ran it? | Correlate the exact model and request with graph assignment, runtime traces and vendor evidence where necessary | Inventory, requested device, provider list, busy graph in Task Manager |
+| Is it faster? | Same inputs, quality and device. Compare end-to-end results with incumbent and CPU where feasible. | Enabling a provider or one warm run |
+
+**Manual inventory:** With consent use Settings → System → About, Task Manager and Device Manager for OS, architecture, RAM, adapters and driver versions. Inspect runtime dependencies, app identity, OS API presence, language/model readiness and registered providers inside the target process. Compare the installed payload to the lockfile. On remote or virtual systems label guest observations explicitly. Without access, specify the missing check and avoid assumed fallback or timing claims.
+
+For [ONNX Runtime profiling](https://onnxruntime.ai/docs/performance/tune-performance/profiling-tools.html), distinguish CPU preprocessing from graph execution. [Windows ML logs](https://learn.microsoft.com/windows/ai/new-windows-ml/logs) may repeat provider-wide counts on several devices. Do not add them together. Report mixed or unknown placement when appropriate. Strict all-node placement needs evidence for fused partitions and supported shape ranges.
+
+Measure cold initialization and warm runs separately. Report sample count, latency distribution, peak memory, workload, quality, failure rate and power settings. Include queues, copies, preprocessing and model swaps. For text, separate time to first token from sustained throughput. Do not claim tail guarantees from small samples. Retest slowest required tier and deadlines with the accelerator disabled.
+
+## Test the failure path
+
+- Unavailable API, missing language, unsupported hardware or identity: distinguish each cause and preserve input. Recheck readiness; use at most one previously qualified equivalent local alternative if allowed. Required NPU means no CPU substitute. Otherwise offer an actionable unavailable state and leave the rest of the app usable.
+- Missing or corrupt assets: reject unsafe revisions, use a permitted known-good copy or offer explicit repair. Never loop downloads. Test clean disconnected launch, interrupted provisioning, offline restart after setup and eviction independently.
+- Memory or initialization failure: release idle resources, bound concurrency and retry only within policy. Never silently truncate required content or switch to a lower quality tier. Verify recovery after repair.
+- Cancellation, invalid input, empty valid output or policy denial: do not retry through another provider. Check rapid selection changes, UI focus, repeated requests and late responses. Do not overwrite previous clipboard content automatically.
+- Migration: test old, new and rollback paths behind a reversible boundary. Compare rendered prompts, tokenization, errors, ordering, tools and cancellation on each platform. If output was shown or a tool could have acted, mark incomplete and reconcile effects before an authorized restart. Never silently replay a partial stream.
+- Hybrid use requires explicit policy and consent before constructing remote requests. Check destination, region, cost, permissions, history, retrieved text, attachments and logs every turn. Unknown or mixed content stays restricted. Declining a download grants no permission to upload.

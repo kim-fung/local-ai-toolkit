@@ -1,0 +1,40 @@
+# Select a route per workload
+
+Use the fewest routes that satisfy the whole application. For each task × target group × operating mode compare **binding/process → model and processor → runtime and provider → device → provisioning → recovery**. A single application may need different engines for speech and summaries. Check aggregate memory, installer size, servicing and update responsibility.
+
+## Eliminate first
+
+| Hard condition | Decisive check |
+|---|---|
+| Output, fidelity, language or model | Verify task support in the exact binding and variant. Include geometry, templates, context windows, streaming and tool semantics if required. A chat endpoint alone proves none of these. |
+| Supported population | Check architecture, build, channel, availability by region, identity, framework, driver, memory and deployment on each required target. A remote workstation is a separate environment. |
+| Privacy and delivery | Trace capture, local service, logs, history, retrieval, extensions and output. Check first-run and update traffic, consent, storage and rights for binaries, providers, weights, tokenizer and processor separately. A license for an SDK does not license a model. |
+| Performance or placement | Convert explicit limits into tests. “Prefer NPU” permits qualified fallback. “Every operator on NPU” excludes mixed execution. Do not certify hidden fused operations without vendor evidence. |
+| Support status | Classify the exact operation as GA/stable, preview, experimental, announced, deprecated, discontinued or unknown. Check access restrictions separately. An announcement is not a shipped binding. |
+
+If a required fact is unknown, state the next probe and make the choice conditional. A reversible evaluation can be possible even when deployment is blocked. Recheck sources on SDK, driver, service, region or model changes. Use the pinned release for existence, vendor policy for support, terms for rights and real execution for observed behavior.
+
+## Shortlist by who should manage the model
+
+**No local inference needed?** Keep a simpler compliant solution. No cloud permission follows. Otherwise examine each applicable row, starting with the active implementation. These are candidates, not a ranking.
+
+| Path | Strong fit | What changes the answer |
+|---|---|---|
+| Existing provider | Already meets the task; existing cross-platform behavior or deployment contract matters. | Demonstrate a gap before introducing another backend. Is it inference, data preparation, retrieval or queueing? |
+| [Windows AI APIs](https://learn.microsoft.com/windows/ai/apis/) | An exact built-in task and OS-managed model fit the supported devices. | Rule out unsupported groups, unavailable methods or uncontrolled revision changes when identical weights are mandatory. Verify per API. |
+| [Foundry Local](https://learn.microsoft.com/azure/foundry-local/what-is-foundry-local) | A supported model variant and app binding simplify generation, embedding, speech or vision; the app can manage acquisition. | Check SDK versus CLI, model identity, offline startup, process lifecycle and redistribution. Verify that a selected variant can actually be pinned and supplied. |
+| [Windows ML](https://learn.microsoft.com/windows/ai/new-windows-ml/overview) | App owns a compatible ONNX graph and benefits from Windows provider management across hardware. | Confirm operator coverage, provider acquisition, session placement and packaging. An ONNX file alone does not implement token generation. |
+| [Direct ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/) | A shared graph and maintained binding already serve several OS targets, or explicit provider packaging matters. | Check operators, native dependencies and platform-specific provider builds separately. |
+| [Ollama](https://docs.ollama.com/faq) | Users or IT already manage a suitable service. | A mandatory service-free install or fixed artifact may favor embedding. [Cloud-backed models](https://docs.ollama.com/cloud) can sit behind a local endpoint. Verify destination and policy. |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | App-owned portable GGUF deployment, model revision and template control. | Verify matching tokenizer, template, vision projector if needed, supported architecture, memory, binary delivery and model rights. |
+
+If there is no model yet, first identify licensed candidates that meet the actual output contract. If deployment simplicity and pinning both matter, prove pinning first, then compare setup effort. With equivalent fit, explain the Microsoft preference rather than claiming speed. If another route wins, say why. Avoid scoring unknowns as benefits.
+
+## Hardware and experiments
+
+On mixed hardware test the slowest allowed fallback against the deadline. Check [provider requirements](https://learn.microsoft.com/windows/ai/new-windows-ml/supported-execution-providers) by device. On a single chip, tune or profile the incumbent first. Consider a vendor SDK only for a demonstrated gap that justifies its support, driver, distribution and maintenance cost. Compare at equal quality on the same device.
+
+**Experimental exception, checked 2026-12-21.** Consult only for explicitly approved experiments. The [Windows ML platform card](https://learn.microsoft.com/windows/ai/cards/windows-ml-platform-card) restricts experimental features to development/test devices with test data. No end-user distribution, personal or sensitive data or decisions affecting people. Check the exact build before use.
+
+- [Task APIs](https://learn.microsoft.com/windows/ai/new-windows-ml/tasks/overview) orchestrate an app-supplied model. Specifying a model requires Windows ML 2.9 experimental or later. With supported GGUF weights the [general Task loader](https://learn.microsoft.com/windows/ai/new-windows-ml/tasks/choose-model-path) uses CGC. The explicit llama.cpp loader is text-generation only. Verify the payload and actual session creation. No automatic engine switch.
+- [DX CGC](https://learn.microsoft.com/windows/ai/new-windows-ml/runtime/model-compilation-execution) needs a supported Direct3D 12 GPU, driver and model. Exclude it for required NPU use or in-engine CPU fallback. Shared DirectX fallbacks still use the GPU. Independently qualify any app-level alternative. Do not generalize these limits to stable ONNX inference or independent engines.
