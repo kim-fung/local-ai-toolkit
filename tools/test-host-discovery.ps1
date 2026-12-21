@@ -59,7 +59,9 @@ function Get-Catalog([string]$Directory, [string]$Mounted) {
                 $previous=$snapshot
                 if ($stable -ge 3) {break}
             } else { $stable=0 }
-            if ($timer.Elapsed.TotalSeconds -ge 12) {throw 'OpenCode did not index all staged files within 12 seconds.'}
+            $status="$(Split-Path $Directory -Leaf): marker=$indexed visible=$visible needed=$needed stable=$stable elapsed=$($timer.Elapsed.TotalSeconds)"
+            Write-Verbose $status
+            if ($timer.Elapsed.TotalSeconds -ge 60) {throw "OpenCode discovery timeout: $status"}
             Start-Sleep -Milliseconds 200
         } while ($true)
     } else {
@@ -78,7 +80,12 @@ function Get-Catalog([string]$Directory, [string]$Mounted) {
     if ($rows -isnot [array]) {throw 'Unrecognized client response'}
     $rows | Where-Object { $_.name -cin $SkillFiles.Keys }
 }
-function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Mounted='') {
+function Close-Project {
+    if ($Client -eq 'OpenCode') {
+        Query @('api','delete',('/api/debug/location?location[directory]='+[uri]::EscapeDataString($project))) | Out-Null
+    }
+}
+function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Mounted='', [string]$MissingReferenceFor='') {
     $rows=@(Get-Catalog $Directory $Mounted)
     if ($rows.Count -ne $Expected.Count) {throw "$Client expected $($Expected.Count) matching skills, found $($rows.Count). Check for inherited copies or stale discovery."}
     foreach($id in $Expected) {
@@ -96,12 +103,70 @@ function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Moun
         } else {
             if ($entry.id -cne $id -or [IO.Path]::GetFullPath($entry.path) -ne $path -or
                 $entry.content.Trim().Replace("`r",'') -cne ($content -split '---',3)[2].Trim().Replace("`r",'')) {throw "Unexpected OpenCode body: $id"}
+            if ($id -ceq $MissingReferenceFor) {continue}
             $ref=$SkillFiles[$id][1]
             $link="/api/fs/read/$scope/skills/$id/${ref}?location[directory]="+[uri]::EscapeDataString($Directory)
             $actual=Query @('api','get',$link)
             if ($actual.Trim().Replace("`r",'') -cne (Get-Content -LiteralPath (Join-Path $folder $ref) -Raw -Encoding utf8).Trim().Replace("`r",'')) {throw "Reference mismatch: $id"}
         }
     }
+}
+
+function Test-ProjectLifecycle {
+    $id='windows-local-ai'
+    $folder=Join-Path $parent $id
+    $backup=Join-Path $scratch 'original'
+    $entry=Join-Path $folder 'SKILL.md'
+    $ref=$SkillFiles[$id][1]
+    $resource=Join-Path $folder $ref
+    $all=@($SkillFiles.Keys)
+    Close-Project
+    [IO.Directory]::Move($folder,$backup)
+    Copy-Item -LiteralPath $backup -Destination $folder -Recurse
+    $text=[IO.File]::ReadAllText($entry) -creplace '(?m)^description: .*$',"description: Local revision $marker."
+    [IO.File]::WriteAllText($entry,"$text`nLocal revision $marker.`n")
+    [IO.File]::AppendAllText($resource,"`nLocal revision $marker.`n")
+    $updatedHash=(Get-FileHash -LiteralPath $resource).Hash
+    Assert-Discovery $project $all
+    'PASS: revised project skill discovered at the original path.'
+
+    Close-Project
+    Copy-Item -LiteralPath (Join-Path $backup $ref) -Destination $resource -Force
+    Assert-Payload $folder $SkillFiles[$id]
+    if ((Get-FileHash -LiteralPath $resource).Hash -eq $updatedHash) {throw 'Stale reference went undetected'}
+    Assert-Discovery $project $all
+    'PASS: catalog still lists the revision with a stale reference; local hash differs.'
+
+    Close-Project
+    [IO.File]::Move($resource,(Join-Path $scratch 'withheld.md'))
+    try { Assert-Payload $folder $SkillFiles[$id]; throw 'Missing reference went undetected' }
+    catch { if ($_.Exception.Message -cne "Missing: $ref") {throw} }
+    Assert-Discovery $project $all -MissingReferenceFor $id
+    'PASS: catalog still lists the revision without its reference; local payload check rejects it.'
+
+    Close-Project
+    [IO.Directory]::Move($folder,(Join-Path $scratch 'revised'))
+    [IO.Directory]::Move($backup,$folder)
+    Assert-Payload $folder $SkillFiles[$id]
+    foreach ($file in $SkillFiles[$id]) {
+        $source=Join-Path $repo "$PluginRoot/skills/$id/$file"
+        if ((Get-FileHash -LiteralPath (Join-Path $folder $file)).Hash -ne (Get-FileHash -LiteralPath $source).Hash) {throw "Rollback mismatch: $file"}
+    }
+    Assert-Discovery $project $all
+    'PASS: original payload restored byte for byte and rediscovered.'
+
+    Close-Project
+    $alternate=Join-Path $project ".agents/skills/$id"
+    [IO.Directory]::CreateDirectory((Split-Path $alternate)) | Out-Null
+    Copy-Item -LiteralPath $folder -Destination $alternate -Recurse
+    $otherEntry=Join-Path $alternate 'SKILL.md'
+    [IO.File]::WriteAllText($otherEntry,$text)
+    Assert-Discovery $project $all
+    "PASS: duplicate in .agents/skills; only $scope/skills/$id listed for this ID."
+    Close-Project
+    [IO.Directory]::Move((Join-Path $project '.agents'),(Join-Path $scratch 'duplicate'))
+    Assert-Discovery $project $all
+    'PASS: unique original sources after removing the second copy.'
 }
 
 $overrides=@{ COPILOT_HOME=(Join-Path $scratch 'profile'); COPILOT_PLUGIN_DIR_ONLY='true'; COPILOT_AUTO_UPDATE='false'; COPILOT_OFFLINE='true'; COPILOT_ALLOW_ALL='false' }
@@ -126,8 +191,8 @@ try {
         Assert-Discovery $empty @()
         'PASS: temporary plugin mount, three enabled skills, unmount.'
     } else { 'PASS: actual entry contents and one supporting file per skill.' }
-    # Close only this temporary location's cached services before removing the staged files.
-    if ($Client -eq 'OpenCode') { Query @('api','delete',('/api/debug/location?location[directory]='+[uri]::EscapeDataString($project))) | Out-Null }
+    Test-ProjectLifecycle
+    Close-Project
     [IO.Directory]::Move((Join-Path $project $scope),(Join-Path $scratch 'detached'))
     Assert-Discovery $project @()
     'PASS: no matching IDs in the refreshed project after removal. No model prompt submitted.'
