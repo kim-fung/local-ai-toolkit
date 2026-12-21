@@ -6,7 +6,14 @@ Use an OS-managed model when Windows supplies the exact result and the target ma
 
 ## Copy receipt text in an existing WPF app
 
-Keep the window, commands and view model. Put recognition behind one asynchronous operation returning text or a distinct no-text, unavailable, invalid-input, cancelled or failed outcome. **For ordinary desktops with package identity and the required OCR language installed, start with classic OCR.** For a qualified Copilot+ fleet needing word confidence or polygons, evaluate modern OCR. Neither maps words to receipt fields. If only the identity requirement changes and the app must remain identity-free, neither desktop route qualifies. Keep manual entry or assess a separately packaged local engine; don't silently change distribution.
+Keep the WPF window, commands and view model. Return text or a distinct no-text, unavailable, invalid-input, cancelled or failed outcome. Recognition alone does not identify the correct receipt total. Check currency, decimals and subtotal versus total against known answers.
+
+| Target | First candidate to qualify |
+|---|---|
+| Managed Copilot+ fleet, package identity and no suitable incumbent | Evaluate stable Windows AI `TextRecognizer` first. Confirm script, readiness and accuracy even for plain text. Compare classic OCR if provisioning, deployment effort or measured quality changes the decision. |
+| One implementation across conventional and Copilot+ PCs | Evaluate classic OCR with identity and installed languages on **both** groups. Do not infer stable CPU support for the modern API. |
+| Identity forbidden | Neither desktop path qualifies. Preserve manual entry or assess a licensed app-owned engine. Never silently change the installer. |
+| Existing output meets the contract | Keep the incumbent unless a specific benefit justifies migration. |
 
 1. **Check the actual process.** Launch through the supported installed entry point. In the process doing OCR, call [GetCurrentPackageFullName](https://learn.microsoft.com/windows/win32/api/appmodel/nf-appmodel-getcurrentpackagefullname) with zero length and a null buffer. `ERROR_INSUFFICIENT_BUFFER` gives the required size; allocate and call again, requiring success. `APPMODEL_ERROR_NO_PACKAGE` means no identity. Treat other errors as unknown. Record only the outcome. A project manifest or installed runtime alone proves nothing. Use an approved MSIX deployment; changing identity requires approval.
 2. **Bind without migrating UI.** For modern .NET WPF, use a [Windows target framework](https://learn.microsoft.com/windows/apps/desktop/modernize/winrt-apis-desktop-apps) exposing the needed Windows SDK contracts (for example `net10.0-windows10.0.19041.0` for classic OCR on .NET 10). Keep the project's .NET version and `UseWPF`. Check the OS type and method before calling classic WinRT, for example `ApiInformation.IsTypePresent("Windows.Media.Ocr.OcrEngine")` and `IsMethodPresent` for `RecognizeAsync`. Modern OCR additionally needs the matching Windows App SDK projection and initialized runtime. Isolate optional bindings so load or activation failure leaves the viewer usable.
