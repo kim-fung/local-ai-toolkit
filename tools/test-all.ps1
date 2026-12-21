@@ -23,6 +23,9 @@ try {
     else {
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs')
         Run-Script 'examples/dotnet-local-pipeline/check.ps1'
+        if ($CheckBindings) { Run-Script 'examples/desktop-ocr/check.ps1' @('-Inspect') }
+        else { Run-Script 'examples/desktop-ocr/check.ps1' }
+        Run-Check 'Synthetic note lifecycle' 'dotnet' @('run','--project','examples/foundry-local-notes/tests','--configuration','Release')
     }
     if ($CheckBindings) { Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect') }
     Run-Script 'tools/test-packages.ps1'

@@ -54,7 +54,7 @@ sealed class NativeModel : ILocalModel, IDisposable
             .SetStringProperty(ModelInfoPropertyKeys.ExecutionProvider, "CPUExecutionProvider")
             .SetIntProperty(ModelInfoPropertyKeys.ContextLength, 4096);
         ct.ThrowIfCancellationRequested();
-        await catalog!.RegisterModelAsync(Folder, Id, metadata);
+        await catalog!.RegisterModelAsync(Folder, Id, metadata, ct);
     }
 
     public async Task<bool> Cached(CancellationToken ct) =>
