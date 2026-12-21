@@ -119,6 +119,19 @@ static class Trained
             if (!Predict([probe.X, probe.Y]).SequenceEqual(baseline)) throw new InvalidOperationException();
         var warm = timer.Elapsed.TotalMilliseconds;
 
+        // Measure model error separately from export/runtime parity. These quarter-offset
+        // coordinates never occur in the training grid or the six hand-picked checks.
+        int[] confusion = new int[9];
+        for (int row = 0; row < 14; row++)
+        for (int column = 0; column < 14; column++)
+        {
+            float x = (2*column+1)/4f, y = (2*row+1)/4f;
+            int truth = row >= 7 ? 2 : column >= 7 ? 1 : 0;
+            var scores = Predict([x,y]);
+            int winner = Array.IndexOf(scores, scores.Max());
+            confusion[3*truth + winner]++;
+        }
+
         Reject(() => Predict([1]), "Got invalid dimensions for input: xy");
         Reject(() => Predict([1, 2, 3]), "Got invalid dimensions for input: xy");
         Reject(() => { using var incompatible = new InferenceSession(Model(centers, 99)); }, "Unsupported model IR version: 99");
@@ -126,6 +139,7 @@ static class Trained
         Console.WriteLine("x,y,west,east,north,label");
         foreach (var line in report) Console.WriteLine(line);
         Console.WriteLine("PASS: 64 training points; 6 held out; rejected widths 1 and 3 and IR 99");
+        Console.WriteLine($"challenge actual-by-predicted WEST,EAST,NORTH: {string.Join(',',confusion)}");
         Console.WriteLine(FormattableString.Invariant($"ms session={startup:F6} first={first:F6} warm100Total={warm:F6}"));
         return 0;
     }

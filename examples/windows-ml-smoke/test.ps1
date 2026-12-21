@@ -78,11 +78,11 @@ Write-Output 'PASS: classifier scores, channel order, labels, ties and invalid i
 Check 1 '^FAIL: use -Train alone' -Enabled -Train -Batch ''
 Check 1 '^FAIL: use -Train alone' -Enabled -Train -Classify 'ffffff'
 $trained = @(& $smoke -RunLocal -Train)
-if ($LASTEXITCODE -ne 0 -or $trained.Count -ne 10 -or
+if ($LASTEXITCODE -ne 0 -or $trained.Count -ne 11 -or
     $trained[0] -cne 'PASS: ORT 1.28.3 IR 8 opset 13 regions v1 xy FLOAT[1,2] -> scores FLOAT[1,3]' -or
     $trained[1] -cne 'x,y,west,east,north,label' -or
     $trained[8] -cne 'PASS: 64 training points; 6 held out; rejected widths 1 and 3 and IR 99' -or
-    $trained[9] -cnotmatch '^ms session=(\d+\.\d+) first=(\d+\.\d+) warm100Total=(\d+\.\d+)$') {
+    $trained[10] -cnotmatch '^ms session=(\d+\.\d+) first=(\d+\.\d+) warm100Total=(\d+\.\d+)$') {
     throw "Unexpected training report: $trained"
 }
 foreach ($index in 1..3) {
@@ -104,5 +104,22 @@ for ($i = 0; $i -lt $points.Count; $i++) {
         if ([double]$row.$name -ne $x*$x + $y*$y - $distanceSquared) { throw "Wrong $name score: $row" }
     }
 }
+# Compute distances directly. Decisions need not agree with the true rectangular regions.
+$matrix = [int[]]::new(9)
+foreach ($x4 in 1..27 | Where-Object { $_ % 2 }) {
+    foreach ($y4 in 1..27 | Where-Object { $_ % 2 }) {
+        $truth = if ($y4 -gt 14) {2} elseif ($x4 -gt 14) {1} else {0}
+        $distances = @(foreach ($r in $regions) {
+            $dx = $x4 - 4*$r[0]
+            $dy = $y4 - 4*$r[1]
+            $dx*$dx + $dy*$dy
+        })
+        $best=0
+        foreach($k in 1,2) { if ($distances[$k] -lt $distances[$best]) { $best=$k } }
+        $matrix[3*$truth+$best]++
+    }
+}
+if ($trained[9] -cne "challenge actual-by-predicted WEST,EAST,NORTH: $($matrix -join ',')" -or
+    $matrix[0]+$matrix[4]+$matrix[8] -ge 196) {throw 'Wrong held-out challenge matrix'}
 $trained
 exit 0

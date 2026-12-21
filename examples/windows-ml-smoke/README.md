@@ -21,6 +21,18 @@ Run `-RunLocal -Train` alone. Combining it with `-Batch` or `-Classify` returns 
 
 The last line reports elapsed milliseconds from `Stopwatch`. `session` covers the session constructor after runtime initialization, training and encoding. `first` includes first-call overhead, tensor creation, inference, output copying and disposal. `warm100Total` covers 100 more predictions of the first point after the six checks, including comparison with the first result. It is a total. These intervals exclude the launcher, compilation and process startup. One local observation was `ms session=15.195800 first=11.280300 warm100Total=1.526700`. Timings vary; tests check positive durations only. No performance target, hardware placement or cross-version compatibility follows from this run. The [Windows ML release table](https://learn.microsoft.com/windows/ai/new-windows-ml/onnx-versions) lists the pinned package under release history; this exercise does not qualify the current release.
 
+### Why six correct predictions are insufficient
+
+The `challenge` line reports a second disjoint set of 196 inputs, outside the timing loop. Each axis runs from 0.25 through 6.75 in steps of 0.5. Extend the original integer regions to continuous coordinates by putting the boundaries halfway between 3 and 4: north above 3.5; otherwise west below x=3.5 and east above. No challenge input lands on either boundary. PowerShell recomputes nearest-center predictions independently using scaled integer distances.
+
+| Actual region | Predicted WEST | Predicted EAST | Predicted NORTH |
+|---|---:|---:|---:|
+| WEST | 48 | 0 | 1 |
+| EAST | 0 | 48 | 1 |
+| NORTH | 6 | 6 | 86 |
+
+The runtime matched the independent distance calculation for the aggregate matrix, yet only 182/196 classifications matched the intended regions. The learned diagonal boundaries miss points near the rectangular borders. Passing the suite requires reproducing this limitation. It establishes no quality threshold for another task.
+
 ## Check synthetic orders with Add
 
 Each semicolon-separated row is an independent `stockA,stockB,requestA,requestB` scenario. Supply 1–100 rows of decimal digits (0–1,000,000 per field, no spaces or signs). Use synthetic values only: command lines can appear in history. The app never changes inventory or sends orders.
