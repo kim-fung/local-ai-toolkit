@@ -9,10 +9,10 @@ $assertions = @{
         'Exclude potentially personal','January 2027'
     )
     'references/foundry-local.md' = @('IsNullOrWhiteSpace','FinishReason\.Stop','offline','DownloadAndRegisterEpsAsync','UnloadAsync','names.Length > 0','PreflightRequestAsync','CatalogType.Local','(?s)Approved online setup.*GetModelVariantAsync.*IsCachedAsync')
-    'references/windows-ml.md' = @('mixed execution','quality','CPU','device loss','experimental','no end-user distribution','session.disable_cpu_ep_fallback')
+    'references/windows-ml.md' = @('mixed execution','quality','CPU','device loss','experimental','no end-user distribution','session.disable_cpu_ep_fallback','masked mean pooling','unpacked','original model and the exact export')
     'references/integration.md' = @('Electron','WinForms','WinUI','WPF','Tauri','Flutter','Node\.js','Python','C\+\+','revok','reverse order','late rejection','confirmed termination')
     'references/selection.md' = @('no automatic engine switch','vendor SDK','(mandatory|required) NPU','Ollama','llama\.cpp','Foundry Local')
-    'SKILL.md' = @('advice','no unsolicited migration','Prefer Microsoft when comparable','failed route','No silent cloud fallback','switch assessment','Never accept terms','live workloads','if specialists are absent','profiling off','recheck affected decisions')
+    'SKILL.md' = @('advice','no unsolicited migration','Prefer Microsoft when comparable','failed route','No silent cloud fallback','switch assessment','Never accept terms','live workloads','if specialists are absent','profiling off','recheck affected decisions','pinned source and export revisions','verified unpacked files','Never infer setup authority')
     '../windows-local-ai-migrate/references/migration.md' = @('either','suspend restricted search','known permitted hit','revoked document')
     'references/proof.md' = @('revocations','drain or cancel','durable records','without restoring old permissions','offline restart','asymmetric fixture','zero CPU retries')
     '../windows-local-ai-verify/references/verification.md' = @('1.27','38 assigned','missing exporter','stop only that capture','opaque')

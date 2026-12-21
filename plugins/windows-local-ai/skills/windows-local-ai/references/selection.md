@@ -16,6 +16,8 @@ If a required fact is unknown, state the next probe and make the choice conditio
 
 ## Narrow the decision
 
+For a pretrained model distinguish three budgets: cumulative downloads, peak disk during staging and rollback, and peak memory under load. Count all sidecars, attempted transfers and separate runtime or provider requirements. A small graph may reference much larger external weights. Report what is missing before requesting approval. A cached model is a lead: verify revision, binding, processor, rights and access before proposing reuse. Never start a service or run a potentially provisioning catalog command as inventory.
+
 Check for answers in the active project before asking. Ask the first unresolved question that changes the route and explain its effect. Skip questions that affect only later tuning.
 
 | Developer says | Find first | Ask only if still unclear |

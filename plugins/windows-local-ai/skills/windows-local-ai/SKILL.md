@@ -39,6 +39,6 @@ Skip competing recipes for a named provider. Read prerequisites and the matching
 
 ## Verify and report
 
-For implementation or standalone diagnosis and migration use [verification and recovery](references/proof.md). Reproduce the failure, then verify the fix and a previously working path. Start with supplied evidence. Review the [optional Windows inventory](scripts/inspect-windows.ps1) before authorized `-Inspect` use. Inventory cannot prove execution. Selection requires no script or network.
+For pretrained models report pinned source and export revisions, verified unpacked files, redistribution rights and offline recovery. Never infer setup authority. For implementation or standalone diagnosis and migration use [verification and recovery](references/proof.md). Reproduce the failure and check an unaffected path. Review the [optional Windows inventory](scripts/inspect-windows.ps1) before authorized `-Inspect` use. Inventory cannot prove execution. Selection requires no script or network.
 
 Report the choice and switch condition, changes, commands and exits, target, observed result and provider, failures, fallback and smallest next check. Redact evidence. Without target access continue safe work; mark installation, inference and acceleration unverified.

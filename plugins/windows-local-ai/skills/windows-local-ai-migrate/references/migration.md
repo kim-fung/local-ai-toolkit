@@ -28,6 +28,8 @@ If relevance drops while disconnected, first check whether **either** generation
 
 ## Policy and interrupted operations
 
+Replacing an embedding export, even from the same repository, requires compatibility evidence for stored vectors. Fit a separate candidate index and measure cross-version drift, winner margins and held-out relevance. Pin each request to a complete artifact set, including unpacked sidecars. Keep the verified prior set and its current access rules until rollback has passed. A smaller download alone does not justify the switch.
+
 Define the allowed device boundary, including redirected inputs, remote sessions, extensions and output sinks. Trace the actual destination behind a local client. Separate model acquisition, inference, tools, telemetry, crash reports, clipboard sync and updates. With authorized synthetic checks, observe attempts while connected as well as operation disconnected. A firewall denial is not proof the app never tried.
 
 Cloud is a separate explicit choice, not the last retry. Before constructing any remote request, require policy and current consent covering user, data class, history, attachments, retrieved text, embeddings, tool results, destination, region, retention, cost and connectivity. Treat unknown or mixed content as restricted. Show the destination, honor revocation before dispatch and stop further sends on withdrawal. Never imply that data already sent was recalled. Declining a model download grants no cloud permission.

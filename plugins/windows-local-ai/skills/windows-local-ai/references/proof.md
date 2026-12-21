@@ -24,6 +24,8 @@ Measure cold initialization and warm runs separately. Report sample count, laten
 
 ## Test the failure path
 
+For an approved pretrained trial, freeze inputs, preprocessing and expected outputs before opening the model. Test a known positive, a confusable alternative and an out-of-domain negative. A closed-set classifier ranks a class even on nonsense; report false positives. For retrieval, compare a lexical baseline, independently checked tokens, normalized vectors and rankings on paraphrases. Check access before scoring and after rollback. Report model error separately from artifact, numerical and integration failures. A shared top result does not imply interchangeable vectors.
+
 Trace a defect to the first diverging step. Compare one known input at the application boundary, immediately before inference, at raw output and after decoding. Use independently derived expectations. For images use an asymmetric fixture that exposes channel, stride and layout errors. Check the input buffer remains valid for the incumbent. For a classifier verify revision, output name, number and order of labels, finite values, score semantics and the business threshold. Test the representable values on either side of the threshold. Never treat a missing prediction as a negative prediction.
 
 Count calls as well as outputs. A successful answer can conceal a prohibited attempt. With test doubles, assert zero remote calls under local-only policy, zero downloads on normal startup and zero CPU retries if acceleration is mandatory. Withhold claims about real egress or device placement until independently observed.

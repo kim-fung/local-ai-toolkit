@@ -14,6 +14,10 @@ Sources and release examples checked 2026-12-21. The C# fragments compiled again
 
 ## Bind one known input before adding acceleration
 
+For pretrained assets pin both the original model and the exact export. Inventory every graph, external tensor, label, tokenizer and processor in the **unpacked** package. Require reviewed file names, sizes, SHA-256 digests and redistribution terms before shipping. Never complete a partial revision from a machine cache. Reject a swapped label file or incompatible operator set before accepting predictions.
+
+For retrieval, check whether the model returns one vector or token states. Verify input types and axes against the resolved graph. If the model card calls for masked mean pooling, ignore padding, divide by the count of included tokens and L2-normalize only as specified. Reject invalid masks and nonfinite or zero vectors. Verify token IDs independently, including continuation pieces. Rebuild indexes and compare rankings and margins on held-out queries after quantization, even if dimensions stay fixed.
+
 Adapt this C# fragment inside a class using `System`, `System.Collections.Generic`, `System.Linq` and `Microsoft.ML.OnnxRuntime`. It expects one FP32 NCHW image and one FP32 score tensor. Validate against `InputMetadata` and `OutputMetadata` first; substitute actual names and dimensions. Don't infer normalization from shape or apply softmax twice. Compare the [Learn walkthrough](https://learn.microsoft.com/windows/ai/new-windows-ml/tutorial) and [tagged ORT binding test](https://github.com/microsoft/onnxruntime/blob/v1.30.1/csharp/test/Microsoft.ML.OnnxRuntime.Tests.Common/InferenceTest.cs).
 
 ```csharp
