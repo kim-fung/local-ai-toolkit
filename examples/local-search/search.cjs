@@ -19,10 +19,14 @@ function norm(vector) {
 
 function search(index, current, reader, query) {
   const terms = features(query, index.version);
+  return rank(index.rows, current, reader, terms);
+}
+
+function rank(rows, current, reader, terms) {
   const length = norm(terms);
   if (!length) throw new Error('Expected a query with ASCII letters or digits');
   const hits = [];
-  for (const { id, revision, vector } of index.rows) {
+  for (const { id, revision, vector } of rows) {
     const doc = current.get(id);
     if (!doc || doc.revision !== revision || !Array.isArray(doc.readers) || !doc.readers.includes(reader)) continue;
     let dot = 0;
@@ -32,12 +36,16 @@ function search(index, current, reader, query) {
   return hits.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
 }
 
-function persist(directory, current, version) {
+function lexicalIndex(current, version) {
   const rows = Array.from(current, ([id, doc]) => ({
     id, revision: doc.revision, vector: features(doc.text, version)
   }));
+  return { version, rows };
+}
+
+function persist(directory, current, version) {
   const path = join(directory, `index-v${version}.json`);
-  fs.writeFileSync(path, JSON.stringify({ version, rows }), { flag: 'wx' });
+  fs.writeFileSync(path, JSON.stringify(lexicalIndex(current, version)), { flag: 'wx' });
   return () => {
     const index = JSON.parse(fs.readFileSync(path, 'utf8'));
     if (index.version !== version || !Array.isArray(index.rows)) throw new Error('Incompatible snapshot');
@@ -78,7 +86,7 @@ function* stages(reader = 'guest', query = 'solar panel') {
   }
 }
 
-module.exports = { search, stages };
+module.exports = { search, stages, rank, features, document, lexicalIndex };
 
 if (require.main === module) {
   const [reader, ...words] = process.argv.slice(2);
