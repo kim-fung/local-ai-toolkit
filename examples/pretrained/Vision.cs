@@ -10,6 +10,22 @@ internal static class Vision
     const int Pixels = Side * Side;
     const int Classes = 1000;
 
+    // The application accepts this single, bounded PPM representation. No decoder plug-ins.
+    public static byte[] DecodePpm(byte[] file)
+    {
+        ReadOnlySpan<byte> header = "P6\n224 224\n255\n"u8;
+        if (file.Length != header.Length + Pixels*3 || !file.AsSpan().StartsWith(header))
+            throw new InvalidDataException("Invalid P6 fixture");
+        return file[header.Length..];
+    }
+
+    public static void Classify(InferenceSession session, string[] labels, byte[] rgb)
+    {
+        if (labels.Length != Classes) throw new InvalidDataException();
+        foreach(var (i,p) in TopFive(Scores(session,rgb)))
+            Console.WriteLine(FormattableString.Invariant($"[{i}] {labels[i]} softmax={p*100:F4}%"));
+    }
+
     public static float[] Prepare(byte[] rgb)
     {
         ArgumentNullException.ThrowIfNull(rgb);
@@ -154,6 +170,8 @@ internal static class Vision
         }
 
         var rgb = new byte[150528];
+        Reject<InvalidDataException>(() => DecodePpm(new byte[150543]));
+        Reject<InvalidDataException>(() => DecodePpm("P6\n224 224\n255\n"u8.ToArray()));
         rgb[0] = 255;
         rgb[2] = 128;
         rgb[3] = 32;

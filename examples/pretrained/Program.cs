@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.ML.OnnxRuntime;
 
-if (args.Length != 2 || args[0] is not ("selftest" or "infer") || args[1] is not ("Vision" or "Retrieval" or "Compact" or "Compare")) return 2;
+if (args.Length != 2 || args[0] is not ("selftest" or "infer" or "ask" or "image") || args[1] is not ("Vision" or "Retrieval" or "Compact" or "Compare")) return 2;
 string stage = "preprocessing controls";
 try
 {
@@ -15,6 +15,8 @@ try
     if (args[0] == "selftest") return 0;
     bool vision = args[1] == "Vision";
     string root = AppContext.BaseDirectory;
+    stage = "validate fixture";
+    byte[] rgb = args[0] == "image" ? Vision.DecodePpm(File.ReadAllBytes(Path.Combine(root,"input.ppm"))) : null;
     stage = "read verified private copies";
     string[] terms = File.ReadAllLines(Path.Combine(root, vision ? "synset.txt" : "vocab.txt"));
     string model = vision ? "mobilenetv2-12.onnx" : args[1] == "Compact" ? "minilm-avx2.onnx" : "minilm.onnx";
@@ -35,6 +37,24 @@ try
     Console.WriteLine($"{args[1]} | ORT 1.28.3 | CPU EP requested; no placement trace");
     foreach (var pair in session.InputMetadata.Concat(session.OutputMetadata))
         Console.WriteLine($"  {pair.Key} {pair.Value.ElementType.Name}[{string.Join(',', pair.Value.Dimensions)}]");
+
+    if (args[0] == "image")
+    {
+        stage = "classify P6 image";
+        Vision.Classify(session, terms, rgb);
+        return 0;
+    }
+    if (args[0] == "ask")
+    {
+        stage = "search notices";
+        Console.WriteLine("One synthetic English query (no private data):");
+        var input = new char[4097];
+        int used = 0;
+        while (used < input.Length && Console.Read() is int c && c >= 0 && c != '\n' && c != '\r') input[used++] = (char)c;
+        if (used == input.Length) throw new InvalidDataException();
+        Retrieval.Search(session, terms, new string(input,0,used));
+        return 0;
+    }
 
     if (args[1] == "Compare")
     {

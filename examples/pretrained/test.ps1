@@ -68,6 +68,16 @@ try {
             $pattern=switch($task){'Vision'{'Drawing regression top-5: 2/2'} 'Compare'{'vectors=11 .*pairs=30 .*top1Agreement=5/5'} default {'semantic=5/5 lexical=4/5'}}
             Check-Run @('-Directory',$Directory,'-Task',$task,'-RunLocal') 0 $pattern
         }
+        $query='Where should I leave my car to charge?'
+        $hits=$query | & pwsh -NoProfile -File $run -Directory $Directory -Task Compact -RunLocal -Ask
+        if($LASTEXITCODE -or $hits[-3] -notmatch '^parking cosine=' -or ($hits -join "`n").Contains($query)) {throw 'Unexpected query result'}
+        $image=Join-Path $fixture 'plain.ppm'
+        $bytes=[byte[]]::new(150543)
+        [Text.Encoding]::ASCII.GetBytes("P6`n224 224`n255`n").CopyTo($bytes,0)
+        [IO.File]::WriteAllBytes($image,$bytes)
+        Check-Run @('-RunLocal','-Directory',$Directory,'-ImageFile',$image) 0 '(?m)^\[\d+\] .*softmax='
+        [IO.File]::WriteAllText($image,'P6')
+        Check-Run @('-RunLocal','-Directory',$Directory,'-ImageFile',$image) 2 'expected a regular'
     } else { 'SKIPPED: model execution; pass -RunLocal and a verified -Directory separately.' }
 } finally {Remove-Item -LiteralPath $fixture -Recurse -Force}
 'PASS: pretrained asset plan, byte budgets, opt-in, integrity and failure controls.'

@@ -220,6 +220,18 @@ internal static class Retrieval
         Require(hits == Queries.Length, "Synthetic top-1 mismatch.");
     }
 
+    public static void Search(InferenceSession session, string[] vocabulary, string text)
+    {
+        CheckSession(session);
+        var ids = Vocabulary(vocabulary);
+        var query = Infer(session, ids, text);
+        Console.WriteLine("Closest fictional notices; a high rank does not guarantee relevance.");
+        var hits = Documents.Select(d => (d.Id, d.Text, Score: Dot(query, Infer(session,ids,d.Text))))
+            .OrderByDescending(h => h.Score).ThenBy(h => h.Id, StringComparer.Ordinal).Take(3);
+        foreach (var hit in hits)
+            Console.WriteLine(FormattableString.Invariant($"{hit.Id} cosine={hit.Score:F4} {hit.Text}"));
+    }
+
     static void Reject(Action action)
     {
         try { action(); }

@@ -2,7 +2,7 @@
 
 `Vision.Run(session, labels)` classifies three deterministic drawings: an analog wall clock, a tennis ball and curved zebra stripes. It creates all pixels in memory. The caller supplies and owns the session and supplies the labels. The example reads no pictures, opens no camera and makes no network requests.
 
-Use [onnxmodelzoo/mobilenetv2-12 at revision `23a2a25eaaa6fcd61865414c8a1acf13dda66b7a`](https://huggingface.co/onnxmodelzoo/mobilenetv2-12/tree/23a2a25eaaa6fcd61865414c8a1acf13dda66b7a) and the ONNX Models [ImageNet synset.txt](https://github.com/onnx/models/blob/main/validated/vision/classification/synset.txt). Keep all 1,000 lines in file order. Output index 0 maps to the first line; there is no background offset. Shape checks alone cannot verify model identity or label order.
+Use [onnxmodelzoo/mobilenetv2-12 at revision `23a2a25eaaa6fcd61865414c8a1acf13dda66b7a`](https://huggingface.co/onnxmodelzoo/mobilenetv2-12/tree/23a2a25eaaa6fcd61865414c8a1acf13dda66b7a) and the ONNX Models [ImageNet synset.txt](https://github.com/onnx/models/blob/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/validated/vision/classification/synset.txt). Keep all 1,000 lines in file order. Output index 0 maps to the first line; there is no background offset. Shape checks alone cannot verify model identity or label order.
 
 ## Input and output
 
