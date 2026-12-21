@@ -2,25 +2,18 @@
 param([switch]$CheckInventory)
 
 $ErrorActionPreference = 'Stop'
-$root = Join-Path (Split-Path $PSScriptRoot) 'plugins/windows-local-ai/skills/windows-local-ai'
-$files = @('SKILL.md','references/selection.md','references/integration.md','references/proof.md','scripts/inspect-windows.ps1')
+. "$PSScriptRoot/collection.ps1"
+$repo = Split-Path $PSScriptRoot
 
 function Assert-Package([string]$Folder) {
     # The preview deliberately uses a small, single-line frontmatter subset.
-    foreach ($name in $files) {
-        if (!(Test-Path -LiteralPath (Join-Path $Folder $name) -PathType Leaf)) { throw "Missing: $name" }
-    }
-    $entries = Get-ChildItem -Force -Recurse -LiteralPath $Folder
-    foreach ($entry in $entries) {
-        $relative = [IO.Path]::GetRelativePath($Folder, $entry.FullName).Replace('\','/')
-        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked resource: $relative" }
-        if ($entry.PSIsContainer) {
-            if ($relative -cnotin 'references','scripts') { throw "Unexpected folder: $relative" }
-        } elseif ($relative -cnotin $files) { throw "Unexpected file: $relative" }
-    }
+    $id = Split-Path $Folder -Leaf
+    if ($id -cnotin $SkillFiles.Keys) { throw "Unknown skill: $id" }
+    $files = $SkillFiles[$id]
+    Assert-Payload $Folder $files
     $entryText = Get-Content -LiteralPath (Join-Path $Folder 'SKILL.md') -Raw
-    if ($entryText -cnotmatch '\A---\r?\nname: windows-local-ai\r?\ndescription: ([^\r\n]+)\r?\n---\r?\n') { throw 'Invalid entry metadata' }
-    $description = $Matches[1]
+    if ($entryText -cnotmatch '\A---\r?\nname: ([a-z0-9-]+)\r?\ndescription: ([^\r\n]+)\r?\n---\r?\n' -or $Matches[1] -cne $id) { throw 'Invalid entry metadata' }
+    $description = $Matches[2]
     if ($description.Length -gt 300 -or $description -match ': | #' -or $description -notmatch 'Use (when|for)' -or $description -notmatch 'Not for') { throw 'Ambiguous or oversized trigger' }
     if (($entryText -split '\s+').Count -gt 900) { throw 'Entry exceeds local word budget' }
     foreach ($file in $files) {
@@ -29,6 +22,7 @@ function Assert-Package([string]$Folder) {
         if ($file -cne 'SKILL.md' -and !$entryText.Contains("]($file)")) { throw "Unreachable: $file" }
         if ($file -notlike '*.md') { continue }
         if ($text -match '(?m)^\s*\[[^\]]+\]:|\]\s*\[|<\s*(a|img)\s') { throw "Unsupported link syntax: $file" }
+        if ($file -cne 'SKILL.md' -and $text -notmatch '\b20\d\d-\d\d-\d\d\b') { throw "Missing source date: $file" }
         foreach ($match in [regex]::Matches($text,'\]\(([^)]+)\)')) {
             $target = $match.Groups[1].Value
             if ($target.StartsWith('https://')) { continue }
@@ -45,11 +39,14 @@ function Expect-Rejection($Folder, $Prefix) {
     throw "Invalid copy accepted: $Prefix"
 }
 
-Assert-Package $root
+Assert-Collection $repo
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/skill check ' + [guid]::NewGuid())
-$copy = Join-Path $scratch 'windows-local-ai'
 New-Item -ItemType Directory -Path $scratch | Out-Null
 try {
+  foreach ($skill in $SkillFiles.Keys) {
+    $root = Join-Path $repo "$PluginRoot/skills/$skill"
+    $copy = Join-Path $scratch $skill
+    Assert-Package $root
     Copy-Item -LiteralPath $root -Destination $copy -Recurse -Force
     Assert-Package $copy
     $md = Join-Path $copy 'SKILL.md'
@@ -63,9 +60,30 @@ try {
     Set-Content $md ($original + "`nlocal-only/example")
     Expect-Rejection $copy 'Empty or private reference:'
     Set-Content $md $original -NoNewline
-    Rename-Item -LiteralPath (Join-Path $copy 'references/proof.md') -NewName 'missing.md'
+    Rename-Item -LiteralPath (Join-Path $copy $SkillFiles[$skill][1]) -NewName 'missing.md'
     Expect-Rejection $copy 'Missing:'
-    'PASS: standalone copy; rejected parent link, indirect link, wrong name, private marker and missing reference.'
+    "PASS: $skill standalone copy; rejected parent link, indirect link, wrong name, private marker and missing reference."
+  }
+  $stage = Join-Path $scratch 'catalog'
+  foreach ($file in ($CatalogFiles + @($PluginFiles | ForEach-Object {"$PluginRoot/$_"}))) {
+    $dest = Join-Path $stage $file
+    [IO.Directory]::CreateDirectory((Split-Path $dest)) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $dest
+  }
+  Assert-Collection $stage
+  foreach ($file in $CatalogFiles) {
+    $target=Join-Path $stage $file
+    $original=Get-Content $target -Raw
+    Set-Content $target ($original.Replace("./$PluginRoot",'../wrong'))
+    try { Assert-Collection $stage; throw 'Escaped catalog source accepted' } catch { if ($_.Exception.Message -notlike 'Catalog source mismatch:*'){ throw } }
+    Set-Content $target $original -NoNewline
+  }
+  $manifest=Join-Path $stage "$PluginRoot/.claude-plugin/plugin.json"
+  $wrong=Get-Content $manifest -Raw | ConvertFrom-Json
+  $wrong.version='0.0.0-invalid'
+  $wrong | ConvertTo-Json | Set-Content $manifest
+  try { Assert-Collection $stage; throw 'Version mismatch accepted' } catch { if ($_.Exception.Message -ne 'Plugin mismatch: version'){throw} }
+  'PASS: manifests and catalog sources; rejected path escapes and a version mismatch.'
 } finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force
 }

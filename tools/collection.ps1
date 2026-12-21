@@ -1,0 +1,80 @@
+# One explicit release allowlist. Never discover extra skills or files by glob.
+$PluginId = 'windows-local-ai'
+$PluginRoot = "plugins/$PluginId"
+$SkillFiles = [ordered]@{
+    'windows-local-ai' = @(
+        'SKILL.md', 'references/selection.md', 'references/integration.md', 'references/proof.md',
+        'references/windows-ml.md', 'references/foundry-local.md', 'references/windows-ai-apis.md',
+        'scripts/inspect-windows.ps1'
+    )
+    'windows-local-ai-verify' = @('SKILL.md','references/verification.md','scripts/measure-samples.ps1')
+    'windows-local-ai-migrate' = @('SKILL.md','references/migration.md')
+}
+$CatalogFiles = @('.github/plugin/marketplace.json','.claude-plugin/marketplace.json','.agents/plugins/marketplace.json')
+$PluginFiles = @('plugin.json','.claude-plugin/plugin.json') + @(
+    foreach ($id in $SkillFiles.Keys) { foreach ($item in $SkillFiles[$id]) { "skills/$id/$item" } }
+)
+
+function Assert-Payload([string]$Folder, [string[]]$Expected) {
+    if (!(Test-Path -LiteralPath $Folder -PathType Container)) { throw "Missing directory: $Folder" }
+    if ((Get-Item -Force -LiteralPath $Folder).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked package root' }
+    $paths = @(foreach ($item in Get-ChildItem -Force -Recurse -LiteralPath $Folder) {
+        $name = [IO.Path]::GetRelativePath($Folder,$item.FullName).Replace('\','/')
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked resource: $name" }
+        if ($item.PSIsContainer) {
+            if (!($Expected | Where-Object { $_.StartsWith("$name/",[StringComparison]::Ordinal) })) { throw "Unexpected directory: $name" }
+        } else { $name }
+    })
+    foreach ($name in $Expected) { if ($name -cnotin $paths) { throw "Missing: $name" } }
+    foreach ($name in $paths) { if ($name -cnotin $Expected) { throw "Unexpected file: $name" } }
+}
+
+function Read-Manifest([string]$Base,[string]$Name) {
+    $path = Join-Path $Base $Name
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing: $Name" }
+    if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked manifest: $Name" }
+    Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+}
+
+function Assert-Keys($Data,[string[]]$Keys,[string]$Label) {
+    if ($Data -isnot [Collections.IDictionary] -or $Data.Count -ne $Keys.Count -or
+        @($Data.Keys | Where-Object {$_ -cnotin $Keys}).Count) { throw "Unexpected fields: $Label" }
+}
+
+function Assert-Collection([string]$Base) {
+    $dir = Join-Path $Base $PluginRoot
+    Assert-Payload $dir $PluginFiles
+    $root = Read-Manifest $dir 'plugin.json'
+    $claude = Read-Manifest $dir '.claude-plugin/plugin.json'
+    $fields = @('name','version','description','author','keywords')
+    Assert-Keys $root ($fields + '$schema') 'portable plugin'
+    Assert-Keys $claude $fields 'Claude plugin'
+    Assert-Keys $root.author @('name') 'author'
+    if ($root.'$schema' -cne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
+        $root.name -cne $PluginId -or $root.version -cnotmatch '^\d+\.\d+\.\d+(-preview\.\d+)?$' -or
+        $root.author.name -cne 'windows-local-ai contributors' -or !$root.description -or
+        $root.keywords -isnot [array] -or !$root.keywords.Count) { throw 'Invalid plugin identity' }
+    foreach ($field in $fields) {
+        if ((ConvertTo-Json -InputObject $root[$field] -Compress) -cne (ConvertTo-Json -InputObject $claude[$field] -Compress)) { throw "Plugin mismatch: $field" }
+    }
+    foreach ($file in $CatalogFiles) {
+        $data = Read-Manifest $Base $file
+        if ($data.name -cne 'windows-local-ai-preview' -or $data.plugins -isnot [array] -or $data.plugins.Count -ne 1 -or
+            $data.plugins[0].name -cne $PluginId) { throw "Catalog identity mismatch: $file" }
+        $entry = $data.plugins[0]
+        if ($file.StartsWith('.agents/')) {
+            Assert-Keys $data @('name','interface','plugins') $file
+            Assert-Keys $entry @('name','source','policy','category') $file
+            Assert-Keys $entry.source @('source','path') $file
+            Assert-Keys $entry.policy @('installation','authentication') $file
+            if ($entry.source.source -cne 'local' -or $entry.source.path -cne "./$PluginRoot" -or
+                $entry.policy.installation -cne 'AVAILABLE' -or $entry.policy.authentication -cne 'ON_INSTALL') { throw "Catalog source mismatch: $file" }
+        } else {
+            Assert-Keys $data @('name','owner','plugins') $file
+            Assert-Keys $data.owner @('name') $file
+            Assert-Keys $entry @('name','description','version','source') $file
+            if ($data.owner.name -cne $root.author.name -or $entry.version -cne $root.version -or
+                $entry.description -cne $root.description -or $entry.source -cne "./$PluginRoot") { throw "Catalog source mismatch: $file" }
+        }
+    }
+}
