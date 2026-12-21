@@ -1,0 +1,8 @@
+export function createSelector(images) {
+  let revision = 0;
+  return async function select(id) {
+    const mine = ++revision;
+    const reply = await (id == null ? images.cancel() : images.describe(id));
+    if (mine === revision) return reply;
+  };
+}

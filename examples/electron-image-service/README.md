@@ -17,18 +17,10 @@ In the host's CommonJS main module, inject an existing local adapter once. Call 
 ```js
 const { ipcMain } = require('electron');
 const { install } = require('./service.cjs');
+const { createAuthorizer } = require('./host.cjs');
 
 function bindImages(describeLocal) {
-  const grant = install(ipcMain, describeLocal);
-  return function authorizeEditor(win, allowedAssets) {
-    const wc = win.webContents;
-    const revoke = grant(wc, allowedAssets);
-    // Conservative: even subframe navigation invalidates the grant.
-    wc.once('did-start-navigation', revoke);
-    wc.once('render-process-gone', revoke);
-    wc.once('destroyed', revoke);
-    return revoke;
-  };
+  return createAuthorizer(install(ipcMain, describeLocal));
 }
 ```
 
@@ -43,12 +35,8 @@ contextBridge.exposeInMainWorld('images', {
 ```
 
 ```js
-let revision = 0;
-async function select(id) {
-  const mine = ++revision;
-  const reply = await (id == null ? window.images.cancel() : window.images.describe(id));
-  if (mine === revision) return reply;
-}
+import { createSelector } from './selection.mjs';
+const select = createSelector(window.images);
 ```
 
 Ignore `undefined`, handle transport rejection as unavailable, and treat `ok.caption` as untrusted plain text for human review. Never overwrite authored alt text. `denied` leaves work unchanged; `cancelled` has no caption. A valid selection cancels prior work in that window even if both global slots are occupied (`busy`, no queue; retry explicitly). Cancellation signals the adapter immediately but the original promise and slot wait for settlement. A hung adapter can exhaust capacity: require a worker deadline and confirmed termination before settling, not just a timer racing inference.
