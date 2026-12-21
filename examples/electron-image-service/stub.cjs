@@ -23,7 +23,10 @@ async function pipeline(task, model, options) {
   async function generate(image, settings) {
     assert.deepEqual(settings, { max_new_tokens: 32, do_sample: false, num_beams: 1 });
     marker = image.marker;
-    if (marker === 1) return new Promise(() => setInterval(() => {}, 1000));
+    if (marker === 1) {
+      process.send('synthetic pending'); // Provisional message; no successful exit.
+      return new Promise(() => setInterval(() => {}, 1000));
+    }
     if (marker === 2) throw new Error('private');
     return [{ generated_text: marker === 3 ? ' ' : ' synthetic ' }];
   }

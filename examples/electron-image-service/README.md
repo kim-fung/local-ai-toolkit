@@ -40,30 +40,26 @@ Source checks: [3.8.1 package](https://github.com/huggingface/transformers.js/bl
 
 Use an existing trusted editor with a standard, secure, app-owned `app://editor` protocol serving only packaged content. Do not register arbitrary paths or remote content. The example fails closed unless the top frame reports exactly the expected origin and document URL. Check both in the pinned host; don't accept opaque origins. Configure the window with `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false` and an absolute `preload` path in `webPreferences`. Restrict navigation, new windows, scripts and network destinations in the host.
 
-In the host's CommonJS main module, call `const authorizeEditor = bindImages(describeLocal)` once. After the trusted document loads and **before** enabling caption requests, call `const cleanup = authorizeEditor(win, allowedAssets)`. Call `cleanup()` immediately on scope or account changes. It is safe to repeat. Recheck access before reauthorizing. The helper removes the previous listeners and revokes the grant for that WebContents before replacing it. Navigation, renderer loss and destruction also trigger cleanup.
+Ship `host.cjs` and `service.cjs` with the base app. Call `startImages` once in the CommonJS main module. Disabled startup skips loading the optional adapter. A missing adapter leaves the handlers installed; authorized requests return `unavailable` without decoding. Missing worker resources fail at request time. Keep manual editing independent of this feature.
 
 ```js
 const { ipcMain } = require('electron');
-const { install } = require('./service.cjs');
-const { createAuthorizer } = require('./host.cjs');
+const { startImages } = require('./host.cjs');
 
-function bindImages(describeLocal) {
-  return createAuthorizer(install(ipcMain, describeLocal));
-}
+// Trusted startup policy and the editor's existing bounded decoder.
+const authorizeEditor = startImages(ipcMain, {
+  optedIn,
+  resourcesPath: process.resourcesPath,
+  makePreview: (handle, signal) => editor.decodePreview(handle, signal)
+});
 
-// Call once at startup. optedIn must come from trusted host policy/settings.
-function startImages(optedIn) {
-  const { join } = require('node:path');
-  const root = join(process.resourcesPath, 'caption');
-  const { createCaptioner } = require(join(root, 'caption.cjs'));
-  return bindImages(createCaptioner({
-    enabled: optedIn === true,
-    nodePath: join(root, process.platform === 'win32' ? 'node.exe' : 'node')
-  }));
-}
-// const authorizeEditor = startImages(optedIn);
-// const cleanup = authorizeEditor(win, new Map([['img1', { width, height, rgb }]]));
+// After the trusted document loads, before enabling caption requests:
+const cleanup = authorizeEditor(win, new Map([['img1', 'asset_42_v3']]));
 ```
+
+Call `cleanup()` immediately on opt-out, scope or account changes and shutdown. Repeated cleanup is safe. Recheck access before reauthorizing. Replacement, navigation, renderer loss and destruction revoke the old grant and release its handle budget. Opt-in is a startup snapshot; keep grants revoked after opt-out until an approved restart.
+
+`editor.decodePreview` is a host integration point. Resolve the immutable asset version, recheck ownership and decode off the main thread only when called. Return `{ width, height, rgb }` with `rgb` a `Uint8Array` as specified above. Honor abort and enforce a decoder deadline: the 60-second worker timer starts after decoding. The two global slots cover both decoding and inference; a busy request never decodes. Avoid retaining previews in the editor's handle registry.
 
 In the sandboxed preload file, expose only these two methods, not IPC or a channel parameter:
 
@@ -84,7 +80,7 @@ const select = createSelector(window.images);
 
 Ignore `undefined` and treat `ok.caption` as untrusted plain text for human review. Never overwrite authored alt text. `denied` leaves work unchanged; `cancelled` has no caption. A valid selection cancels prior work in that window even if both global slots are occupied (`busy`, no queue; retry explicitly). Cancellation signals the adapter immediately but the original promise and slot wait for settlement. A hung adapter can exhaust capacity: require a worker deadline and confirmed termination before settling, not just a timer racing inference.
 
-`allowedAssets` is a main-owned Map from opaque IDs (1–64 ASCII letters, digits, `_` or `-`) to immutable local handles. The service snapshots its entries. Never derive a path from an ID. `describeLocal(handle, { signal, device: 'cpu' })` must dispatch off the main thread, enforce local-only CPU execution and return a nonblank caption of at most 500 UTF-16 units. Reject if assets are missing or invalid; failures become `unavailable`. No automatic download, upload, telemetry, remote fallback or provider switching. The adapter is trusted code, not sandboxed by this contract. Prefer a qualified existing cross-platform worker over another runtime; keep manual descriptions if none qualifies.
+`allowedAssets` is a main-owned Map from opaque IDs to immutable string handles. Both use 1–64 ASCII letters, digits, `_` or `-`. The service snapshots at most 4,096 entries across all windows. Invalid entries or overflow deny the entire incoming grant; scope large collections to a smaller working set and reauthorize explicitly. Never derive a path from an ID. `describeLocal(handle, { signal, device: 'cpu' })` must dispatch off the main thread, enforce local-only CPU execution and return a nonblank caption of at most 500 UTF-16 units. Reject if assets are missing or invalid; failures become `unavailable`. No automatic download, upload, telemetry, remote fallback or provider switching. The adapter is trusted code, not sandboxed by this contract. Prefer a qualified existing cross-platform worker over another runtime; keep manual descriptions if none qualifies.
 
 ## Manual host checklist (all open)
 

@@ -11,9 +11,9 @@ function preview({ width, height, rgb }) {
   return { width, height, rgb: new Uint8Array(rgb) };
 }
 
-// All startup parameters are trusted host constants. worker is a test seam.
+// All startup parameters are trusted host constants. Tests observe the real fork.
 exports.createCaptioner = function createCaptioner({ enabled, nodePath,
-  worker = join(__dirname, 'worker.cjs'), timeoutMs = 60_000 }) {
+  worker = join(__dirname, 'worker.cjs'), timeoutMs = 60_000, spawnWorker = fork }) {
   return async function describeLocal(handle, { signal, device }) {
     if (enabled !== true || device !== 'cpu' || signal.aborted ||
         !isAbsolute(nodePath) || !isAbsolute(worker) ||
@@ -22,7 +22,7 @@ exports.createCaptioner = function createCaptioner({ enabled, nodePath,
     }
     const image = preview(handle);
     return new Promise((resolve, reject) => {
-      const child = fork(worker, [], {
+      const child = spawnWorker(worker, [], {
         execPath: nodePath, execArgv: [], serialization: 'advanced',
         stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
         env: process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {}

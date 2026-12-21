@@ -102,6 +102,30 @@ test('backend errors and malformed captions stay local and release capacity', as
   assert.equal(jobs.length, 5);
 });
 
+test('aggregate handle limit rejects whole grants and releases on revocation or replacement', async () => {
+  const handlers = new Map();
+  const grant = install({ handle: (key, fn) => handlers.set(key, fn) }, async handle => handle);
+  const a = windowSender(), b = windowSender(), c = windowSender();
+  const describe = sender => handlers.get('images:describe')({ sender, senderFrame: sender.mainFrame }, '0');
+  const assets = n => new Map(Array.from({ length: n }, (_, i) => [String(i), 'asset']));
+  const revoke = grant(a, assets(2048));
+  const stale = grant(b, assets(2047));
+  grant(c, assets(2));
+  assert.deepEqual(await describe(c), { status: 'denied' });
+  revoke();
+  revoke();
+  grant(c, assets(2049));
+  assert.deepEqual(await describe(c), { status: 'ok', caption: 'asset' });
+  grant(b, assets(1));
+  stale();
+  grant(a, assets(2047));
+  assert.deepEqual(await describe(a), { status: 'denied' });
+  grant(a, assets(2046));
+  assert.deepEqual(await describe(a), { status: 'ok', caption: 'asset' });
+  grant(a, new Map([['0', { rgb: new Uint8Array(3) }]]));
+  assert.deepEqual(await describe(a), { status: 'denied' });
+});
+
 test('reauthorization removes old listeners and revokes before granting', () => {
   const events = ['did-start-navigation', 'render-process-gone', 'destroyed'];
   const wc = new EventEmitter();

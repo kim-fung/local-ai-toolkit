@@ -2,6 +2,8 @@
 exports.install = function install(ipcMain, describeLocal) {
   const grants = new WeakMap();
   let running = 0;
+  let retained = 0;
+  const token = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 
   function authorized(sender, frame) {
     const grant = grants.get(sender);
@@ -26,8 +28,7 @@ exports.install = function install(ipcMain, describeLocal) {
 
   ipcMain.handle('images:describe', async ({ sender, senderFrame }, id, ...extra) => {
     const grant = authorized(sender, senderFrame);
-    if (!grant || extra.length || typeof id !== 'string' ||
-        !/^[A-Za-z0-9_-]{1,64}$/.test(id) || !grant.assets.has(id)) {
+    if (!grant || extra.length || !token(id) || !grant.assets.has(id)) {
       return { status: 'denied' };
     }
 
@@ -55,15 +56,29 @@ exports.install = function install(ipcMain, describeLocal) {
     return { status: 'ok', caption };
   });
 
+  function release(sender, entry) {
+    if (grants.get(sender) !== entry) return;
+    grants.delete(sender);
+    retained -= entry.assets.size;
+    entry.assets.clear();
+    cancel(entry);
+  }
+
   return function grant(sender, assets) {
     const previous = grants.get(sender);
-    if (previous) cancel(previous);
-    const entry = { frame: sender.mainFrame, assets: new Map(assets), current: null };
+    if (previous) release(sender, previous);
+    // Reject the whole grant on overflow. Never retain pixels, callbacks or paths.
+    const snapshot = new Map();
+    for (const [id, handle] of assets) {
+      if (!token(id) || !token(handle) || retained + snapshot.size >= 4096) {
+        snapshot.clear();
+        break;
+      }
+      snapshot.set(id, handle);
+    }
+    retained += snapshot.size;
+    const entry = { frame: sender.mainFrame, assets: snapshot, current: null };
     grants.set(sender, entry);
-    return function revoke() {
-      if (grants.get(sender) !== entry) return;
-      grants.delete(sender);
-      cancel(entry);
-    };
+    return () => release(sender, entry);
   };
 };
