@@ -1,7 +1,11 @@
-param([switch]$RunLocal, [string]$Batch, [string]$Classify)
+param([switch]$RunLocal, [string]$Batch, [string]$Classify, [switch]$Train)
 $ErrorActionPreference = 'Stop'
 function Block($reason) { Write-Output "BLOCKED: $reason"; exit 2 }
 if (!$RunLocal) { Block 'opt-in required (-RunLocal)' }
+if ($Train -and ($PSBoundParameters.ContainsKey('Batch') -or $PSBoundParameters.ContainsKey('Classify'))) {
+    Write-Output 'FAIL: use -Train alone with -RunLocal'
+    exit 1
+}
 if ($PSBoundParameters.ContainsKey('Batch') -and $PSBoundParameters.ContainsKey('Classify')) {
     Write-Output 'FAIL: choose either -Batch or -Classify'
     exit 1
@@ -42,12 +46,13 @@ try {
     }
     # Call Roslyn directly: no restore, project evaluation or package sources.
     $references = Get-ChildItem -LiteralPath $refs -Filter '*.dll' | ForEach-Object { "-r:$($_.FullName)" }
-    $diagnostics = & $hostExe $compiler -nologo -noconfig -nostdlib @references "-r:$temp/Microsoft.ML.OnnxRuntime.dll" "-out:$temp/Smoke.dll" "$PSScriptRoot/Smoke.cs"
+    $diagnostics = & $hostExe $compiler -nologo -noconfig -nostdlib @references "-r:$temp/Microsoft.ML.OnnxRuntime.dll" "-out:$temp/Smoke.dll" "$PSScriptRoot/Smoke.cs" "$PSScriptRoot/Trained.cs"
     foreach ($line in $diagnostics) { [Console]::Error.WriteLine($line) }
     if ($LASTEXITCODE) { exit 1 }
     '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.1"}}}' |
         Set-Content -LiteralPath "$temp/Smoke.runtimeconfig.json"
     $appArgs = @('--run-local')
+    if ($Train) { $appArgs += '--train' }
     if ($PSBoundParameters.ContainsKey('Batch')) { $appArgs += "--batch=$Batch" }
     if ($PSBoundParameters.ContainsKey('Classify')) { $appArgs += "--classify=$Classify" }
     & $hostExe "$temp/Smoke.dll" @appArgs

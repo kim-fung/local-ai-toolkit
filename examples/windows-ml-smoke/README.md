@@ -1,13 +1,25 @@
-# Offline Windows ML: check synthetic orders and classify RGB swatches
+# Offline Windows ML: train a region classifier, check orders and classify swatches
 
 Developer-only, independent local testing. From the repo root in x64 PowerShell 7 on Windows:
 
 ```powershell
 ./examples/windows-ml-smoke/smoke.ps1            # BLOCKED, exit 2
 ./examples/windows-ml-smoke/smoke.ps1 -RunLocal  # original Add smoke test
+pwsh -NoProfile -File examples/windows-ml-smoke/smoke.ps1 -RunLocal -Train
 pwsh -NoProfile -File examples/windows-ml-smoke/smoke.ps1 -RunLocal -Batch '7,3,2,3;1,2,4,1;9,1,3,2'
 pwsh -NoProfile -File examples/windows-ml-smoke/test.ps1 -RunLocal  # all modes and failure cases
 ```
+
+## Train and evaluate a nearest-centroid classifier
+
+Run `-RunLocal -Train` alone. Combining it with `-Batch` or `-Classify` returns 1. Each run generates its data, fits the model in core C# and builds the ONNX bytes in memory. No training library, saved model, external data or extra package is required.
+
+1. `Trained.cs` labels all 64 integer points on a synthetic 0–7 grid. Rows with `y >= 4` belong to NORTH. Below them, columns 0–3 belong to WEST and 4–7 to EAST. Training averages the coordinates in each class.
+2. For each learned center `c`, the corresponding column of `W` is `2c` and its bias is `−||c||²`. The graph embeds both as FLOAT initializers. `Gemm(xy,W,B)` produces one score per region in WEST, EAST, NORTH order. The highest score selects the nearest center because adding `||xy||²` to each negative squared distance preserves the ranking. Ties favor the first class.
+3. The app checks the loaded ORT version (1.28.3), loads IR 8 / default opset 13, then inspects graph name, model version and the complete input/output names, types and dimensions. The only input is `xy FLOAT[1,2]`; the output is `scores FLOAT[1,3]`. It also requires specific runtime rejections for widths 1 and 3 and for an otherwise identical model declaring IR 99. A version mismatch blocks execution (2); a failed check returns 1.
+4. Six fractional points are disjoint from training. C# checks each score by squared distance and each winner against a fixed label. PowerShell independently derives the centers from grid bounds, checks the points, recomputes all 18 scores and checks labels by region. Small binary fractions permit exact equality. For example, `0.5,2,3,-21,-17,WEST` means the first point scored 3, −21 and −17. The six examples illustrate inference only: nearest-center boundaries can disagree with the rectangular training regions, especially near their corners.
+
+The last line reports elapsed milliseconds from `Stopwatch`. `session` covers the session constructor after runtime initialization, training and encoding. `first` includes first-call overhead, tensor creation, inference, output copying and disposal. `warm100Total` covers 100 more predictions of the first point after the six checks, including comparison with the first result. It is a total. These intervals exclude the launcher, compilation and process startup. One local observation was `ms session=15.195800 first=11.280300 warm100Total=1.526700`. Timings vary; tests check positive durations only. No performance target, hardware placement or cross-version compatibility follows from this run. The [Windows ML release table](https://learn.microsoft.com/windows/ai/new-windows-ml/onnx-versions) lists the pinned package under release history; this exercise does not qualify the current release.
 
 ## Check synthetic orders with Add
 

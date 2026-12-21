@@ -3,11 +3,11 @@ $ErrorActionPreference = 'Stop'
 $smoke = Join-Path $PSScriptRoot 'smoke.ps1'
 if (!(Test-Path -LiteralPath $smoke -PathType Leaf)) { throw 'Expected an opt-in smoke.ps1 entry point' }
 
-function Check($code, $expected, [switch]$Enabled, [string]$Batch, [string]$Classify) {
+function Check($code, $expected, [switch]$Enabled, [string]$Batch, [string]$Classify, [switch]$Train) {
     $params = @{}
     if ($PSBoundParameters.ContainsKey('Batch')) { $params.Batch = $Batch }
     if ($PSBoundParameters.ContainsKey('Classify')) { $params.Classify = $Classify }
-    $output = & $smoke -RunLocal:$Enabled @params
+    $output = & $smoke -RunLocal:$Enabled -Train:$Train @params
     $actual = $LASTEXITCODE
     if ($code -eq 1) { "Expected rejection: $output" } else { $output }
     if ($code -eq 0 -and $actual -eq 2) { exit 2 }
@@ -19,6 +19,7 @@ function Check($code, $expected, [switch]$Enabled, [string]$Batch, [string]$Clas
 Check 2 '^BLOCKED: opt-in'
 Check 2 '^BLOCKED: opt-in' -Batch '7,3,2,3'
 Check 2 '^BLOCKED: opt-in' -Classify 'ff0080'
+Check 2 '^BLOCKED: opt-in' -Train
 if (!$RunLocal) { exit 2 }
 $profilePath = $env:USERPROFILE
 $fixture = Join-Path $env:TEMP "winml-test-$([guid]::NewGuid())"
@@ -35,6 +36,7 @@ try {
         $null = New-Item -ItemType File -Force -Path "$fixture/.nuget/packages/$path"
     }
     Check 2 '^BLOCKED: runtime DLL hash mismatch' -Enabled
+    Check 2 '^BLOCKED: runtime DLL hash mismatch' -Enabled -Train
 } finally {
     $env:USERPROFILE = $profilePath
     Remove-Item -LiteralPath $fixture -Recurse -Force
@@ -72,4 +74,35 @@ Check 1 '^FAIL: swatch 1 requires' -Enabled -Classify ''
 Check 1 '^FAIL: swatch 2 requires' -Enabled -Classify 'FFFFFF;00GG00'
 Check 1 '^FAIL: maximum 100 swatches$' -Enabled -Classify (('000000;' * 100) + 'FFFFFF')
 Write-Output 'PASS: classifier scores, channel order, labels, ties and invalid inputs'
+
+Check 1 '^FAIL: use -Train alone' -Enabled -Train -Batch ''
+Check 1 '^FAIL: use -Train alone' -Enabled -Train -Classify 'ffffff'
+$trained = @(& $smoke -RunLocal -Train)
+if ($LASTEXITCODE -ne 0 -or $trained.Count -ne 10 -or
+    $trained[0] -cne 'PASS: ORT 1.28.3 IR 8 opset 13 regions v1 xy FLOAT[1,2] -> scores FLOAT[1,3]' -or
+    $trained[1] -cne 'x,y,west,east,north,label' -or
+    $trained[8] -cne 'PASS: 64 training points; 6 held out; rejected widths 1 and 3 and IR 99' -or
+    $trained[9] -cnotmatch '^ms session=(\d+\.\d+) first=(\d+\.\d+) warm100Total=(\d+\.\d+)$') {
+    throw "Unexpected training report: $trained"
+}
+foreach ($index in 1..3) {
+    if ([double]$Matches[$index] -le 0) { throw 'Missing elapsed time' }
+}
+# Rectangle midpoints follow from the integer grid bounds, independently of Fit and graph encoding.
+$regions = @((1.5,1.5,'WEST'), (5.5,1.5,'EAST'), (3.5,5.5,'NORTH'))
+$points = @((0.5,2), (6.5,2), (3.5,6), (3.25,1), (3.75,1), (1,5.25))
+$rows = $trained[1..7] | ConvertFrom-Csv
+for ($i = 0; $i -lt $points.Count; $i++) {
+    $x, $y = $points[$i]
+    $row = $rows[$i]
+    if ([double]$row.x -ne $x -or [double]$row.y -ne $y) { throw "Wrong held-out point: $row" }
+    $expected = if ($y -ge 4) { 'NORTH' } elseif ($x -lt 3.5) { 'WEST' } else { 'EAST' }
+    if ($row.label -cne $expected) { throw "Wrong region: $row" }
+    foreach ($region in $regions) {
+        $cx, $cy, $name = $region
+        $distanceSquared = ($x-$cx)*($x-$cx) + ($y-$cy)*($y-$cy)
+        if ([double]$row.$name -ne $x*$x + $y*$y - $distanceSquared) { throw "Wrong $name score: $row" }
+    }
+}
+$trained
 exit 0

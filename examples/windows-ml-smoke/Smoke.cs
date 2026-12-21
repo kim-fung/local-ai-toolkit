@@ -10,6 +10,7 @@ if (args.Length is < 1 or > 2 || args[0] != "--run-local") return 2;
 var orders = new List<int[]>();
 var swatches = new List<byte[]>();
 const string classify = "--classify=";
+bool train = args.Length == 2 && args[1] == "--train";
 if (args.Length == 2 && args[1].StartsWith(classify, StringComparison.Ordinal))
 {
     var colors = args[1][classify.Length..].Split(';');
@@ -28,7 +29,7 @@ if (args.Length == 2 && args[1].StartsWith(classify, StringComparison.Ordinal))
         swatches.Add(Convert.FromHexString(color));
     }
 }
-else if (args.Length == 2)
+else if (args.Length == 2 && !train)
 {
     const string prefix = "--batch=";
     if (!args[1].StartsWith(prefix, StringComparison.Ordinal)) return 2;
@@ -85,6 +86,7 @@ const string hex =
 
 try
 {
+    if (train) return Trained.Run();
     if (swatches.Count > 0) return Classify(swatches);
     using var session = new InferenceSession(Convert.FromHexString(hex.Replace(" ", "")));
     using var options = new RunOptions();
