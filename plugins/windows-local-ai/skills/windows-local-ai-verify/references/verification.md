@@ -18,6 +18,8 @@ If evidence is missing, offer the linked Microsoft capture procedure to an autho
 
 ## Time equivalent work
 
+For a trained model, separate fitting and export from runtime startup. Check class order, model metadata, input types and shapes before timing. Include a held-out challenge on which a shortcut would fail. Compare predictions with independent labels as well as a numeric reference: two engines may agree on a bad prediction. Report unexpected failures and silent path changes beside every timing.
+
 Freeze app, device, power and thermal conditions, input mix, shape, batch, concurrency, token limits, decoding, quality floor and timing boundaries. Interleave independent repetitions across routes to reduce drift. Change only the variable under test; otherwise describe whole configurations, not causal gains. Split fallback from intended runs. Repeat without profiling overhead. Keep peak memory, errors and all attempt counts next to success-only timings. Don't rank routes with unequal quality or missing coverage.
 
 Use a monotonic clock. Cold means first request from a fresh process with provisioned assets, including startup and model load; record acquisition separately. Warm means a reused ready session after a fixed warm-up. Include queuing, conversion, transfers and final output in both. For streaming separately record time to first visible token and, if measured, output tokens after the first divided by seconds from first to last token for the same tokenizer. Never infer token rates from request counts. Compare tail latency to the agreed budget; repeat across sessions and report variation. Tiny samples describe observations, not guarantees.

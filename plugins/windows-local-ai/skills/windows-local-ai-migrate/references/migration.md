@@ -24,6 +24,8 @@ Build a separate index from an authorized snapshot. Track a high-water mark and 
 
 Apply revocations and deletion policy to active, backup and rollback copies and cached answers. Reauthorize before retrieval, generation and display. Withhold restricted results if offline access evidence is too old. Test a revoked document after switching back. Restoring an old index must never restore old permissions.
 
+If relevance drops while disconnected, first check whether **either** generation can enforce current access. Even the newer one may be stale. If neither qualifies, suspend restricted search and preserve manual work. Otherwise pair the authorized generation with its exact query pipeline. After restart, test both a known permitted hit and a revoked document, including snippets and cached answers. Do not erase the working copy to free staging space for a coordinated rollout.
+
 ## Policy and interrupted operations
 
 Define the allowed device boundary, including redirected inputs, remote sessions, extensions and output sinks. Trace the actual destination behind a local client. Separate model acquisition, inference, tools, telemetry, crash reports, clipboard sync and updates. With authorized synthetic checks, observe attempts while connected as well as operation disconnected. A firewall denial is not proof the app never tried.

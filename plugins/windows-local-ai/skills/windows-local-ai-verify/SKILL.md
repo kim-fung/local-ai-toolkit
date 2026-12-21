@@ -1,11 +1,11 @@
 ---
 name: windows-local-ai-verify
-description: Use when verifying or diagnosing local inference in an existing Windows app, including output quality, offline behavior, CPU/GPU/NPU placement, fallback and benchmarks. Not for adding features, choosing or migrating providers, or general PC diagnostics.
+description: Use for diagnosis-only requests about existing Windows local AI. Check readiness, output quality, offline behavior, slow inference, CPU/GPU/NPU placement or fallback. Standalone; no main skill needed. Not for implementation, repairs, provider choices or migration.
 ---
 
 # Verify an existing inference path (opt-in preview)
 
-Start with the requested claim, not the hardware list. "Does our installed classifier actually use the NPU?" calls for verification. Change only the action to "Move our classifier to the NPU" and the job is implementation. A request to choose a fallback is selection; testing whether a configured fallback violates policy is verification. Sorting filenames needs neither.
+Own the diagnosis. “Does our classifier use the NPU?” calls for evidence. “Move it to the NPU” is implementation. Test an existing fallback against policy; leave choosing a new policy to selection. Ignore unrelated work.
 
 ## Agree on the boundary
 
@@ -16,7 +16,7 @@ Start with the requested claim, not the hardware list. "Does our installed class
 
 ## Test only the authorized scope
 
-First find the earliest mismatch between expected and actual behavior. A local test may cover a different platform or flag. Distinguish a wrong input tensor, wrong output decoding and a provider failure before assigning a cause. For an explicit repair hand the reproducible case to implementation; diagnosis alone permits no edits.
+Find the earliest mismatch. Check whether the test covers the right platform and flag. Distinguish wrong input, decoding and provider failure. Hand explicit repairs to implementation.
 
 2. Trace the same request from requested device through selection and assignment to actual execution. Distinguish CPU preprocessing from CPU graph partitions. Report mixed execution, fallback reason and opaque partitions explicitly. Inventory, activity graphs, successful session creation and faster timings cannot establish placement.
 4. Distinguish first use from cached restart. Check attempted egress as well as disconnected operation. Use authorized isolated failure cases only. On cancellation or denial stop; after partial output reconcile side effects before any explicit restart. Require bounded recovery, no duplicate actions, no silent cloud transfer and a usable rest of the app. If a required accelerator is lost, expect unavailable rather than hidden CPU fallback.

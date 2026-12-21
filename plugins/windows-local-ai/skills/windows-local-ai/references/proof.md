@@ -41,3 +41,9 @@ Count calls as well as outputs. A successful answer can conceal a prohibited att
 Before changing a provider, capture the old configuration, runtime, model, tokenizer, processor and compatible state as one known-good revision. Keep it available through rollout. Never overwrite the only working index. Pin each reader to a matching encoder and index generation. Replay authorized updates, deletions and revocations before switching back. If compatibility, current rights or access checks fail, keep the feature unavailable.
 
 Stop new work, drain or cancel in-flight requests and fence late responses. Reconcile any possible tool effects against durable records. Restore the compatible revision and route together, without restoring old permissions. Run the installed build against a synthetic known answer, a denied request and an offline restart. Record any unresolved effects and the exact condition for trying the candidate again.
+
+## Choose an oracle outside the implementation
+
+Keep four findings separate: did the binding compile, did the model load, did the task produce the right result and did the intended device execute it? A compiled API may be unavailable on an older OS. When a user corrects the target, re-evaluate the deployment gates and retire incompatible advice, including setup instructions. A source read-back cannot prove behavior.
+
+For training examples, keep evaluation inputs outside fitting. Check a raw prediction against an independently computed answer and include one boundary where a plausible model can be wrong. Record data provenance, split, transform, classes and revision with the model. Synthetic fixtures can demonstrate wiring and reproducibility; reserve quality claims for representative data. Separate training, session creation, first prediction and steady-state timings.

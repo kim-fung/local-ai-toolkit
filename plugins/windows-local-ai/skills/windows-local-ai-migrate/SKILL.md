@@ -1,11 +1,11 @@
 ---
 name: windows-local-ai-migrate
-description: Use when assessing, planning or implementing a switch from an existing local AI provider on Windows, adding a second inference backend or rolling back a migration. Not for new features without an incumbent, placement checks alone or unrelated refactors.
+description: Use for deciding whether to keep or replace an existing Windows local AI provider, implementing a switch, adding a second backend, changing encoders or rolling back. Standalone; no main skill needed. Not for new features, placement diagnosis alone or unrelated edits.
 ---
 
 # Change providers without losing a working feature
 
-Start with the requested outcome. “Should we switch?” ends with advice. A plan ends with steps and acceptance criteria. Diagnosis or a product name alone never authorizes a migration. For requested edits, explain the reason and intended test in one sentence, then make only the authorized reversible change. Own the comparison, implementation evidence and rollback together. Do not ship, remove the incumbent or change defaults just because a trial worked.
+Own comparison, implementation evidence and rollback. "Should we switch?" ends with advice. A plan ends with acceptance criteria. For requested edits, explain the reason and test, then make only the authorized reversible change. A successful trial never authorizes shipping, removing the incumbent or changing defaults.
 
 ## Decide what may change
 
