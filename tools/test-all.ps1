@@ -1,0 +1,30 @@
+#Requires -Version 7.4
+param([switch]$CheckInventory, [switch]$CheckBindings, [switch]$SkipExamples)
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot
+function Run-Check([string]$Label, [string]$Command, [string[]]$Arguments) {
+    Write-Output "== $Label =="
+    & $Command @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Label exited $LASTEXITCODE" }
+}
+function Run-Script([string]$Name, [string[]]$Extra = @()) {
+    Run-Check $Name 'pwsh' (@('-NoProfile','-NonInteractive','-File',$Name) + $Extra)
+}
+
+Push-Location $repo
+try {
+    if ($CheckInventory) { Run-Script 'tools/check-skill.ps1' @('-CheckInventory') }
+    else { Run-Script 'tools/check-skill.ps1' }
+    Run-Script 'tools/test-guidance.ps1'
+    Run-Script 'tools/test-measure-samples.ps1'
+    Run-Script 'tools/check-sources.ps1'
+    if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
+    else {
+        Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs')
+        Run-Script 'examples/dotnet-local-pipeline/check.ps1'
+    }
+    if ($CheckBindings) { Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect') }
+    Run-Script 'tools/test-packages.ps1'
+    Write-Output 'Selected offline checks passed. No live host, model or release verdict.'
+} finally { Pop-Location }
