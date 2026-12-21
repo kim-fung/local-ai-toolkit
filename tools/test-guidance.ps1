@@ -8,7 +8,7 @@ $assertions = @{
         'OcrEngine\.IsLanguageSupported','OcrEngine\.MaxImageDimension','systemAIModels','clipboard history',
         'Exclude potentially personal','January 2027'
     )
-    'references/foundry-local.md' = @('IsNullOrWhiteSpace','FinishReason\.Stop','offline','DownloadAndRegisterEpsAsync','UnloadAsync','names.Length > 0','PreflightRequestAsync')
+    'references/foundry-local.md' = @('IsNullOrWhiteSpace','FinishReason\.Stop','offline','DownloadAndRegisterEpsAsync','UnloadAsync','names.Length > 0','PreflightRequestAsync','CatalogType.Local','(?s)Approved online setup.*GetModelVariantAsync.*IsCachedAsync')
     'references/windows-ml.md' = @('mixed execution','quality','CPU','device loss','experimental','no end-user distribution','session.disable_cpu_ep_fallback')
     'references/integration.md' = @('Electron','WinForms','WinUI','WPF','Tauri','Flutter','Node\.js','Python','C\+\+','revok')
     'references/selection.md' = @('no automatic engine switch','vendor SDK','(mandatory|required) NPU','Ollama','llama\.cpp','Foundry Local')

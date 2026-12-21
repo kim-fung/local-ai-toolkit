@@ -13,6 +13,9 @@ function Check($arguments, $code, $expected) {
 
 Check @{ Scenario = 'long-context' } 2 '^BLOCKED: memory.*3072.*2048'
 Check @{} 0 '^CANDIDATE: SampleReader-1.*640.*1536.*manual'
+$combined = Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/long-context.psd1"
+$combined.RedistributionApproved = $false
+Check @{ Plan = $combined } 2 '(?ms)^(?=.*^BLOCKED: rights:)(?=.*^BLOCKED: memory:)'
 
 function Reject($field, $value, $reason) {
     $plan = Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/compact.psd1"

@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai
-description: Use when choosing or adding on-device AI to Windows or cross-platform apps. Windows ML, Foundry Local, Windows AI APIs, ONNX, offline LLMs, OCR, captions, speech and search. Also handles slow inference, NPU use or migration if specialists are absent. Not for cloud-only setup or unrelated edits.
+description: Use for on-device AI in Windows or cross-platform apps. Windows ML (WinML), Foundry Local, Windows AI APIs, ONNX, offline LLMs, OCR, image descriptions, captions, speech and search. Covers slow inference, NPU use or migration if specialists are absent. Not for cloud-only setup or unrelated edits.
 ---
 
 # Windows local AI
