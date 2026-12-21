@@ -21,6 +21,7 @@ try {
     if ($CheckInventory) { Run-Script 'tools/check-skill.ps1' @('-CheckInventory') }
     else { Run-Script 'tools/check-skill.ps1' }
     Run-Script 'tools/test-guidance.ps1'
+    Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
     Run-Script 'tools/check-sources.ps1'
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }

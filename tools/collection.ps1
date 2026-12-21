@@ -8,7 +8,7 @@ $SkillFiles = [ordered]@{
         'scripts/inspect-windows.ps1'
     )
     'windows-local-ai-verify' = @('SKILL.md','references/verification.md','scripts/measure-samples.ps1')
-    'windows-local-ai-migrate' = @('SKILL.md','references/migration.md')
+    'windows-local-ai-migrate' = @('SKILL.md','references/migration.md','references/transitions.md')
 }
 $CatalogFiles = @('.github/plugin/marketplace.json','.claude-plugin/marketplace.json','.agents/plugins/marketplace.json')
 $PluginFiles = @('plugin.json','.claude-plugin/plugin.json') + @(
