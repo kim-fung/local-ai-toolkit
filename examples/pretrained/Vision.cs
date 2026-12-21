@@ -117,15 +117,20 @@ internal static class Vision
             throw new ArgumentException("Expected 1000 single-line ImageNet labels.", nameof(labels));
 
         Console.WriteLine("Synthetic drawings are outside the training domain. Softmax percentages can be misleading.");
-        void Show(string name, byte[] rgb)
+        void Show(string name, byte[] rgb, params int[] targets)
         {
             var logits = Scores(session, rgb);
             Console.WriteLine(name);
-            foreach (var (i, probability) in TopFive(logits))
+            var top = TopFive(logits).ToArray();
+            foreach (var (i, probability) in top)
                 Console.WriteLine(FormattableString.Invariant($"  [{i,3}] logit={logits[i]:G7} softmax={100 * probability:F4}% {labels[i]}"));
+            if (targets.Length > 0)
+                Console.WriteLine($"  expected={string.Join(',', targets)} top1={targets.Contains(top[0].Index)} top5={top.Any(t => targets.Contains(t.Index))}");
+            else
+                Console.WriteLine("  Texture-only control: no animal present. A classifier must still rank a class.");
         }
-        Show("Analog wall clock", Draw(Clock));
-        Show("Tennis ball", Draw(TennisBall));
+        Show("Analog wall clock", Draw(Clock), 409, 892);
+        Show("Tennis ball", Draw(TennisBall), 852);
         Show("Zebra stripes", Draw(Stripes));
     }
 

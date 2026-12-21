@@ -6,6 +6,8 @@ Use [onnxmodelzoo/mobilenetv2-12 at revision `23a2a25eaaa6fcd61865414c8a1acf13dd
 
 ## Input and output
 
+Before running, the two positive probes were assigned zero-based ImageNet targets 409 or 892 (analog clock or wall clock) and 852 (tennis ball), using the [pinned label file](https://github.com/onnx/models/blob/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/validated/vision/classification/synset.txt). Report both top-one and top-five hits, including misses. The stripes are a texture-only negative: a forced class ranking never establishes an animal's presence.
+
 - `Vision.Prepare(rgb)` takes exactly 150,528 bytes: 224 rows from top to bottom, 224 pixels per row from left to right, three bytes per pixel in RGB order, without padding or alpha. The caller handles any decoding, cropping and resizing.
 - Following the [MobileNet README](https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet), each channel becomes `(byte / 255.0 - mean) / std`. RGB means are `(0.485, 0.456, 0.406)` and standard deviations are `(0.229, 0.224, 0.225)`. The float32 tensor is `[1,3,224,224]`: one contiguous plane each for red, green and blue.
 - `Vision.Scores(session, rgb)` includes preparation and returns a managed copy of the 1,000 finite raw logits in class order. The session must have one float32 input and one float32 `[1,1000]` output. A dynamic batch dimension is accepted; each call processes one image.
