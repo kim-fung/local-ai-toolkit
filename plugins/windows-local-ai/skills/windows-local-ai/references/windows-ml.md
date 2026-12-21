@@ -1,0 +1,73 @@
+# Run an existing ONNX model with Windows ML
+
+**Start with the working app.** For a Windows defect classifier, consider modern Windows ML when Windows-managed execution providers (EPs) could simplify deployment across PCs. It supplies ONNX Runtime (ORT); keep the existing preprocessing, decision rules and UI. Don't port a working cross-platform ORT stack just because one chip dominates the fleet. This is not the legacy `Windows.AI.MachineLearning` API. For an unrelated installer bug, debug the installer; don't add inference dependencies.
+
+Ask first: **If the NPU is unavailable, may the app classify on CPU?** Record the answer, required devices, offline boundary (including first launch), maximum missed-defect rate and response deadline before changing anything. Advice needs no inspection. Obtain explicit permission separately for project edits, device inspection, provisioning, test execution and trace collection. Without access, give the procedure and mark results unverified.
+
+Sources and release examples checked 2026-12-21. Recheck support before shipping.
+
+## Freeze the contract and package
+
+1. Save the incumbent results for approved, held-out inputs: a known defect, a clean part and a borderline case. Include corrupt input that must return an error, not “clean.” Record the graph hash, external weights, label order, input/output names, types, shapes, RGB order, resize/crop, normalization, layout and score interpretation. Compare raw scores within a declared tolerance **and** final decisions. A label mismatch on CPU blocks acceleration work.
+2. For a [C# Windows target](https://learn.microsoft.com/windows/ai/new-windows-ml/get-started) (.NET 8+, x64 or Arm64), this example uses [Microsoft.Windows.AI.MachineLearning 2.6.93](https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning/2.6.93), [mapped to ORT 1.30.1](https://learn.microsoft.com/windows/ai/new-windows-ml/onnx-versions). Isolate the Windows adapter. Check transitive dependencies and native output for competing ORT binaries; don't layer a second engine over the existing one. Record the loaded versions, not just the SDK reference.
+3. Follow the [deployment matrix](https://learn.microsoft.com/windows/ai/new-windows-ml/distributing-your-app). The standalone self-contained Windows ML package supplies the engine, not the .NET runtime, model or every vendor EP. For framework-dependent Windows App SDK deployment, stage the matching shared runtime and verify bootstrap in the installed app. Package the graph, relative external data and labels together under an app-controlled path. Verify model, runtime and provider redistribution rights separately. Missing rights or offline prerequisites block shipment.
+
+## Bind one known input before adding acceleration
+
+Adapt this C# fragment inside a class using `System`, `System.Collections.Generic`, `System.Linq` and `Microsoft.ML.OnnxRuntime`. It expects one FP32 NCHW image and one FP32 score tensor. Validate against `InputMetadata` and `OutputMetadata` first; substitute actual names and dimensions. Don't infer normalization from shape or apply softmax twice. Compare the [Learn walkthrough](https://learn.microsoft.com/windows/ai/new-windows-ml/tutorial) and [tagged ORT binding test](https://github.com/microsoft/onnxruntime/blob/v1.30.1/csharp/test/Microsoft.ML.OnnxRuntime.Tests.Common/InferenceTest.cs).
+
+```csharp
+static float[] Score(InferenceSession session, float[] pixels)
+{
+    if (pixels.Length != 3 * 224 * 224)
+        throw new ArgumentException("Expected one 224x224 RGB image");
+    using var image = OrtValue.CreateTensorValueFromMemory<float>(
+        pixels, new long[] { 1, 3, 224, 224 });
+    var feeds = new Dictionary<string, OrtValue> { ["image"] = image };
+    using var run = new RunOptions();
+    using var outputs = session.Run(run, feeds, new[] { "scores" });
+    return outputs[0].GetTensorDataAsSpan<float>().ToArray();
+}
+```
+
+Start with `using var cpu = new InferenceSession(modelPath);` without accelerator options. Verify CPU placement. Call `Score(cpu, pixels)` for each fixture; reject wrong output lengths or nonfinite values before mapping scores to labels. Keep the input buffer unchanged during the call. Load and run off the UI thread, reuse the session, bound queued work and discard canceled results. Wait for active runs before disposal.
+
+## Choose a provider without promising placement
+
+Check the [EP and driver matrix](https://learn.microsoft.com/windows/ai/new-windows-ml/supported-execution-providers). Downloadable catalog providers require Windows 11 24H2 (build 26100) or newer. Included CPU and DirectML have different requirements. Catalog compatibility isn't installation. For disconnected startup, [register installed certified EPs](https://learn.microsoft.com/windows/ai/new-windows-ml/register-execution-providers) once during initialization. Only in an approved connected setup may you substitute [EnsureAndRegisterCertifiedAsync](https://learn.microsoft.com/windows/ai/new-windows-ml/initialize-execution-providers); it may download and install providers.
+
+In an async qualification method, supply `epName` from the approved configuration and reuse the same `modelPath` and `pixels`. This [explicit selection](https://learn.microsoft.com/windows/ai/new-windows-ml/select-execution-providers) example refuses ambiguous matches; for multiple adapters require a verified device mapping.
+
+```csharp
+var env = OrtEnv.Instance();
+var catalog = Microsoft.Windows.AI.MachineLearning.ExecutionProviderCatalog.GetDefault();
+await catalog.RegisterCertifiedAsync();
+var devices = env.GetEpDevices().Where(d => d.EpName == epName &&
+    d.HardwareDevice.Type == OrtHardwareDeviceType.NPU).ToArray();
+if (devices.Length != 1)
+    throw new InvalidOperationException("Need exactly one matching NPU");
+using var options = new SessionOptions();
+options.AppendExecutionProvider(env, devices, new Dictionary<string, string>());
+using var candidate = new InferenceSession(modelPath, options);
+var scores = Score(candidate, pixels);
+```
+
+Test GPU separately with its corresponding device type and supported options. A preference policy such as `PREFER_NPU` permits other outcomes. Even explicit selection can leave graph work on CPU. **This example measures a candidate, not an NPU-only enforcement mechanism.** If execution elsewhere is forbidden, don't run production inputs without a validated fail-closed configuration.
+
+For example, suppose a line scanner requires all inference on the NPU for batches of one through eight. Batch one passes, but batch eight assigns a resize node to CPU. Report mixed execution and reject that configuration, even if it meets the deadline. Retest the complete permitted range after correcting the graph. Record requested and observed device, EP version, graph hash, shapes, numerical precision and driver together; don't infer execution precision from a quantized filename.
+
+## Prepare only when needed
+
+For model-only work, reuse [winml-cli v0.5.0](https://github.com/microsoft/winml-cli/blob/v0.5.0/README.md) and the upstream [CLI workflow](https://github.com/microsoft/winml-cli/blob/eac2b1686/skills/use-winml-cli/SKILL.md). Check installed help, acquisition and telemetry permissions first. Its x64 Python 3.11 setup is not an app prerequisite. Inspect the graph and analyze target coverage. For metrics alone use [perf](https://learn.microsoft.com/windows/ai/new-windows-ml/command-line/commands/perf); cached builds and random tensors don't establish a deliverable or accuracy. For distribution, build explicitly, record configuration and hashes, then measure and ship that exact artifact.
+
+For requested tuning, change one variable at a time. Test shape buckets at boundaries. Calibrate static quantization on representative data separate from acceptance fixtures. Recheck quality and partitioning after fusion or precision changes. Keep [compiled models](https://learn.microsoft.com/windows/ai/new-windows-ml/model-compilation) with their companion data; invalidate incompatible caches after graph, options, shape, engine, EP, driver or device changes. Retain the original graph for authorized rebuilding.
+
+## Decide from installed-app evidence
+
+- **Where did it run?** Correlate [Windows ML logs](https://learn.microsoft.com/windows/ai/new-windows-ml/logs) with [ORT profiling](https://onnxruntime.ai/docs/performance/tune-performance/profiling-tools.html) for the same session and request. Separate host preprocessing, transfers and residual CPU graph work. Never add provider-wide counts repeated across devices. Require device-specific traces and vendor confirmation for ambiguous fused partitions across supported shapes. Report mixed or unknown placement, not full coverage. Keep sensitive inputs and machine identifiers out of reports.
+- **Did it help?** On each required tier compare incumbent, CPU and each claimed accelerator at matched quality, inputs, concurrency and power mode. Separate provisioning, cold compile/load and first result from repeated warm end-to-end p50/p95, throughput, peak memory and sustained power. Include queueing, copies and postprocessing; report sample counts and failures. If targets pass, keep the provider. If not, profile first. Fix dominant image decoding before changing inference. If inference dominates, compare tuned EP settings against a maintainable vendor SDK on the same chip, including packaging, servicing and rollback costs.
+- **What breaks offline?** Test a clean disconnected install with and without the intended provider. On missing hardware, registration failure, load failure or device loss, report the failed stage. For optional acceleration, switch visibly only to a separately validated CPU path meeting the deadline. If a required fleet tier misses it, the rollout fails. For mandatory NPU, disable classification and offer approved provisioning or repair. Mark absent hardware untested; retest after repair with the same fixtures and traces.
+
+## Keep experiments out of deployment
+
+The [platform card](https://learn.microsoft.com/windows/ai/cards/windows-ml-platform-card) restricts experimental Runtime, Task APIs, GGUF integration, local endpoint and DX CGC to development/test devices with test data. No end-user distribution, personal or sensitive data, or decisions affecting people. For an opted-in [CGC compilation experiment](https://learn.microsoft.com/windows/ai/new-windows-ml/runtime/model-compilation-execution), qualify the model and driver on a supported Direct3D 12 GPU, then compare outputs and latency against a baseline on that GPU. Shared DirectX fallbacks are not CPU execution. Exclude CGC for mandatory NPU even if faster; qualify any separate CPU route independently.
