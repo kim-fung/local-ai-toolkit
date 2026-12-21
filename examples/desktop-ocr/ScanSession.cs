@@ -23,6 +23,8 @@ public sealed class ScanSession(Func<GrayImage, string, CancellationToken, Task<
     public ScanState State { get; private set; }
     public string? Text { get; private set; }
     public bool CanCopy => State == ScanState.Success;
+    public bool IsBusy => active is not null;
+    public bool CanRead => selected is not null && !IsBusy;
 
     public void Replace(int width, int height, ReadOnlySpan<byte> pixels)
     {
@@ -46,15 +48,15 @@ public sealed class ScanSession(Func<GrayImage, string, CancellationToken, Task<
 
     public void Cancel()
     {
-        if (active is not { } attempt) return;
-        active = null; // invalidate before cancellation callbacks can complete the task
+        if (active is not { IsCancellationRequested: false } attempt) return;
+        // Invalidate delivery, not ownership. Only the awaiting reader releases the slot.
         State = ScanState.Cancelled;
         attempt.Cancel();
     }
 
     public async Task ReadAsync(string language)
     {
-        if (selected is null || active != null) return;
+        if (selected is null || IsBusy) return;
         using var attempt = new CancellationTokenSource();
         active = attempt;
         Text = null;
@@ -72,9 +74,9 @@ public sealed class ScanSession(Func<GrayImage, string, CancellationToken, Task<
         catch (OperationCanceledException) { next = ScanState.Cancelled; }
         catch (Exception) { next = ScanState.Failed; }
 
-        // Success and failure both belong only to the attempt that started them.
-        if (active != attempt) return;
         active = null;
+        // A replacement may already be Ready. Never publish even an error from its predecessor.
+        if (attempt.IsCancellationRequested) return;
         State = next;
         Text = CanCopy ? result : null;
     }

@@ -19,7 +19,13 @@ Use this source example to add **Read text** to an existing WPF window. It retur
 
    The session snapshots at most 8 MiB (1–4096 pixels per side, at most 8,388,608 pixels). This is not a total memory limit: conversion and native copies need additional space. The adapter also enforces `OcrEngine.MaxImageDimension`. Keep the original image visible on rejection or decode failure.
 4. Use an explicit OCR language tag, for example `en-US`. Each attempt checks process identity, API availability, [installed recognizer languages](https://learn.microsoft.com/uwp/api/windows.media.ocr.ocrengine), engine creation and the selected language. No profile fallback or component acquisition. On language change reset the session with the current image before accepting another command.
-5. In the async command handler use `var work = scan.ReadAsync(tag); Refresh(); await work; Refresh();`. Have `Refresh` read **current** `State`, `Text` and `CanCopy`, notify bindings and update command availability. Never restore a cached completion. Call `Refresh()` after selection changes and `scan.Cancel()` too. Cancellation invalidates the attempt immediately; native work may still finish, and its bitmap is held until the await completes. A new attempt can overlap that cleanup.
+5. In the async command handler use `var work = scan.ReadAsync(tag); Refresh(); await work; Refresh();`. Have `Refresh` read **current** `State`, `Text`, `IsBusy`, `CanRead` and `CanCopy`, notify bindings and update command availability. Never restore a cached completion. Call `Refresh()` after selection changes and `scan.Cancel()` too. Keep the original handler awaiting its task so it refreshes command availability when the provider exits.
+
+### One operation per session, no waiting list
+
+Cancel immediately prevents delivery of both text and errors. It requests cancellation but does not free the slot. The provider must keep its task alive through native completion and bitmap disposal. While that task drains, `ReadAsync` returns immediately without starting or queuing anything. Replacing the image updates the selection, not the running operation. Only the in-flight snapshot and the latest selection need to be retained by the session.
+
+Enable Read and Retry only when `CanRead` is true, **not** from `Ready` or `Cancelled` alone. When `IsBusy` is true but `State` is no longer `Reading`, announce “Waiting for the previous scan to stop.” Allow selection changes and manual entry. After completion, enable an explicit read of the current image; nothing restarts automatically. If a provider never returns, the session stays busy rather than starting overlapping work. Reuse the same session across replacements and retries.
 
 ## Keyboard and recovery contract for the host
 
@@ -46,4 +52,4 @@ pwsh -NoProfile -File examples/desktop-ocr/check.ps1
 pwsh -NoProfile -File examples/desktop-ocr/check.ps1 -Inspect
 ```
 
-The first builds with cleared package sources and an empty locked dependency graph. Synthetic checks cover late completion after replacement, duplicate requests, snapshot isolation, cancellation, blank text, readiness and language errors, failure, retry, bounds and copy eligibility. A source-name check guards against direct clipboard calls; it does not observe the clipboard.
+The first builds with cleared package sources and an empty locked dependency graph. A cancellation-ignoring synthetic provider holds completion while the checks issue 1,000 cancel/retry cycles. They check that no second call starts, no retry waits or runs automatically, late success and failure are discarded, and explicit retry works after release. Other checks cover replacement, duplicate requests, snapshot isolation, blank text, readiness and language errors, failure, bounds and copy eligibility. A source-name check guards against direct clipboard calls; it does not observe the clipboard.

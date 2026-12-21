@@ -44,12 +44,14 @@ byte[] pixels = [9];
 scan.Replace(1, 1, pixels);
 pixels[0] = 0;
 Check(observed.IsCancellationRequested, "replacement did not cancel");
+Check(scan.IsBusy && !scan.CanRead, "replacement prematurely enabled Read");
 Expect(ScanState.Ready);
 Check(scan.ReadAsync("en-US").IsCompletedSuccessfully, "replacement read queued behind old provider");
 Check(calls == 1, $"overlapping provider after replacement: expected 1 call, got {calls}");
 Expect(ScanState.Ready);
 late.SetResult("previous image");
 await old;
+Check(!scan.IsBusy && scan.CanRead, "replacement not readable after provider exit");
 Expect(ScanState.Ready);
 Check(calls == 1, "replacement started automatically");
 await scan.ReadAsync("en-US");
@@ -61,6 +63,7 @@ late = new(TaskCreationOptions.RunContinuationsAsynchronously);
 var pending = scan.ReadAsync("slow");
 scan.Cancel();
 Check(observed.IsCancellationRequested, "provider not signalled");
+Check(scan.IsBusy && !scan.CanRead, "cancel prematurely enabled Retry");
 Expect(ScanState.Cancelled);
 var atCancel = calls;
 for (int i = 0; i < 1000; i++)
@@ -71,6 +74,7 @@ for (int i = 0; i < 1000; i++)
 Check(calls == atCancel, "rapid retries started additional providers");
 late.SetResult("cancelled text");
 await pending;
+Check(!scan.IsBusy && scan.CanRead, "retry disabled after cancelled completion");
 Expect(ScanState.Cancelled);
 Check(calls == atCancel, "queued retry started after cancellation");
 await scan.ReadAsync("en-US");
@@ -82,6 +86,7 @@ scan.Replace(1, 1, [4]);
 scan.Replace(1, 1, [9]);
 late.SetException(new Exception("late failure"));
 await failing;
+Check(!scan.IsBusy && scan.CanRead, "late failure retained the slot");
 Expect(ScanState.Ready);
 Console.WriteLine("PASS: single flight, no queued retries, late success and failure discarded");
 await scan.ReadAsync("offline");
@@ -107,5 +112,6 @@ foreach (var (w, h) in new[] { (0, 1), (1, -1), (4097, 1), (4096, 4096), (int.Ma
 }
 Check(calls == before && GrayImage.Fits(4096, 2048), "invalid input reached provider or boundary rejected");
 scan.Clear();
+Check(!scan.CanRead, "read enabled without selection");
 Expect(ScanState.NoImage);
 Console.WriteLine("PASS: synthetic replacement, duplicate, snapshot, blank, cancel, readiness, language, failure, retry, bounds and copy eligibility");
