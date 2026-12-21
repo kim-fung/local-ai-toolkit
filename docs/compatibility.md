@@ -22,7 +22,7 @@ Both [Windows CLI trials](host-lifecycle.md) used PowerShell 7.6.11. Both client
 | Windows x64 · [Foundry Local notes](../examples/foundry-local-notes/README.md) | **Simulated** 46 workflow checks. The native adapter targets Microsoft.AI.Foundry.Local 2.5.0. | Native binding, registration across restarts and disconnected summaries |
 | Windows · [local search](../examples/local-search/README.md) | **Observed** Node lexical ranking, persisted synthetic snapshots and in-memory association model. **Simulated** reader identities and access changes. | Real corpus quality, durable access authority and erasure policy |
 | Windows x64 and Arm64 · [fleet rollout](../examples/deployment-preflight/README.md) | **Simulated** manifest checks for both architectures | Load and roll back each actual build on its target. |
-| Windows and macOS · [Electron captions](../examples/electron-image-service/README.md) | **Observed** Node 26.15.1 child processes; **simulated** IPC host and inference | Packaged Electron, native modules and model on each OS. Other targets, including Linux, need their own evidence. |
+| Windows · [Electron captions](../examples/electron-image-service/README.md) | **Observed** Node 26.15.1 child processes on Windows; **simulated** Windows and macOS selection, IPC host and inference | Packaged Electron, native modules and model on each OS. No macOS execution observed. |
 
 ## Where does my framework fit?
 

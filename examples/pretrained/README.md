@@ -4,7 +4,7 @@ Classify drawings with MobileNetV2 or rank synthetic help articles with MiniLM. 
 
 ## 1. Check prerequisites
 
-Use x64 PowerShell 7 on Windows and a reviewed checkout. Read the [runtime requirements](../windows-ml-smoke/README.md#local-prerequisites-and-limits) and [DLL pins](../ort-runtime.ps1). The runner requires the existing x64 .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached Windows ML 2.5.96 and System.Numerics.Tensors 9.0.0. Missing or changed dependencies block the run. No installation, restore or silent fallback occurs. `Compact` and `Compare` additionally require AVX2.
+Use x64 PowerShell 7 on Windows and a reviewed checkout. Read the [runtime requirements](../windows-ml-smoke/README.md#local-prerequisites-and-limits) and [DLL pins](../ort-runtime.ps1). The runner requires the existing x64 .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached Windows ML 2.5.96 and System.Numerics.Tensors 9.0.0. It checks the hashes of three copied DLLs. The .NET host, compiler, reference pack and shared runtime are trusted installed prerequisites checked for presence; the host can apply runtime roll-forward policy. No installation or restore occurs. `Compact` and `Compare` additionally require AVX2.
 
 Run the offline guard checks first. They use temporary synthetic assets only. They do not fetch or execute models.
 
