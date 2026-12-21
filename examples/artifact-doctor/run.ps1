@@ -8,7 +8,7 @@ $ErrorActionPreference='Stop'
 
 $expected = Get-Contract $Task
 $declared = $expected.Clone()
-foreach ($key in $App.Keys) {$declared[$key]=$App[$key]}
+foreach ($key in $App.psbase.Keys) {$declared[$key]=$App[$key]}
 try {
     Assert-Contract $expected $declared 'App configuration'
 } catch {Write-Output "BLOCKED: $($_.Exception.Message)"; exit 2}

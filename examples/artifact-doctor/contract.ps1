@@ -24,7 +24,7 @@ function Get-Contract($Task) {
 }
 
 function Assert-Contract($Expected, $Actual, $Context) {
-    foreach ($key in $Actual.Keys) {
+    foreach ($key in $Actual.psbase.Keys) {
         if (!$Expected.ContainsKey($key)) {throw "${Context}: remove unexpected field $key"}
     }
     foreach ($key in 'Model','Pair','Companion','Entries','Preprocess','Inputs','Outputs') {

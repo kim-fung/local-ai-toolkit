@@ -25,6 +25,9 @@ Check-Run Retrieval @{Outputs='last_hidden_state:float32[batch_size,sequence_len
 Check-Run Compact @{Preprocess='cased'} 2 'set Preprocess to uncased'
 Check-Run Compact @{Model='minilm.onnx'} 2 'set Model to minilm-avx2.onnx'
 Check-Run Compare @{Pair='minilm.onnx'} 2 'set Pair to minilm-avx2.onnx'
+Check-Run Vision @{Keys=@(); Preprocess='BGR'} 2 'remove unexpected field Keys$'
+Check-Run Compare @{kEyS=@('Model'); Model='minilm.onnx'; Pair='minilm.onnx'} 2 'remove unexpected field kEyS$'
+Check-Run Retrieval @{Keys=$null} 2 'remove unexpected field Keys$'
 
 # Minimal ModelProto: graph with one input x, int64[N,384]. Exercise
 # multi-byte varints, dynamic axes and length bounds without staged files.
@@ -42,10 +45,11 @@ foreach ($task in 'Vision','Retrieval') {
     try {Assert-Companion $contract ([string[]]::new($contract.Entries)); throw 'Accepted wrong ordering'}
     catch {if ($_.Exception.Message -notmatch '^Restore .* order') {throw}}
 }
-Write-Output 'PASS: opt-in gate, 12 wrong configurations, graph decoding, truncation and companion order'
+Write-Output 'PASS: opt-in gate, 15 wrong configurations, graph decoding, truncation and companion order'
 if ($RunLocal) {
     Check-Run Vision @{} 0 '(?s)1000 entries.*224,224.*PASS: Vision' -Real
     Check-Run Retrieval @{} 0 '(?s)30522 entries.*384.*PASS: Retrieval' -Real
     Check-Run Compact @{} 0 '(?s)minilm-avx2.onnx.*384.*PASS: Compact' -Real
     Check-Run Compare @{} 0 '(?s)minilm.onnx.*minilm-avx2.onnx.*PASS: Compare' -Real
 }
+exit 0
