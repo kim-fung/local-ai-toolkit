@@ -20,6 +20,10 @@ function Check($Condition,[string]$Label) {
     $script:cases++
 }
 function Make([string]$Path) { [IO.Directory]::CreateDirectory($Path) | Out-Null }
+function Inventory([string]$Folder) {
+    Assert-Payload $Folder $SkillFiles[$id]
+    ($SkillFiles[$id] | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $Folder $_)).Hash }) -join ':'
+}
 try {
     Make $project
     Make (Split-Path $manager)
@@ -34,6 +38,35 @@ try {
     $target=Join-Path $project ".opencode/skills/$id"
     $entry=Join-Path $target 'SKILL.md'
     $history=Join-Path $project ".windows-local-ai/.opencode/$id"
+    # Substitute inputs only in a disposable script. Never change HOME or the environment.
+    $original=[IO.File]::ReadAllText($manager)
+    $isolated=Join-Path $checkout 'tools/isolated.ps1'
+    $fake=@{Home="$scratch\profile"; USERPROFILE="$scratch\alternate\"; LOCALAPPDATA="$scratch\local/"}
+    foreach ($key in 'XDG_CONFIG_HOME','OPENCODE_CONFIG_DIR','CLAUDE_CONFIG_DIR','CODEX_HOME','COPILOT_HOME') {
+        $fake[$key]="$scratch\$key/./\"
+    }
+    $fixture=$original.Replace('$HOME','$($fake.Home)') -replace '\$env:(\w+)', { '$($fake.' + $_.Groups[1].Value + ')' }
+    [IO.File]::WriteAllText($isolated,$fixture)
+    foreach ($root in @("$scratch\profile\.config\opencode","$scratch\profile\.config","$scratch\alternate\.config") + @(
+        foreach ($key in $fake.Keys) { if ($key -notin 'Home','USERPROFILE','LOCALAPPDATA') { "$scratch\$key" } }
+    )) {
+        Make "$root\child"
+        $before=@(Get-ChildItem -Force -Recurse -LiteralPath $root).FullName -join '|'
+        foreach ($candidate in "$root/", "$root\child") {
+            Reject { & $isolated -Project $candidate -HostName Claude -Action Install -Apply } 'protected'
+        }
+        Check ((@(Get-ChildItem -Force -Recurse -LiteralPath $root).FullName -join '|') -ceq $before) 'no protected writes'
+    }
+    foreach ($root in "$scratch\profile","$scratch\alternate","$scratch\local") {
+        Make $root
+        Reject { & $isolated -Project $root -HostName Claude -Action Install -Apply } 'Protected global root'
+        Check (![IO.Directory]::Exists("$root\.claude") -and ![IO.Directory]::Exists("$root\.windows-local-ai")) 'no global writes'
+    }
+    foreach ($folder in "$scratch\profile\projects\demo","$scratch\local\Temp\demo","$scratch\CODEX_HOME-sibling") {
+        Make $folder
+        & $isolated -Project $folder -HostName Copilot -Action Install -Apply | Out-Null
+        Check ([IO.File]::Exists("$folder\.github\skills\$id\SKILL.md")) 'allowed project boundary'
+    }
     & $manager @options -Action Install | Out-Null
     Reject { & $manager @options -Action Doctor -Apply } 'not installed'
     Reject { & $manager @options -Action Update -Apply } 'Install first'
@@ -93,6 +126,35 @@ try {
     Reject { & $manager @options -Action Install -Apply } 'Already managed'
     & $manager @options -Action Update | Out-Null
     Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'update preview'
+    # Throw after each successful move, with the recovery flag already set.
+    $originalBytes=Inventory $target
+    $replacement=Inventory (Split-Path $source)
+    $committed=@(Get-ChildItem -LiteralPath $history -Force).Name -join '|'
+    foreach ($point in 'moved','published') {
+        $marker='$'+$point+'=$true'
+        $fault=Join-Path $checkout "tools/fail-$point.ps1"
+        [IO.File]::WriteAllText($fault,$original.Replace($marker,"$marker`n        throw 'Injected $point'"))
+        Reject { & $fault @options -Action Update -Apply -WarningAction SilentlyContinue } "Injected $point"
+        Check ((Inventory $target) -ceq $originalBytes) "restored all files after $point"
+        Reject { & $manager @options -Action Update -Apply } 'interrupted'
+        Reject { & $manager @options -Action Doctor } 'interrupted'
+        Check ((Inventory "$pending/stage") -ceq $replacement) "retained replacement after $point"
+        [IO.Directory]::Move($pending,"$scratch\evidence-$point")
+        Check ((@(Get-ChildItem -LiteralPath $history -Force).Name -join '|') -ceq $committed) 'unchanged committed history'
+        & $manager @options -Action Update | Out-Null
+    }
+    $fresh=Join-Path $scratch 'first-install'
+    Make $fresh
+    $first=@{Project=$fresh; HostName='OpenCode'}
+    $firstHistory=Join-Path $fresh ".windows-local-ai/.opencode/$id"
+    $publishFault=Join-Path $checkout 'tools/fail-published.ps1'
+    Reject { & $publishFault @first -Action Install -Apply -WarningAction SilentlyContinue } 'Injected published'
+    Check (![IO.Directory]::Exists("$fresh/.opencode/skills/$id")) 'restored absence on first install'
+    Check ((Inventory "$firstHistory/pending/stage") -ceq $replacement) 'first install evidence'
+    Reject { & $manager @first -Action Install -Apply } 'interrupted'
+    [IO.Directory]::Move($firstHistory,"$scratch\first-install-evidence")
+    & $manager @first -Action Install -Apply | Out-Null
+    & $manager @first -Action Doctor | Out-Null
     & $manager @options -Action Update -Apply | Out-Null
     & $manager @options -Action Doctor | Out-Null
     & $manager @options -Action Rollback | Out-Null

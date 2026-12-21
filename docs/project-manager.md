@@ -4,6 +4,8 @@ Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/
 
 Choose an existing, trusted project on a local fixed drive. Use a full drive path or a relative path without `..`. Avoid global directories, profile and configuration roots, short names, linked paths and shared or concurrently edited projects. Stop writers during the operation. Review the resolved target, source, inventory and planned moves before adding `-Apply`.
 
+The manager normalizes paths before writing. It refuses profile and application-data roots themselves while allowing ordinary project and temporary folders beneath them. It protects the entire home `.config` tree (including `.config/opencode`) and the trees selected by `XDG_CONFIG_HOME`, `OPENCODE_CONFIG_DIR`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `COPILOT_HOME`. A trailing separator or different case does not change the boundary.
+
 ```powershell
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode -Apply
@@ -26,6 +28,13 @@ All changes default to a dry run. Each invocation checks the exact allowlisted t
 
 Keep `<project>/.windows-local-ai/<root>/<id>/` private and outside host discovery and source control. The tool leaves ignore rules alone. Each numbered directory records the resulting inventory or `absent`; `before/` holds the previous folder when one existed. History grows with each change. Review the project and history before trusting them: hashes detect drift but cannot authenticate a project that supplies its own history. File permissions, timestamps and alternate streams are outside the inventory.
 
-Apply stages and checks new files, moves the old folder aside, then verifies the final target before committing the record. A caught error attempts to restore the previous folder. A crash or locked file can leave `busy`, `pending`, an empty history or a partially completed move. Stop on errors. Preserve the target and history together, check for active writers, and compare `pending/before`, `pending/stage` and the target against the last committed record and reviewed checkout. Restore a known consistent pair from a trusted backup before retrying. Never discard unknown files to make a check pass.
+Apply stages and checks new files, moves the old folder aside, then verifies the final target. Renaming `pending` to a numbered directory commits the change. A caught error attempts to move any published replacement back to `pending/stage` and restore the original from `pending/before`. A crash or locked file can interrupt recovery. The manager refuses further operations while unfinished state remains.
+
+Stop all writers and preserve a separate copy of the target and history together. Inspect `busy`, `pending`, the target and all numbered records before moving anything. Keep recovery evidence outside discovery and manager history.
+
+- **Previous records exist:** The latest trusted, consecutive committed record determines what belongs at the target, even if the checkout has changed. Its `before/` belongs to the preceding state. If the target needs restoration, verify `pending/before` or a trusted backup against the latest committed inventory first. For `absent`, preserve any remaining target outside discovery. Keep every committed record in place. Once the target agrees, archive the interrupted `pending` and stale `busy` entries separately. Preview the intended action again.
+- **Interrupted first install:** Confirm independently that no prior installation or committed history existed. The expected state is an absent target. Archive any partially published target and the entire uncommitted history folder for this host and ID, even if empty. Leave sibling skills and their histories intact. Preview `Install`, review the source, apply and run `Doctor`.
+
+If records are missing, inconsistent or untrusted, stop and restore a known consistent target and history from a trusted backup. Never promote staged files to a committed record or discard unknown files to make a check pass.
 
 Run `pwsh -NoProfile -File ./tools/test-project-manager.ps1` for disposable filesystem checks. These checks do not establish host discovery or activation.

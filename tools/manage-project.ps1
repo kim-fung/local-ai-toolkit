@@ -38,24 +38,48 @@ function Get-Fingerprint([string]$Folder) {
     finally { $sha.Dispose() }
 }
 
+function Get-NormalPath([string]$Path) {
+    if ($Path -match '^~[\\/]') { $Path=$HOME+$Path.Substring(1) }
+    [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path,$PWD.ProviderPath))
+}
+
 if (!$IsWindows -or $PWD.Provider.Name -ne 'FileSystem' -or !$Project.Trim() -or
     $Project -match '^[\\/]|^[a-z]:(?![\\/])|(?:^|[\\/])\.{2,}(?:[\\/]|$)|[~]|[^\\/][. ](?:[\\/]|$)' -or
     ($Project -replace '^[a-z]:','') -match ':') { throw 'Use a local Windows project path without traversal or aliases' }
-$base=[IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Project,$PWD.ProviderPath))
+$base=Get-NormalPath $Project
 if ($base -notmatch '^[a-z]:\\.+' -or [IO.DriveInfo]::new($base.Substring(0,3)).DriveType -ne 'Fixed' -or
-    $base -match '~|[. ](\\|$)|\\(\.opencode|\.agents|\.claude|\.github|\.copilot|\.codex|\.windows-local-ai)(\\|$)' -or
-    $base -in @($HOME,$env:USERPROFILE,$env:APPDATA,$env:LOCALAPPDATA,$env:ProgramData,$env:SystemRoot,
-        $env:ProgramFiles,$env:XDG_CONFIG_HOME,$env:OPENCODE_CONFIG_DIR,$env:CLAUDE_CONFIG_DIR,$env:CODEX_HOME,
-        $env:COPILOT_HOME,"$HOME\.config") -or !(Test-Directory $base)) { throw 'Choose an existing local project outside global and host roots' }
+    $base -match '~|[. ](\\|$)') { throw 'Choose an existing local project without aliases' }
+
+# Profile and app-data roots can contain ordinary projects and temporary workspaces.
+foreach ($path in $HOME,$env:USERPROFILE,$env:APPDATA,$env:LOCALAPPDATA,$env:ProgramData,$env:SystemRoot,$env:ProgramFiles) {
+    if ($path -and $base -eq (Get-NormalPath $path)) { throw "Protected global root: $base" }
+}
+if ($base -match '\\(\.opencode|\.agents|\.claude|\.github|\.copilot|\.codex|\.windows-local-ai)(\\|$)') {
+    throw "Protected host or manager directory: $base"
+}
+$scope=$roots[$HostName]
+$target=Join-Path $base "$scope/skills/$Skill"
+$history=Join-Path $base ".windows-local-ai/$scope/$Skill"
+$configTrees=@("$HOME\.config",$env:XDG_CONFIG_HOME,$env:OPENCODE_CONFIG_DIR,$env:CLAUDE_CONFIG_DIR,$env:CODEX_HOME,$env:COPILOT_HOME)
+if ($env:USERPROFILE) { $configTrees+="$env:USERPROFILE\.config" }
+foreach ($path in $configTrees) {
+    if (!$path) { continue }
+    $protected=Get-NormalPath $path
+    $prefix=$protected.TrimEnd('\')+'\'
+    foreach ($folder in $base,$target,$history) {
+        if ($folder -eq $protected -or $folder.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or
+            ($folder -ne $base -and $protected.StartsWith("$folder\",[StringComparison]::OrdinalIgnoreCase))) {
+            throw "Protected configuration tree: $protected"
+        }
+    }
+}
+if (!(Test-Directory $base)) { throw 'Choose an existing local project' }
 
 $package=Join-Path (Split-Path $PSScriptRoot) $PluginRoot
 if ($base -eq $package -or $base.StartsWith("$package\",[StringComparison]::OrdinalIgnoreCase)) { throw 'Choose a project outside the source package' }
 $source=Join-Path $package "skills/$Skill"
 $reviewed=Get-Fingerprint $source
 if ($reviewed -eq 'absent') { throw 'Missing checkout source' }
-$scope=$roots[$HostName]
-$target=Join-Path $base "$scope/skills/$Skill"
-$history=Join-Path $base ".windows-local-ai/$scope/$Skill"
 "$Action $target from $source (SHA256 inventory $reviewed)"
 foreach ($root in $roots.Values) {
     $candidate=Join-Path $base "$root/skills/$Skill"
