@@ -2,6 +2,10 @@
 
 Run commands from the repository root in a trusted checkout. Each example states its own prerequisites. Nothing in the skill ZIPs runs these tests. Use the supplied synthetic inputs, never customer data. See [compatibility](../docs/compatibility.md) for the scope of the evidence.
 
+## Want to run pretrained inference?
+
+Start with the [Windows ML pretrained walkthrough](pretrained/README.md). The smallest pack contains a 13,964,571-byte MobileNetV2 model and 31,675-byte label index. With approval and the required runtime already present, classify generated pictures. For text, compare FP32 and quantized MiniLM on the same five queries. Both use public pretrained weights and synthetic inputs. The acquisition command previews by default; execution is a separate opt-in.
+
 ## Have Node installed? Compare search results
 
 ```powershell

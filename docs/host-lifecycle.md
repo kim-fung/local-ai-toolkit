@@ -19,7 +19,7 @@ OpenCode uses the existing service and its normal inherited discovery policy. On
 
 ## Observed on 2026-12-21
 
-PowerShell 7.6.11. Both commands passed with 0.6.0-preview.1. On Windows the script applies [the manager](project-manager.md) to disposable projects only, runs Doctor before and after the separate file replacement trials, then uninstalls. The earlier 0.4 and 0.5 checks used direct copies. A failed OpenCode location disposal raises an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
+PowerShell 7.6.11. Both commands passed with the 0.6 and 0.7 local candidates. On Windows the script applies [the manager](project-manager.md) to disposable projects only, runs Doctor before and after the separate file replacement trials, then uninstalls. The earlier 0.4 and 0.5 checks used direct copies. A failed OpenCode location disposal raises an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
 
 | Check | OpenCode 2.6.6 | Copilot CLI 1.0.114-0 |
 | --- | --- | --- |

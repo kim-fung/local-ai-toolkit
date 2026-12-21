@@ -8,6 +8,8 @@ Before distribution, review the provenance of prose, scripts, code fences, templ
 
 ## Inputs to review separately
 
+The [pretrained walkthrough](../examples/pretrained/README.md) uses an external pack only. [Pinned metadata](../examples/pretrained/assets.json) covers an ONNX Model Zoo MobileNetV2 graph, two MiniLM exports, a vocabulary and labels. Verify each export's origin, upstream model card, notices, ImageNet and WordNet label obligations, tokenizer provenance and permitted uses. Local testing and a repository license tag are insufficient for redistribution. No model, vocabulary or label file belongs in the skill archives.
+
 | Surface | Evidence and open checks |
 |---|---|
 | Referenced skills and documentation | [WinML CLI](https://github.com/microsoft/winml-cli/blob/f3df4f42c/LICENSE.txt) and [WinApp CLI](https://github.com/microsoft/winappCli/blob/17f8fb1ee/LICENSE) have MIT repository licenses. Check file exceptions and preserve applicable notices if incorporating material. MicrosoftDocs Agent Skills separates [content terms](https://github.com/MicrosoftDocs/Agent-Skills/blob/245898aba/LICENSE) (CC BY 4.0) and [code terms](https://github.com/MicrosoftDocs/Agent-Skills/blob/245898aba/LICENSE-CODE) (MIT). Confirm the classification of mixed files, source attribution and modifications before reuse. |

@@ -16,6 +16,7 @@ Both [Windows CLI trials](host-lifecycle.md) used PowerShell 7.6.11. Both client
 
 | Platform and example | Strongest evidence per operation | Still to verify |
 |---|---|---|
+| Windows x64 · [pretrained models](../examples/pretrained/README.md) | **Observed** MobileNetV2 and FP32/AVX2 MiniLM, using ORT 1.28.3 from Windows ML 2.5.96. Synthetic images, notices and queries. | Real-world quality, disconnected deployment, provider/device traces and wider architecture support |
 | Windows x64 · [Windows ML](../examples/windows-ml-smoke/README.md) | **Observed** Add, RGB MatMul and locally trained Gemm synthetic graphs with cached Windows ML 2.5.96 (ONNX Runtime 1.28.3), .NET SDK 11.0.101 | Your graph, installed dependencies, placement and latency. The guide's 2.6.93 / 1.30.1 pairing needs separate testing. |
 | Windows · [image description and text generation](../examples/windows-ai-operations/README.md) | **Compiled** against Windows App SDK AI 2.7.0 and Windows SDK .NET 10.0.26100.87 with assembly warnings; **simulated** 34 caption and 40 text cases | Rebuild against resolved packages; check identity, manifest, readiness and real output. See [binding differences](binding-checks.md). |
 | Windows x64 · [Foundry Local notes](../examples/foundry-local-notes/README.md) | **Simulated** 46 workflow checks. The native adapter targets Microsoft.AI.Foundry.Local 2.5.0. | Native binding, registration across restarts and disconnected summaries |
