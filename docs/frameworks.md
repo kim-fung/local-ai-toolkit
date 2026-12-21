@@ -1,0 +1,59 @@
+# Local AI integration and verification cookbook
+
+Choose a [workload](workloads.md), then follow the recipe for the process that will run it. **All nine installed-host recipes are untested here.** Primary references reviewed 2026-12-21. Check the app's pinned versions, model rights and deployment target before adopting a recipe. Names such as `describe` and `cancel` below are proposed app operations.
+
+## Reproduce a late result
+
+3. Repeat with the installed release on each target architecture, using public or synthetic fixtures. Test first launch offline with the model absent, then a cached run after approved setup. Preserve input and offer explicit recovery. Never silently download or send input to a remote service.
+
+## WPF
+
+**Read a receipt.** Own one [ScanSession](../examples/desktop-ocr/README.md) per view. Call `Clear()` on selection change before decoding, and on close. Reject a stale decode before `Replace`. Keep session access on the [WPF dispatcher](https://learn.microsoft.com/dotnet/desktop/wpf/advanced/threading-model); leave recognition to the adapter's worker.
+
+**Check:** Launch through the installed shortcut. Verify [package identity](https://learn.microsoft.com/uwp/api/windows.media.ocr) in the process calling Windows.Media.Ocr. Without it, skip that adapter and keep manual entry available. With it, compare a printed `12.50` against the returned text, then change images during decode.
+
+## WinUI 3
+
+**Summarize a selection.** Give each window's view model its own request lifetime. Capture its dispatcher queue before starting the worker. On navigation, invalidate the ID and cancel generation. Post results via [DispatcherQueue.TryEnqueue](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.dispatching.dispatcherqueue.tryenqueue); if it returns false, discard the update and finish cleanup on the service side.
+
+**Check:** Launch the shipped package or unpackaged executable on a clean machine with its declared Windows App SDK dependencies. Close one of two windows mid-stream. The other must finish without receiving the closed window's tokens. Check that a rejected enqueue leaves no live request.
+
+## WinForms
+
+**Classify a file.** Let the form's click handler submit a bounded job. Post the label through [Control.BeginInvoke](https://learn.microsoft.com/dotnet/api/system.windows.forms.control.begininvoke) on the owning form. Cancel on close; handle loss of the window handle during posting and recheck the request inside the delegate. Never block the message loop waiting for the worker.
+
+**Check:** Run the published build outside the source tree. In a test package omit the label map: disable classification and report the missing asset instead of guessing a label. Restore it and close the form during inference; verify clean exit.
+
+## .NET MAUI
+
+**Describe a photo.** Inject a shared `IPhotoDescriber` into the page model. Keep the Windows implementation in [Platforms/Windows](https://learn.microsoft.com/dotnet/maui/platform-integration/invoke-platform-code) and condition its package references and registration on the Windows target. Register an existing local provider or an unavailable implementation elsewhere. Cancel on page departure and keep authored descriptions intact.
+
+**Check:** Inspect the Windows release for the required native binaries. Launch a second supported target without them. Navigate away and back during a request; verify that an unavailable provider leaves the original description editable and reopening starts a fresh request.
+
+## Electron
+
+**Suggest alt text.** Expose `describe(assetId, requestId)` and `cancel(requestId)` through preload. In main, [validate the sending frame](https://www.electronjs.org/docs/latest/tutorial/security) and check asset and request ownership on every call. Run inference in a worker. Revoke jobs on navigation or destruction. The [image service example](../examples/electron-image-service/README.md) exercises simulated IPC.
+
+**Check:** In the installed app verify the packaged preload, worker entry and native module load. Try cancelling another window's job; it must continue. Stop the worker mid-request and confirm a recoverable failure with no change to saved alt text.
+
+## Tauri 2
+
+**Check:** For `bundle.externalBin` entry `binaries/indexer`, check the [sidecar input](https://v2.tauri.app/develop/sidecar/) for an x64 MSVC build: `binaries/indexer-x86_64-pc-windows-msvc.exe`. Launch from the installer output. Test a build missing the helper at runtime: search must retain the previous complete index. Verify a denied window cannot start work.
+
+## Flutter desktop
+
+**Transcribe a clip.** Put `transcribe` and `cancel` behind a Dart service and a Windows plugin [method channel](https://docs.flutter.dev/platform-integration/platform-channels). Run decoding on a worker and invoke channels back to Dart on the platform thread. On disposal, cancel by ID and ignore subsequent partials. Settle each pending call once while the engine is attached.
+
+**Check:** Launch the distributed Windows bundle with its plugin and model assets. Test a build without plugin registration: report transcription unavailable and retain playback. Reopen a clip during processing and verify partials arrive only for the new request.
+
+## Python
+
+**Embed a batch.** Put a bounded admission queue ahead of an executor. Track the future and a stop flag per batch. [Future.cancel()](https://docs.python.org/3/library/concurrent.futures.html) can fail for a running call; check the flag between items, discard late vectors and release capacity only when the worker finishes.
+
+**Check:** Run under the deployed interpreter and service account outside the checkout. Verify native imports and cache access. With one worker busy, cancel a queued batch and then the running batch. Deny cache writes in a test environment; expect a storage error and an unchanged active index.
+
+## Native C++
+
+**Run an ONNX classifier.** Let a worker own input storage and a separate `Ort::RunOptions` per run. Keep the session and options alive through completion. Where the pinned API supports it, request [SetTerminate](https://onnxruntime.ai/docs/api/c/struct_ort_1_1_run_options.html) from another thread. Sharing options could terminate other runs. Distinguish cancellation from unrelated runtime errors.
+
+**Check:** Verify the installed DLL architecture and model path. For Windows ML, record the [runtime deployment mode](https://learn.microsoft.com/windows/ai/new-windows-ml/distributing-your-app). Exercise a missing optional provider and confirm the declared fallback or explicit unavailability. Cancel one of two independent runs; verify the other returns its expected label and drain both before unloading.

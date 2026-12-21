@@ -17,11 +17,14 @@ Use these prompts in a project you own. Add “advice only” for a recommendati
 
 ## Choose an example by project type
 
+Use the [framework cookbook](frameworks.md) to pick the integration point, reproduce a cancellation race and check the installed package. The table below lists the evidence available here.
+
 | Framework | First place to inspect | Evidence in this repository |
 |---|---|---|
 | WPF | View commands, dispatcher, Windows target and package identity | [OCR service](../examples/desktop-ocr/README.md), synthetic lifecycle checks. Installed recognition outstanding. |
 | WinUI 3 | View model, Windows App SDK bootstrap and manifest | [Windows AI API guide](../plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md). No live host. |
 | WinForms | Event handler, message loop and native call lifetime | [Integration patterns](../plugins/windows-local-ai/skills/windows-local-ai/references/integration.md). No live host. |
+| .NET MAUI | Shared service contract, Windows registration and target-specific dependencies | [MAUI recipe](frameworks.md#net-maui). No live host. |
 | .NET console | Provider selection, token lifetime and streaming | [Rollback](../examples/dotnet-local-pipeline/README.md) and [notes](../examples/foundry-local-notes/README.md) with synthetic providers. |
 | Electron | Preload bridge, frame authorization, packaging and worker | [Image service](../examples/electron-image-service/README.md) tested in Node with simulated IPC. Native Windows and Mac builds outstanding. |
 | Tauri | Rust commands, capabilities, packaged binaries | [Framework seams](../plugins/windows-local-ai/skills/windows-local-ai/references/integration.md). No compiled bridge. |
