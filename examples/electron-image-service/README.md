@@ -3,10 +3,37 @@
 Run from this folder with installed Node (checked with v26.15.1):
 
 ```sh
-node --test service.test.cjs
+node --test service.test.cjs caption.test.cjs
 ```
 
-No install, network, image files or UI. The tests exercise the **real main-process handlers** in `service.cjs`, host cleanup and renderer selection with a fake IPC registry, synthetic window identities and a manually settled **fake backend**. Its strings are test markers, not image descriptions. No Electron runtime, worker, model, device placement or caption quality is tested.
+No install, network, image files or UI. `service.test.cjs` exercises the main handlers, host cleanup and renderer selection with synthetic windows, a fake IPC registry and manually settled jobs. `caption.test.cjs` also forks **real Node child processes** with synthetic RGB pixels. `stub.cjs` calls the same `worker.cjs` entry function with a fake Transformers runtime. Tests cover settings, IPC, cancellation, deadline, startup failure, generation and disposal errors, invalid output and recovery. The success string is a marker. **Unexecuted:** production runtime import, model assets, native inference, placement, quality, Electron and packaged Windows/Mac operation.
+
+## Optional CPU caption worker (source-checked, real model unexecuted)
+
+Use this candidate only after comparing the editor's current worker, memory budget and distribution rights. Keep manual descriptions available. Nothing here installs packages or fetches weights. The trusted host must explicitly enable this path after approval and user opt-in.
+
+1. In a separate approved staging build, lock `@huggingface/transformers` **3.8.1** and its full dependency tree for each target. Ship a matching standalone Node executable (test baseline **26.15.1**) and native libraries including `onnxruntime-node` **1.21.0** and the resolved `sharp` and libvips binaries for that OS and architecture. Keep the worker unbundled. Sign and verify the executable, scripts, dependency tree and assets outside ASAR; test executable permissions, native loading and macOS signing/notarization in the installed app. Use an app-owned read-only directory, never PATH or renderer input.
+
+```text
+resources/caption/
+  node.exe                         (node on macOS)
+  caption.cjs
+  worker.cjs
+  node_modules/                    (locked production dependencies)
+  models/077550ae0729f9af280c9d885ea9b0380fc8e815/Xenova/vit-gpt2-image-captioning/
+    config.json
+    preprocessor_config.json
+    tokenizer.json
+    tokenizer_config.json
+    generation_config.json         (optional)
+    onnx/encoder_model.onnx
+    onnx/decoder_model_merged.onnx
+```
+
+3. The editor's trusted decoder must check ownership, format, encoded size and source pixel limits **before full decode**. Apply orientation, composite transparency and provide an immutable, tightly packed row-major sRGB preview (8-bit RGB, no padding, each side 1–1024). The main adapter copies only those bytes and dimensions. The worker constructs `RawImage`; the model processor applies configured resizing, rescaling and normalization to produce `pixel_values`. The pipeline uses the FP32 encoder and merged decoder with greedy generation capped at 32 new tokens. It batch-decodes with special tokens skipped. The worker trims the first `generated_text` and rejects empty or oversized output.
+4. Each call cold-starts a child. Measure startup and peak memory with two simultaneous model copies before rollout. The worker disables remote models and caches, requests local files and CPU, disposes the pipeline before replying and exits on parent disconnect. Abort or a 60-second deadline requests termination; only child `close` settles the job. If termination fails, capacity stays occupied. Revoke grants on shutdown and opt-out. Test parent crashes separately: a blocked native call can delay disconnect handling. The process is trusted, **not a sandbox**. Enforce egress restrictions externally, exclude pixels and captions from telemetry, logs and crash uploads, and review dump retention. No remote retry.
+
+Source checks: [3.8.1 package](https://github.com/huggingface/transformers.js/blob/3.8.1/package.json), [caption example and decoding](https://github.com/huggingface/transformers.js/blob/3.8.1/src/pipelines.js), [RawImage](https://github.com/huggingface/transformers.js/blob/3.8.1/src/utils/image.js), [processor](https://github.com/huggingface/transformers.js/blob/3.8.1/src/base/image_processors_utils.js), [graph selection](https://github.com/huggingface/transformers.js/blob/3.8.1/src/models.js), [offline loader](https://github.com/huggingface/transformers.js/blob/3.8.1/src/utils/hub.js), [Node fork and IPC](https://github.com/nodejs/node/blob/v26.15.1/doc/api/child_process.md), [Electron ASAR limits](https://www.electronjs.org/docs/latest/tutorial/asar-archives).
 
 ## Host wiring (illustrative, not run)
 
@@ -22,6 +49,19 @@ const { createAuthorizer } = require('./host.cjs');
 function bindImages(describeLocal) {
   return createAuthorizer(install(ipcMain, describeLocal));
 }
+
+// Call once at startup. optedIn must come from trusted host policy/settings.
+function startImages(optedIn) {
+  const { join } = require('node:path');
+  const root = join(process.resourcesPath, 'caption');
+  const { createCaptioner } = require(join(root, 'caption.cjs'));
+  return bindImages(createCaptioner({
+    enabled: optedIn === true,
+    nodePath: join(root, process.platform === 'win32' ? 'node.exe' : 'node')
+  }));
+}
+// const authorizeEditor = startImages(optedIn);
+// const cleanup = authorizeEditor(win, new Map([['img1', { width, height, rgb }]]));
 ```
 
 In the sandboxed preload file, expose only these two methods, not IPC or a channel parameter:
