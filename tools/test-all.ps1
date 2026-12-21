@@ -23,6 +23,8 @@ try {
     Run-Script 'tools/test-guidance.ps1'
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
+    Run-Script 'tools/test-cli.ps1'
+    Run-Script 'tools/test-cli.ps1'
     Run-Script 'tools/check-sources.ps1'
     Run-Script 'tools/check-sdk-contracts.ps1'
     Run-Script 'tools/test-sdk-contracts.ps1'
@@ -33,6 +35,16 @@ try {
     Run-Script 'examples/deployment-preflight/test.ps1'
     Run-Script 'examples/performance-lab/test.ps1'
     Run-Script 'examples/pretrained/test.ps1'
+    Run-Script 'examples/pretrained/test-acquisition.ps1'
+    Run-Script 'examples/artifact-doctor/test.ps1'
+    Run-Script 'examples/inference-bench/test.ps1'
+    Run-Script 'examples/model-lifecycle/test.ps1'
+    Run-Script 'examples/cached-qwen/test.ps1'
+    Run-Script 'examples/pretrained/test-acquisition.ps1'
+    Run-Script 'examples/artifact-doctor/test.ps1'
+    Run-Script 'examples/inference-bench/test.ps1'
+    Run-Script 'examples/model-lifecycle/test.ps1'
+    Run-Script 'examples/cached-qwen/test.ps1'
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')
