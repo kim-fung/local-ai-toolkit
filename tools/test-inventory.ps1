@@ -14,10 +14,13 @@ function Read-Report($lines) {
     Assert-Inventory (!(Compare-Object $fields @($report.Keys))) 'unexpected report fields'
     Assert-Inventory ($report.status -eq 'inspected' -and $report.placement -eq 'unknown' -and $report.ocrReadiness -eq 'unknown') 'inventory cannot establish execution or readiness'
     Assert-Inventory ($report.ocrResources -in 'observed','unknown') 'invalid OCR hint'
+    Assert-Inventory ($report.visibleMemoryMiB -match '^(unknown|[1-9]\d*)$') 'invalid memory hint'
+    Assert-Inventory ($report.desktopRuntimeVersions -is [array] -and $report.desktopRuntimeVersions.Count) 'expected runtime array'
     foreach ($field in 'cpu','gpu','npu') {
         Assert-Inventory ($report[$field] -is [array] -and $report[$field].Count) 'expected device array'
         foreach ($device in $report[$field]) {
             Assert-Inventory (!(Compare-Object @('name','driverVersion') @($device.Keys))) 'unexpected device fields'
+            Assert-Inventory ($device.name -match '\A[A-Za-z0-9 ()+.,@®™_-]{1,120}\z') 'invalid model name'
             Assert-Inventory ($device.driverVersion -match '^(unknown|\d+(\.\d+){1,3})$') 'invalid driver hint'
         }
     }
@@ -26,6 +29,29 @@ function Read-Report($lines) {
     }
     Assert-Inventory ($lines -notmatch 'private-canary|[\\/:]\\|[A-F0-9]{8}-[A-F0-9]{4}-|S-1-5-') 'sensitive output'
     return $report
+}
+
+function Test-PartialSources {
+    function Get-CimInstance($ClassName) {
+        switch ($ClassName) {
+            Win32_OperatingSystem { @{ TotalVisibleMemorySize = 4194304 } }
+            Win32_Processor { @{ Name = 'Example CPU'; ProcessorId = 'private-canary' } }
+            Win32_VideoController { @{ Name = 'Example GPU'; DriverVersion = 'private-canary' } }
+            Win32_PnPSignedDriver {
+                [pscustomobject]@{ DeviceName = 'Compute only'; DriverVersion = '1.0' }
+                [pscustomobject]@{ DeviceName = 'Example NPU'; DriverVersion = '2.3' }
+            }
+        }
+    }
+    function Get-ChildItem($LiteralPath) {
+        if ($LiteralPath -like '*\OCR') { 'private-canary.orp' }
+        else { '10.0.1'; 'private-canary' }
+    }
+    $report = Read-Report (& $probe -Inspect *>&1)
+    Assert-Inventory ($report.visibleMemoryMiB -eq 4096 -and $report.cpu[0].name -eq 'Example CPU') 'CPU and visible memory'
+    Assert-Inventory ($report.gpu[0].name -eq 'Example GPU' -and $report.gpu[0].driverVersion -eq 'unknown') 'unsafe driver version'
+    Assert-Inventory ($report.npu.Count -eq 1 -and $report.npu[0].driverVersion -eq '2.3') 'only named NPU candidates'
+    Assert-Inventory ($report.desktopRuntimeVersions[0] -eq '10.0.1' -and $report.ocrResources -eq 'observed') 'resource hints'
 }
 
 function Test-DeniedSources {
@@ -59,6 +85,7 @@ if (!(Test-Path -LiteralPath $probe -PathType Leaf)) {
     exit 1
 }
 Test-DeniedSources
+Test-PartialSources
 $default = & pwsh -NoProfile -NonInteractive -File $probe 2>&1
 Assert-Inventory ($LASTEXITCODE -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default process contract'
 $lines = & pwsh -NoProfile -NonInteractive -File $probe -Inspect 2>&1
