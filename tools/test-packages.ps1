@@ -40,6 +40,28 @@ try {
     }
     try { & $pack -Destination $out; throw 'An existing release directory was overwritten.' }
     catch { if ($_.Exception.Message -notlike 'Destination already exists*') { throw } }
+    $verify=Join-Path $PSScriptRoot 'verify-release.ps1'
+    $listHash=(Get-FileHash -LiteralPath "$scratch/first/SHA256SUMS").Hash
+    & $verify -Directory $out -ExpectedListHash $listHash
+    function Reject-Release($message, $options=@{}) {
+        try { & $verify -Directory $out @options -WarningAction SilentlyContinue | Out-Null }
+        catch { if ($_.Exception.Message.StartsWith($message)) {return}; throw }
+        throw "Accepted damaged release: $message"
+    }
+    Reject-Release 'Checksum list differs' @{ExpectedListHash=('0'*64)}
+    $list=Join-Path $out 'SHA256SUMS'
+    $original=[IO.File]::ReadAllBytes($list)
+    $record[0]=$record[1]
+    Set-Content -LiteralPath $list -Value $record
+    Reject-Release 'Unexpected or duplicate'
+    $record[0]=$record[0].Replace('  ','  ../')
+    Set-Content -LiteralPath $list -Value $record
+    Reject-Release 'Malformed checksum'
+    [IO.File]::WriteAllBytes($list,$original)
+    Add-Content -LiteralPath "$out/$catalogName" -Value 'mutation'
+    Reject-Release 'Archive mismatch' @{ExpectedListHash=$listHash}
+    Set-Content -LiteralPath "$out/unexpected.txt" -Value 'extra'
+    Reject-Release 'Unexpected release contents'
     'PASS: two builds, five matching archives, four extraction layouts, no overwrite.'
 } finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force
