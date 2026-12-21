@@ -4,12 +4,16 @@ $ErrorActionPreference='Stop'
 $usage=@'
 pwsh -NoProfile -NonInteractive -File ./wlai.ps1 <command> [options]
   help
+  guide                                    [-Goal install|search|vision|chat|performance|release]
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
   models list
   models verify vision|search|compact|all  -Directory PATH
   examples list
   examples run vision|search               -Directory PATH [-RunLocal]
+  examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
+  examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
+  benchmark local                          -Directory PATH [-RunLocal]
   benchmark                               [-RunBenchmark]
   test                                    [-RunTests]
   package                                 -Destination NEW_PATH [-WritePackages]
@@ -45,6 +49,7 @@ try {
             if ($_ -ne 'doctor') { $grant='Apply' }
         }
         'models list' {}
+        'guide' { $optional=@('Goal') }
         'examples list' {}
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
@@ -53,6 +58,11 @@ try {
             $required=@('Directory')
             $grant='RunLocal'
         }
+        { $_ -in 'examples run documents','examples run qwen' } {
+            $required=@('Model')
+            $grant='RunLocal'
+        }
+        'benchmark local' { $required=@('Directory'); $grant='RunLocal' }
         'benchmark' { $grant='RunBenchmark' }
         'test' { $grant='RunTests' }
         'package' { $required=@('Destination'); $grant='WritePackages' }
@@ -75,6 +85,25 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
+    if ($command -eq 'guide') {
+        $choices=[ordered]@{
+            install='Preview a managed copy: ./wlai.ps1 install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
+            search='Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./wlai.ps1 examples run documents -Model Compact. Review examples/document-search/README.md first.'
+            vision='Review examples/pretrained/README.md and preview: ./wlai.ps1 examples run vision -Directory <verified-pack>. Classification does not generate image descriptions.'
+            chat='Read examples/cached-qwen/README.md. Preview ./wlai.ps1 examples run qwen -Model Medium for three fixed synthetic prompts. Requires exact cached files. No service or download.'
+            performance='Use ./wlai.ps1 benchmark for a synthetic comparison. Preview a real encoder benchmark with ./wlai.ps1 benchmark local -Directory <verified-pack>. See examples/inference-bench/README.md.'
+            release='Read docs/dependency-notices.md and docs/install.md. Preview ./winai package -Destination <new-directory>. Verify each archive with tools/verify-release.ps1 and an independently trusted digest.'
+        }
+        $goal=$options.Goal
+        if (!$goal) {
+            'Choose a goal: ' + ($choices.Keys -join ', ')
+            $goal=Read-Host 'Goal (Enter to exit)'
+            if (!$goal) {exit 0}
+        }
+        if (!$choices.Contains($goal)) { Reject-Usage 'Unknown goal' }
+        $choices[$goal]
+        exit 0
+    }
     if ($required -contains 'Project') {
         if ($options.HostName -notin 'OpenCode','Copilot','Claude','Codex') { Reject-Usage 'Unknown host' }
         & "$PSScriptRoot/tools/manage-project.ps1" -Action $command @options
@@ -83,6 +112,8 @@ try {
     if ($command -eq 'examples list') {
         'vision: MobileNetV2 classification on generated images'
         'search: MiniLM retrieval on built-in text'
+        'documents: retrieval evaluation on synthetic campus notices; fixed staged pack for FP32/Compact'
+        'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         exit 0
     }
     if ($words[0] -eq 'models' -or $options.Directory -or $options.Destination) {
@@ -95,6 +126,28 @@ try {
         }
         'Compact also requires vocab.txt from search.'
         exit 0
+    }
+    if ($options.Model) {
+        $qwen=$command -eq 'examples run qwen'
+        $allowed=if($qwen){'Small','Medium','Hybrid'}else{'Lexical','FP32','Compact'}
+        if ($options.Model -notin $allowed) {Reject-Usage 'Unknown model for this example'}
+        if (!$options.RunLocal) {
+            $detail=if($qwen){'stage a verified copy of the selected local Qwen cache and generate three synthetic answers'}else{'evaluate synthetic documents in a temporary store; neural options use the staged MiniLM pack'}
+            "Dry run: $detail ($($options.Model)). Add -RunLocal to permit compilation and execution."
+            exit 0
+        }
+        if ($qwen) { & "$PSScriptRoot/examples/cached-qwen/run.ps1" -RunLocal -Model $options.Model -Mode Generate }
+        else { & "$PSScriptRoot/examples/document-search/run.ps1" -RunLocal -Model $options.Model -Action Evaluate }
+        exit $LASTEXITCODE
+    }
+    if ($command -eq 'benchmark local') {
+        $directory=Resolve-AssetRoot $options.Directory
+        if (!$options.RunLocal) {
+            'Dry run: compare FP32 and Compact via eight fresh workers. Use -RunLocal to run verified cached models.'
+            exit 0
+        }
+        & "$PSScriptRoot/examples/inference-bench/run.ps1" -Directory $directory -RunLocal
+        exit $LASTEXITCODE
     }
     if ($options.Directory) {
         $directory=Resolve-AssetRoot $options.Directory

@@ -8,7 +8,7 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models list
 pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples list
 ```
 
-Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. There is no download, service, interactive prompt, custom image, query or arbitrary script option.
+Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. No download, service, custom input or arbitrary script option is exposed. `pwsh -NoProfile -File ./wlai.ps1 guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `install`, `vision`, `chat`, `performance`, `release`.
 
 ## Manage one project skill
 
@@ -36,6 +36,16 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run search -Directory 
 ```
 
 Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. Compact is available for verification only.
+
+## Larger local examples
+
+```powershell
+pwsh -NoProfile -File ./wlai.ps1 examples run documents -Model Compact
+pwsh -NoProfile -File ./wlai.ps1 examples run qwen -Model Medium
+pwsh -NoProfile -File ./wlai.ps1 benchmark local -Directory 'C:\fixtures\models'
+```
+
+These commands preview by default. Append `-RunLocal` only for the selected approved workload. [Document search](../examples/document-search/README.md) accepts `Lexical`, `FP32` or `Compact` and evaluates a synthetic corpus using a temporary store. Neural modes expect the existing pack at the documented temporary path. [Qwen](../examples/cached-qwen/README.md) accepts `Small`, `Medium` or `Hybrid` and uses the matching cached files for three fixed synthetic requests. A failed exact-copy check returns 1, even when both other generations complete. The [local benchmark](../examples/inference-bench/README.md) runs eight fresh CPU workers sequentially using both MiniLM exports. It is separate from the synthetic benchmark below.
 
 ## Benchmark, test and package
 

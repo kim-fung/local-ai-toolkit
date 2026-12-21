@@ -22,6 +22,11 @@ try {
     Check 0 'RunBenchmark' @('help')
     Check 0 'minilm-avx2.onnx' @('models','list')
     Check 0 'search: MiniLM' @('examples','list')
+    Check 0 'No service' @('guide','-Goal','chat')
+    Check 0 'without weights' @('guide','-Goal','search')
+    Check 0 'Dry run:.*-RunLocal' @('examples','run','qwen','-Model','Hybrid')
+    Check 0 'Dry run:.*-RunLocal' @('examples','run','documents','-Model','Lexical')
+    Check 0 'Dry run:.*-RunLocal' @('benchmark','local','-Directory',$data)
     Check 1 'Missing:' @('models','verify','vision','-Directory',$data)
     Check 0 'synthetic-only' @('benchmark','-RunBenchmark')
     if ($IsWindows) {
@@ -79,6 +84,9 @@ exit 0
     Check 1 'already exists' @('package','-Destination',$data,'-WritePackages')
 
     foreach ($bad in @(
+        @('guide','-Apply'), @('guide','-Goal','other'), @('examples','run','qwen','-Model','FP32','-RunLocal'),
+        @('examples','run','qwen','-RunLocal'), @('examples','run','documents','-Model','Small'),
+        @('benchmark','local','-Directory',$data,'-RunBenchmark'), @('examples','run','qwen','-Model','Small','-Run'),
         @('help','-Apply'), @('test','-RunLocal'), @('install','-Apply'),
         @('install','-Project','-Apply','-HostName','Codex'),
         @('doctor','-Project',$data,'-HostName','Codex','-Apply'),
@@ -94,3 +102,4 @@ exit 0
     Pop-Location
     Remove-Item -LiteralPath $scratch -Recurse -Force
 }
+exit 0
