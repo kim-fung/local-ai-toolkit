@@ -1,5 +1,7 @@
 # Verification and recovery
 
+Evidence guidance checked 2026-12-21. Recheck the runtime, device and model version for each claim.
+
 ## Separate observed facts from claims
 
 Use the project's documented build and test commands. Record command, exit, revision, package, target architecture, OS build, SDK/model revision, data boundary and evidence location. Keep personal identifiers, private paths, model inputs and raw customer output out of reports. Record passed, failed, blocked or skipped with reasons. A timeout is a failure. Missing access is blocked. A simulated fault proves only the exercised control flow.

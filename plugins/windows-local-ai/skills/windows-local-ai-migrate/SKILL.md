@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai-migrate
-description: Use to assess, plan or implement a switch from an existing local AI provider on Windows, add a second inference backend, or roll back a migration while preserving other platforms. Not for new features without an incumbent, placement checks alone or unrelated refactors.
+description: Use when assessing, planning or implementing a switch from an existing local AI provider on Windows, adding a second inference backend or rolling back a migration. Not for new features without an incumbent, placement checks alone or unrelated refactors.
 ---
 
 # Change providers without losing a working feature

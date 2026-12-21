@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai-verify
-description: Verify or diagnose local inference in an existing Windows app, including output quality, offline behavior, CPU/GPU/NPU placement, fallback and benchmark evidence. Not for adding features, choosing or migrating providers, or general PC diagnostics.
+description: Use when verifying or diagnosing local inference in an existing Windows app, including output quality, offline behavior, CPU/GPU/NPU placement, fallback and benchmarks. Not for adding features, choosing or migrating providers, or general PC diagnostics.
 ---
 
 # Verify an existing inference path (opt-in preview)
