@@ -1,0 +1,132 @@
+#Requires -Version 7.0
+$ErrorActionPreference='Stop'
+. "$PSScriptRoot/collection.ps1"
+$scratch=Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/manager '+[guid]::NewGuid())
+$checkout=Join-Path $scratch 'checkout'
+$manager=Join-Path $checkout 'tools/manage-project.ps1'
+$project=Join-Path $scratch 'project'
+$id='windows-local-ai'
+$cases=0
+function Reject([scriptblock]$Run,[string]$Pattern) {
+    try { & $Run | Out-Null } catch {
+        if ($_.Exception.Message -notmatch $Pattern) { throw }
+        $script:cases++
+        return
+    }
+    throw "Expected refusal: $Pattern"
+}
+function Check($Condition,[string]$Label) {
+    if (!$Condition) { throw "Failed: $Label" }
+    $script:cases++
+}
+function Make([string]$Path) { [IO.Directory]::CreateDirectory($Path) | Out-Null }
+try {
+    Make $project
+    Make (Split-Path $manager)
+    foreach ($file in 'manage-project.ps1','collection.ps1') {
+        [IO.File]::Copy((Join-Path $PSScriptRoot $file),(Join-Path $checkout "tools/$file"))
+    }
+    $skills="$PluginRoot/skills"
+    Make (Join-Path $checkout $PluginRoot)
+    Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot) $skills) -Destination (Join-Path $checkout $skills) -Recurse
+    $source=Join-Path $checkout "$skills/$id/SKILL.md"
+    $options=@{Project=$project; HostName='OpenCode'}
+    $target=Join-Path $project ".opencode/skills/$id"
+    $entry=Join-Path $target 'SKILL.md'
+    $history=Join-Path $project ".windows-local-ai/.opencode/$id"
+    & $manager @options -Action Install | Out-Null
+    Reject { & $manager @options -Action Doctor -Apply } 'not installed'
+    Reject { & $manager @options -Action Update -Apply } 'Install first'
+    Reject { & $manager @options -Action Rollback -Apply } 'No history'
+    Reject { & $manager @options -Action Install -Apply -Skill '../bad' } 'Unknown skill'
+    Reject { & $manager -Project "$project/../project" -HostName Claude -Action Install -Apply } 'traversal'
+    Reject { & $manager -Project "$project/missing" -HostName Claude -Action Install -Apply } 'existing local'
+    Reject { & $manager -Project (Split-Path $source) -HostName Claude -Action Install -Apply } 'outside the source'
+    $unexpected=Join-Path (Split-Path $source) 'extra'
+    Make $unexpected
+    Reject { & $manager @options -Action Install -Apply } 'Unexpected directory'
+    [IO.Directory]::Delete($unexpected)
+    Check (@(Get-ChildItem -Force -LiteralPath $project).Count -eq 0) 'previews and refusals wrote nothing'
+    $state=Join-Path $project '.windows-local-ai'
+    $sink=Join-Path $scratch 'sink'
+    Make $sink
+    New-Item -ItemType Junction -Path $state -Target $sink | Out-Null
+    try { Reject { & $manager @options -Action Install -Apply } 'Linked' }
+    finally { [IO.Directory]::Delete($state) }
+    Check (@(Get-ChildItem -Force -LiteralPath $sink).Count -eq 0) 'linked state untouched'
+    $other=Join-Path $project '.opencode/skills/other/keep.txt'
+    Make (Split-Path $other)
+    [IO.File]::WriteAllText($other,'keep')
+    & $manager @options -Action Install -Apply | Out-Null
+    & $manager @options -Action Doctor | Out-Null
+    $pending=Join-Path $history 'pending'
+    Make $pending
+    Reject { & $manager @options -Action Uninstall -Apply } 'interrupted'
+    [IO.Directory]::Delete($pending)
+    & $manager @options -Action Install -Apply | Out-Null
+    $old=(Get-FileHash -LiteralPath $entry).Hash
+    Check ($old -eq (Get-FileHash -LiteralPath $source).Hash) 'installed bytes'
+    $duplicate=Join-Path $project ".agents/skills/$id"
+    Make $duplicate
+    Reject { & $manager @options -Action Doctor } 'Duplicate'
+    [IO.Directory]::Delete($duplicate)
+    $link=Join-Path $project '.claude'
+    New-Item -ItemType Junction -Path $link -Target $sink | Out-Null
+    try { Reject { & $manager @options -Action Uninstall -Apply } 'Linked' }
+    finally { [IO.Directory]::Delete($link) }
+    $hard=Join-Path $scratch 'hard'
+    New-Item -ItemType HardLink -Path $hard -Target $entry | Out-Null
+    try { Reject { & $manager @options -Action Update -Apply } 'Linked' }
+    finally { [IO.File]::Delete($hard) }
+    $extra=Join-Path $target 'extra.txt'
+    [IO.File]::WriteAllText($extra,'local')
+    Reject { & $manager @options -Action Uninstall -Apply } 'Unexpected file'
+    [IO.File]::Delete($extra)
+    [IO.File]::AppendAllText($entry,'local')
+    foreach ($verb in 'Doctor','Install','Update','Rollback','Uninstall') {
+        Reject { & $manager @options -Action $verb -Apply } 'edited'
+    }
+    Check ([IO.File]::ReadAllText($entry).EndsWith('local')) 'preserved edits'
+    [IO.File]::Copy($source,$entry,$true)
+    [IO.File]::AppendAllText($source,"`nScratch revision`n")
+    Reject { & $manager @options -Action Doctor } 'differs'
+    Reject { & $manager @options -Action Install -Apply } 'Already managed'
+    & $manager @options -Action Update | Out-Null
+    Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'update preview'
+    & $manager @options -Action Update -Apply | Out-Null
+    & $manager @options -Action Doctor | Out-Null
+    & $manager @options -Action Rollback | Out-Null
+    & $manager @options -Action Doctor | Out-Null
+    & $manager @options -Action Rollback -Apply | Out-Null
+    Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'rollback bytes'
+    & $manager @options -Action Uninstall | Out-Null
+    Check ([IO.File]::Exists($entry)) 'uninstall preview'
+    & $manager @options -Action Uninstall -Apply | Out-Null
+    Check (![IO.Directory]::Exists($target)) 'uninstalled'
+    & $manager @options -Action Rollback -Apply | Out-Null
+    Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'undo uninstall'
+    Check ([IO.File]::ReadAllText($other).Equals('keep')) 'unrelated sibling'
+    $record=Get-ChildItem -LiteralPath $history | Sort-Object Name | Select-Object -Index 1
+    [IO.File]::AppendAllText((Join-Path $record.FullName 'before/SKILL.md'),'tampered')
+    Reject { & $manager @options -Action Rollback -Apply } 'Invalid backup'
+    foreach ($pair in @{'Claude'='.claude';'Copilot'='.github';'Codex'='.agents'}.GetEnumerator()) {
+        $folder=Join-Path $scratch $pair.Key
+        Make $folder
+        foreach ($name in $SkillFiles.Keys) {
+            $params=@{Project=$folder; HostName=$pair.Key; Skill=$name}
+            $copy=Join-Path $folder "$($pair.Value)/skills/$name"
+            Make (Split-Path $copy)
+            Copy-Item -LiteralPath (Join-Path $checkout "$skills/$name") -Destination $copy -Recurse
+            Reject { & $manager @params -Action Install -Apply } 'Unmanaged'
+            [IO.Directory]::Delete($copy,$true)
+            & $manager @params -Action Install -Apply | Out-Null
+            & $manager @params -Action Doctor | Out-Null
+            Check ([IO.File]::Exists("$copy/SKILL.md")) "host mapping $copy"
+            & $manager @params -Action Rollback -Apply | Out-Null
+            Check (![IO.Directory]::Exists($copy)) 'undo first install'
+        }
+    }
+    "PASS: $cases project manager checks in disposable directories"
+} finally {
+    if ([IO.Directory]::Exists($scratch)) { [IO.Directory]::Delete($scratch,$true) }
+}
