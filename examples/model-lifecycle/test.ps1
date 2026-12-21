@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param([switch]$Apply,[switch]$RunLocal)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../pretrained/assets.ps1"

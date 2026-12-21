@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param(
     [switch]$RunLocal,
     [ValidateSet('SelfTest','Evaluate','Init','Build','Search','Update','Delete','Revoke','Rollback')]

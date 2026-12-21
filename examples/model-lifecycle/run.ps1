@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param(
     [ValidateSet('Status','Stage','Validate','Activate','Rollback','Search')][string]$Action='Status',
     [ValidateSet('FP32','Compact')][string]$Model,

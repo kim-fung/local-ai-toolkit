@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param([switch]$RunLocal,[switch]$BothModels)
 $ErrorActionPreference='Stop'
 if (!$RunLocal) { Write-Output 'BLOCKED: opt-in required (-RunLocal)'; exit 2 }
