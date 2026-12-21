@@ -42,6 +42,8 @@ function Get-Catalog([string]$Directory, [string]$Mounted) {
         [IO.Directory]::CreateDirectory((Split-Path $markerFile)) | Out-Null
         [IO.File]::WriteAllText($markerFile,"---`nname: $marker`ndescription: Local discovery check only.`n---`nNo actions.`n")
         $timer=[Diagnostics.Stopwatch]::StartNew()
+        $stable=0
+        $previous=$null
         do {
             $json=Query @('api','get',"/api/skill?location[directory]=$loc") | ConvertFrom-Json -AsHashtable
             if ([IO.Path]::GetFullPath($json.location.directory) -ne $Directory) {throw 'Wrong project location'}
@@ -49,7 +51,14 @@ function Get-Catalog([string]$Directory, [string]$Mounted) {
             $indexed=@($rows | Where-Object { $_.id -ceq $marker -and $_.path -eq $markerFile }).Count -eq 1
             $needed=@(Get-ChildItem -LiteralPath (Split-Path (Split-Path $markerFile)) -Directory | Where-Object Name -in $SkillFiles.Keys).Count
             $visible=@($rows | Where-Object { $_.name -cin $SkillFiles.Keys }).Count
-            if ($indexed -and $visible -ge $needed) {break}
+            if ($indexed -and $visible -ge $needed) {
+                if ($needed -or $visible) {break}
+                # A marker can appear before inherited skills. Require three equal catalogs.
+                $snapshot=($rows | ForEach-Object {"$($_.id)|$($_.path)"} | Sort-Object) -join "`n"
+                $stable=if ($snapshot -ceq $previous) {$stable+1} else {1}
+                $previous=$snapshot
+                if ($stable -ge 3) {break}
+            } else { $stable=0 }
             if ($timer.Elapsed.TotalSeconds -ge 12) {throw 'OpenCode did not index all staged files within 12 seconds.'}
             Start-Sleep -Milliseconds 200
         } while ($true)
@@ -125,11 +134,13 @@ try {
 } finally {
     if ($Client -eq 'OpenCode') {
         foreach ($path in $empty,$project) {
-            & $cli.Source api delete ('/api/debug/location?location[directory]='+[uri]::EscapeDataString($path)) 2>$null | Out-Null
-            if ($LASTEXITCODE) { Write-Warning 'Could not dispose a temporary OpenCode location.' }
+            try { Query @('api','delete',('/api/debug/location?location[directory]='+[uri]::EscapeDataString($path))) | Out-Null }
+            catch { Write-Warning 'Could not dispose a temporary OpenCode location.' -WarningAction Continue }
         }
     }
-    foreach($key in $prior.Keys){[Environment]::SetEnvironmentVariable($key,$prior[$key])}
-    [Console]::OutputEncoding=$before
-    Remove-Item -LiteralPath $scratch -Recurse -Force
+    try { foreach($key in $prior.Keys){[Environment]::SetEnvironmentVariable($key,$prior[$key])} }
+    finally {
+        try { [Console]::OutputEncoding=$before }
+        finally { Remove-Item -LiteralPath $scratch -Recurse -Force }
+    }
 }

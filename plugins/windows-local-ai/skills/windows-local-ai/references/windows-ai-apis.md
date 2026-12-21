@@ -11,7 +11,7 @@ Keep the WPF window, commands and view model. Return text or a distinct no-text,
 | Target | First candidate to qualify |
 |---|---|
 | Managed Copilot+ fleet, package identity and no suitable incumbent | Evaluate stable Windows AI `TextRecognizer` first. Confirm script, readiness and accuracy even for plain text. Compare classic OCR if provisioning, deployment effort or measured quality changes the decision. |
-| One implementation across conventional and Copilot+ PCs | Evaluate classic OCR with identity and installed languages on **both** groups. Do not infer stable CPU support for the modern API. |
+| Conventional PCs alone or mixed with Copilot+ PCs | Evaluate classic OCR with identity and installed languages on each device class. Do not infer stable CPU support for the modern API. |
 | Identity forbidden | Neither desktop path qualifies. Preserve manual entry or assess a licensed app-owned engine. Never silently change the installer. |
 | Existing output meets the contract | Keep the incumbent unless a specific benefit justifies migration. |
 

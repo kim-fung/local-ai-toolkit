@@ -1,8 +1,9 @@
 #Requires -Version 7.0
-# Local only: fail on missing review records or changed references. Never contact a URL.
+# Local only: check review labels, dates and citation format. Never contact a URL.
 param([switch]$RequireFresh, [ValidateRange(1,3650)][int]$MaxAgeDays = 90)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/collection.ps1"
+. "$PSScriptRoot/source-review.ps1"
 $repo = Split-Path $PSScriptRoot
 $today = [datetime]::UtcNow.Date
 $targets = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -11,11 +12,9 @@ foreach ($id in $SkillFiles.Keys) {
         if (!$file.StartsWith('references/')) { continue }
         $name = "$id/$file"
         $text = Get-Content -LiteralPath (Join-Path $repo "$PluginRoot/skills/$name") -Raw
-        # The first ISO date is the maintainer's review date, not a release timestamp.
-        $raw = [regex]::Match($text, '\b20\d\d-\d\d-\d\d\b').Value
-        $date = [datetime]::ParseExact($raw,'yyyy-MM-dd',[cultureinfo]::InvariantCulture)
+        $date = Get-ReviewDate $text $name $today
+        $raw = $date.ToString('yyyy-MM-dd',[cultureinfo]::InvariantCulture)
         $age = ($today - $date).Days
-        if ($age -lt 0) { throw "Future review date in $name" }
         if ($age -gt $MaxAgeDays) {
             if ($RequireFresh) { throw "Source review overdue: $name ($age days)" }
             Write-Warning "Source review due: $name ($age days)"
