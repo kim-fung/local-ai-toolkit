@@ -15,9 +15,12 @@ foreach ($path in $foundry,$ml,$ai,$bindings,$notes) {
 $null = & $check -Snapshot $fixture
 $control = $fixture.Clone()
 $control[$ml] = "Unrelated editorial change.`n" + $control[$ml].Replace('session.Run(run, feeds,', "session.Run(run,`n    feeds,")
+$control[$bindings] = $control[$bindings].Replace('$ml = ', "# `$ml = 'ignored'`n`$ml=")
 $null = & $check -Snapshot $control
 
 # Change only the first occurrence so another valid reference cannot hide drift.
+$winLine = [regex]::Match($fixture[$bindings], '(?m)^\$win = [^\r\n]+').Value
+if (!$winLine) { throw 'Stale Windows SDK pin fixture' }
 $cases = @(
     @($foundry,'2.5.0 release','2.5.1 release','source'),
     @($foundry,'releases/tag/v2.5.0','releases/tag/main','source'),
@@ -36,6 +39,9 @@ $cases = @(
     @($ml,'session.Run(run, feeds','session.Run(feeds, run','score'),
     @($ml,'catalog.RegisterCertifiedAsync','catalog.EnsureAndRegisterCertifiedAsync','provider'),
     @($ml,'AppendExecutionProvider(env, devices','AppendExecutionProvider(devices','provider'),
+    @($ml,'Score(candidate, pixels);','OtherScore(candidate, pixels);','provider'),
+    @($ml,'Score(candidate, pixels);','other.Score(candidate, pixels);','provider'),
+    @($foundry,'FinishReason.Stop','FinishReason.Stopped','streaming'),
     @($ai,'2026-12-21','2026-12-22','evidence'),
     @($ai,'2.7.2 stable','2.7.0 stable','source'),
     @($ai,'?pivots=stable','?pivots=experimental','source'),
@@ -45,9 +51,17 @@ $cases = @(
     @($ai,'RecognizeTextFromImage(input)','RecognizeTextFromImage(bitmap)','modern OCR'),
     @($ai,'TextRecognizer.EnsureReadyAsync()','TextRecognizer.GetReadyState()','inline'),
     @($ai,'```csharp','```text','C# examples'),
-    @($bindings,'/2.5.96/','/2.6.93/','evidence'),
-    @($bindings,'/2.7.0/','/2.7.2/','evidence'),
-    @($bindings,'/10.0.26100.87/','/10.0.19041.0/','evidence'),
+    @($bindings,'/2.5.96/','/2.6.93/','pin $ml'),
+    @($bindings,'/2.7.0/','/2.7.2/','pin $ai'),
+    @($bindings,'/10.0.26100.87/','/10.0.19041.0/','pin $win'),
+    @($bindings,'$ml = ',"`$ml = 'replacement'`n# `$ml = ",'pin $ml'),
+    @($bindings,'$ai = ','# $ai = ','pin $ai'),
+    @($bindings,$winLine,"<# $winLine #>`n`$win = 'replacement'",'pin $win'),
+    @($bindings,$winLine,"if (`$false) { $winLine }",'pin $win'),
+    @($bindings,$winLine,"$winLine + '/other'",'pin $win'),
+    @($bindings,'$packages = ',"`$ML = 'replacement'`n`$packages = ",'pin $ml'),
+    @($bindings,'$packages = ',"`$script:ai += '/other'`n`$packages = ",'pin $ai'),
+    @($bindings,'$win = ', 'if ($false) { $win = ','syntax'),
     @($notes,'does not verify','verifies','evidence'),
     @($notes,'CS1701 warnings','no warnings','evidence')
 )
