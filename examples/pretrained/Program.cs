@@ -9,8 +9,8 @@ if (args.Length != 2 || args[0] is not ("selftest" or "infer" or "ask" or "image
 string stage = "preprocessing controls";
 try
 {
-    Vision.SelfTest();
-    Retrieval.SelfTest();
+    if (args[0] == "selftest" || args[1] == "Vision") Vision.SelfTest();
+    if (args[0] == "selftest" || args[1] != "Vision") Retrieval.SelfTest();
     Console.WriteLine("PASS: local preprocessing and output controls");
     if (args[0] == "selftest") return 0;
     bool vision = args[1] == "Vision";

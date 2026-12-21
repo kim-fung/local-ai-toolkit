@@ -11,6 +11,18 @@ function Reject($Action,$Prefix) {
 }
 
 $cli="$PSScriptRoot/acquire.ps1"
+$unused=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/preview-only-$([guid]::NewGuid())"
+# Never supply a real target or valid budget. Check binding rejects unsupported switches
+# before even reaching validation and leaves no directory or ledger behind.
+foreach ($flag in 'WhatIf','UnexpectedOption') {
+    $opts=@{Directory=$unused;Task='Vision';Download=$true;StartAuthorization=$true;Preflight=$true;MaxBytes=1;PriorBytes=0}
+    $opts[$flag]=$true
+    try { & $cli @opts | Out-Null; throw 'Unexpected argument accepted' }
+    catch [System.Management.Automation.ParameterBindingException] {
+        if ($_.FullyQualifiedErrorId -notlike 'NamedParameterNotFound*') {throw}
+    }
+    if(Test-Path -LiteralPath $unused){throw 'Rejected invocation created state'}
+}
 if ((& $cli -Task All)[0] -notlike 'Manifest only: 127679757*') {throw 'Unexpected preview'}
 Reject { & $cli -Download } 'Download requires'
 Reject { & $cli -Preflight -Download -MaxBytes 123 } 'Download requires'

@@ -6,7 +6,7 @@ Classify drawings with MobileNetV2 or rank synthetic help articles with MiniLM. 
 
 Use x64 PowerShell 7 on Windows and a reviewed checkout. Read the [runtime requirements](../windows-ml-smoke/README.md#local-prerequisites-and-limits) and [DLL pins](../ort-runtime.ps1). The runner requires the existing x64 .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached Windows ML 2.5.96 and System.Numerics.Tensors 9.0.0. It checks the hashes of three copied DLLs. The .NET host, compiler, reference pack and shared runtime are trusted installed prerequisites checked for presence; the host can apply runtime roll-forward policy. No installation or restore occurs. `Compact` and `Compare` additionally require AVX2.
 
-Run the offline guard checks first. They use temporary synthetic assets only. They do not fetch or execute models.
+Run the offline guard checks first. They use temporary synthetic assets only. They do not fetch or execute models. For existing pinned artifacts, the [artifact doctor](../artifact-doctor/README.md) can compare the app's declared preprocessing, companion order and actual graph ports before native loading.
 
 ```powershell
 pwsh -NoProfile -File examples/pretrained/test.ps1
@@ -22,20 +22,18 @@ pwsh -NoProfile -File examples/pretrained/test.ps1
 | `Compare` | Both MiniLM exports and one vocabulary | 113,683,511 |
 | `All` (acquisition only) | Three graphs and two text assets | 127,679,757 |
 
-Choose a private local folder outside the checkout, without links, shared writers or sync. Allow space for downloads, temporary copies, graph loading and runtime memory. Use an existing approved pack or preview what is missing:
-
 ```powershell
 $assets = Join-Path $env:TEMP 'windows-local-ai/models'
 pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task Vision
 ```
 
-`-Download` is the only acquisition path. Before using it, review the [asset manifest](assets.json), upstream terms, allowed destinations, license scope, sizes and local retention. If authorized for that selection, run the following. For another task change **both** `-Task` and the approved per-run `-MaxBytes`. A missing text asset counts too.
+The temporary example path is for an existing approved pack. For new acquisition use a private **persistent** directory outside the checkout and follow [preflight and cumulative authorization](acquisition.md). Review the [asset manifest](assets.json), permitted destinations, upstream terms, sizes and local retention. `-Download` requires separate consent and explicit prior spending. For an authorized machine check only, substitute a suitable path:
 
 ```powershell
-pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task Vision -MaxBytes 13996246 -Download
+pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory 'C:\Evaluation\vision-grant-01' -Task Vision -Preflight
 ```
 
-The script checks existing hashes first, downloads only missing files, verifies each temporary file and moves it without replacing an existing destination. Valid files survive a later failure. Never treat the example cap as permission to download. `-MaxBytes` limits expected missing artifact bytes in a single invocation. It does not meter transport overhead, redirects, partial attempts or prior runs. Allow for failures and track the cumulative authorization separately. No automatic retries. Downloading contacts the pinned public Hugging Face and GitHub origins and may follow HTTPS redirects to Hugging Face delivery hosts. No account tokens or terms acceptance are supplied.
+Omit `-Download` for preview. Unsupported switches including `-WhatIf` are rejected. For an authorized transfer the ledger charges each attempted file before the request. Use one trusted directory for a grant across retries, including failed transfers. Valid files survive a later failure. `-MaxBytes` is cumulative for attempted artifact bytes. Transport overhead, external spending and lost ledgers require independent accounting. Downloads contact the pinned public Hugging Face and GitHub origins and may follow HTTPS redirects to Hugging Face delivery hosts. No automatic retry, account token or terms acceptance is supplied.
 
 ## 3. Run locally
 

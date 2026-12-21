@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param([string]$Directory,
       [ValidateSet('Vision','Retrieval','Compact','Compare','All')][string]$Task='Vision',
       [ValidateRange(1,250000000)][int]$MaxBytes=250000000,

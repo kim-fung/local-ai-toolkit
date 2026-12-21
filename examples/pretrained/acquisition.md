@@ -26,6 +26,8 @@ pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task V
 
 ## Separate download authorization
 
+Preview by omitting `-Download`. Unknown options (including `-WhatIf`) stop at parameter binding, before inspection or reservation.
+
 First transfer only, assuming zero previous charges and explicit permission:
 
 ```powershell

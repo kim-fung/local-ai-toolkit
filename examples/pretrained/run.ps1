@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+[CmdletBinding(PositionalBinding=$false)]
 param([string]$Directory, [ValidateSet('Vision','Retrieval','Compact','Compare')][string]$Task='Vision',
       [switch]$RunLocal, [switch]$SelfTest, [switch]$Ask, [string]$ImageFile)
 $ErrorActionPreference='Stop'
