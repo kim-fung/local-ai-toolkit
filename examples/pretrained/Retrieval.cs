@@ -144,11 +144,18 @@ internal static class Retrieval
         return Pool(output.GetTensorDataAsSpan<float>(), mask);
     }
 
-    public static Func<float[]> TimingProbe(InferenceSession session, string[] vocabulary)
+    // Callers own the session and must keep it alive until every request settles.
+    public static Func<string,float[]> Encoder(InferenceSession session, string[] vocabulary)
     {
         CheckSession(session);
         var ids = Vocabulary(vocabulary);
-        return () => Infer(session, ids, TimingText);
+        return text => Infer(session, ids, text);
+    }
+
+    public static Func<float[]> TimingProbe(InferenceSession session, string[] vocabulary)
+    {
+        var encode = Encoder(session, vocabulary);
+        return () => encode(TimingText);
     }
 
     public static void Compare(InferenceSession fp32, InferenceSession compact, string[] vocabulary)

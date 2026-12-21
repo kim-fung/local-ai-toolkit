@@ -129,6 +129,14 @@ internal static class Vision
         return Math.Sin(wave / 5) > 0 ? (22, 20, 19) : (237, 234, 221);
     }
 
+    public static byte[] Fixture(string name) => name switch
+    {
+        "clock" => Draw(Clock),
+        "ball" => Draw(TennisBall),
+        "stripes" => Draw(Stripes),
+        _ => throw new ArgumentException("Unknown synthetic fixture.", nameof(name))
+    };
+
     public static void Run(InferenceSession session, string[] labels)
     {
         ArgumentNullException.ThrowIfNull(labels);
@@ -153,9 +161,9 @@ internal static class Vision
             else
                 Console.WriteLine("  Texture-only control: no animal present. A classifier must still rank a class.");
         }
-        Show("Analog wall clock", Draw(Clock), 409, 892);
-        Show("Tennis ball", Draw(TennisBall), 852);
-        Show("Zebra stripes", Draw(Stripes));
+        Show("Analog wall clock", Fixture("clock"), 409, 892);
+        Show("Tennis ball", Fixture("ball"), 852);
+        Show("Zebra stripes", Fixture("stripes"));
         Console.WriteLine($"Drawing regression top-5: {positiveHits}/2");
         if (positiveHits != 2) throw new InvalidDataException("Drawing regression");
     }
