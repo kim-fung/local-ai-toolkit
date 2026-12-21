@@ -1,0 +1,43 @@
+
+Use only approved evidence. A missing diagnostic is an unknown, not a reason to acquire tools. Keep individual traces local, redact paths and identifiers, and retain only agreed results.
+
+## Follow one request
+
+1. **Match the artifact.** Record target class, installed build, process and helper boundaries, active configuration, runtime/provider versions, model revision, preprocessing, precision, shapes and cache state. Compare packaged assets with those actually loaded. Separate capability, availability, readiness and a completed call. If logs disagree, match the same launch, session and request by time and a temporary nonpersonal label; don't combine evidence across versions.
+2. **Check meaning.** Define pass criteria before timing. For classification, compare decoded labels and scores to trusted outputs within task-specific tolerance; check resizing, channel order, normalization and label mapping. For OCR, score held-out fields including punctuation and blank pages. For summaries, review facts and omissions on unseen synthetic notes, not just fluency. Include difficult cases, repeats, malformed input and cancellation. Count attempts, acceptable outputs, failures, timeouts and cancellations separately. Repeat after quantization or fallback. A fast wrong answer fails.
+4. **Challenge locality.** In an approved sandbox compare empty start, provisioned start and cached restart with external networking denied. Separately review authorized connected observations for attempted traffic, destinations and deferred uploads after reconnect. Include service processes, remote sessions, redirected capture, catalog requests and synced exports. Offline success alone cannot exclude attempted egress. Without suitable observations leave the privacy claim open.
+5. **Check recovery.** Use prearranged fixtures, never damage a working cache. Check missing or incompatible assets, memory pressure and unavailable devices. Expect an actionable error, no retry loop, and at most one approved readiness recheck for transient loss. Only previously qualified, policy-compatible local fallback counts; measure its slowest target. Verify no silent truncation, no retries after cancellation and no repeated tool effects. Mark partial output incomplete. Retest a fresh request after authorized restoration of the known-good revision and current permissions.
+
+## Time equivalent work
+
+Freeze app, device, power and thermal conditions, input mix, shape, batch, concurrency, token limits, decoding, quality floor and timing boundaries. Interleave independent repetitions across routes to reduce drift. Change only the variable under test; otherwise describe whole configurations, not causal gains. Split fallback from intended runs. Repeat without profiling overhead. Keep peak memory, errors and all attempt counts next to success-only timings. Don't rank routes with unequal quality or missing coverage.
+
+Use a monotonic clock. Cold means first request from a fresh process with provisioned assets, including startup and model load; record acquisition separately. Warm means a reused ready session after a fixed warm-up. Include queuing, conversion, transfers and final output in both. For streaming separately record time to first visible token and, if measured, output tokens after the first divided by seconds from first to last token for the same tokenizer. Never infer token rates from request counts. Compare tail latency to the agreed budget; repeat across sessions and report variation. Tiny samples describe observations, not guarantees.
+
+## Optional offline arithmetic
+
+PowerShell 7, from the skill directory, only with permission for the script and the specific file:
+
+```powershell
+pwsh -NoProfile -File ./scripts/measure-samples.ps1 -Path 'C:\bench\samples.json'
+```
+
+Supply a small trusted UTF-8 JSON file on local storage by absolute literal path. No network drives, links, synced files or special devices. The script does not inspect storage topology, run inference, execute supplied content or write files. An unreadable file or invalid sample stops the calculation. Check path, encoding and schema locally; never upload the file for repair.
+
+Use a nonempty array of successful completed requests with exactly these fields once per object:
+
+- `cohort` and `route`: anonymous string labels, each starting with a lowercase ASCII letter followed by up to 31 lowercase ASCII letters, digits or hyphens. One cohort per file identifies one matched workload and target. Each route identifies one configuration, not a verified device. Keep the mapping separately. The calculator checks labels, not experimental truth.
+- `phase`: `cold` or `warm`. `ms`: finite positive JSON number in milliseconds, representable as a double. No strings, missing values or special numbers.
+- `serial`: same JSON boolean throughout. Use `true` only for complete back-to-back single-request sequences per group without overlap, idle gaps, batching or omitted failures. Otherwise use `false`. For concurrent work measure completions over an independently observed wall-clock window instead.
+
+Synthetic arithmetic example:
+
+```json
+[
+  {"cohort":"set1","route":"a","phase":"cold","ms":900,"serial":true},
+  {"cohort":"set1","route":"a","phase":"warm","ms":100,"serial":true},
+  {"cohort":"set1","route":"a","phase":"warm","ms":300,"serial":true}
+]
+```
+
+**Manual alternative and output:** Validate the same conditions. Within each `cohort`, `route` and `phase`, sort milliseconds ascending. Report `countSamples`, `minMs`, `medianMs` (average the middle pair for even counts), `p95Ms` (one-based rank ceiling of 0.95 times count) and `maxMs`. For at least two serial warm samples, `requestsPerSecond` is 1000 times count divided by total milliseconds, not the mean of individual rates. Otherwise or for arithmetic overflow report unknown (null). Example warm median 200 ms, p95 300 ms, 5 requests/s; cold 900 ms, rate unknown. Missing groups are unmeasured, not zero.
