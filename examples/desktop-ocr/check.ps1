@@ -12,6 +12,9 @@ try {
 } finally { Pop-Location }
 
 $source = @("$PSScriptRoot/ScanSession.cs", "$PSScriptRoot/WindowsOcr.cs")
+if (Select-String -LiteralPath $source -Pattern '\bPackage\.Current\b' -Quiet) {
+    throw 'Identity must be checked without Package.Current.'
+}
 if (Select-String -LiteralPath $source -Pattern 'Clipboard|SetClipboardData' -Quiet) {
     throw 'Keep clipboard handling in the application, outside recognition.'
 }
