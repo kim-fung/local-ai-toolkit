@@ -36,19 +36,39 @@ try {
         foreach ($id in $SkillFiles.Keys) {
             Expand-Archive -LiteralPath "$out/$id-$version.zip" -DestinationPath "$scratch/$parent" -Force
             Assert-Payload "$scratch/$parent/$id" $SkillFiles[$id]
+            & "$PSScriptRoot/verify-installed.ps1" -Folder "$scratch/$parent/$id" | Out-Null
         }
     }
+    $installed="$scratch/.opencode/skills/$PluginId"
+    if ($IsWindows) {
+        $alias=Join-Path $scratch 'linked-parent'
+        New-Item -ItemType Junction -Path $alias -Target "$scratch/.opencode/skills" | Out-Null
+        try {
+            try { & "$PSScriptRoot/verify-installed.ps1" -Folder "$alias/$PluginId"; throw 'Linked ancestor accepted' }
+            catch { if ($_.Exception.Message -ne 'Linked ancestor of installed folder') { throw } }
+        } finally { Remove-Item -LiteralPath $alias -Force }
+    }
+    $guide="$installed/references/selection.md"
+    Add-Content -LiteralPath $guide -Value 'stale'
+    try { & "$PSScriptRoot/verify-installed.ps1" -Folder $installed; throw 'Stale guide accepted' }
+    catch { if ($_.Exception.Message -notlike 'Changed file:*') { throw } }
+    Remove-Item -LiteralPath $guide
+    try { & "$PSScriptRoot/verify-installed.ps1" -Folder $installed; throw 'Missing guide accepted' }
+    catch { if ($_.Exception.Message -notlike 'Missing:*') { throw } }
     try { & $pack -Destination $out; throw 'An existing release directory was overwritten.' }
     catch { if ($_.Exception.Message -notlike 'Destination already exists*') { throw } }
     $verify=Join-Path $PSScriptRoot 'verify-release.ps1'
     $listHash=(Get-FileHash -LiteralPath "$scratch/first/SHA256SUMS").Hash
     & $verify -Directory $out -ExpectedListHash $listHash
-    function Reject-Release($message, $options=@{}) {
+    function Reject-Release($message, $options=@{ConsistencyOnly=$true}) {
         try { & $verify -Directory $out @options -WarningAction SilentlyContinue | Out-Null }
         catch { if ($_.Exception.Message.StartsWith($message)) {return}; throw }
         throw "Accepted damaged release: $message"
     }
     Reject-Release 'Checksum list differs' @{ExpectedListHash=('0'*64)}
+    Reject-Release 'Supply either' @{}
+    Reject-Release 'Supply either' @{ExpectedListHash=$listHash;ConsistencyOnly=$true}
+    & $verify -Directory $out -ConsistencyOnly -WarningAction SilentlyContinue
     $list=Join-Path $out 'SHA256SUMS'
     $original=[IO.File]::ReadAllBytes($list)
     $record[0]=$record[1]

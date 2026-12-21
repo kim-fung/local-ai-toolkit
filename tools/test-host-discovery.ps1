@@ -171,6 +171,7 @@ function Test-ProjectLifecycle {
 
 $overrides=@{ COPILOT_HOME=(Join-Path $scratch 'profile'); COPILOT_PLUGIN_DIR_ONLY='true'; COPILOT_AUTO_UPDATE='false'; COPILOT_OFFLINE='true'; COPILOT_ALLOW_ALL='false' }
 $prior=@{}
+$disposalFailed=$false
 New-Item -Type Directory -Path $scratch | Out-Null
 try {
     [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -200,7 +201,7 @@ try {
     if ($Client -eq 'OpenCode') {
         foreach ($path in $empty,$project) {
             try { Query @('api','delete',('/api/debug/location?location[directory]='+[uri]::EscapeDataString($path))) | Out-Null }
-            catch { Write-Warning 'Could not dispose a temporary OpenCode location.' -WarningAction Continue }
+            catch { $disposalFailed=$true; Write-Warning 'Could not dispose a temporary OpenCode location.' -WarningAction Continue }
         }
     }
     try { foreach($key in $prior.Keys){[Environment]::SetEnvironmentVariable($key,$prior[$key])} }
@@ -209,3 +210,4 @@ try {
         finally { Remove-Item -LiteralPath $scratch -Recurse -Force }
     }
 }
+if ($disposalFailed) {throw 'Temporary OpenCode location cleanup failed.'}

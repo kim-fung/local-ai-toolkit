@@ -49,9 +49,12 @@ foreach ($case in $cases.Keys) {
 $signals = @{
     'old.md' = 'Checked 2000-01-01. Windows App SDK 1.0.0 stable.'
     'other.md' = 'Documentation snapshot: 2000-01-02. Windows App SDK 2.0.0 stable.'
+    'undated.md' = 'Windows App SDK 3.0.0 stable.'
+    'invalid.md' = 'Checked 2026-02-29. Windows App SDK 4.0.0 stable.'
 }
 $messages = (& $check -Snapshot $signals 3>&1) -join "`n"
-foreach ($expected in 'Review SDK date: old.md', 'Conflicting stable SDK versions', '2.0.0 in other.md') {
+foreach ($expected in 'Review SDK date: old.md', 'Conflicting stable SDK versions', '2.0.0 in other.md',
+        'Undated stable SDK claim: undated.md','3.0.0 in undated.md','Invalid SDK date: invalid.md','4.0.0 in invalid.md') {
     if (!$messages.Contains($expected)) { throw "Missing warning: $expected" }
 }
 'Markdown fixtures passed: local links, code, escapes, broken targets and headings, SDK warnings.'

@@ -2,9 +2,13 @@
 # Read-only. Compare exact filenames and bytes; never extract or execute the input.
 param(
     [Parameter(Mandatory)][string]$Directory,
-    [string]$ExpectedListHash
+    [string]$ExpectedListHash,
+    [switch]$ConsistencyOnly
 )
 $ErrorActionPreference='Stop'
+if ($PSBoundParameters.ContainsKey('ExpectedListHash') -eq [bool]$ConsistencyOnly) {
+    throw 'Supply either an independent -ExpectedListHash or explicit -ConsistencyOnly.'
+}
 . "$PSScriptRoot/collection.ps1"
 $repo=Split-Path $PSScriptRoot
 $version=(Read-Manifest $repo "$PluginRoot/plugin.json").version
@@ -31,4 +35,5 @@ foreach($line in $lines) {
     if ((Get-FileHash -LiteralPath (Join-Path $root.FullName $file) -Algorithm SHA256).Hash -cne $digest) {throw "Archive mismatch: $file"}
 }
 if ((Get-FileHash -LiteralPath $path).Hash -cne $listHash) {throw 'Checksum list changed during verification'}
-"PASS: $($names.Count) $version archives. SHA256SUMS digest: $listHash"
+$mode=if($ConsistencyOnly){'LOCAL CONSISTENCY ONLY'}else{'MATCHED EXPECTED DIGEST'}
+"${mode}: $($names.Count) $version archives. SHA256SUMS digest: $listHash"

@@ -25,19 +25,19 @@ function Check-SdkClaims($file, $document) {
     $prose = ($document.Html -replace '(?s)<pre\b.*?</pre>|<code\b.*?</code>','' -replace '<[^>]+>','')
     $versions = [regex]::Matches($prose,'Windows App SDK (\d+\.\d+\.\d+) stable\b')
     if (!$versions.Count) { return }
-    if ($prose -notmatch '(?i)\b(?:Reviewed|Checked|Documentation snapshot:) (\d{4}-\d{2}-\d{2})\b') {
-        Write-Warning "Undated stable SDK claim: $file"
-        return
-    }
-    $stamp = $Matches[1]
-    try { $date = [datetime]::ParseExact($stamp,'yyyy-MM-dd',[cultureinfo]::InvariantCulture) }
-    catch { Write-Warning "Invalid SDK date: $file ($stamp)"; return }
-    $age = ([datetime]::UtcNow.Date - $date).Days
-    if ($age -lt 0 -or $age -gt $MaxAgeDays) { Write-Warning "Review SDK date: $file ($stamp, $age days)" }
+    $stamp = if ($prose -match '(?i)\b(?:Reviewed|Checked|Documentation snapshot:) (\d{4}-\d{2}-\d{2})\b') { $Matches[1] } else { 'undated' }
     foreach ($version in $versions) {
         $key = $version.Groups[1].Value
         $claims[$key] += @("$file ($stamp)")
     }
+    if ($stamp -eq 'undated') {
+        Write-Warning "Undated stable SDK claim: $file"
+        return
+    }
+    try { $date = [datetime]::ParseExact($stamp,'yyyy-MM-dd',[cultureinfo]::InvariantCulture) }
+    catch { Write-Warning "Invalid SDK date: $file ($stamp)"; return }
+    $age = ([datetime]::UtcNow.Date - $date).Days
+    if ($age -lt 0 -or $age -gt $MaxAgeDays) { Write-Warning "Review SDK date: $file ($stamp, $age days)" }
 }
 
 if ($null -eq $Snapshot) {
