@@ -1,5 +1,5 @@
-# Run only with permission to inspect this Windows machine.
 #requires -Version 7.0
+param([switch]$Inspect)
 $ErrorActionPreference = 'Stop'
 $probe = Join-Path $PSScriptRoot '../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1'
 
@@ -35,11 +35,11 @@ function Test-PartialSources {
     function Get-CimInstance($ClassName) {
         switch ($ClassName) {
             Win32_OperatingSystem { @{ TotalVisibleMemorySize = 4194304 } }
-            Win32_Processor { @{ Name = 'Example CPU'; ProcessorId = 'private-canary' } }
-            Win32_VideoController { @{ Name = 'Example GPU'; DriverVersion = 'private-canary' } }
+            Win32_Processor { @{ Name = 'AMD EPYC 7763 private-canary'; ProcessorId = 'private-canary' } }
+            Win32_VideoController { @{ Name = 'NVIDIA GeForce RTX 3060 ASSET-KIM-27491'; DriverVersion = 'private-canary' } }
             Win32_PnPSignedDriver {
                 [pscustomobject]@{ DeviceName = 'Compute only'; DriverVersion = '1.0' }
-                [pscustomobject]@{ DeviceName = 'Example NPU'; DriverVersion = '2.3' }
+                [pscustomobject]@{ DeviceName = 'Intel AI Boost NPU private-canary'; DriverVersion = '2.3' }
             }
         }
     }
@@ -48,9 +48,9 @@ function Test-PartialSources {
         else { '10.0.1'; 'private-canary' }
     }
     $report = Read-Report (& $probe -Inspect *>&1)
-    Assert-Inventory ($report.visibleMemoryMiB -eq 4096 -and $report.cpu[0].name -eq 'Example CPU') 'CPU and visible memory'
-    Assert-Inventory ($report.gpu[0].name -eq 'Example GPU' -and $report.gpu[0].driverVersion -eq 'unknown') 'unsafe driver version'
-    Assert-Inventory ($report.npu.Count -eq 1 -and $report.npu[0].driverVersion -eq '2.3') 'only named NPU candidates'
+    Assert-Inventory ($report.visibleMemoryMiB -eq 4096 -and $report.cpu[0].name -ceq 'AMD EPYC') 'CPU family only'
+    Assert-Inventory ($report.gpu[0].name -ceq 'NVIDIA GeForce' -and $report.gpu[0].driverVersion -eq 'unknown') 'GPU family only'
+    Assert-Inventory ($report.npu.Count -eq 1 -and $report.npu[0].name -ceq 'Intel AI Boost' -and $report.npu[0].driverVersion -eq '2.3') 'NPU family only'
     Assert-Inventory ($report.desktopRuntimeVersions[0] -eq '10.0.1' -and $report.ocrResources -eq 'observed') 'resource hints'
 }
 

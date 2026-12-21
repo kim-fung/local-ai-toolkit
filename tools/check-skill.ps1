@@ -55,6 +55,8 @@ try {
     $original = Get-Content $md -Raw
     Set-Content $md ($original + "`n[escape](../other/SKILL.md)")
     Expect-Rejection $copy 'Invalid link:'
+    Set-Content $md ($original + "`n[guide][external]`n`n[external]: ../outside.md")
+    Expect-Rejection $copy 'Unsupported link syntax:'
     Set-Content $md ($original.Replace('name: windows-local-ai','name: wrong'))
     Expect-Rejection $copy 'Invalid entry metadata'
     Set-Content $md ($original + "`nlocal-only/example")
