@@ -1,6 +1,6 @@
 # windows-local-ai
 
-**Standalone skill preview · Independent project**
+**0.2.0-preview.1 · Independent project · Local preview**
 
 Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
 
@@ -8,7 +8,17 @@ Ask your coding agent to choose, integrate and verify on-device AI in a Windows 
 
 For example, if the app needs alt text, the agent should check whether the description captures the scene. A classifier returning “dog” would miss the difference between a dog sleeping on a sofa and one catching a frisbee.
 
-The skill favors **Windows ML (WinML), Foundry Local and Windows AI APIs** when they fit comparably well. It respects explicit provider choices, keeps a working implementation when migration has no clear benefit, and recommends alternatives where warranted. It does not grant tool permissions or install an inference runtime.
+The skill favors **Microsoft Foundry on Windows — Windows ML (WinML), Foundry Local and Windows AI APIs** when they fit comparably well. It respects explicit provider choices, keeps a working implementation when migration has no clear benefit, and recommends alternatives where warranted. It does not grant tool permissions or install an inference runtime.
+
+## Choose a starting point
+
+| I want to… | Start with | Example |
+|---|---|---|
+| Add a feature or choose an approach | [windows-local-ai](plugins/windows-local-ai/skills/windows-local-ai/SKILL.md) | “Let me search my notes by meaning, even offline.” |
+| Check an existing integration | [windows-local-ai-verify](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) | “Which parts of this model actually ran on the NPU?” |
+| Evaluate, implement or reverse a switch | [windows-local-ai-migrate](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) | “Would replacing Ollama help? Keep Linux working and show how to roll back.” |
+
+**Start with the first folder if unsure.** It works without companions. For all three, use the [plugin or local catalog instructions](docs/install.md). The specialists are separately packaged preview candidates. Their incremental benefit is still being evaluated.
 
 ## Try it in a project
 
@@ -25,15 +35,28 @@ Copy the entire [windows-local-ai folder](plugins/windows-local-ai/skills/window
 
 > Use windows-local-ai. Inspect this project and recommend how to add local image descriptions. Keep existing platforms working. Explain offline setup and how you would verify acceleration. Don't change files or download anything.
 
+| Product | Another prompt to try |
+|---|---|
+| [Windows ML](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md) | “Our ONNX classifier runs on CPU. How can we test whether the NPU improves latency at the same accuracy?” |
+| [Foundry Local](plugins/windows-local-ai/skills/windows-local-ai/references/foundry-local.md) | “Can we summarize private notes offline after one approved download? What else must be provisioned?” |
+| [Windows AI APIs](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md) | “Add text copying to my WPF receipt viewer. Keep it usable on laptops without an NPU.” |
+
 Look for a recommendation with a reason, a relevant alternative, and a clear distinction between measured results and open checks. The skill can guide edits when requested. Its optional PowerShell 7 inventory collects nothing unless explicitly invoked with `-Inspect`. It reports coarse hardware and runtime hints only; it cannot prove execution placement.
+
+## Try a focused example
+
+- [Run a tiny ONNX graph](examples/windows-ml-smoke/README.md) with explicitly approved cached Windows ML libraries, without downloading a model.
+- [Summarize two synthetic notes](examples/foundry-local-notes/README.md) with an offline test double and a separate, unverified Foundry Local adapter.
+- [Connect desktop OCR](examples/desktop-ocr/README.md) to a WPF view while keeping cancel, retry and copy state consistent.
+- [Handle streaming failure and rollback in .NET](examples/dotnet-local-pipeline/README.md) using synthetic providers.
+- [Cancel obsolete Electron captions](examples/electron-image-service/README.md) with synthetic IPC and a replaceable local backend.
+- [Explore task and framework prompts](docs/workloads.md) for .NET, native Windows, Tauri, Flutter, Node.js and Python.
 
 ## Preview limits and local checks
 
 From a clean checkout, with PowerShell 7 and Git:
 
 ```powershell
-pwsh -NoProfile -File tools/check-skill.ps1
-pwsh -NoProfile -File tools/package-skill.ps1
+pwsh -NoProfile -File tools/test-all.ps1 -SkipExamples
+pwsh -NoProfile -File tools/package-all.ps1
 ```
-
-The first command tests an isolated copy and the no-consent path. Add `-CheckInventory` only with permission for local inspection; it includes simulated failures and a real local check. The second builds `dist/windows-local-ai-preview.zip` from committed skill files, checks each extracted file against the working tree and refuses to overwrite an existing archive. Use `-Destination` with another ZIP path for a subsequent build. See [authoring standards](docs/authoring.md).
