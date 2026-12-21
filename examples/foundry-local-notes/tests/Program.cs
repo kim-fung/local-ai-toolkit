@@ -14,12 +14,40 @@ disk.Staged = true;
 Check((await Run(first)).Code == 3 && first.Calls.SequenceEqual(["lookup"]), "no implicit registration");
 
 using var stop = new CancellationTokenSource();
-var interrupted = new Fake(disk) { Interrupt = stop.Cancel };
+var interrupted = new Fake(disk) { BeforeWrite = stop.Cancel };
 var result = await Workflow.Run([setup], interrupted, stop.Token);
-Check(result.Code == 130 && interrupted.Calls.SequenceEqual(["lookup", "register"]), "interrupted setup is not success");
-Check((await Run(new Fake(disk))).Code == 3, "partial registration cannot run");
+Check(result.Code == 130 && !disk.Registered && interrupted.Calls.SequenceEqual(["lookup", "register"]), "cancel before catalog write leaves no entry");
+Check((await Run(new Fake(disk))).Code == 3, "restart after early cancellation needs approval");
 var repair = new Fake(disk);
-Check((await Run(repair, setup)).Code == 0 && repair.Calls.SequenceEqual(["lookup", "register", "lookup", "cache"]), "explicit retry rechecks registration and cache only");
+Check((await Run(repair, setup)).Code == 0 && repair.Calls.SequenceEqual(["lookup", "register", "lookup", "cache"]), "approved retry creates and validates the missing entry");
+
+var persisted = new Assets { Staged = true };
+using var late = new CancellationTokenSource();
+var writer = new Fake(persisted) { AfterWrite = late.Cancel };
+result = await Workflow.Run([setup], writer, late.Token);
+Check(result.Code == 130 && persisted.Registered && writer.Calls.SequenceEqual(["lookup", "register"]),
+    "late cancellation suppresses setup success even when the entry persists");
+
+foreach (bool approve in new[] { false, true })
+{
+    var attempt = new Fake(persisted);
+    result = approve ? await Run(attempt, setup) : await Run(attempt);
+    Check(result.Code == 3 && attempt.Calls.SequenceEqual(["lookup", "cache"]),
+        $"{(approve ? "approved retry" : "restart")} rejects unusable entry without another write or inference");
+}
+
+persisted.Cached = true; // Simulate external repair, not automatic acquisition.
+var stale = new Fake(persisted) { DuringCacheCheck = () => persisted.Staged = false };
+Check((await Run(stale, setup)).Code == 3 && stale.Calls.SequenceEqual(["lookup", "cache"]),
+    "a positive cache result cannot mask lost staging during revalidation");
+persisted.Staged = true;
+var recheck = new Fake(persisted);
+Check((await Run(recheck, setup)).Code == 0 && recheck.Calls.SequenceEqual(["lookup", "cache"]),
+    "approved retry validates the repaired entry without registering again");
+var recovered = new Fake(persisted);
+result = await Run(recovered);
+Check(result.Code == 0 && result.Text == "draft" && recovered.Calls.SequenceEqual(["lookup", "cache", "generate"]),
+    "restart reuses repaired entry only after fresh validation");
 
 var restart = new Fake(disk);
 Check((await Run(restart)).Text == "draft" && restart.Calls.SequenceEqual(["lookup", "cache", "generate"]), "clean cached restart");
@@ -46,17 +74,24 @@ sealed class Assets { public bool Staged, Registered, Cached; }
 sealed class Fake(Assets disk) : ILocalModel
 {
     public List<string> Calls = [], Prompts = [];
-    public Action? Interrupt;
+    public Action? BeforeWrite, AfterWrite, DuringCacheCheck, Interrupt;
     public bool Complete = true;
     public bool Staged => disk.Staged;
     public Task<bool> Registered(CancellationToken ct) { Calls.Add("lookup"); return Task.FromResult(disk.Registered); }
-    public Task<bool> Cached(CancellationToken ct) { Calls.Add("cache"); return Task.FromResult(disk.Cached); }
+    public Task<bool> Cached(CancellationToken ct)
+    {
+        Calls.Add("cache");
+        DuringCacheCheck?.Invoke();
+        return Task.FromResult(disk.Cached);
+    }
     public Task Register(CancellationToken ct)
     {
         Calls.Add("register");
-        Interrupt?.Invoke();
+        BeforeWrite?.Invoke();
         ct.ThrowIfCancellationRequested();
-        disk.Registered = disk.Cached = true;
+        disk.Registered = true;
+        AfterWrite?.Invoke();
+        if (!ct.IsCancellationRequested) disk.Cached = true;
         return Task.CompletedTask;
     }
     public Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
