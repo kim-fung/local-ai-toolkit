@@ -20,6 +20,7 @@ var scan = new ScanSession((image, language, token) =>
         "slow" => late.Task, // ignores cancellation like a late native completion
         "missing" => throw new LanguageUnavailableException(),
         "offline" => throw new OcrUnavailableException(),
+        "small-engine" => throw new ImageTooLargeException(),
         "error" => Task.FromException<string>(new Exception("sensitive details")),
         "blank" => Task.FromResult(" \r\n"),
         _ => Task.FromResult($"pixel {image.Pixels.Span[0]}")
@@ -61,6 +62,8 @@ await pending;
 Expect(ScanState.Cancelled);
 await scan.ReadAsync("offline");
 Expect(ScanState.Unavailable);
+await scan.ReadAsync("small-engine");
+Expect(ScanState.InvalidImage);
 await scan.ReadAsync("missing");
 Expect(ScanState.LanguageUnavailable);
 await scan.ReadAsync("error");
@@ -69,9 +72,11 @@ await scan.ReadAsync("en-US");
 Expect(ScanState.Success, "pixel 9");
 
 var before = calls;
-foreach (var (w, h) in new[] { (0, 1), (1, -1), (2, 2), (4097, 1), (4096, 4096), (int.MaxValue, int.MaxValue) })
+scan.Replace(2, 2, [0]);
+Expect(ScanState.InvalidImage);
+foreach (var (w, h) in new[] { (0, 1), (1, -1), (4097, 1), (4096, 4096), (int.MaxValue, int.MaxValue) })
 {
-    Check(!GrayImage.Fits(w, h) || (w == 2 && h == 2), "dimension budget");
+    Check(!GrayImage.Fits(w, h), "dimension budget");
     scan.Replace(w, h, [0]);
     await scan.ReadAsync("en-US");
     Expect(ScanState.InvalidImage);
