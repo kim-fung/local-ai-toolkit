@@ -101,14 +101,17 @@ internal static class Program
             var top = order.Take(5).ToArray();
             if (scores.Where((v,i) => Math.Abs((double)v - repeat[i]) > 1e-4).Any() ||
                 !top.SequenceEqual(Rank(repeat).Take(5))) throw new InvalidDataException("Repeatability");
-            double weight = 1 / scores.Sum(v => Math.Exp((double)v - scores[winner]));
+            double total = scores.Sum(v => Math.Exp((double)v - scores[winner]));
+            double weight = 1 / total;
             string result;
             if (targets == null) result = weight >= 0.5 ? "unscored FLAG" : "unscored";
             else
             {
                 int rank = Array.FindIndex(order, targets.Contains) + 1;
                 if (rank == 0) throw new InvalidDataException();
-                result = $"rank={rank} top1={(rank == 1 ? "hit" : "MISS")} top5={(rank <= 5 ? "hit" : "MISS")}";
+                int target = order[rank-1];
+                double targetWeight = Math.Exp((double)scores[target] - scores[winner]) / total;
+                result = FormattableString.Invariant($"rank={rank} target={target} targetSoftmax={100*targetWeight:F4}% top1={(rank == 1 ? "hit" : "MISS")} top5={(rank <= 5 ? "hit" : "MISS")}");
                 if (reference < 0) clean += rank <= 5 ? 1 : 0;
                 else
                 {

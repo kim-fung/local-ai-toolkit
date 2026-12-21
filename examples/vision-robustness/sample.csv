@@ -1,0 +1,16 @@
+input,top5,winner,winner_pct,target_rank,target_id,target_pct
+clock/Clean,"892,409,826,442,884",wall clock,52.9973,1,892,52.9973
+clock/Bgr,"892,409,826,442,538",wall clock,55.6450,1,892,55.6450
+clock/DownRight8,"892,409,826,835,778",wall clock,55.6341,1,892,55.6341
+clock/Left32,"892,409,826,835,442",wall clock,58.3488,1,892,58.3488
+clock/BlackSquare,"409,892,778,826,442",analog clock,79.5326,1,409,79.5326
+clock/Noise24,"892,409,826,426,835",wall clock,51.9565,1,892,51.9565
+ball/Clean,"852,890,722,752,429",tennis ball,88.8783,1,852,88.8783
+ball/Bgr,"722,852,890,417,805",ping-pong ball,61.7457,2,852,12.9369
+ball/DownRight8,"852,890,722,752,417",tennis ball,90.7628,1,852,90.7628
+ball/Left32,"852,890,722,752,429",tennis ball,81.1228,1,852,81.1228
+ball/BlackSquare,"530,852,920,892,722",digital clock,25.9482,2,852,25.2597
+ball/Noise24,"852,752,722,890,107",tennis ball,99.7532,1,852,99.7532
+stripes,"703,421,904,340,815",park bench,31.7063,,,
+gray,"111,418,623,844,405","nematode, nematode worm, roundworm",1.6315,,,
+random,"971,644,107,904,727",bubble,8.5028,,,

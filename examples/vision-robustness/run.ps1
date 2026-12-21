@@ -18,10 +18,15 @@ if (!$SelfTest) {
         foreach ($item in $inputs) {Assert-Asset $item (Join-Path $root $item.name)}
     } catch {Block $_.Exception.Message}
 }
-$work=Join-Path $PSScriptRoot ".work-$([guid]::NewGuid())"
+if ($env:TEMP -notmatch '^[a-z]:[\\/]') {Block 'requires an absolute local TEMP directory'}
+try {
+    $scratch=Resolve-AssetRoot ([IO.Path]::Combine($env:TEMP,'windows-local-ai'))
+} catch {Block 'requires fixed local scratch outside the checkout without links'}
+$work=Join-Path $scratch "vision-robustness-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
+    Assert-LocalRuntimePath $work
     if (!$SelfTest) {
         foreach ($item in $inputs) {
             $local=Join-Path $work $item.name
