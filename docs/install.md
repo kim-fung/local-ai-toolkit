@@ -4,9 +4,9 @@ Start with a non-sensitive sample repository. Choose **one** route for a host. I
 
 ## Choose the right ZIP
 
-Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. In `dist/0.3.0-preview.1/`, compare `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>` with the matching entry in `SHA256SUMS`. An adjacent checksum detects accidental change; for distribution, obtain the expected digest from a trusted independent channel as well.
+Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. In `dist/0.4.0-preview.1/`, compare `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>` with the matching entry in `SHA256SUMS`. An adjacent checksum detects accidental change; for distribution, obtain the expected digest from a trusted independent channel as well.
 
-| Filename before `-0.3.0-preview.1.zip` | Contains | Extract to |
+| Filename before `-0.4.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-migrate` | Switching and rollback workflow | Same parent, in its own folder |
@@ -24,7 +24,7 @@ $project = 'C:\Projects\MyApp'   # change this first
 $id = 'windows-local-ai'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/0.3.0-preview.1/$id-0.3.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/0.4.0-preview.1/$id-0.4.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
 ```
 
 | Surface | Parent | Recovery check |

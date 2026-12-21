@@ -1,6 +1,6 @@
 # windows-local-ai
 
-**0.3.0-preview.1 · Independent project · Local preview**
+**0.4.0-preview.1 · Independent project · Local preview**
 
 Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
 
@@ -45,12 +45,13 @@ Look for a recommendation with a reason, a relevant alternative, and a clear dis
 
 ## Try a focused example
 
-- [Run a tiny ONNX graph](examples/windows-ml-smoke/README.md) with explicitly approved cached Windows ML libraries, without downloading a model.
+- [Run a batch through a tiny ONNX graph](examples/windows-ml-smoke/README.md) and check each decision against independent arithmetic using approved cached Windows ML libraries.
+- [Check a deployment plan](examples/deployment-preflight/README.md) for incompatible targets, offline delivery, rights and memory limits using fictional manifests.
 - [Summarize two synthetic notes](examples/foundry-local-notes/README.md) with an offline test double and a separate, unverified Foundry Local adapter.
 - [Connect desktop OCR](examples/desktop-ocr/README.md) to a WPF view while keeping cancel, retry and copy state consistent.
 - [Handle streaming failure and rollback in .NET](examples/dotnet-local-pipeline/README.md) using synthetic providers.
-- [Cancel obsolete Electron captions](examples/electron-image-service/README.md) with synthetic IPC and a replaceable local backend.
-- [Explore task and framework prompts](docs/workloads.md) for .NET, native Windows, Tauri, Flutter, Node.js and Python.
+- [Cancel obsolete Electron captions](examples/electron-image-service/README.md) with a real child process and a synthetic caption runtime. The optional model adapter still needs target testing.
+- [Follow a framework recipe](docs/frameworks.md) for WPF, WinUI, WinForms, MAUI, Electron, Tauri, Flutter, Python or native C++.
 
 ## Preview limits and local checks
 
