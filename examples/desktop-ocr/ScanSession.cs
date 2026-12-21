@@ -77,6 +77,7 @@ public sealed class ScanSession(Func<GrayImage, string, CancellationToken, Task<
         active = null;
         // A replacement may already be Ready. Never publish even an error from its predecessor.
         if (attempt.IsCancellationRequested) return;
+        if (next == ScanState.InvalidImage) selected = null;
         State = next;
         Text = CanCopy ? result : null;
     }
