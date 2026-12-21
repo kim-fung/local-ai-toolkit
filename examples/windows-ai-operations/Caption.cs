@@ -11,7 +11,29 @@ namespace LocalCaptions;
 
 // Evidence supplied by the installed host. Unknown checks default to false.
 internal readonly record struct Gates(bool PackagedProcess, bool ManifestVerified,
-    bool RuntimeInitialized, bool QualifiedDeviceAndMarket, bool PolicyAllows);
+    bool RuntimeInitialized, bool QualifiedDeviceAndMarket, bool PolicyAllows)
+{
+    public Outcome? Check(CancellationToken token)
+    {
+        if (token.IsCancellationRequested) return Outcome.Cancelled;
+        if (!PolicyAllows) return Outcome.Denied;
+        if (!PackagedProcess || !ManifestVerified || !RuntimeInitialized) return Outcome.Deployment;
+        if (!QualifiedDeviceAndMarket) return Outcome.Unsupported;
+        return null;
+    }
+
+    public static Outcome? CheckReadiness(AIFeatureReadyState state) => state switch
+    {
+        AIFeatureReadyState.Ready => null,
+        AIFeatureReadyState.NotReady => Outcome.NotReady,
+        AIFeatureReadyState.DisabledByUser => Outcome.Disabled,
+        AIFeatureReadyState.CapabilityMissing => Outcome.Deployment,
+        AIFeatureReadyState.OSUpdateNeeded => Outcome.UpdateNeeded,
+        AIFeatureReadyState.NotCompatibleWithSystemHardware or
+            AIFeatureReadyState.NotSupportedOnCurrentSystem => Outcome.Unsupported,
+        _ => Outcome.Failed
+    };
+}
 
 internal enum Outcome
 {
@@ -29,11 +51,7 @@ internal sealed class Caption
     // Borrow the bitmap until this task settles. Serialize requests in the host.
     public static async Task<Caption> DescribeAsync(Gates gates, SoftwareBitmap? bitmap, CancellationToken token)
     {
-        if (token.IsCancellationRequested) return new(Outcome.Cancelled);
-        if (!gates.PolicyAllows) return new(Outcome.Denied);
-        if (!gates.PackagedProcess || !gates.ManifestVerified || !gates.RuntimeInitialized)
-            return new(Outcome.Deployment);
-        if (!gates.QualifiedDeviceAndMarket) return new(Outcome.Unsupported);
+        if (gates.Check(token) is Outcome blocked) return new(blocked);
         try
         {
             if (bitmap is null || bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0 ||
@@ -49,17 +67,8 @@ internal sealed class Caption
 
     private static async Task<Caption> GenerateAsync(SoftwareBitmap bitmap, CancellationToken token)
     {
-        switch (ImageDescriptionGenerator.GetReadyState())
-        {
-            case AIFeatureReadyState.Ready: break;
-            case AIFeatureReadyState.NotReady: return new(Outcome.NotReady);
-            case AIFeatureReadyState.DisabledByUser: return new(Outcome.Disabled);
-            case AIFeatureReadyState.CapabilityMissing: return new(Outcome.Deployment);
-            case AIFeatureReadyState.OSUpdateNeeded: return new(Outcome.UpdateNeeded);
-            case AIFeatureReadyState.NotCompatibleWithSystemHardware:
-            case AIFeatureReadyState.NotSupportedOnCurrentSystem: return new(Outcome.Unsupported);
-            default: return new(Outcome.Failed);
-        }
+        if (Gates.CheckReadiness(ImageDescriptionGenerator.GetReadyState()) is Outcome blocked)
+            return new(blocked);
         token.ThrowIfCancellationRequested();
         using var generator = await ImageDescriptionGenerator.CreateAsync().AsTask(token);
         token.ThrowIfCancellationRequested();
