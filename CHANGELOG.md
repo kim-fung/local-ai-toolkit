@@ -1,5 +1,6 @@
 # Changelog
 
+- 0.6.0-preview.1
 - 0.5.0-preview.1
 - 0.4.0-preview.1
 - 0.3.0-preview.1

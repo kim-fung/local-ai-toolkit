@@ -2,17 +2,21 @@
 
 Start with a non-sensitive sample repository. Choose **one** route for a host. Installing both a plugin and a standalone copy can produce duplicate or shadowed instructions. Review the Markdown and scripts, keep the host's approval settings, and avoid committing local configuration into a shared project without review. The project contains no model weights, hooks, agent services or MCP configuration.
 
+## Choose an installation method
+
+On Windows with a trusted checkout, [the project manager](project-manager.md) previews local changes and retains rollback history. For a manual copy use the ZIP instructions below. Choose one method for each installation. The manager refuses an existing unmanaged copy, even if its files match. Never move or delete local edits just to pass Doctor.
+
 ## Choose the right ZIP
 
 Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
 ```powershell
-pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.5.0-preview.1 -ConsistencyOnly
+pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.6.0-preview.1 -ConsistencyOnly
 ```
 
 An adjacent checksum detects accidental change. For an independently supplied release, replace `-ConsistencyOnly` with `-ExpectedListHash <trusted SHA-256 of SHA256SUMS>`. Obtain that digest through a separate trusted channel before extracting. This verifies bytes, not publisher rights.
 
-| Filename before `-0.5.0-preview.1.zip` | Contains | Extract to |
+| Filename before `-0.6.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-migrate` | Switching and rollback workflow | Same parent, in its own folder |
@@ -32,7 +36,7 @@ $project = 'C:\Projects\MyApp'   # change this first
 $id = 'windows-local-ai'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/0.5.0-preview.1/$id-0.5.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/0.6.0-preview.1/$id-0.6.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
 pwsh -NoProfile -File tools/verify-installed.ps1 -Folder (Join-Path $parent $id)
 ```
 

@@ -1,0 +1,42 @@
+# Choose a local AI example
+
+Run commands from the repository root in a trusted checkout. Each example states its own prerequisites. Nothing in the skill ZIPs runs these tests. Use the supplied synthetic inputs, never customer data. See [compatibility](../docs/compatibility.md) for the scope of the evidence.
+
+## Have Node installed? Compare search results
+
+```powershell
+node examples/local-search/semantic.cjs guest auto maintenance
+node examples/local-search/semantic.cjs guest auto tune
+```
+
+The first search ranks **Car repair** highest even though no words match. Its score disappears for the guest after access changes, including on rollback. The second search shows why coverage matters: an unfamiliar audio query can return a car document. [Inspect the training contexts and lexical baseline](local-search/README.md). No external model, download or local folder scan is needed.
+
+## Have PowerShell 7? Check a proposed rollout
+
+```powershell
+pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1 -Scenario failed-update
+```
+
+Expect **exit 2**, even though the x64 package qualifies for testing. [Look for the missing asset, graph, disk and rollback blockers](deployment-preflight/README.md). Run again without `-Scenario failed-update` to compare the eligible fictional plans. Then try the [performance lab](performance-lab/README.md): faster completion can accompany slower first tokens and higher peak memory.
+
+## Already have the pinned Windows libraries? Train a model
+
+Read the [prerequisites and telemetry limits](windows-ml-smoke/README.md) first. With approval for the local workload, run:
+
+```powershell
+pwsh -NoProfile -File examples/windows-ml-smoke/smoke.ps1 -RunLocal -Train
+```
+
+This fits three centers, writes an ONNX graph in memory, loads the cached runtime and checks its predictions. Look for six individual predictions, a challenge matrix and three elapsed times. Missing or mismatched prerequisites block the run. A correct runtime can still execute an inaccurate model.
+
+## Connect an existing app
+
+| Goal | Read first | What the local check exercises |
+|---|---|---|
+| Summarize two private notes | [Foundry Local notes](foundry-local-notes/README.md) | Fake provider, staged assets, fresh session per note, shared load and cleanup. Native adapter awaits target checks. |
+| Read a label or receipt | [Desktop OCR](desktop-ocr/README.md) | Selection, language, late completions, identity and copy eligibility. No installed WPF host. |
+| Generate an image description or short draft | [Windows AI operations](windows-ai-operations/README.md) | Synthetic readiness, filtering, cancellation and disposal; optional projection compilation. |
+| Keep Mac support while adding a Windows backend | [Electron captions](electron-image-service/README.md) | Real child processes and simulated inference. No packaged Electron build. |
+| Change providers without duplicate actions | [.NET pipeline](dotnet-local-pipeline/README.md) | Synthetic providers, cancellation, partial output and rollback. |
+
+For a failure, start with the [first divergent step](../docs/troubleshooting.md). For a new framework, find the [application boundary](../docs/frameworks.md). Keep build, observed behavior, model quality and hardware placement as separate findings.

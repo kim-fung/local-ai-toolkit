@@ -37,4 +37,4 @@ Stop all writers and preserve a separate copy of the target and history together
 
 If records are missing, inconsistent or untrusted, stop and restore a known consistent target and history from a trusted backup. Never promote staged files to a committed record or discard unknown files to make a check pass.
 
-Run `pwsh -NoProfile -File ./tools/test-project-manager.ps1` for disposable filesystem checks. These checks do not establish host discovery or activation.
+Run `pwsh -NoProfile -File ./tools/test-project-manager.ps1` for disposable filesystem checks. The [separate host checks](host-lifecycle.md) exercise managed installation, Doctor and removal with OpenCode and Copilot CLI. They do not establish automatic activation or compatibility with every client.

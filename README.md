@@ -1,6 +1,6 @@
 # windows-local-ai
 
-**0.5.0-preview.1 · Independent project · Local preview**
+**0.6.0-preview.1 · Independent project · Local preview**
 
 Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
 
@@ -21,6 +21,16 @@ The skill favors **Microsoft Foundry on Windows — Windows ML (WinML), Foundry 
 **Start with the first folder if unsure.** It works without companions. For all three, use the [plugin or local catalog instructions](docs/install.md). The specialists are separately packaged preview candidates. Their incremental benefit is still being evaluated.
 
 ## Try it in a project
+
+**Windows quick start:** From this trusted checkout in PowerShell 7, preview the change for an existing local project you control. Substitute its path and one of `OpenCode`, `Copilot`, `Claude` or `Codex`.
+
+```powershell
+pwsh -NoProfile -File tools/manage-project.ps1 -Project 'C:\work\MyApp' -HostName OpenCode -Action Install
+```
+
+The preview writes nothing. Review the destination and source before repeating with `-Apply`. Run the same command with `-Action Doctor` to check all managed files. [The manager](docs/project-manager.md) retains private history under `.windows-local-ai/` in that project. Keep it out of source control. Use `-Action Uninstall` to preview removal, then add `-Apply` to confirm.
+
+**Manual alternative:** Skip this copy step if you used the manager. See [installation options](docs/install.md) for ZIP verification and recovery.
 
 Copy the entire [windows-local-ai folder](plugins/windows-local-ai/skills/windows-local-ai) into **one** project skill directory. Keep `SKILL.md`, `references/` and `scripts/` together. If using a locally built ZIP, extract it into the parent directory in the table; the ZIP already includes `windows-local-ai/`.
 
@@ -45,10 +55,11 @@ Look for a recommendation with a reason, a relevant alternative, and a clear dis
 
 ## Try a focused example
 
-- [Classify RGB swatches](examples/windows-ml-smoke/README.md) with a small synthetic ONNX graph and approved cached Windows ML libraries. Compare channel order, scores and labels against independent arithmetic.
+- [Train a small classifier](examples/windows-ml-smoke/README.md) and run its ONNX graph using approved cached Windows ML libraries. Compare runtime parity with accuracy on a separate 196-point challenge.
+- [Search synthetic documents](examples/local-search/README.md) with lexical and learned association vectors. Revoke access, roll back the index and check that restricted documents stay hidden.
 - [Check an x64 and Arm64 rollout](examples/deployment-preflight/README.md) for incompatible assets, update space, rights and offline rollback using fictional manifests.
 - [Compare two streaming routes](examples/performance-lab/README.md) on quality, failures, first-token delay, throughput and peak memory with synthetic measurements.
-- [Draft an image description](examples/windows-ai-operations/README.md) using a Windows AI adapter with simulated readiness, cancellation and moderation tests.
+- [Draft an image description or short text](examples/windows-ai-operations/README.md) using Windows AI adapters with simulated readiness, cancellation and moderation tests.
 - [Summarize two synthetic notes](examples/foundry-local-notes/README.md) with an offline test double and a separate, unverified Foundry Local adapter.
 - [Connect desktop OCR](examples/desktop-ocr/README.md) to a WPF view while keeping cancel, retry and copy state consistent.
 - [Handle streaming failure and rollback in .NET](examples/dotnet-local-pipeline/README.md) using synthetic providers.

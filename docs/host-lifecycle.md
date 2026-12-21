@@ -19,17 +19,17 @@ OpenCode uses the existing service and its normal inherited discovery policy. On
 
 ## Observed on 2026-12-21
 
-PowerShell 7.6.11. Both discovery commands passed during development with the 0.4 manifest and again with `0.5.0-preview.1`. The release-input checks passed. The final script treats a failed OpenCode location disposal as an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
+PowerShell 7.6.11. Both commands passed with 0.6.0-preview.1. On Windows the script applies [the manager](project-manager.md) to disposable projects only, runs Doctor before and after the separate file replacement trials, then uninstalls. The earlier 0.4 and 0.5 checks used direct copies. A failed OpenCode location disposal raises an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
 
 | Check | OpenCode 2.6.6 | Copilot CLI 1.0.114-0 |
 | --- | --- | --- |
-| Empty control, then three project skills | Expected IDs, paths, descriptions, entry bodies and one supporting file per skill via the file API | Expected names, enabled state, project paths and descriptions |
+| Empty control, then three project skills | Expected IDs, paths, descriptions, entry bodies and all nine guides via the file API on initial discovery | Expected names, enabled state, project paths and descriptions |
 | Temporary plugin mount in the empty project | Outside this check | Enabled external plugin at the manifest version, three enabled plugin skills, zero matching skills after unmount |
 | Replace the main skill in place with a marked description, body and selection guide | Revised description, body and guide matched | Revised description matched at the same path |
 | Restore only the old `references/selection.md`, then withhold it | Revised entry remained listed in both cases; file API returned the old content in the stale case | Revised entry remained listed in both cases |
 | Restore the saved original folder | Original entry and guide rediscovered | Original description and project path rediscovered |
 | Add a second `windows-local-ai` with changed metadata under `.agents/skills/` | Only `.opencode/skills/windows-local-ai` listed for that ID | Only `.github/skills/windows-local-ai` listed for that name |
-| Remove second copy, then detach project skills | Three original sources, then zero matching IDs | Three original sources, then zero matching names |
+| Remove second copy, then uninstall project skills | Three original sources, then zero matching IDs | Three original sources, then zero matching names |
 
 The local file list accepted the stale guide, but its SHA-256 differed from the revised copy. The same list rejected the missing guide. Rollback compared every restored main-skill file against the repository by SHA-256. The missing-file case skipped the affected OpenCode file read. Copilot catalog checks did not exercise body or guide reads.
 
