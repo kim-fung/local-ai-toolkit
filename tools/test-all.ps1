@@ -24,9 +24,10 @@ try {
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
     Run-Script 'tools/check-sources.ps1'
+    Run-Script 'examples/deployment-preflight/test.ps1'
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
-        Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs')
+        Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')
         Run-Script 'examples/dotnet-local-pipeline/check.ps1'
         if ($CheckBindings) { Run-Script 'examples/desktop-ocr/check.ps1' @('-Inspect') }
         else { Run-Script 'examples/desktop-ocr/check.ps1' }
