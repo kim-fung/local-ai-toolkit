@@ -33,6 +33,13 @@ try {
     Check ($warm.decodeTokensPerSecond -eq 25 -and $otherWarm.decodeTokensPerSecond -eq 40) 'decode'
     Check ($otherWarm.requestsPerSecond -eq 0.8 -and $otherCold.peakMiB -eq 2900) 'rate and peak'
 
+    $boundary = @(& "$PSScriptRoot/fixture.ps1")
+    $boundary[0].ttftMs = 1.000d
+    $boundary[0].lastTokenMs = 1.001d
+    Replay $boundary 0 | Out-Null
+    $boundary[0].lastTokenMs = 1.0009d
+    Reject $boundary 'Invalid attempt file'
+
     $result = Replay $rows[0..75] 2
     Check ($result.reasons -contains 'fewer than 20 trials') 'small sample'
     $rows[0].trial = 'unmatched'

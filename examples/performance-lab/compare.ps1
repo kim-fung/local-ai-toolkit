@@ -23,8 +23,8 @@ function Read-Attempts {
                     }
                     { $_ -cin 'serial','fallback','accepted' } { $v.GetBoolean(); break }
                     { $_ -cin 'ttftMs','lastTokenMs','ms','peakMiB','outputTokens' } {
-                        $number = $v.GetDouble()
-                        if (![double]::IsFinite($number) -or $number -lt 0 -or $number -gt 1e9) { throw 'Invalid number' }
+                        $number = $v.GetDecimal()
+                        if ($number -lt 0 -or $number -gt 1e9) { throw 'Invalid number' }
                         $number; break
                     }
                     default { throw 'Unknown field' }
@@ -37,7 +37,7 @@ function Read-Attempts {
                 $row.ms -lt 0.001 -or !$row.serial) { throw 'Invalid attempt' }
             if ($row.status -eq 'ok') {
                 if ($row.ttftMs -lt 0.001 -or $row.lastTokenMs -gt $row.ms -or
-                    ($row.lastTokenMs - $row.ttftMs) -lt 0.001 -or $row.outputTokens -lt 2 -or
+                    ($row.lastTokenMs - $row.ttftMs) -lt 0.001d -or $row.outputTokens -lt 2 -or
                     $row.outputTokens % 1) { throw 'Invalid stream' }
             } elseif ($row.accepted -or $row.ttftMs -or $row.lastTokenMs -or $row.outputTokens) {
                 throw 'Invalid failure'

@@ -77,6 +77,9 @@ Check @{ Plans = $plans } 2 'win-arm64: BLOCKED: target:' $fleet
 $plans['win-arm64'] = Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/arm64.psd1"
 $plans['win-x86'] = $plan
 Check @{ Plans = $plans } 2 'BLOCKED: target: fleet' $fleet
+$plans['Keys'] = @('win-x64','win-arm64')
+Check @{ Plans = $plans } 2 'BLOCKED: target: fleet' $fleet
+$plans.Remove('Keys')
 $plans.Remove('win-x86')
 $plan.UseApproved = $false
 Check @{ Plans = $plans } 2 '(?s)win-x64: BLOCKED: rights:.*win-arm64: CANDIDATE:.*FLEET BLOCKED:' $fleet

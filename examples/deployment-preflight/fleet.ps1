@@ -25,7 +25,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Example') {
 
 $blocked = $false
 $targets = @('win-x64', 'win-arm64')
-foreach ($key in $Plans.Keys) {
+foreach ($key in $Plans.psbase.Keys) {
     if ($key -isnot [string] -or $key -cnotin $targets) {
         'BLOCKED: target: fleet includes an unreviewed architecture.'
         $blocked = $true
