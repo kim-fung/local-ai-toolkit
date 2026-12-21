@@ -108,6 +108,68 @@ Check(!summary.IsCompleted && pending.Calls.SequenceEqual(lifecycle[..4]), "wait
 finish.SetResult(true);
 Check((await summary) == new Result(0, "one two") && pending.Calls.SequenceEqual(lifecycle), "commit ordered chunks once after cleanup");
 
+const string both = "--both";
+string[] pair = ["lookup", "cache", "load", "generate", "generate", "unload"];
+Fake Ready() => new(disk) { ConfirmedVariant = Workflow.Variant };
+var invalid = Ready();
+Check((await Run(invalid, both, setup)).Code == 2 && (await Run(invalid, both, "garden")).Code == 2 &&
+    invalid.Calls.Count == 0, "batch cannot mix setup or extra arguments");
+
+var batch = Ready();
+var firstFinish = new TaskCompletionSource<bool>();
+var released = new TaskCompletionSource();
+batch.Finish = firstFinish.Task;
+batch.Release = released.Task;
+batch.Chunks = [" first "];
+var work = Run(batch, both);
+Check(!work.IsCompleted && batch.Calls.SequenceEqual(pair[..4]), "second request waits for first terminal result");
+batch.Chunks = ["sec", "ond"];
+batch.Finish = null;
+firstFinish.SetResult(true);
+await batch.Unloading.Task.WaitAsync(TimeSpan.FromSeconds(5));
+Check(!work.IsCompleted && batch.Calls.SequenceEqual(pair), "one load, sequential requests and no publication during unload");
+released.SetResult();
+Check(await work == new Result(0, $"garden: first{Environment.NewLine}orbit: second") &&
+    batch.Prompts[0] == session.Prompts.First() && batch.Prompts[1] == session.Prompts.Last(),
+    "ordered independent prompts and drafts match single-note behavior");
+
+foreach (string failure in new[] { "first incomplete", "first cancel", "second blank", "second incomplete", "second fault", "second cancel", "cleanup fault", "cleanup cancel" })
+{
+    using var caller = new CancellationTokenSource();
+    var attempt = Ready();
+    attempt.Chunks = ["private first"];
+    attempt.OnCall = stage =>
+    {
+        if (stage == "stream" && attempt.Prompts.Count == 1)
+        {
+            attempt.Chunks = failure == "second blank" ? [" "] : ["private second"];
+            if (failure == "first incomplete") attempt.Complete = false;
+            if (failure == "first cancel") caller.Cancel();
+        }
+        else if (stage == "stream")
+        {
+            if (failure == "second incomplete") attempt.Complete = false;
+            if (failure == "second fault") throw new Exception("private error");
+            if (failure == "second cancel") caller.Cancel();
+        }
+        else if (stage == "unload")
+        {
+            if (failure == "cleanup fault") throw new Exception("private error");
+            if (failure == "cleanup cancel") caller.Cancel();
+        }
+    };
+    result = await Workflow.Run([both], attempt, caller.Token);
+    Check(result.Code == (failure.EndsWith("cancel") ? 130 : 4) && !result.Text.Contains("private") &&
+        attempt.Calls.SequenceEqual(failure.StartsWith("first") ? lifecycle : pair) &&
+        attempt.CleanupToken.CanBeCanceled && !attempt.CleanupToken.IsCancellationRequested,
+        $"{failure}: discard entire batch and attempt independent cleanup once");
+}
+
+var expired = Ready();
+result = await Workflow.Run([both], expired, default, cleanupSeconds: 0);
+Check(result.Code == 4 && !result.Text.Contains("draft") && expired.CleanupToken.IsCancellationRequested &&
+    expired.Calls.SequenceEqual(pair), "expired cleanup budget rejects even late unload success");
+
 sealed class Assets { public bool Staged, Registered, Cached; }
 
 sealed class Fake(Assets disk) : ILocalModel
@@ -139,14 +201,24 @@ sealed class Fake(Assets disk) : ILocalModel
         return Task.CompletedTask;
     }
     public Task Load(CancellationToken ct) { Record("load"); return Task.CompletedTask; }
-    public Task Unload() { Record("unload"); return Task.CompletedTask; }
+    public CancellationToken CleanupToken;
+    public TaskCompletionSource Unloading = new();
+    public Task Release = Task.CompletedTask;
+    public Task Unload(CancellationToken ct)
+    {
+        CleanupToken = ct;
+        Record("unload");
+        Unloading.TrySetResult();
+        return Release;
+    }
     public Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
     {
         Calls.Add("generate");
         Prompts.Add(prompt);
-        for (int i = 0; i < Chunks.Length; i++)
+        var chunks = Chunks;
+        for (int i = 0; i < chunks.Length; i++)
         {
-            append(Chunks[i]);
+            append(chunks[i]);
             if (i == 0) { OnCall?.Invoke("stream"); Interrupt?.Invoke(); }
         }
         return Finish ?? Task.FromResult(Complete);

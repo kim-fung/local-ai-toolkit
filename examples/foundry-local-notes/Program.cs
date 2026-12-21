@@ -63,7 +63,7 @@ sealed class NativeModel : ILocalModel, IDisposable
         string.Equals(Path.TrimEndingDirectorySeparator(await model.GetPathAsync(ct)), Folder, StringComparison.OrdinalIgnoreCase);
 
     public async Task Load(CancellationToken ct) => await model!.LoadAsync(ct);
-    public async Task Unload() => await model!.UnloadAsync();
+    public Task Unload(CancellationToken ct) => model!.UnloadAsync(ct);
 
     public async Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
     {

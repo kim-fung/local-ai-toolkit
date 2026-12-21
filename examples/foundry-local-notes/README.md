@@ -1,6 +1,8 @@
-# Two synthetic notes, one local summary per process
+# Two synthetic notes, one model load
 
 **Native binding unverified.** `Program.cs` targets Windows x64 and pins `Microsoft.AI.Foundry.Local` to 2.5.0. It uses the in-process SDK, not a server. There is no public catalog, installer, model or provider download, cloud fallback, note input or path argument. Only `garden` (default) and `orbit` are accepted as note names.
+
+Run `Notes --both` to summarize `garden` then `orbit` in one process. Each note gets a fresh chat session, prompt and output buffer. The app prints both labeled summaries together after cleanup. A blank, interrupted or incomplete response stops the batch and discards both drafts. Single-note runs still print just the summary. Registration stays a separate command.
 
 ## Offline check (.NET 11, from repository root)
 
@@ -10,7 +12,9 @@ dotnet run --project examples/foundry-local-notes/tests
 
 The dependency-free executable compiles `Workflow.cs` with an in-memory fake. With existing Release build inputs, use `dotnet run --project examples/foundry-local-notes/tests -c Release --no-restore`. Fresh fake instances share only simulated catalog and asset state. Tests cover missing or stale confirmation, interrupted registration, external repair, cancellation at each operation, load/stream/unload faults, delayed completion, blank or truncated output and independent prompts. These checks cannot establish native compatibility, persistent registration, quality, placement or disconnected operation.
 
-`Workflow` pairs each successful load with one unload, including when cancellation arrives during load. It buffers ordered text privately until generation and cleanup succeed. `NativeModel` owns one new session per generation, checks request fit, disposes streamed items and accepts only a terminal `Stop`. A failed load leaves cleanup to the adapter's manager disposal. Cancellation is cooperative; wait for cleanup before retrying.
+The batch tests hold the first terminal result and unload open separately, compare both prompts with single-note runs and inject faults, cancellation and an expired cleanup budget. The fake checks request order and output suppression. Native session isolation still needs manual acceptance.
+
+`Workflow` attempts one unload after each successful load, including when cancellation arrives during load. `NativeModel.Generate` checks fit, disposes streamed items, accepts only a terminal `Stop` and disposes the session before returning. A failed load leaves cleanup to manager disposal.
 
 ## Manual acceptance only — separate approval required
 
@@ -28,7 +32,8 @@ The dependency-free executable compiles `Workflow.cs` with an in-memory fake. Wi
    - No entry: ordinary startup declines. Only an approved retry may register it.
    - Entry and assets pass checks: an approved retry validates the existing entry without another write. Ordinary startup checks again before inference.
 4. Restart disconnected. Run `& $app garden` then `& $app orbit`. Expect one draft each. For `garden`, Mira chose tulips for April. **The team rejected roses.** The delivery date is open. For `orbit`, Mina postponed the satellite test; June 8 is proposed, not confirmed. Reject mixed names, misattributed decisions, invented commitments or duplicate output.
-5. Cancel during generation (Ctrl+C or two-minute cooperative deadline): expect exit 130 without a draft, then retry in a fresh process. Missing runtime, failed load or incomplete output must not produce a summary.
+5. Run `& $app --both`. Check the same facts separately under `garden:` and `orbit:` in that order. No earlier note or answer should appear in the second summary.
+6. Cancel during generation, including during the second request (Ctrl+C or two-minute cooperative deadline): expect exit 130 without either draft, then retry in a fresh process. Missing runtime, failed load or incomplete output must not produce a summary.
 
 Keep only approved versions, stage, exit code, fact checks and observed network behavior. No private notes, transcripts, paths, raw logs or prompts in evidence. The null logger and disabled nonessential telemetry do not prove silence; verify traffic and local traces independently. Treat attempted acquisition or dependence on online refresh as failed acceptance.
 
