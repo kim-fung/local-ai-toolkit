@@ -11,55 +11,62 @@ const string setup = "--approve-registration";
 Check((await Run(first, setup, "extra")).Code == 2 && first.Calls.Count == 0, "reject extra input before SDK access");
 Check((await Run(first)).Code == 3 && first.Calls.Count == 0, "empty profile needs staged assets");
 disk.Staged = true;
+Check((await Run(first, setup)).Code == 3 && first.Calls.Count == 0, "staging and write approval cannot confirm prerequisites");
+first.ConfirmedVariant = Workflow.Variant;
 Check((await Run(first)).Code == 3 && first.Calls.SequenceEqual(["lookup"]), "no implicit registration");
 
 using var stop = new CancellationTokenSource();
-var interrupted = new Fake(disk) { BeforeWrite = stop.Cancel };
+var interrupted = new Fake(disk) { ConfirmedVariant = Workflow.Variant, BeforeWrite = stop.Cancel };
 var result = await Workflow.Run([setup], interrupted, stop.Token);
 Check(result.Code == 130 && !disk.Registered && interrupted.Calls.SequenceEqual(["lookup", "register"]), "cancel before catalog write leaves no entry");
-Check((await Run(new Fake(disk))).Code == 3, "restart after early cancellation needs approval");
-var repair = new Fake(disk);
+Check((await Run(new Fake(disk) { ConfirmedVariant = Workflow.Variant })).Code == 3, "restart after early cancellation needs approval");
+var repair = new Fake(disk) { ConfirmedVariant = Workflow.Variant };
 Check((await Run(repair, setup)).Code == 0 && repair.Calls.SequenceEqual(["lookup", "register", "lookup", "cache"]), "approved retry creates and validates the missing entry");
 
 var persisted = new Assets { Staged = true };
 using var late = new CancellationTokenSource();
-var writer = new Fake(persisted) { AfterWrite = late.Cancel };
+var writer = new Fake(persisted) { ConfirmedVariant = Workflow.Variant, AfterWrite = late.Cancel };
 result = await Workflow.Run([setup], writer, late.Token);
 Check(result.Code == 130 && persisted.Registered && writer.Calls.SequenceEqual(["lookup", "register"]),
     "late cancellation suppresses setup success even when the entry persists");
 
 foreach (bool approve in new[] { false, true })
 {
-    var attempt = new Fake(persisted);
+    var attempt = new Fake(persisted) { ConfirmedVariant = Workflow.Variant };
     result = approve ? await Run(attempt, setup) : await Run(attempt);
     Check(result.Code == 3 && attempt.Calls.SequenceEqual(["lookup", "cache"]),
         $"{(approve ? "approved retry" : "restart")} rejects unusable entry without another write or inference");
 }
 
 persisted.Cached = true; // Simulate external repair, not automatic acquisition.
-var stale = new Fake(persisted) { DuringCacheCheck = () => persisted.Staged = false };
+var stale = new Fake(persisted) { ConfirmedVariant = Workflow.Variant, DuringCacheCheck = () => persisted.Staged = false };
 Check((await Run(stale, setup)).Code == 3 && stale.Calls.SequenceEqual(["lookup", "cache"]),
     "a positive cache result cannot mask lost staging during revalidation");
 persisted.Staged = true;
-var recheck = new Fake(persisted);
+var recheck = new Fake(persisted) { ConfirmedVariant = Workflow.Variant };
 Check((await Run(recheck, setup)).Code == 0 && recheck.Calls.SequenceEqual(["lookup", "cache"]),
     "approved retry validates the repaired entry without registering again");
-var recovered = new Fake(persisted);
+string[] lifecycle = ["lookup", "cache", "load", "generate", "unload"];
+var recovered = new Fake(persisted) { ConfirmedVariant = Workflow.Variant };
 result = await Run(recovered);
-Check(result.Code == 0 && result.Text == "draft" && recovered.Calls.SequenceEqual(["lookup", "cache", "generate"]),
+Check(result.Code == 0 && result.Text == "draft" && recovered.Calls.SequenceEqual(lifecycle),
     "restart reuses repaired entry only after fresh validation");
 
 var restart = new Fake(disk);
-Check((await Run(restart)).Text == "draft" && restart.Calls.SequenceEqual(["lookup", "cache", "generate"]), "clean cached restart");
+Check((await Run(restart)).Code == 3 && restart.Calls.Count == 0, "cached restart still requires confirmation");
+restart.ConfirmedVariant = "notes-generic-cpu:0";
+Check((await Run(restart)).Code == 3 && restart.Calls.Count == 0, "confirmation for another variant cannot authorize restart");
+restart.ConfirmedVariant = Workflow.Variant;
+Check((await Run(restart)).Text == "draft" && restart.Calls.SequenceEqual(lifecycle), "clean cached restart");
 disk.Cached = false;
-var missing = new Fake(disk);
-Check((await Run(missing)).Code == 3 && !missing.Calls.Contains("generate"), "registration alone cannot run");
+var missing = new Fake(disk) { ConfirmedVariant = Workflow.Variant };
+Check((await Run(missing)).Code == 3 && missing.Calls.SequenceEqual(["lookup", "cache"]), "registration alone cannot run");
 disk.Cached = true;
 
 using var cancel = new CancellationTokenSource();
-var session = new Fake(disk) { Interrupt = cancel.Cancel };
+var session = new Fake(disk) { ConfirmedVariant = Workflow.Variant, Interrupt = cancel.Cancel };
 result = await Workflow.Run(["garden"], session, cancel.Token);
-Check(result.Code == 130 && !result.Text.Contains("draft"), "drop cancelled draft despite late successful finish");
+Check(result.Code == 130 && !result.Text.Contains("dra") && session.Calls.SequenceEqual(lifecycle), "unload and drop cancelled draft despite late successful finish");
 session.Interrupt = null;
 session.Complete = false;
 result = await Run(session, "garden");
@@ -69,18 +76,55 @@ Check((await Run(session, "garden")).Text == "draft" && (await Run(session, "orb
 Check(session.Prompts.Count == 4 && session.Prompts.Take(3).All(p => p.Contains("tulips") && !p.Contains("satellite")) &&
     session.Prompts.Last().Contains("satellite") && !session.Prompts.Last().Contains("tulips"), "isolated prompts");
 
+foreach (string stage in new[] { "lookup", "cache", "load", "unload" })
+{
+    using var cts = new CancellationTokenSource();
+    var attempt = new Fake(disk) { ConfirmedVariant = Workflow.Variant, OnCall = name => { if (name == stage) cts.Cancel(); } };
+    result = await Workflow.Run([], attempt, cts.Token);
+    string[] expected = stage switch
+    {
+        "lookup" => ["lookup"],
+        "cache" => ["lookup", "cache"],
+        "load" => ["lookup", "cache", "load", "unload"],
+        _ => lifecycle
+    };
+    Check(result.Code == 130 && !result.Text.Contains("dra") && attempt.Calls.SequenceEqual(expected), $"cancel at {stage} respects load ownership");
+}
+
+foreach (string stage in new[] { "load", "stream", "unload" })
+{
+    var fault = new Fake(disk) { ConfirmedVariant = Workflow.Variant, OnCall = name => { if (name == stage) throw new Exception("private detail"); } };
+    result = await Run(fault);
+    Check(result.Code == 4 && !result.Text.Contains("dra") && !result.Text.Contains("private detail") &&
+        fault.Calls.SequenceEqual(stage == "load" ? lifecycle[..3] : lifecycle), $"{stage} fault suppresses output and provider details");
+}
+
+var blank = new Fake(disk) { ConfirmedVariant = Workflow.Variant, Chunks = [" ", "\n"] };
+Check((await Run(blank)).Code == 4 && blank.Calls.SequenceEqual(lifecycle), "successful finish with blank output is incomplete");
+var finish = new TaskCompletionSource<bool>();
+var pending = new Fake(disk) { ConfirmedVariant = Workflow.Variant, Finish = finish.Task, Chunks = [" one", " ", "two "] };
+var summary = Run(pending);
+Check(!summary.IsCompleted && pending.Calls.SequenceEqual(lifecycle[..4]), "wait for terminal result before unloading or publishing");
+finish.SetResult(true);
+Check((await summary) == new Result(0, "one two") && pending.Calls.SequenceEqual(lifecycle), "commit ordered chunks once after cleanup");
+
 sealed class Assets { public bool Staged, Registered, Cached; }
 
 sealed class Fake(Assets disk) : ILocalModel
 {
     public List<string> Calls = [], Prompts = [];
     public Action? BeforeWrite, AfterWrite, DuringCacheCheck, Interrupt;
+    public Action<string>? OnCall;
+    public string[] Chunks = ["dra", "ft"];
+    public Task<bool>? Finish;
+    public string? ConfirmedVariant { get; set; }
     public bool Complete = true;
     public bool Staged => disk.Staged;
-    public Task<bool> Registered(CancellationToken ct) { Calls.Add("lookup"); return Task.FromResult(disk.Registered); }
+    void Record(string name) { Calls.Add(name); OnCall?.Invoke(name); }
+    public Task<bool> Registered(CancellationToken ct) { Record("lookup"); return Task.FromResult(disk.Registered); }
     public Task<bool> Cached(CancellationToken ct)
     {
-        Calls.Add("cache");
+        Record("cache");
         DuringCacheCheck?.Invoke();
         return Task.FromResult(disk.Cached);
     }
@@ -94,13 +138,17 @@ sealed class Fake(Assets disk) : ILocalModel
         if (!ct.IsCancellationRequested) disk.Cached = true;
         return Task.CompletedTask;
     }
+    public Task Load(CancellationToken ct) { Record("load"); return Task.CompletedTask; }
+    public Task Unload() { Record("unload"); return Task.CompletedTask; }
     public Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
     {
         Calls.Add("generate");
         Prompts.Add(prompt);
-        append("dra");
-        Interrupt?.Invoke();
-        append("ft");
-        return Task.FromResult(Complete);
+        for (int i = 0; i < Chunks.Length; i++)
+        {
+            append(Chunks[i]);
+            if (i == 0) { OnCall?.Invoke("stream"); Interrupt?.Invoke(); }
+        }
+        return Finish ?? Task.FromResult(Complete);
     }
 }

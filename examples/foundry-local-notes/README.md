@@ -8,6 +8,10 @@
 dotnet run --project examples/foundry-local-notes/tests
 ```
 
+The dependency-free executable compiles `Workflow.cs` with an in-memory fake. With existing Release build inputs, use `dotnet run --project examples/foundry-local-notes/tests -c Release --no-restore`. Fresh fake instances share only simulated catalog and asset state. Tests cover missing or stale confirmation, interrupted registration, external repair, cancellation at each operation, load/stream/unload faults, delayed completion, blank or truncated output and independent prompts. These checks cannot establish native compatibility, persistent registration, quality, placement or disconnected operation.
+
+`Workflow` pairs each successful load with one unload, including when cancellation arrives during load. It buffers ordered text privately until generation and cleanup succeed. `NativeModel` owns one new session per generation, checks request fit, disposes streamed items and accepts only a terminal `Stop`. A failed load leaves cleanup to the adapter's manager disposal. Cancellation is cooperative; wait for cleanup before retrying.
+
 ## Manual acceptance only — separate approval required
 
    ```powershell
@@ -17,7 +21,9 @@ dotnet run --project examples/foundry-local-notes/tests
    & $app garden
    ```
 
-2. With no assets expect exit 3 and no draft. For setup require a licensed, administrator-verified CPU ONNX Runtime GenAI chat model (4096 context, weights, tokenizer, template and `genai_config.json`) already staged read-only at `C:\ProgramData\FoundryNotes\cpu-v1`. Verify digests, permissions and directory identity externally. The app checks a marker, ID, cache and path, **not** integrity. With files but no registration, ordinary startup must still decline.
+2. With no assets expect exit 3 and no draft. For setup require a licensed, administrator-verified CPU ONNX Runtime GenAI chat model (4096 context, weights, tokenizer, template and `genai_config.json`) already staged read-only at `C:\ProgramData\FoundryNotes\cpu-v1`. Verify digests, permissions and directory identity externally. With only the staging marker and no operator confirmation, expect exit 3 before catalog access, even with registration approval.
+
+   Only after verifying all prerequisites, set `$env:FOUNDRY_NOTES_VERIFIED = 'notes-generic-cpu:1'` in a dedicated temporary PowerShell session. This records the operator's assertion for child processes. Anyone launching the app can supply it; the app cannot independently establish integrity or detect stale confirmation for the same ID. Close the shell after testing or whenever conditions change. Reverify before setting it again. Every launch requires the exact variant and staging marker. Inference also requires local registration, matching ID, cache and path.
 3. Only with consent to write the current user's local SDK catalog entry `notes-generic-cpu:1`, run `& $app --approve-registration`. Setup does not run inference. Try Ctrl+C during setup in a disposable profile. If cancellation takes effect, expect exit 130, not a success message. Wait for exit before restarting under the same account. Cancellation does not guarantee rollback.
    - No entry: ordinary startup declines. Only an approved retry may register it.
    - Entry and assets pass checks: an approved retry validates the existing entry without another write. Ordinary startup checks again before inference.

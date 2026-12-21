@@ -23,12 +23,13 @@ catch (Exception)
 sealed class NativeModel : ILocalModel, IDisposable
 {
     const string Folder = @"C:\ProgramData\FoundryNotes\cpu-v1";
-    const string Id = "notes-generic-cpu:1";
+    const string Id = Workflow.Variant;
     FoundryLocalManager? manager;
     ICatalog? catalog;
     IModel? model;
 
     public bool Staged => File.Exists(Path.Combine(Folder, "genai_config.json"));
+    public string? ConfirmedVariant => Environment.GetEnvironmentVariable("FOUNDRY_NOTES_VERIFIED");
 
     public async Task<bool> Registered(CancellationToken ct)
     {
@@ -61,32 +62,31 @@ sealed class NativeModel : ILocalModel, IDisposable
         model!.Id == Id && await model.IsCachedAsync(ct) &&
         string.Equals(Path.TrimEndingDirectorySeparator(await model.GetPathAsync(ct)), Folder, StringComparison.OrdinalIgnoreCase);
 
+    public async Task Load(CancellationToken ct) => await model!.LoadAsync(ct);
+    public async Task Unload() => await model!.UnloadAsync();
+
     public async Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
     {
-        await model!.LoadAsync(ct);
-        try
+        using var session = new ChatSession(model!);
+        session.SetStreaming(true);
+        using var request = new Request();
+        request.AddItem(MessageItem.User(prompt));
+        request.SetOptions(new RequestOptions {
+            Search = new SearchOptions { MaxOutputTokens = 192, Temperature = 0.0f }
+        });
+        if (!(await session.PreflightRequestAsync(request, ct)).Fits) return false;
+        ct.ThrowIfCancellationRequested();
+        await using var stream = session.ProcessStreamingRequestAsync(request, ct);
+        await foreach (var item in stream)
         {
-            using var session = new ChatSession(model);
-            session.SetStreaming(true);
-            using var request = new Request();
-            request.AddItem(MessageItem.User(prompt));
-            request.SetOptions(new RequestOptions {
-                Search = new SearchOptions { MaxOutputTokens = 192, Temperature = 0.0f }
-            });
-            if (!(await session.PreflightRequestAsync(request, ct)).Fits) return false;
-            await using var stream = session.ProcessStreamingRequestAsync(request, ct);
-            await foreach (var item in stream)
+            using (item)
             {
-                using (item)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    if (item is TextItem { Type: TextItemType.Default } text) append(text.Text);
-                }
+                ct.ThrowIfCancellationRequested();
+                if (item is TextItem { Type: TextItemType.Default } text) append(text.Text);
             }
-            using var final = await stream.FinalResponse;
-            return final.FinishReason == FinishReason.Stop;
         }
-        finally { await model.UnloadAsync(); }
+        using var final = await stream.FinalResponse;
+        return final.FinishReason == FinishReason.Stop;
     }
 
     public void Dispose() => manager?.Dispose();
