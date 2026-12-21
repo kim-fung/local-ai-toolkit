@@ -90,7 +90,8 @@ $reviewed=Get-Fingerprint $source 'Checkout' $checkoutHashes
 if ($reviewed -eq 'absent') { throw "Missing checkout source: $PluginRoot/skills/$Skill. Verify the trusted checkout." }
 if ($Action -eq 'Doctor') { 'Doctor: read-only project check.' }
 elseif (!$Apply) { 'Dry run: no files will be changed.' }
-"$Action $target from $source (SHA256 inventory $reviewed)"
+"$Action $target"
+"Checkout: $source (SHA256 inventory $reviewed)"
 foreach ($root in $roots.Values) {
     $candidate=Join-Path $base "$root/skills/$Skill"
     if ((Test-Directory $candidate) -and $candidate -ne $target) { throw "Duplicate or conflicting project copy: $candidate" }
@@ -128,8 +129,10 @@ if ($actual -cne $current) {
 }
 "Installed: $current; history: $history ($count changes)"
 if ($Action -in 'Doctor','Install' -and $current -ne 'absent' -and $current -cne $reviewed) {
-    $drift="Managed copy differs from checkout: $(Get-Differences $installedHashes $checkoutHashes). Review the checkout and preview -Action Update without -Apply."
-    if ($Action -eq 'Doctor') { throw $drift }
+    $drift="Managed copy differs from checkout: $(Get-Differences $installedHashes $checkoutHashes). Review the checkout and preview -Action Update without -Apply only if you want its files."
+    if ($Action -eq 'Doctor') {
+        throw "Installation intact: matches verified history. $drift After an intentional rollback, run Doctor from the matching trusted checkout. A second rollback reverses the restoration."
+    }
     throw "Already managed. $drift"
 }
 $next=$reviewed
@@ -149,6 +152,8 @@ switch ($Action) {
         if (!$count) { throw 'No history to roll back' }
         $next=$previous
         $inputFolder=$backup
+        "Rollback destination fingerprint: $next"
+        "A second rollback reverses this change and returns to: $current"
         if ($next -eq 'absent') { 'Rollback will remove the installed copy.' }
         elseif ($next -cne $reviewed) { "Restored files will differ from checkout: $(Get-Differences $backupHashes $checkoutHashes)" }
     }
@@ -203,3 +208,8 @@ try {
     [IO.File]::Delete($busy)
 }
 "PASS: verified $target = $next; recorded $destination"
+if ($Action -eq 'Rollback') {
+    if ($next -eq 'absent') { 'Removal verified. Doctor will report that the skill is not installed.' }
+    elseif ($next -cne $reviewed) { 'Restoration verified. Doctor will report checkout drift here. Run -Action Doctor from the matching trusted checkout.' }
+    else { 'Restoration verified. Run -Action Doctor from this checkout.' }
+}

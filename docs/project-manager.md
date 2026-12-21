@@ -1,4 +1,4 @@
-# Manage one project skill (0.7 preview)
+# Manage one project skill (0.8 preview)
 
 Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1` and the selected `plugins/windows-local-ai/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
 
@@ -29,9 +29,15 @@ pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Doctor -Project 'C:\wor
 
 All changes default to a dry run. Each invocation checks the exact allowlisted tree and a SHA-256 inventory of relative names and file contents. Unknown files, extra directories, links, edited copies and inconsistent history block changes. Keep the same file allowlist across revisions. If the layout changes, use the original trusted checkout to review and retire the old installation separately.
 
+## Verify a rollback
+
+1. Preview `-Action Rollback` with the same project, host and skill. Check `Rollback destination fingerprint` against the SHA-256 inventory you intend to restore. `Checkout` identifies the comparison source; rollback copies from the latest record's `before/`. A destination of `absent` removes the copy.
+2. After review, repeat with `-Apply`. Compare `PASS: verified <target> = <fingerprint>` with the preview. The manager checked the final target and recorded the change. **A second rollback reverses the restoration**, returning to the fingerprint shown in the preview. It does not step further back through history.
+3. For a restored copy, run `-Action Doctor` from the trusted checkout matching that fingerprint. If you run it from a different revision, `Installation intact: matches verified history` followed by checkout drift means the restoration agrees with local history. Doctor still exits nonzero when the bytes differ. For `absent`, expect `Removal verified` and a nonzero `not installed` result from Doctor.
+
 ## Read the diagnostics
 
-- **`Managed copy differs from checkout: references/proof.md`** means the installation agrees with history. Review that resource in the checkout. To adopt it, preview `-Action Update` with the same project, host and skill. `Update files` lists the differences. Apply only after review, then run `Doctor` again. After a deliberate rollback, check against the corresponding trusted checkout.
+- **`Managed copy differs from checkout: references/proof.md`** identifies a difference without establishing which copy is newer. Review that resource in the checkout. To adopt it, preview `-Action Update` with the same project, host and skill. `Update files` lists the differences. Apply only after review, then run `Doctor` again.
 - **`Edited installation`** means the recorded inventory failed. Preserve the target and history before recovery. The listed differences compare the target with today's checkout. History records one aggregate hash, so even zero differences from today's checkout cannot prove the recorded copy is intact.
 - **`Installation: Missing: references/proof.md`** identifies the missing relative resource. For `Checkout`, verify the trusted source first. For `Installation` or a numbered `Backup`, follow recovery below. Avoid patching individual files from a different revision.
 

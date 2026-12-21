@@ -142,6 +142,8 @@ try {
     [IO.File]::WriteAllBytes($source,$sourceBytes)
     [IO.File]::Copy($source,$entry,$true)
     Check ((Inventory $target) -ceq $originalBytes -and @(Get-ChildItem -LiteralPath $history -Force).Count -eq 1) 'unsafe upgrades left installation and history intact'
+    $baseline=Join-Path $scratch 'baseline checkout'
+    Copy-Item -LiteralPath $checkout -Destination $baseline -Recurse
     [IO.File]::AppendAllText($checkoutResource,"`nPRIVATE-FIXTURE`n")
     Reject { & $manager @options -Action Doctor } 'differs from checkout: references/proof\.md\. Review.*-Action Update'
     [IO.File]::AppendAllText($source,"`nScratch revision`n")
@@ -178,20 +180,36 @@ try {
     [IO.Directory]::Move($firstHistory,"$scratch\first-install-evidence")
     & $manager @first -Action Install -Apply | Out-Null
     & $manager @first -Action Doctor | Out-Null
+    $removal=(& $manager @first -Action Rollback -Apply) -join "`n"
+    Check ($removal -match 'Rollback destination fingerprint: absent' -and $removal -match 'Removal verified' -and ![IO.Directory]::Exists("$fresh/.opencode/skills/$id")) 'rollback to absence'
+    Reject { & $manager @first -Action Doctor } 'not installed'
     & $manager @options -Action Update -Apply | Out-Null
     & $manager @options -Action Doctor | Out-Null
     $plan=(& $manager @options -Action Rollback) -join "`n"
     Check ($plan -cmatch "Rollback files: SKILL\.md, references/proof\.md`n" -and $plan -match 'will differ from checkout' -and $plan -notmatch 'PRIVATE-FIXTURE') 'rollback compares against backup'
     $latest=Get-ChildItem -LiteralPath $history | Sort-Object Name | Select-Object -Last 1
+    $originalHash=$committed.Substring(9)
+    $updatedHash=$latest.Name.Substring(9)
+    Check ($plan.Contains("Rollback destination fingerprint: $originalHash") -and $plan.Contains("A second rollback reverses this change and returns to: $updatedHash")) 'rollback direction and reversal'
     $priorResource=Join-Path $latest.FullName "before/$resource"
     [IO.File]::Move($priorResource,$savedResource)
     Reject { & $manager @options -Action Rollback -Apply } 'Backup 00000002: Missing: references/proof\.md'
     Check ((Inventory $target) -ceq $replacement -and @(Get-ChildItem -LiteralPath $history -Force).Count -eq 2) 'incomplete rollback blocked before moves'
     [IO.File]::Move($savedResource,$priorResource)
     & $manager @options -Action Doctor | Out-Null
-    & $manager @options -Action Rollback -Apply | Out-Null
+    $restored=(& $manager @options -Action Rollback -Apply) -join "`n"
+    Check ($restored.Contains("PASS: verified $target = $originalHash;") -and $restored -match 'Restoration verified.*checkout drift.*-Action Doctor.*matching trusted checkout') 'verified rollback guidance'
     Check ((Inventory $target) -ceq $originalBytes) 'all rollback bytes'
-    Reject { & $manager @options -Action Doctor } 'differs from checkout: SKILL\.md, references/proof\.md'
+    Reject { & $manager @options -Action Doctor } 'Installation intact: matches verified history.*differs from checkout: SKILL\.md, references/proof\.md.*second rollback reverses the restoration'
+    $report=(& pwsh -NoProfile -File $manager -Project $project -HostName OpenCode -Action Doctor -Apply 2>&1) -join "`n"
+    Check ($LASTEXITCODE -ne 0 -and $report.Contains("Installed: $originalHash;") -and $report -notmatch 'PASS:|PRIVATE-FIXTURE') 'Doctor exits nonzero on drift'
+    Check ((Inventory $target) -ceq $originalBytes -and @(Get-ChildItem -LiteralPath $history -Force).Count -eq 3) 'drift check remains read-only'
+    $matching=(& "$baseline/tools/manage-project.ps1" @options -Action Doctor) -join "`n"
+    Check ($matching.Contains("Installed: $originalHash;") -and $matching -match 'PASS: managed files match checkout') 'matching checkout verifies restored copy'
+    $reversed=(& $manager @options -Action Rollback -Apply) -join "`n"
+    Check ($reversed.Contains("PASS: verified $target = $updatedHash;") -and $reversed -match 'Run -Action Doctor from this checkout' -and (Inventory $target) -ceq $replacement) 'second rollback restores updated bytes'
+    & $manager @options -Action Doctor | Out-Null
+    & $manager @options -Action Rollback -Apply | Out-Null
     & $manager @options -Action Uninstall | Out-Null
     Check ([IO.File]::Exists($entry)) 'uninstall preview'
     & $manager @options -Action Uninstall -Apply | Out-Null
@@ -201,6 +219,7 @@ try {
     Check ([IO.File]::ReadAllText($other).Equals('keep')) 'unrelated sibling'
     $record=Get-ChildItem -LiteralPath $history | Sort-Object Name | Select-Object -Index 1
     [IO.File]::AppendAllText((Join-Path $record.FullName 'before/SKILL.md'),'tampered')
+    Reject { & $manager @options -Action Doctor } 'Invalid backup'
     Reject { & $manager @options -Action Rollback -Apply } 'Invalid backup'
     foreach ($pair in @{'Claude'='.claude';'Copilot'='.github';'Codex'='.agents'}.GetEnumerator()) {
         $folder=Join-Path $scratch $pair.Key
