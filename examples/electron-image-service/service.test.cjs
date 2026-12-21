@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { install } = require('./service.cjs');
+const { EventEmitter } = require('node:events');
+const { createAuthorizer } = require('./host.cjs');
 
 const frame = () => ({ origin: 'app://editor', url: 'app://editor/index.html' });
 const windowSender = () => ({ mainFrame: frame(), isDestroyed: () => false });
@@ -64,6 +66,7 @@ test('cancel is window scoped and draining jobs still occupy both slots', async 
   const first = call(a, 'describe', 'img1');
   const second = call(b, 'describe', 'img3');
   assert.deepEqual(await call(b, 'cancel', 'img1'), { status: 'denied' });
+  assert.equal(jobs[1].signal.aborted, false);
   assert.deepEqual(await call(b, 'cancel'), { status: 'cancelled' });
   assert.equal(jobs[0].signal.aborted, false);
   assert.equal(jobs[1].signal.aborted, true);
@@ -97,4 +100,45 @@ test('backend errors and malformed captions stay local and release capacity', as
     assert.deepEqual(await result, { status: 'unavailable' });
   }
   assert.equal(jobs.length, 5);
+});
+
+test('reauthorization removes old listeners and revokes before granting', () => {
+  const events = ['did-start-navigation', 'render-process-gone', 'destroyed'];
+  const wc = new EventEmitter();
+  const win = { webContents: wc };
+  const calls = [];
+  const authorize = createAuthorizer((sender, id) => {
+    assert.equal(sender, wc);
+    calls.push(`grant ${id}`);
+    return () => calls.push(`revoke ${id}`);
+  });
+  const first = authorize(win, 1);
+  const second = authorize(win, 2);
+  assert.deepEqual(events.map(name => wc.listenerCount(name)), [1, 1, 1]);
+  first();
+  wc.emit('did-start-navigation');
+  second();
+  assert.deepEqual(events.map(name => wc.listenerCount(name)), [0, 0, 0]);
+  assert.deepEqual(calls, ['grant 1', 'revoke 1', 'grant 2', 'revoke 2']);
+  const cleanup = authorize(win, 3);
+  cleanup();
+  cleanup();
+  assert.equal(calls.length, 6);
+  assert.deepEqual(wc.eventNames(), []);
+});
+
+test('selection suppresses stale rejections and reports current transport failures', async () => {
+  const { createSelector } = await import('./selection.mjs');
+  let rejectOld;
+  const select = createSelector({
+    describe: id => id === 'old' ? new Promise((_, reject) => { rejectOld = reject; })
+      : Promise.resolve({ status: 'ok', caption: 'Synthetic B' }),
+    cancel: async () => { throw new Error('transport'); }
+  });
+  const old = select('old');
+  assert.deepEqual(await select('new'), { status: 'ok', caption: 'Synthetic B' });
+  rejectOld(new Error('late transport failure'));
+  await assert.doesNotReject(old);
+  assert.equal(await old, undefined);
+  assert.deepEqual(await select(null), { status: 'unavailable' });
 });
