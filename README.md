@@ -1,6 +1,6 @@
 # windows-local-ai
 
-**0.4.0-preview.1 · Independent project · Local preview**
+**0.5.0-preview.1 · Independent project · Local preview**
 
 Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
 
@@ -45,8 +45,10 @@ Look for a recommendation with a reason, a relevant alternative, and a clear dis
 
 ## Try a focused example
 
-- [Run a batch through a tiny ONNX graph](examples/windows-ml-smoke/README.md) and check each decision against independent arithmetic using approved cached Windows ML libraries.
-- [Check a deployment plan](examples/deployment-preflight/README.md) for incompatible targets, offline delivery, rights and memory limits using fictional manifests.
+- [Classify RGB swatches](examples/windows-ml-smoke/README.md) with a small synthetic ONNX graph and approved cached Windows ML libraries. Compare channel order, scores and labels against independent arithmetic.
+- [Check an x64 and Arm64 rollout](examples/deployment-preflight/README.md) for incompatible assets, update space, rights and offline rollback using fictional manifests.
+- [Compare two streaming routes](examples/performance-lab/README.md) on quality, failures, first-token delay, throughput and peak memory with synthetic measurements.
+- [Draft an image description](examples/windows-ai-operations/README.md) using a Windows AI adapter with simulated readiness, cancellation and moderation tests.
 - [Summarize two synthetic notes](examples/foundry-local-notes/README.md) with an offline test double and a separate, unverified Foundry Local adapter.
 - [Connect desktop OCR](examples/desktop-ocr/README.md) to a WPF view while keeping cancel, retry and copy state consistent.
 - [Handle streaming failure and rollback in .NET](examples/dotnet-local-pipeline/README.md) using synthetic providers.

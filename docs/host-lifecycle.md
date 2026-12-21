@@ -17,7 +17,7 @@ The last command checks both opt-in gates. Without `-RunLocal`, discovery exits 
 
 ## Observed on 2026-12-21
 
-PowerShell 7.6.11, working-tree plugin manifest `0.4.0-preview.1` during 0.5 preview development. Both discovery commands and the release-input checks passed.
+PowerShell 7.6.11. Both discovery commands passed during development with the 0.4 manifest and again with `0.5.0-preview.1`. The release-input checks passed. The final script treats a failed OpenCode location disposal as an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
 
 | Check | OpenCode 2.6.6 | Copilot CLI 1.0.114-0 |
 | --- | --- | --- |

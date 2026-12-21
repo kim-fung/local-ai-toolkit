@@ -4,9 +4,15 @@ Start with a non-sensitive sample repository. Choose **one** route for a host. I
 
 ## Choose the right ZIP
 
-Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. In `dist/0.4.0-preview.1/`, compare `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>` with the matching entry in `SHA256SUMS`. An adjacent checksum detects accidental change; for distribution, obtain the expected digest from a trusted independent channel as well.
+Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
-| Filename before `-0.4.0-preview.1.zip` | Contains | Extract to |
+```powershell
+pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.5.0-preview.1 -ConsistencyOnly
+```
+
+An adjacent checksum detects accidental change. For an independently supplied release, replace `-ConsistencyOnly` with `-ExpectedListHash <trusted SHA-256 of SHA256SUMS>`. Obtain that digest through a separate trusted channel before extracting. This verifies bytes, not publisher rights.
+
+| Filename before `-0.5.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-migrate` | Switching and rollback workflow | Same parent, in its own folder |
@@ -17,6 +23,8 @@ The standalone ZIP already includes the skill ID folder. Check for exactly one f
 
 ## Project-local folders
 
+For a standalone skill, copy the selected complete folder under the appropriate parent. Do not put a nested plugin tree there. Paths below were checked against published documentation on 2026-12-21. In [local lifecycle checks](host-lifecycle.md) both clients listed a skill even when its guide was missing. Confirm the active path and compare the complete folder with the trusted checkout of the matching version. Then start a fresh conversation.
+
 For example, from this checkout in PowerShell, choose an existing project you control. This example installs the main skill for OpenCode. Skip it when using a plugin.
 
 ```powershell
@@ -24,7 +32,8 @@ $project = 'C:\Projects\MyApp'   # change this first
 $id = 'windows-local-ai'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/0.4.0-preview.1/$id-0.4.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/0.5.0-preview.1/$id-0.5.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+pwsh -NoProfile -File tools/verify-installed.ps1 -Folder (Join-Path $parent $id)
 ```
 
 | Surface | Parent | Recovery check |
