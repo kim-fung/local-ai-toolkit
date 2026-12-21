@@ -2,6 +2,10 @@
 param([switch]$CheckInventory, [switch]$CheckBindings, [switch]$SkipExamples)
 
 $ErrorActionPreference = 'Stop'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
 $repo = Split-Path $PSScriptRoot
 function Run-Check([string]$Label, [string]$Command, [string[]]$Arguments) {
     Write-Output "== $Label =="

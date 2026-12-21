@@ -1,7 +1,7 @@
 param([switch]$RunLocal)
 $ErrorActionPreference = 'Stop'
 $smoke = Join-Path $PSScriptRoot 'smoke.ps1'
-if (!(Test-Path $smoke -PathType Leaf)) { throw 'Expected an opt-in smoke.ps1 entry point' }
+if (!(Test-Path -LiteralPath $smoke -PathType Leaf)) { throw 'Expected an opt-in smoke.ps1 entry point' }
 
 function Check($code, $expected, [switch]$Enabled) {
     $output = & $smoke -RunLocal:$Enabled

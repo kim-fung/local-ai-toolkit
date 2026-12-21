@@ -37,11 +37,11 @@ try {
         if (!(Test-Path -LiteralPath $item)) { Block 'requires SDK 11.0.101 and .NET 11.0.1' }
     }
     # Call Roslyn directly: no restore, project evaluation or package sources.
-    $references = Get-ChildItem $refs -Filter '*.dll' | ForEach-Object { "-r:$($_.FullName)" }
+    $references = Get-ChildItem -LiteralPath $refs -Filter '*.dll' | ForEach-Object { "-r:$($_.FullName)" }
     & $hostExe $compiler -nologo -noconfig -nostdlib @references "-r:$temp/Microsoft.ML.OnnxRuntime.dll" "-out:$temp/Smoke.dll" "$PSScriptRoot/Smoke.cs"
     if ($LASTEXITCODE) { exit 1 }
     '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.1"}}}' |
-        Set-Content "$temp/Smoke.runtimeconfig.json"
+        Set-Content -LiteralPath "$temp/Smoke.runtimeconfig.json"
     & $hostExe "$temp/Smoke.dll" --run-local
     exit $LASTEXITCODE
 } finally {

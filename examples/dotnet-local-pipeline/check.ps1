@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
-Push-Location $PSScriptRoot
+Push-Location -LiteralPath $PSScriptRoot
 try {
     dotnet build Pipeline.csproj -c Release --nologo -warnaserror
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
