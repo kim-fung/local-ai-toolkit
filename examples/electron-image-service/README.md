@@ -8,6 +8,35 @@ node --test service.test.cjs caption.test.cjs
 
 No install, network, image files or UI. `service.test.cjs` exercises the main handlers, host cleanup and renderer selection with synthetic windows, a fake IPC registry and manually settled jobs. `caption.test.cjs` also forks **real Node child processes** with synthetic RGB pixels. `stub.cjs` calls the same `worker.cjs` entry function with a fake Transformers runtime. Tests cover settings, IPC, cancellation, deadline, startup failure, generation and disposal errors, invalid output and recovery. The success string is a marker. **Unexecuted:** production runtime import, model assets, native inference, placement, quality, Electron and packaged Windows/Mac operation.
 
+## Startup selection and deployment evidence (0.5 preview)
+
+The default after opt-in is the existing portable CPU pack. For an editor with its own approved Windows accelerator worker, pass these additional **main-process only** settings to `startImages`:
+
+```js
+preferWindows: true,
+allowCpu: true, // default; set false if the portable pack is not approved
+verifyWindows: root => verifiedInstallations.get(root)
+```
+
+`verifiedInstallations` is a trusted host snapshot prepared before startup. No accelerator implementation or verifier ships here. Only Windows x64 and arm64 consult this synchronous lookup. Example value for an arm64 process:
+
+```js
+{ platform: 'win32', arch: 'arm64', protocol: 1, verified: true, localOnly: true, ready: true }
+```
+
+| Startup condition | Result |
+| --- | --- |
+| No opt-in, missing decoder, relative path, `..`, ASAR ancestor or Windows path without a drive letter | Disabled before either pack loads |
+| Windows preference and matching approved, ready snapshot | Use `resources/caption-windows/<arch>/node.exe` and adjacent `worker.cjs` |
+| Missing, throwing, mismatched or unready snapshot; unsupported architecture; Mac or other portable host; preference off | Try `resources/caption/caption.cjs` only if CPU is allowed. Mac and portable builds use `node`; Windows uses `node.exe`. |
+| No eligible pack or CPU factory fails to load | Authorized requests return `unavailable` without decoding. Manual editing remains available. |
+
+For Windows support include `caption.cjs` beside `host.cjs` in the base app as the shared child supervisor. Keep the standalone CPU pack layout below unchanged. Protocol 1 uses one child per request: receive one `{width, height, rgb}` copy via advanced IPC, return one nonblank string (maximum 500 UTF-16 units), dispose and exit successfully. Exit on parent disconnect. Both routes use the same preview bounds, abort handling, 60-second deadline and two service slots held until close. A launch error, provider loss or bad reply after selection yields `unavailable`; no second provider receives the image. Reassess the pack on an approved restart. The `windows` label identifies the chosen adapter only.
+
+**Deployment gates:** Before recording `verified`, validate the signed release manifest against the actual immutable root, executable, scripts, native dependencies, model revision, redistribution rights and target architecture. Check canonical paths and reject redirection outside the installation. The path checks in this example are lexical only. Record `localOnly` and `ready` only after offline policy checks and a bounded, isolated capability check for that build and machine. Invalidate stale evidence on changes. Keep platform-specific imports inside the optional child. Exclude the Windows pack from Mac builds. Do not supply the test overrides `platform`, `arch`, `load` or `spawnWorker` in production.
+
+**What the tests prove:** Injected snapshots and loaders exercise target paths (including spaces), policy, mismatches, missing dependencies and fallback. The Windows dispatch test checks the intended executable and entry paths, then substitutes the running Node executable and `stub.cjs` for real IPC. A missing executable exercises startup failure; simulated children exercise delayed close after failed termination. These checks do not inspect installed files, verify signatures, probe hardware or demonstrate acceleration. Installed-build evidence remains open below.
+
 ## Optional CPU caption worker (source-checked, real model unexecuted)
 
 Use this candidate only after comparing the editor's current worker, memory budget and distribution rights. Keep manual descriptions available. Nothing here installs packages or fetches weights. The trusted host must explicitly enable this path after approval and user opt-in.
@@ -80,7 +109,7 @@ const select = createSelector(window.images);
 
 Ignore `undefined` and treat `ok.caption` as untrusted plain text for human review. Never overwrite authored alt text. `denied` leaves work unchanged; `cancelled` has no caption. A valid selection cancels prior work in that window even if both global slots are occupied (`busy`, no queue; retry explicitly). Cancellation signals the adapter immediately but the original promise and slot wait for settlement. A hung adapter can exhaust capacity: require a worker deadline and confirmed termination before settling, not just a timer racing inference.
 
-`allowedAssets` is a main-owned Map from opaque IDs to immutable string handles. Both use 1–64 ASCII letters, digits, `_` or `-`. The service snapshots at most 4,096 entries across all windows. Invalid entries or overflow deny the entire incoming grant; scope large collections to a smaller working set and reauthorize explicitly. Never derive a path from an ID. `describeLocal(handle, { signal, device: 'cpu' })` must dispatch off the main thread, enforce local-only CPU execution and return a nonblank caption of at most 500 UTF-16 units. Reject if assets are missing or invalid; failures become `unavailable`. No automatic download, upload, telemetry, remote fallback or provider switching. The adapter is trusted code, not sandboxed by this contract. Prefer a qualified existing cross-platform worker over another runtime; keep manual descriptions if none qualifies.
+`allowedAssets` is a main-owned Map from opaque IDs to immutable string handles. Both use 1–64 ASCII letters, digits, `_` or `-`. The service snapshots at most 4,096 entries across all windows. Invalid entries or overflow deny the entire incoming grant; scope large collections to a smaller working set and reauthorize explicitly. Never derive a path from an ID. `describeLocal(handle, { signal, device })` receives the startup selection (`cpu` by default or `windows`) from main. Dispatch off the main thread, enforce local-only execution and return a nonblank caption of at most 500 UTF-16 units. Reject if assets are missing or invalid; failures become `unavailable`. No automatic download, upload, telemetry, remote fallback or mid-request provider switching. The adapter is trusted code, not sandboxed by this contract. Prefer a qualified existing cross-platform worker over another runtime; keep manual descriptions if none qualifies.
 
 ## Manual host checklist (all open)
 

@@ -1,5 +1,5 @@
 const { fork } = require('node:child_process');
-const { isAbsolute, join } = require('node:path');
+const { isAbsolute, join, win32 } = require('node:path');
 
 // The host supplies an already oriented, opaque sRGB preview. Never serialize
 // the original handle: it could contain unrelated metadata or a pooled buffer.
@@ -12,11 +12,14 @@ function preview({ width, height, rgb }) {
 }
 
 // All startup parameters are trusted host constants. Tests observe the real fork.
-exports.createCaptioner = function createCaptioner({ enabled, nodePath,
-  worker = join(__dirname, 'worker.cjs'), timeoutMs = 60_000, spawnWorker = fork }) {
+exports.createCaptioner = settings => supervise({ worker: join(__dirname, 'worker.cjs'), ...settings }, 'cpu', isAbsolute);
+exports.createWindowsCaptioner = settings => supervise(settings, 'windows', win32.isAbsolute);
+
+function supervise({ enabled, nodePath,
+  worker, timeoutMs = 60_000, spawnWorker = fork }, selected, absolute) {
   return async function describeLocal(handle, { signal, device }) {
-    if (enabled !== true || device !== 'cpu' || signal.aborted ||
-        !isAbsolute(nodePath) || !isAbsolute(worker) ||
+    if (enabled !== true || device !== selected || signal.aborted ||
+        !absolute(nodePath) || !absolute(worker) ||
         !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) {
       throw new Error('Captioning unavailable');
     }
@@ -52,4 +55,4 @@ exports.createCaptioner = function createCaptioner({ enabled, nodePath,
       } catch { stop(); }
     });
   };
-};
+}

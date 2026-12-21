@@ -1,5 +1,5 @@
 // Install once per main process. Only trusted host code receives grant().
-exports.install = function install(ipcMain, describeLocal) {
+exports.install = function install(ipcMain, describeLocal, device = 'cpu') {
   const grants = new WeakMap();
   let running = 0;
   let retained = 0;
@@ -40,7 +40,7 @@ exports.install = function install(ipcMain, describeLocal) {
     running++;
     let caption;
     try {
-      caption = await describeLocal(grant.assets.get(id), { signal: job.signal, device: 'cpu' });
+      caption = await describeLocal(grant.assets.get(id), { signal: job.signal, device });
     } catch {
       // Do not serialize worker errors, paths or diagnostics to the renderer.
     } finally {

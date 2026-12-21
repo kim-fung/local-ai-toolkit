@@ -1,27 +1,56 @@
-const { isAbsolute, join } = require('node:path');
+const { win32, posix } = require('node:path');
 const { install } = require('./service.cjs');
 
-// Keep this module in the base app. Only the optional pack lives outside ASAR.
-exports.startImages = function startImages(ipcMain, { optedIn, resourcesPath,
-  makePreview, load = require }) {
-  let describe = async () => undefined;
-  if (optedIn === true && typeof makePreview === 'function' &&
-      typeof resourcesPath === 'string' && isAbsolute(resourcesPath)) {
+// Main-only startup inputs. Platform overrides and spawnWorker are test seams.
+function select({ optedIn, resourcesPath, makePreview, load = require,
+  platform = process.platform, arch = process.arch, preferWindows, verifyWindows,
+  allowCpu = true, spawnWorker }) {
+  const windows = platform === 'win32';
+  const path = windows ? win32 : posix;
+  if (optedIn !== true || typeof makePreview !== 'function' ||
+      typeof resourcesPath !== 'string' || !path.isAbsolute(resourcesPath) ||
+      (windows && !/^[a-z]:[\\/]/i.test(resourcesPath)) ||
+      resourcesPath.split(/[\\/]/).some(part => part === '..' || /\.asar$/i.test(part))) return;
+
+  if (windows && preferWindows === true && ['x64', 'arm64'].includes(arch) &&
+      typeof verifyWindows === 'function') {
+    const root = path.join(resourcesPath, 'caption-windows', arch);
     try {
-      const root = join(resourcesPath, 'caption');
-      const caption = load(join(root, 'caption.cjs')).createCaptioner({
-        enabled: true,
-        nodePath: join(root, process.platform === 'win32' ? 'node.exe' : 'node')
-      });
-      describe = async (handle, options) => {
-        const image = await makePreview(handle, options.signal);
-        if (!options.signal.aborted) return caption(image, options);
-      };
+      // Read an already verified host snapshot. No in-process native probe.
+      const pack = verifyWindows(root);
+      if (pack?.platform === platform && pack.arch === arch && pack.protocol === 1 &&
+          pack.verified === true && pack.localOnly === true && pack.ready === true) {
+        const caption = require('./caption.cjs').createWindowsCaptioner({
+          enabled: true, nodePath: path.join(root, 'node.exe'),
+          worker: path.join(root, 'worker.cjs'), spawnWorker
+        });
+        return { device: 'windows', caption };
+      }
     } catch {
-      // An absent or broken optional pack leaves authorized requests unavailable.
+      // Missing or incompatible installation. CPU still needs separate approval.
     }
   }
-  return exports.createAuthorizer(install(ipcMain, describe));
+  if (allowCpu !== true) return;
+  const root = path.join(resourcesPath, 'caption');
+  try {
+    const caption = load(path.join(root, 'caption.cjs')).createCaptioner({
+      enabled: true, nodePath: path.join(root, windows ? 'node.exe' : 'node')
+    });
+    if (typeof caption === 'function') return { device: 'cpu', caption };
+  } catch {
+    // A broken portable pack leaves the handlers available for manual editing.
+  }
+}
+
+exports.startImages = function startImages(ipcMain, settings) {
+  const adapter = select(settings);
+  const { makePreview } = settings;
+  const describe = async (handle, options) => {
+    if (!adapter) return;
+    const image = await makePreview(handle, options.signal);
+    if (!options.signal.aborted) return adapter.caption(image, options);
+  };
+  return exports.createAuthorizer(install(ipcMain, describe, adapter?.device));
 };
 
 exports.createAuthorizer = function createAuthorizer(grant) {
