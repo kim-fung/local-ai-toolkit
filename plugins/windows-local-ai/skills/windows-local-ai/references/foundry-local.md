@@ -1,6 +1,6 @@
 # Foundry Local: ship a notes summarizer that survives disconnection
 
-**Ask first: must the first summary work before this PC ever connects, or can someone approve setup once?** For a single-user Windows app that can acquire a suitable model once, try the embedded SDK. The app owns provisioning, progress, cancellation and recovery. No CLI, Azure deployment or HTTP listener is needed. If nothing may be fetched, require a licensed, pre-staged deployment and prove clean offline startup. Otherwise keep the notes editable and explain what is missing.
+**If provisioning is undecided, ask: must the first summary work before this PC ever connects, or can someone approve setup once?** For a single-user Windows app that can acquire a suitable model once, try the embedded SDK. The app owns provisioning, progress, cancellation and recovery. No CLI, Azure deployment or HTTP listener is needed. If nothing may be fetched, require a licensed, pre-staged deployment and prove clean offline startup. Otherwise keep the notes editable and explain what is missing.
 
 Scope: C# `Microsoft.AI.Foundry.Local` [2.5.0 release, 17 November 2026](https://github.com/microsoft/Foundry-Local/releases/tag/v2.5.0). All sources below checked **2026-12-21**. Use [Learn's native chat walkthrough](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-native-chat-completions) for the overall flow. Even the [tagged sample dependencies](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/samples/cs/Directory.Packages.props) pin the SDK to 2.2.1. Check the resolved package, native runtime and target architecture in the installed build. Don't mix older chat clients or preview CLI behavior into this session example.
 
@@ -13,7 +13,7 @@ Scope: C# `Microsoft.AI.Foundry.Local` [2.5.0 release, 17 November 2026](https:/
 ## Split setup from ordinary startup
 
 1. **Before network use**, show who supplies each asset, destinations, sizes, storage location, terms and whether drivers or administrator action are needed. Obtain permission for the actual scope, including catalog traffic and providers. If sizes require discovery, ask for metadata access first. On refusal, don't initialize a potentially networked path or substitute a remote model. Even [CLI model listing](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-foundry-local-cli) can acquire providers.
-2. **Initialize once per process.** Set `AppName` and `DisableNonessentialTelemetry = true` on `Configuration` before `await FoundryLocalManager.CreateAsync(configuration, logger)`. Retain `FoundryLocalManager.Instance` until shutdown. Use a logger that excludes notes and outputs. [Usage tracing defaults on](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cpp/docs/Privacy.md); this setting alone doesn't establish zero traffic.
+2. **Initialize once per process.** Set `AppName` and `DisableNonessentialTelemetry = true` on `Configuration` before `await FoundryLocalManager.CreateAsync(configuration, logger)`. For [in-process use](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/README.md), keep `UseSharedHost` false and do not start a web listener. Retain `FoundryLocalManager.Instance` until shutdown. Use a logger that excludes notes and outputs. [Usage tracing defaults on](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cpp/docs/Privacy.md); this setting alone doesn't establish zero traffic.
 3. **Provision only in approved setup.** Call `manager.DiscoverEps()` and inspect registration. For missing approved providers, `await manager.DownloadAndRegisterEpsAsync(names, ct)` with the agreed names; inspect the result and recheck registration. Don't copy the [sample's unconditional provider download](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/samples/cs/hello-world/Program.cs). See [manager overloads](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/FoundryLocalManager.cs).
 4. **Resolve and verify.** Use `var catalog = await manager.GetCatalogAsync(ct);` then `var model = await catalog.GetModelVariantAsync(approvedId, ct);`. Treat null as unavailable. Unlike [alias lookup](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/src/Catalog.cs), this requests a variant by ID. If `await model.IsCachedAsync(ct)` is false, only approved setup may call `await model.DownloadAsync(progress, ct)`. Recheck cache, identity and integrity before load. Preserve catalog metadata and access under the intended user, not just the installer account.
 5. **Recover explicitly.** On cancellation, disk exhaustion or interruption, leave setup incomplete. Wait for work to settle, recheck assets and space, and offer an explicit retry for missing or invalid components. Don't assume byte-level resume or delete a shared cache. Keep the last verified revision until replacement passes. On ordinary startup skip acquisition; if catalog access, provider registration or validation fails, identify the missing prerequisite and offer authorized repair later.
@@ -62,9 +62,10 @@ static async Task<string> SummarizeAsync(IModel model, string note,
         }
         using var final = await stream.FinalResponse;
         ct.ThrowIfCancellationRequested();
-        if (final.FinishReason != FinishReason.Stop || draft.Length == 0)
+        var summary = draft.ToString();
+        if (final.FinishReason != FinishReason.Stop || string.IsNullOrWhiteSpace(summary))
             throw new InvalidOperationException($"Incomplete summary: {final.FinishReason}");
-        return draft.ToString();
+        return summary;
     }
     finally { await model.UnloadAsync(); }
 }

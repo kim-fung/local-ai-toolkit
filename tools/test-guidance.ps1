@@ -10,7 +10,7 @@ $assertions = @{
     'references/foundry-local.md' = @('IsNullOrWhiteSpace','FinishReason\.Stop','offline','DownloadAndRegisterEpsAsync','UnloadAsync')
     'references/windows-ml.md' = @('mixed execution','quality','CPU','device loss','experimental','no end-user distribution')
     'references/integration.md' = @('Electron','WinForms','WinUI','WPF','Tauri','Flutter','Node\.js','Python','C\+\+','revok')
-    'references/selection.md' = @('no automatic engine switch','vendor SDK','mandatory NPU','Ollama','llama.cpp','Foundry Local')
+    'references/selection.md' = @('no automatic engine switch','vendor SDK','(mandatory|required) NPU','Ollama','llama\.cpp','Foundry Local')
     'SKILL.md' = @('advice','no unsolicited migration','Prefer Microsoft when comparable','failed route','No silent cloud fallback')
 }
 $missing = foreach ($name in $assertions.Keys) {

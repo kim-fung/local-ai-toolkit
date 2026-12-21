@@ -2,7 +2,7 @@
 
 **Start with the working app.** For a Windows defect classifier, consider modern Windows ML when Windows-managed execution providers (EPs) could simplify deployment across PCs. It supplies ONNX Runtime (ORT); keep the existing preprocessing, decision rules and UI. Don't port a working cross-platform ORT stack just because one chip dominates the fleet. This is not the legacy `Windows.AI.MachineLearning` API. For an unrelated installer bug, debug the installer; don't add inference dependencies.
 
-Ask first: **If the NPU is unavailable, may the app classify on CPU?** Record the answer, required devices, offline boundary (including first launch), maximum missed-defect rate and response deadline before changing anything. Advice needs no inspection. Obtain explicit permission separately for project edits, device inspection, provisioning, test execution and trace collection. Without access, give the procedure and mark results unverified.
+If placement is unclear and changes the plan, ask: **If the NPU is unavailable, may the app classify on CPU?** Record the answer, required devices, offline boundary (including first launch), maximum missed-defect rate and response deadline. Use the project's existing permissions for ordinary edits and tests. Obtain specific permission for device inspection, provisioning and trace collection. Without access, give the procedure and mark results unverified.
 
 Sources and release examples checked 2026-12-21. Recheck support before shipping.
 

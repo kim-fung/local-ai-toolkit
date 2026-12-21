@@ -16,7 +16,7 @@ Start with the requested outcome. “Should we switch?” ends with advice. A pl
 
 ## Preserve boundaries
 
-Get explicit permission before machine inspection, live runs, downloads, installation, new services, network or policy changes, consequential packaging changes or release. Offer a manual alternative using redacted target versions, manifests and existing traces. Keep private material out of documentation queries. Check any available relevant companion's origin, version, permissions and scope before relying on it. If absent or denied, continue locally or identify the missing evidence; never install or bypass restrictions.
+Require scoped permission for machine inspection, live runs, downloads, installation, new services, network or policy changes, consequential packaging changes or release. Do not request the same permission twice. Offer a manual alternative using redacted target versions, manifests and existing traces. Keep private material out of documentation queries. Check any available relevant companion's origin, version, permissions and scope before relying on it. If absent or denied, continue locally or identify the missing evidence; never install or bypass restrictions.
 
 Keep local-only data local, including history, retrieval, embeddings, tools and diagnostics. A loopback endpoint is not proof. No cloud request construction or transfer without current explicit authorization for the entire payload and destination. Denial, cancellation and safety refusals are terminal. Never duplicate live traffic for comparison. Never splice streams or replay uncertain tool effects.
 
