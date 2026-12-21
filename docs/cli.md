@@ -1,0 +1,58 @@
+# Optional PowerShell CLI
+
+Run [wlai.ps1](../wlai.ps1) from a trusted checkout with PowerShell 7. The CLI stays in the checkout; installing a skill does not install a command. Use a fresh process as shown. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 help
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models list
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples list
+```
+
+Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. There is no download, service, interactive prompt, custom image, query or arbitrary script option.
+
+## Manage one project skill
+
+Use an existing local Windows project. Choose `OpenCode`, `Copilot`, `Claude` or `Codex`. `-Skill` defaults to `windows-local-ai`; use the same exact skill ID throughout the lifecycle. Replace the sample paths before running these commands.
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 install -Project 'C:\work\sample' -HostName Codex
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 doctor -Project 'C:\work\sample' -HostName Codex
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 update -Project 'C:\work\sample' -HostName Codex
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 rollback -Project 'C:\work\sample' -HostName Codex
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 uninstall -Project 'C:\work\sample' -HostName Codex
+```
+
+Review paths, hashes and changes. Append **`-Apply`** only to the specific change you approve. `doctor` checks a managed copy against the checkout and rejects `-Apply`. It fails before the first installation. Rollback can remove a first installation or restore an older copy. Uninstall retains project history. See [project manager](project-manager.md) for backups, recovery and host discovery limits.
+
+## Verify staged assets and preview examples
+
+`models list` describes the reviewed manifest. To check local filenames, lengths and SHA-256 digests, choose `vision`, `search`, `compact` or `all`. Use a trusted, unlinked directory outside the checkout. Verification reads only the selected files; it does not certify licenses or runtime compatibility.
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models verify vision -Directory 'C:\fixtures\models'
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models verify search -Directory 'C:\fixtures\models'
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run vision -Directory 'C:\fixtures\models'
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run search -Directory 'C:\fixtures\models'
+```
+
+Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. Compact is available for verification only.
+
+## Benchmark, test and package
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 benchmark
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 test
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 package -Destination 'C:\builds\new-release'
+```
+
+| Append to the matching command | Effect |
+| --- | --- |
+| `-RunBenchmark` | Writes temporary JSON and runs the [performance lab](../examples/performance-lab/README.md) on invented observations. The `synthetic-only` result makes no hardware performance claim. |
+| `-RunTests` | Runs [test-all.ps1](../tools/test-all.ps1) with `-SkipExamples`, including temporary fixtures and packaging checks. Skips Node and .NET examples. Requires Git and committed package inputs. |
+| `-WritePackages` | Runs [package-all.ps1](../tools/package-all.ps1) from committed Git inputs. Creates parent directories, temporary build files, archives and `SHA256SUMS`. Choose a new local directory outside the checkout without links. Nothing is published. |
+
+## Automation
+
+Inspect `$LASTEXITCODE` immediately after each command. `0` means the requested operation or preview succeeded. `1` indicates a failure such as a missing asset, digest mismatch or failed check. `2` means `USAGE:` (invalid syntax or unsupported options) or a blocked runner (`BLOCKED:` or a blocked benchmark gate). Explicit child exit codes propagate. A successful preview grants no permission to a later invocation.
+
+Run `pwsh -NoProfile -NonInteractive -File ./tools/test-cli.ps1` for isolated CLI checks. These use temporary fixtures and stand-ins for grants that would modify projects, run models, build packages or recursively invoke the suite.
