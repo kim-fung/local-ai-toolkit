@@ -87,6 +87,10 @@ try {
   }
   Expect-ManifestFailure '.agents/plugins/marketplace.json' { param($c) $c.interface.displayName='' } 'Invalid catalog display'
   Expect-ManifestFailure '.agents/plugins/marketplace.json' { param($c) $c.plugins[0].category=1 } 'Invalid catalog display'
+  Expect-ManifestFailure '.agents/plugins/marketplace.json' { param($c) $c.plugins[0].source.path=@() } 'Catalog source mismatch:'
+  Expect-ManifestFailure '.agents/plugins/marketplace.json' { param($c) $c.plugins[0].policy.installation=@('AVAILABLE') } 'Catalog source mismatch:'
+  Expect-ManifestFailure '.github/plugin/marketplace.json' { param($c) $c.plugins[0].source=@() } 'Catalog source mismatch:'
+  Expect-ManifestFailure '.claude-plugin/marketplace.json' { param($c) $c.plugins[0].name=@() } 'Catalog identity mismatch:'
   Expect-ManifestFailure "$PluginRoot/plugin.json" { param($c) $c.keywords[0]=42 } 'Invalid plugin identity'
   Expect-ManifestFailure "$PluginRoot/plugin.json" { param($c) $c.version='1.0.0' } 'Invalid plugin identity'
   foreach ($file in $CatalogFiles) {
