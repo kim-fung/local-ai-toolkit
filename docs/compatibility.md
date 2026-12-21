@@ -1,0 +1,37 @@
+# Compatibility by evidence level
+
+**Observed** means a real host or runtime performed the named operation. **Compiled** means the source built against cached references. **Simulated** means a double or fictional input exercised the workflow. **Guide only** means the target still needs a trial. Read each label against its specific operation.
+
+## Can my agent read the skill?
+
+| Host | Project parent | Evidence and next check |
+|---|---|---|
+| GitHub Copilot CLI 1.0.114-0 | `.github/skills/` | **Observed** project catalog changes and temporary plugin mount/removal. Verify body and guide reads separately. |
+| VS Code Copilot, Visual Studio Copilot, GitHub cloud agent | `.github/skills/` | **Guide only**. Confirm the active harness or evaluated revision. Test desktop behavior on the target machine. |
+| Claude Code / Codex | `.claude/skills/` / `.agents/skills/` respectively | **Guide only**. Confirm the selected source and request the skill explicitly. |
+
+Both [Windows CLI trials](host-lifecycle.md) used PowerShell 7.6.11. Both clients still listed an incomplete skill. [Verify the folder](install.md#project-local-folders) before relying on a catalog result. Versions for untested hosts remain open.
+
+## Will my app run?
+
+| Platform and example | Strongest evidence per operation | Still to verify |
+|---|---|---|
+| Windows x64 · [Windows ML](../examples/windows-ml-smoke/README.md) | **Observed** Add and RGB MatMul synthetic graphs with cached Windows ML 2.5.96 (ONNX Runtime 1.28.3), .NET SDK 11.0.101 | Your graph, installed dependencies, placement and latency. The guide's 2.6.93 / 1.30.1 pairing needs separate testing. |
+| Windows · [image description](../examples/windows-ai-operations/README.md) | **Compiled** against Windows App SDK AI 2.7.0 and Windows SDK .NET 10.0.26100.87 with assembly warnings; **simulated** 34 cases | Rebuild against resolved packages; check identity, manifest, readiness and real output. See [binding differences](binding-checks.md). |
+| Windows x64 · [Foundry Local notes](../examples/foundry-local-notes/README.md) | **Simulated** 31 workflow checks. The native adapter targets Microsoft.AI.Foundry.Local 2.5.0. | Native binding, registration across restarts and disconnected summaries |
+| Windows x64 and Arm64 · [fleet rollout](../examples/deployment-preflight/README.md) | **Simulated** manifest checks for both architectures | Load and roll back each actual build on its target. |
+| Windows and macOS · [Electron captions](../examples/electron-image-service/README.md) | **Observed** Node 26.15.1 child processes; **simulated** IPC host and inference | Packaged Electron, native modules and model on each OS. Other targets, including Linux, need their own evidence. |
+
+## Where does my framework fit?
+
+All nine [installed framework recipes](frameworks.md) are **guide only**. Framework version ranges remain unqualified. Start with the check closest to your process boundary:
+
+| Framework | First installed check |
+|---|---|
+| [WPF](frameworks.md#wpf) | Verify identity in the OCR process; the [session checks](../examples/desktop-ocr/README.md) omit the WPF host. |
+| [WinUI 3](frameworks.md#winui-3), [WinForms](frameworks.md#winforms) | Close a window or form during work and check late callbacks. |
+| [.NET MAUI](frameworks.md#net-maui) | Launch a second target without Windows dependencies. |
+| [Electron](frameworks.md#electron), [Tauri 2](frameworks.md#tauri-2) | Check packaged worker or sidecar and caller authorization. |
+| [Flutter desktop](frameworks.md#flutter-desktop), [Python](frameworks.md#python), [native C++](frameworks.md#native-c) | Check plugin registration, deployed interpreter imports or DLL architecture respectively. |
+
+If a check fails, use the [diagnostic workbook](troubleshooting.md). Keep the app build, model revision and target alongside each result.
