@@ -14,9 +14,8 @@ if (Test-Path -LiteralPath $Destination) { throw 'Destination already exists. Ch
 # Pin the same Git snapshot for all packages even if another commit lands mid-build.
 $commit = git -C $repo rev-parse --verify HEAD
 if ($LASTEXITCODE) { throw 'A committed Git tree is required.' }
-$inputs = @($PluginRoot) + $CatalogFiles
-$stamp = git -C $repo log -1 --format=%cI $commit -- @inputs
-if ($LASTEXITCODE -or !$stamp) { throw 'Cannot determine package timestamp.' }
+# Use a constant timestamp and tree objects to avoid volatile history, commit IDs and clock time.
+$stamp = '2000-01-01T00:00:00Z'
 $parent = Split-Path $Destination
 [IO.Directory]::CreateDirectory($parent) | Out-Null
 $work = Join-Path $parent ('.build-' + [guid]::NewGuid())
@@ -25,7 +24,7 @@ New-Item -ItemType Directory -Path $release | Out-Null
 
 function Export-Checked([string]$Name, [string]$Tree, [string]$Prefix, [string[]]$Files) {
     $path = Join-Path $release "$Name-$version.zip"
-    $snapshot = if ($Tree) { "${commit}:$Tree" } else { $commit }
+    $snapshot = if ($Tree) { "${commit}:$Tree" } else { "${commit}^{tree}" }
     $base = if ($Tree) { Join-Path $repo $Tree } else { $repo }
     $argsList = @('archive','--format=zip',"--mtime=$stamp",'-o',$path)
     if ($Prefix) { $argsList += "--prefix=$Prefix/" }
@@ -52,7 +51,9 @@ try {
     Export-Checked "$PluginId-plugin" $PluginRoot $PluginId $PluginFiles
     $catalog = $CatalogFiles + @($PluginFiles | ForEach-Object {"$PluginRoot/$_"})
     Export-Checked "$PluginId-catalog" '' '' $catalog
-    $checksums = Get-ChildItem $release -File -Filter '*.zip' | Sort-Object Name | ForEach-Object {
+    $archives = @(Get-ChildItem -LiteralPath $release -File -Filter '*.zip' | Sort-Object Name)
+    if ($archives.Count -ne ($SkillFiles.Count + 2)) { throw 'Incomplete release; refusing to emit checksums.' }
+    $checksums = $archives | ForEach-Object {
         "$((Get-FileHash -LiteralPath $_.FullName).Hash)  $($_.Name)"
     }
     [IO.File]::WriteAllText((Join-Path $release 'SHA256SUMS'), ($checksums -join "`n") + "`n")

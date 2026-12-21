@@ -50,16 +50,16 @@ try {
     Copy-Item -LiteralPath $root -Destination $copy -Recurse -Force
     Assert-Package $copy
     $md = Join-Path $copy 'SKILL.md'
-    $original = Get-Content $md -Raw
-    Set-Content $md ($original + "`n[escape](../other/SKILL.md)")
+    $original = Get-Content -LiteralPath $md -Raw
+    Set-Content -LiteralPath $md -Value ($original + "`n[escape](../other/SKILL.md)")
     Expect-Rejection $copy 'Invalid link:'
-    Set-Content $md ($original + "`n[guide][external]`n`n[external]: ../outside.md")
+    Set-Content -LiteralPath $md -Value ($original + "`n[guide][external]`n`n[external]: ../outside.md")
     Expect-Rejection $copy 'Unsupported link syntax:'
-    Set-Content $md ($original.Replace('name: windows-local-ai','name: wrong'))
+    Set-Content -LiteralPath $md -Value ($original.Replace('name: windows-local-ai','name: wrong'))
     Expect-Rejection $copy 'Invalid entry metadata'
-    Set-Content $md ($original + "`nlocal-only/example")
+    Set-Content -LiteralPath $md -Value ($original + "`nlocal-only/example")
     Expect-Rejection $copy 'Empty or private reference:'
-    Set-Content $md $original -NoNewline
+    Set-Content -LiteralPath $md -Value $original -NoNewline
     Rename-Item -LiteralPath (Join-Path $copy $SkillFiles[$skill][1]) -NewName 'missing.md'
     Expect-Rejection $copy 'Missing:'
     "PASS: $skill standalone copy; rejected parent link, indirect link, wrong name, private marker and missing reference."
@@ -91,15 +91,15 @@ try {
   Expect-ManifestFailure "$PluginRoot/plugin.json" { param($c) $c.version='1.0.0' } 'Invalid plugin identity'
   foreach ($file in $CatalogFiles) {
     $target=Join-Path $stage $file
-    $original=Get-Content $target -Raw
-    Set-Content $target ($original.Replace("./$PluginRoot",'../wrong'))
+    $original=Get-Content -LiteralPath $target -Raw
+    Set-Content -LiteralPath $target -Value ($original.Replace("./$PluginRoot",'../wrong'))
     try { Assert-Collection $stage; throw 'Escaped catalog source accepted' } catch { if ($_.Exception.Message -notlike 'Catalog source mismatch:*'){ throw } }
-    Set-Content $target $original -NoNewline
+    Set-Content -LiteralPath $target -Value $original -NoNewline
   }
   $manifest=Join-Path $stage "$PluginRoot/.claude-plugin/plugin.json"
-  $wrong=Get-Content $manifest -Raw | ConvertFrom-Json
+  $wrong=Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
   $wrong.version='0.0.0-invalid'
-  $wrong | ConvertTo-Json | Set-Content $manifest
+  $wrong | ConvertTo-Json | Set-Content -LiteralPath $manifest
   try { Assert-Collection $stage; throw 'Version mismatch accepted' } catch { if ($_.Exception.Message -ne 'Plugin mismatch: version'){throw} }
   'PASS: manifests and catalog sources; rejected path escapes and a version mismatch.'
 } finally {

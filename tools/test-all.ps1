@@ -12,7 +12,7 @@ function Run-Script([string]$Name, [string[]]$Extra = @()) {
     Run-Check $Name 'pwsh' (@('-NoProfile','-NonInteractive','-File',$Name) + $Extra)
 }
 
-Push-Location $repo
+Push-Location -LiteralPath $repo
 try {
     if ($CheckInventory) { Run-Script 'tools/check-skill.ps1' @('-CheckInventory') }
     else { Run-Script 'tools/check-skill.ps1' }

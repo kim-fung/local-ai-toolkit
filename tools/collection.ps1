@@ -51,9 +51,11 @@ function Assert-Collection([string]$Base) {
     Assert-Keys $claude $fields 'Claude plugin'
     Assert-Keys $root.author @('name') 'author'
     if ($root.'$schema' -cne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
-        $root.name -cne $PluginId -or $root.version -cnotmatch '^\d+\.\d+\.\d+(-preview\.\d+)?$' -or
-        $root.author.name -cne 'windows-local-ai contributors' -or !$root.description -or
-        $root.keywords -isnot [array] -or !$root.keywords.Count) { throw 'Invalid plugin identity' }
+        $root.name -cne $PluginId -or $root.version -isnot [string] -or
+        $root.version -cnotmatch '\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-preview\.[1-9]\d*\z' -or
+        $root.author.name -cne 'windows-local-ai contributors' -or $root.description -isnot [string] -or
+        !$root.description.Trim() -or $root.keywords -isnot [array] -or !$root.keywords.Count -or
+        @($root.keywords | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) { throw 'Invalid plugin identity' }
     foreach ($field in $fields) {
         if ((ConvertTo-Json -InputObject $root[$field] -Compress) -cne (ConvertTo-Json -InputObject $claude[$field] -Compress)) { throw "Plugin mismatch: $field" }
     }
@@ -64,7 +66,10 @@ function Assert-Collection([string]$Base) {
         $entry = $data.plugins[0]
         if ($file.StartsWith('.agents/')) {
             Assert-Keys $data @('name','interface','plugins') $file
+            Assert-Keys $data.interface @('displayName') $file
             Assert-Keys $entry @('name','source','policy','category') $file
+            if ($data.interface.displayName -isnot [string] -or $data.interface.displayName -cne 'Windows Local AI Preview' -or
+                $entry.category -isnot [string] -or $entry.category -cne 'Developer Tools') { throw "Invalid catalog display: $file" }
             Assert-Keys $entry.source @('source','path') $file
             Assert-Keys $entry.policy @('installation','authentication') $file
             if ($entry.source.source -cne 'local' -or $entry.source.path -cne "./$PluginRoot" -or
