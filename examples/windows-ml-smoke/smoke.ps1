@@ -1,4 +1,4 @@
-param([switch]$RunLocal)
+param([switch]$RunLocal, [string]$Batch)
 $ErrorActionPreference = 'Stop'
 function Block($reason) { Write-Output "BLOCKED: $reason"; exit 2 }
 if (!$RunLocal) { Block 'opt-in required (-RunLocal)' }
@@ -38,11 +38,14 @@ try {
     }
     # Call Roslyn directly: no restore, project evaluation or package sources.
     $references = Get-ChildItem -LiteralPath $refs -Filter '*.dll' | ForEach-Object { "-r:$($_.FullName)" }
-    & $hostExe $compiler -nologo -noconfig -nostdlib @references "-r:$temp/Microsoft.ML.OnnxRuntime.dll" "-out:$temp/Smoke.dll" "$PSScriptRoot/Smoke.cs"
+    $diagnostics = & $hostExe $compiler -nologo -noconfig -nostdlib @references "-r:$temp/Microsoft.ML.OnnxRuntime.dll" "-out:$temp/Smoke.dll" "$PSScriptRoot/Smoke.cs"
+    foreach ($line in $diagnostics) { [Console]::Error.WriteLine($line) }
     if ($LASTEXITCODE) { exit 1 }
     '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.1"}}}' |
         Set-Content -LiteralPath "$temp/Smoke.runtimeconfig.json"
-    & $hostExe "$temp/Smoke.dll" --run-local
+    $appArgs = @('--run-local')
+    if ($PSBoundParameters.ContainsKey('Batch')) { $appArgs += "--batch=$Batch" }
+    & $hostExe "$temp/Smoke.dll" @appArgs
     exit $LASTEXITCODE
 } finally {
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = $prior

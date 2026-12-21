@@ -1,12 +1,28 @@
-# Optional offline Add smoke test
+# Offline Windows ML example: check synthetic orders
 
 Developer-only, independent local testing. From the repo root in x64 PowerShell 7 on Windows:
 
 ```powershell
 ./examples/windows-ml-smoke/smoke.ps1            # BLOCKED, exit 2
-./examples/windows-ml-smoke/smoke.ps1 -RunLocal  # actual inference
-./examples/windows-ml-smoke/test.ps1 -RunLocal   # also checks opt-in, missing and invalid DLLs
+./examples/windows-ml-smoke/smoke.ps1 -RunLocal  # original Add smoke test
+pwsh -NoProfile -File examples/windows-ml-smoke/smoke.ps1 -RunLocal -Batch '7,3,2,3;1,2,4,1;9,1,3,2'
+pwsh -NoProfile -File examples/windows-ml-smoke/test.ps1 -RunLocal  # smoke, batch and failure cases
 ```
+
+Each semicolon-separated row is an independent `stockA,stockB,requestA,requestB` scenario. Supply 1–100 rows of decimal digits (0–1,000,000 per field, no spaces or signs). Use synthetic values only: command lines can appear in history. The app never changes inventory or sends orders.
+
+The app validates the entire batch, then reuses one session to run `Add(stock, -request)` once per row. It checks both returned balances against integer subtraction. The bounds keep every difference exactly representable as FLOAT. A negative balance for either item yields `HOLD`; zero remaining stock is sufficient to `SHIP`. The decisions are application rules over graph outputs. The example above returns this CSV on stdout:
+
+```csv
+order,balanceA,balanceB,decision
+1,5,0,SHIP
+2,-3,1,HOLD
+3,6,-1,HOLD
+```
+
+Only consume stdout as CSV on batch exit 0. Compiler diagnostics go to stderr. Invalid input, incorrect balances or an inference failure return 1 without a partial report. For example, `./examples/windows-ml-smoke/smoke.ps1 -RunLocal -Batch '7,3,2,3;1,2,3'` identifies order 2 and returns 1. The test script checks both shortage positions, exact stock, boundary counts, invalid rows and batch size, opt-in, missing DLLs and changed bytes.
+
+## Local prerequisites and limits
 
 Requires the installed .NET SDK 11.0.101 and runtime/reference pack 11.0.1 under `%ProgramFiles%\dotnet`, plus trusted local `Microsoft.Windows.AI.MachineLearning` 2.5.96 and `System.Numerics.Tensors` 9.0.0 under `%USERPROFILE%\.nuget\packages`. Missing prerequisites or different DLL hashes block execution (2); other failures are nonzero. The hashes pin the tested cache bytes, not publisher identity. Only use packages you have rights to test. No redistribution rights are implied; do not commit or distribute binaries.
 
@@ -14,4 +30,4 @@ The script verifies temporary copies, compiles directly with Roslyn, opts out of
 
 `Smoke.cs` authors the graph in memory using [onnx.proto](https://github.com/onnx/onnx/blob/main/onnx/onnx.proto). `08 08` sets IR 8; `3A 46` opens the 70-byte graph. `0A 0E` starts its single node (`a`, `b` → `c`, `Add`); `5A` and `62` mark inputs and output, each typed FLOAT (1) with one dimension of size 2. `42 02 10 0D` imports default opset 13. No weights or external model.
 
-Exit 0 requires actual ORT results `[5,7]` and `[-3,0]` and rejection of a length-one `a`. This tests the [runtime shipped with Windows ML](https://learn.microsoft.com/windows/ai/new-windows-ml/run-onnx-models), **not** Windows ML execution-provider qualification, selection, hardware placement, performance or deployment readiness. Other blocked checks remain blocked.
+Without `-Batch`, exit 0 requires actual ORT results `[5,7]` and `[-3,0]` and rejection of a length-one `a`. Both modes exercise the [runtime shipped with Windows ML](https://learn.microsoft.com/windows/ai/new-windows-ml/run-onnx-models) on a synthetic graph. Execution-provider qualification, selection, hardware placement, performance, trained-model quality and deployment readiness remain unverified.
