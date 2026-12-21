@@ -54,6 +54,14 @@ function Test-PartialSources {
     Assert-Inventory ($report.desktopRuntimeVersions[0] -eq '10.0.1' -and $report.ocrResources -eq 'observed') 'resource hints'
 }
 
+function Test-NoConsent {
+    $calls = [Collections.Generic.List[string]]::new()
+    function Get-CimInstance { $calls.Add('CIM'); throw 'unexpected query' }
+    function Get-ChildItem { $calls.Add('directory'); throw 'unexpected enumeration' }
+    $default = & $probe *>&1
+    Assert-Inventory ($calls.Count -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default must not probe'
+}
+
 function Test-DeniedSources {
     $calls = [Collections.Generic.List[string]]::new()
     function Get-CimInstance($ClassName) {
@@ -64,8 +72,6 @@ function Test-DeniedSources {
         throw 'private-canary'
     }
     function Get-ChildItem { $calls.Add('directory'); throw 'private-canary' }
-    $default = & $probe *>&1
-    Assert-Inventory ($calls.Count -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default must not probe'
     $report = Read-Report (& $probe -Inspect *>&1)
     Assert-Inventory ($calls.Count -gt 0 -and $report.visibleMemoryMiB -eq 'unknown') 'denied memory source'
     foreach ($field in 'cpu','gpu','npu') {
@@ -84,13 +90,15 @@ if (!(Test-Path -LiteralPath $probe -PathType Leaf)) {
     '1..1'
     exit 1
 }
-if ($IsWindows) {
-    Test-DeniedSources
-    Test-PartialSources
-}
+Test-NoConsent
 $default = & pwsh -NoProfile -NonInteractive -File $probe 2>&1
 Assert-Inventory ($LASTEXITCODE -eq 0 -and $default -ceq '{"status":"not-requested"}') 'default process contract'
 if ($Inspect) {
+    # Mocking CIM does not mock the .NET environment. Gate all opt-in paths.
+    if ($IsWindows) {
+        Test-DeniedSources
+        Test-PartialSources
+    }
     $lines = & pwsh -NoProfile -NonInteractive -File $probe -Inspect 2>&1
     Assert-Inventory ($LASTEXITCODE -eq 0) 'inspection exit code'
     $live = Read-Report $lines
