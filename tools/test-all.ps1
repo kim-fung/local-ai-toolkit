@@ -32,6 +32,7 @@ try {
     Run-Script 'tools/check-docs.ps1'
     Run-Script 'examples/deployment-preflight/test.ps1'
     Run-Script 'examples/performance-lab/test.ps1'
+    Run-Script 'examples/pretrained/test.ps1'
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')
