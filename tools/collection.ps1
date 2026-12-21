@@ -33,7 +33,9 @@ function Read-Manifest([string]$Base,[string]$Name) {
     $path = Join-Path $Base $Name
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing: $Name" }
     if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked manifest: $Name" }
-    Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+    $record = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+    if ($record -isnot [Collections.IDictionary]) { throw "Expected manifest object: $Name" }
+    $record
 }
 
 function Assert-Keys($Data,[string[]]$Keys,[string]$Label) {
@@ -50,10 +52,11 @@ function Assert-Collection([string]$Base) {
     Assert-Keys $root ($fields + '$schema') 'portable plugin'
     Assert-Keys $claude $fields 'Claude plugin'
     Assert-Keys $root.author @('name') 'author'
-    if ($root.'$schema' -cne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
-        $root.name -cne $PluginId -or $root.version -isnot [string] -or
+    # PowerShell array comparisons filter instead of returning a boolean. Require scalar types first.
+    if ($root.'$schema' -isnot [string] -or $root.'$schema' -cne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
+        $root.name -isnot [string] -or $root.name -cne $PluginId -or $root.version -isnot [string] -or
         $root.version -cnotmatch '\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-preview\.[1-9]\d*\z' -or
-        $root.author.name -cne 'windows-local-ai contributors' -or $root.description -isnot [string] -or
+        $root.author.name -isnot [string] -or $root.author.name -cne 'windows-local-ai contributors' -or $root.description -isnot [string] -or
         !$root.description.Trim() -or $root.keywords -isnot [array] -or !$root.keywords.Count -or
         @($root.keywords | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) { throw 'Invalid plugin identity' }
     foreach ($field in $fields) {
@@ -61,8 +64,8 @@ function Assert-Collection([string]$Base) {
     }
     foreach ($file in $CatalogFiles) {
         $data = Read-Manifest $Base $file
-        if ($data.name -cne 'windows-local-ai-preview' -or $data.plugins -isnot [array] -or $data.plugins.Count -ne 1 -or
-            $data.plugins[0].name -cne $PluginId) { throw "Catalog identity mismatch: $file" }
+        if ($data.name -isnot [string] -or $data.name -cne 'windows-local-ai-preview' -or $data.plugins -isnot [array] -or $data.plugins.Count -ne 1 -or
+            $data.plugins[0].name -isnot [string] -or $data.plugins[0].name -cne $PluginId) { throw "Catalog identity mismatch: $file" }
         $entry = $data.plugins[0]
         if ($file.StartsWith('.agents/')) {
             Assert-Keys $data @('name','interface','plugins') $file
@@ -72,13 +75,17 @@ function Assert-Collection([string]$Base) {
                 $entry.category -isnot [string] -or $entry.category -cne 'Developer Tools') { throw "Invalid catalog display: $file" }
             Assert-Keys $entry.source @('source','path') $file
             Assert-Keys $entry.policy @('installation','authentication') $file
-            if ($entry.source.source -cne 'local' -or $entry.source.path -cne "./$PluginRoot" -or
+            if ($entry.source.source -isnot [string] -or $entry.source.path -isnot [string] -or
+                $entry.policy.installation -isnot [string] -or $entry.policy.authentication -isnot [string] -or
+                $entry.source.source -cne 'local' -or $entry.source.path -cne "./$PluginRoot" -or
                 $entry.policy.installation -cne 'AVAILABLE' -or $entry.policy.authentication -cne 'ON_INSTALL') { throw "Catalog source mismatch: $file" }
         } else {
             Assert-Keys $data @('name','owner','plugins') $file
             Assert-Keys $data.owner @('name') $file
             Assert-Keys $entry @('name','description','version','source') $file
-            if ($data.owner.name -cne $root.author.name -or $entry.version -cne $root.version -or
+            if ($data.owner.name -isnot [string] -or $entry.version -isnot [string] -or
+                $entry.description -isnot [string] -or $entry.source -isnot [string] -or
+                $data.owner.name -cne $root.author.name -or $entry.version -cne $root.version -or
                 $entry.description -cne $root.description -or $entry.source -cne "./$PluginRoot") { throw "Catalog source mismatch: $file" }
         }
     }
