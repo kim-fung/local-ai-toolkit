@@ -5,7 +5,7 @@ description: Use when verifying or diagnosing local inference in an existing Win
 
 # Verify an existing inference path (opt-in preview)
 
-Start with the requested claim, not the hardware list. “Does our installed classifier actually use the NPU?” calls for verification. Change only the action to “Move our classifier to the NPU” and the job is implementation. Sorting filenames needs neither.
+Start with the requested claim, not the hardware list. "Does our installed classifier actually use the NPU?" calls for verification. Change only the action to "Move our classifier to the NPU" and the job is implementation. A request to choose a fallback is selection; testing whether a configured fallback violates policy is verification. Sorting filenames needs neither.
 
 ## Agree on the boundary
 

@@ -10,7 +10,7 @@ Own the requested outcome through verification. The developer need not know a pr
 ## Establish the contract
 
 1. Inspect project instructions, manifests, lockfiles, active call sites, feature flags, tests and installer. Identify language, framework, app process, existing provider **per task**, supported platforms, OS builds, architectures and target users. A dependency may be transitive. For an empty project, state proposed defaults. Separate observations, assumptions and unknowns.
-2. Define the input and observable output. “Understand images” could mean reading words, assigning labels, describing scenes or locating objects. An existing alt-text action implies captions; otherwise ask what users should get back. Do not substitute a classifier for a description. Agree how to recognize an unacceptable result.
+2. Define the input and observable output. “Understand images” could mean reading words, assigning labels, describing scenes or locating objects. If the missing feature is an alt-text action, state the caption assumption and proceed without asking the user to repeat it. Ask what users should get back only when still ambiguous. Do not substitute a classifier for a description. Agree how to recognize an unacceptable result.
 3. Distinguish the inspected machine from the intended fleet. Check data boundaries, offline first launch versus cached use, model ownership, packaging, distribution rights and whether acceleration is required or preferred. Ask only when the answer changes the result, e.g. “Can Windows update the model, or must every installation use identical weights?”
 
 ## Choose and act
