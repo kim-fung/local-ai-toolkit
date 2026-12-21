@@ -29,11 +29,27 @@ function Assert-Payload([string]$Folder, [string[]]$Expected) {
     foreach ($name in $paths) { if ($name -cnotin $Expected) { throw "Unexpected file: $name" } }
 }
 
+function Assert-UniqueJsonKeys([Text.Json.JsonElement]$Element, [string]$Label) {
+    if ($Element.ValueKind -eq 'Object') {
+        $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($property in $Element.EnumerateObject()) {
+            if (!$seen.Add($property.Name)) { throw "Duplicate JSON property in $Label`: $($property.Name)" }
+            Assert-UniqueJsonKeys $property.Value $Label
+        }
+    } elseif ($Element.ValueKind -eq 'Array') {
+        foreach ($child in $Element.EnumerateArray()) { Assert-UniqueJsonKeys $child $Label }
+    }
+}
+
 function Read-Manifest([string]$Base,[string]$Name) {
     $path = Join-Path $Base $Name
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing: $Name" }
     if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked manifest: $Name" }
-    $record = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+    # Enumerate decoded names before ConvertFrom-Json collapses repeated keys.
+    $json = Get-Content -LiteralPath $path -Raw
+    $document = [Text.Json.JsonDocument]::Parse($json, [Text.Json.JsonDocumentOptions]::new())
+    try { Assert-UniqueJsonKeys $document.RootElement $Name } finally { $document.Dispose() }
+    $record = $json | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($record -isnot [Collections.IDictionary]) { throw "Expected manifest object: $Name" }
     $record
 }
