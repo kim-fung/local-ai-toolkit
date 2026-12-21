@@ -12,6 +12,8 @@ $run = './examples/document-search/run.ps1'
 pwsh -NoProfile -File ./examples/document-search/test.ps1 -RunLocal
 ```
 
+Both launchers and their tests use [storage.ps1](storage.ps1) to resolve the same Windows base, `$env:TEMP/windows-local-ai`, even if `TMP` differs. Keep `TEMP` fixed on a trusted local volume. The [model lifecycle walkthrough](../model-lifecycle/README.md) shows how to stage each model with its own validated index and switch between them while retaining this store's current catalog.
+
 For actual inference, use only the already staged `$env:TEMP/windows-local-ai/models` pack. See the [asset manifest and terms](../pretrained/assets.json). The launcher checks the selected graph and `vocab.txt` before and after copying. Compact requires AVX2. Both request CPU EP with ORT 1.28.3 and disable ORT telemetry; no provider placement trace. The cached managed assembly produces Roslyn warning CS1701 (System.Runtime 8 versus 11) here.
 
 ```powershell

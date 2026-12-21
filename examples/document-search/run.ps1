@@ -15,6 +15,7 @@ function Block($reason) { Write-Output "BLOCKED: $reason"; exit 2 }
 if (!$RunLocal) {Block 'opt-in required (-RunLocal)'}
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {Block 'requires Windows x64 PowerShell 7'}
 . "$PSScriptRoot/../pretrained/assets.ps1"
+. "$PSScriptRoot/storage.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
 $Action=$Action.ToLowerInvariant()
 if ($PSBoundParameters.ContainsKey('Threshold')) {
@@ -29,7 +30,7 @@ if (!$Method) { $Method=if ($actual) {'hybrid'} else {'lexical'} }
 if (!$actual -and $Method -ne 'lexical') {Block 'select FP32 or Compact'}
 if ($Action -in 'update','delete','revoke' -and $Id -cnotmatch '\A((Birch|Cedar|Maple|Pine|Willow|Oak)-[01][0-9]|Z-copy)\z') {Block 'select a synthetic document ID'}
 if ($Action -notin 'update','delete','revoke') { $Id='-' }
-$base=Resolve-AssetRoot "$env:TEMP/windows-local-ai"
+$base=Get-DocumentBase
 $temp=Join-Path $base "document-run-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $temp
 New-Item -ItemType Directory -Path $temp | Out-Null

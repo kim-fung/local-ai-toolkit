@@ -55,3 +55,43 @@ function Assert-Pack($Folder,$Export,$Pins,$Catalog) {
     $pair=Get-Pair $Folder $Export $Pins $Catalog
     if ([IO.File]::ReadAllText("$Folder/pair.json") -cne $pair) {throw 'Paired manifest drift'}
 }
+
+# Compile the same reader that serves Search, without the inference assembly or native DLLs.
+# The caller holds both leases. Store.Read opens a separate lease only inside scratch.
+function Assert-ReadableIndex($Base,$Docs,$Folder,$Contract,$Epoch) {
+    if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {throw 'Index validation requires Windows x64 PowerShell 7'}
+    function Block($reason) {throw $reason}
+    . "$PSScriptRoot/../ort-runtime.ps1"
+    $dotnet="$env:ProgramFiles/dotnet"
+    $hostExe="$dotnet/dotnet.exe"
+    $compiler="$dotnet/sdk/11.0.101/Roslyn/bincore/csc.dll"
+    $refs="$dotnet/packs/Microsoft.NETCore.App.Ref/11.0.1/ref/net11.0"
+    foreach ($path in $hostExe,$compiler,$refs,"$dotnet/shared/Microsoft.NETCore.App/11.0.1") {
+        Assert-LocalRuntimePath $path
+        if (!(Test-Path -LiteralPath $path)) {throw 'Index validation requires SDK 11.0.101 and .NET 11.0.1'}
+    }
+    $work=Resolve-AssetRoot "$Base/pack-check-$([guid]::NewGuid())"
+    $prior=$env:DOTNET_CLI_TELEMETRY_OPTOUT
+    New-Item -ItemType Directory -Path $work | Out-Null
+    try {
+        [IO.File]::Copy("$Docs/catalog.bin","$work/catalog.bin")
+        [IO.File]::Copy("$Folder/index.bin","$work/index.bin")
+        if ((Read-Snapshot "$work/catalog.bin").Hash -cne $Epoch) {throw 'Current catalog changed'}
+        $manifest=[IO.File]::ReadAllText("$Folder/pair.json") | ConvertFrom-Json
+        if ((Read-Snapshot "$work/index.bin").Hash -cne $manifest.index) {throw 'Copied index drift'}
+
+        $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
+        $src="$PSScriptRoot/../document-search"
+        $references=Get-ChildItem -LiteralPath $refs -Filter '*.dll' | ForEach-Object {"-r:$($_.FullName)"}
+        & $hostExe $compiler -nologo -noconfig -nostdlib @references "-out:$work/Validate.dll" `
+            "$PSScriptRoot/Validate.cs" "$src/Fixtures.cs" "$src/Search.cs" "$src/Store.cs"
+        if ($LASTEXITCODE) {throw 'Index validator compilation failed'}
+        '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.1"}}}' |
+            Set-Content -LiteralPath "$work/Validate.runtimeconfig.json"
+        $result=& $hostExe "$work/Validate.dll" $Contract
+        if ($LASTEXITCODE -or $result -cne 'validated') {throw 'Store.Read rejected catalog, rows or vectors'}
+    } finally {
+        $env:DOTNET_CLI_TELEMETRY_OPTOUT=$prior
+        Remove-Item -LiteralPath $work -Recurse -Force
+    }
+}

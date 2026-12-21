@@ -3,8 +3,10 @@ param([switch]$RunLocal,[switch]$BothModels)
 $ErrorActionPreference='Stop'
 if (!$RunLocal) { Write-Output 'BLOCKED: opt-in required (-RunLocal)'; exit 2 }
 . "$PSScriptRoot/../pretrained/assets.ps1"
+. "$PSScriptRoot/storage.ps1"
+$base=Get-DocumentBase
 $name=[guid]::NewGuid().ToString('N')
-$root=Resolve-AssetRoot "$env:TEMP/windows-local-ai/documents-$name"
+$root=Resolve-AssetRoot "$base/documents-$name"
 if (Test-Path -LiteralPath $root) {throw 'Test store already exists'}
 function Check([string[]]$Arguments,[int]$Code,[string]$Pattern) {
     $lines=& pwsh -NoProfile -NonInteractive -File "$PSScriptRoot/run.ps1" -Store $name @Arguments 2>&1
@@ -20,7 +22,7 @@ $model=if ($BothModels) {'FP32'} else {'Lexical'}
 try {
     $previousProfile=$env:USERPROFILE
     try {
-        $env:USERPROFILE="$env:TEMP/windows-local-ai/absent-cache-$name"
+        $env:USERPROFILE="$base/absent-cache-$name"
         Check @('-RunLocal','-Action','Init') 2 'runtime DLL missing'
         if (Test-Path -LiteralPath $root) {throw 'Failed Init published a store'}
     } finally { $env:USERPROFILE=$previousProfile }

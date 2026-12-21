@@ -2,8 +2,10 @@
 param([switch]$Apply,[switch]$RunLocal)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../pretrained/assets.ps1"
+. "$PSScriptRoot/../document-search/storage.ps1"
+. "$PSScriptRoot/pack.ps1"
 $name=[guid]::NewGuid().ToString('N')
-$base=Resolve-AssetRoot (Join-Path ([IO.Path]::GetTempPath()) 'windows-local-ai')
+$base=Get-DocumentBase
 $root=Resolve-AssetRoot "$base/packs-$name"
 $docs=Resolve-AssetRoot "$base/documents-$name"
 if ((Test-Path -LiteralPath $root) -or (Test-Path -LiteralPath $docs)) {throw 'Test store exists'}
@@ -42,7 +44,68 @@ function Search-Active($Expected) {
     try {Check $search 0 "(?s)model=$Expected documents=120 chunks=240 .*method=hybrid .*Birch-00 rev=1 part=0 score="}
     finally {$held.Dispose()}
 }
+
+# Change only the targeted JSON token so all unrelated float spellings stay canonical.
+function Set-TestSnapshot($Path,$Text) {
+    $bytes=[Text.Encoding]::UTF8.GetBytes($Text)
+    $digest=[Security.Cryptography.SHA256]::HashData($bytes)
+    [IO.File]::WriteAllBytes($Path,[byte[]]($digest+$bytes))
+}
+function Test-DamagedPair($Folder,$Fault,[string[]]$Operation) {
+    $index="$Folder/index.bin"
+    $manifest="$Folder/pair.json"
+    $saved=Read-Snapshot $index
+    $pointer=[IO.File]::ReadAllText("$root/current")
+    $paired=Test-Path -LiteralPath $manifest
+    if ($paired) {$pair=[IO.File]::ReadAllText($manifest)}
+    $text=$saved.Text
+    $expected='Store.Read rejected'
+    switch ($Fault) {
+        'row' {$bad=$text.Replace('Birch campus. Collect','Birch campus. Invalid')}
+        'schema' {$bad=$text.Replace('"Schema":2','"Schema":1'); $expected='Incompatible index'}
+        'contract' {$bad=$text.Replace('"Contract":"','"Contract":"0'); $expected='Incompatible index'}
+        'corpus' {
+            $catalog=Read-Snapshot "$docs/catalog.bin"
+            $old=($catalog.Text | ConvertFrom-Json).Corpus
+            $bad=$text.Replace($old,('0'*64))
+        }
+        default {
+            $first=$text.IndexOf('"Vector":[')+'"Vector":['.Length
+            $comma=$text.IndexOf(',',$first)
+            $replacement=switch ($Fault) {
+                'width' {''}
+                'nonfinite' {'1e999,'}
+                'norm' {'2,'}
+                default {throw 'Unknown mutation'}
+            }
+            $bad=$text.Substring(0,$first)+$replacement+$text.Substring($comma+1)
+        }
+    }
+    if ($bad -ceq $text) {throw "Missing mutation: $Fault"}
+    try {
+        if ($Fault -eq 'corpus') {
+            # Both files agree with each other, yet disagree with the current fixture set.
+            Set-TestSnapshot "$docs/catalog.bin" ($catalog.Text.Replace($old,('0'*64)))
+        }
+        Set-TestSnapshot $index $bad
+        if ($paired) {
+            $hash=(Read-Snapshot $index).Hash
+            [IO.File]::WriteAllText($manifest,$pair.Replace($saved.Hash,$hash))
+        }
+        Check $Operation 2 $expected
+        if ([IO.File]::ReadAllText("$root/current") -cne $pointer) {throw "Pointer changed after $Fault"}
+        if (!$paired -and (Get-ChildItem -LiteralPath $root -Directory -Filter 'compact-*')) {throw 'Invalid stage published'}
+    } finally {
+        Set-TestSnapshot $index $saved.Text
+        if ($paired) {[IO.File]::WriteAllText($manifest,$pair)}
+        if ($Fault -eq 'corpus') {Set-TestSnapshot "$docs/catalog.bin" $catalog.Text}
+    }
+}
+$priorTmp=$env:TMP
+$alternate=Resolve-AssetRoot "$base/alternate-$name"
+New-Item -ItemType Directory -Path $alternate | Out-Null
 try {
+    $env:TMP=$alternate
     Documents @('-Action','Init','-Model','FP32')
     Check ($stage+'Compact') 2 'Incompatible index'
     Check ($stage+'FP32') 0 'staged=fp32-'
@@ -52,10 +115,13 @@ try {
     Check ($activate+'FP32') 0 'active=fp32-'
     Check $back 2 'No previous'
     Documents @('-Action','Build','-Model','Compact')
+    foreach ($fault in 'row','corpus','schema','contract') {Test-DamagedPair $docs $fault ($stage+'Compact')}
     Check ($stage+'Compact') 0 'active=fp32-'
     Search-Active 'fp32'
     $fp=(Get-ChildItem -LiteralPath $root -Directory -Filter 'fp32-*').FullName
     $small=(Get-ChildItem -LiteralPath $root -Directory -Filter 'compact-*').FullName
+    Test-DamagedPair $small 'width' @('-Action','Validate','-Model','Compact')
+    foreach ($fault in 'nonfinite','norm','row') {Test-DamagedPair $small $fault ($activate+'Compact')}
     $original=(Get-FileHash -LiteralPath "$root/current").Hash
     $pointer=[IO.File]::ReadAllText("$root/current")
     [IO.File]::WriteAllText("$root/current",$pointer.Replace('fp32','compact'))
@@ -82,6 +148,8 @@ try {
     Check @() 0 'active=fp32-'
     Check ($activate+'Compact') 0 'active=compact-.*previous=fp32-'
     Search-Active 'compact'
+    Test-DamagedPair $fp 'width' $back
+    Write-Output 'PASS: checksummed bad row, schema, contract, obsolete corpus, width, nonfinite and norm rejected before publication'
     Check $back 0 'active=fp32-.*previous=compact-'
     Search-Active 'fp32'
     if ((Get-FileHash -LiteralPath "$small/index.bin").Hash -cne (Get-FileHash -LiteralPath "$docs/index.bin").Hash) {throw 'Working index changed'}
@@ -98,9 +166,12 @@ try {
     Check ($activate+'Compact') 0 'active=compact-'
     Check $back 2 'Obsolete catalog'
     Check @() 0 'active=compact-'
+    if ((Test-Path -LiteralPath "$alternate/windows-local-ai") -or !(Test-Path -LiteralPath "$docs/catalog.bin")) {throw 'Split authority across TEMP and TMP'}
+    Write-Output 'PASS: shared TEMP authority with separate disposable TMP'
     Write-Output 'PASS: revocation blocked stale reads and rollback even after rebuilding the active pair'
 } finally {
-    foreach ($path in $root,$docs) {
+    $env:TMP=$priorTmp
+    foreach ($path in $root,$docs,$alternate) {
         if (Test-Path -LiteralPath $path) {Remove-Item -LiteralPath $path -Recurse -Force}
     }
 }

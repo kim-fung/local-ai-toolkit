@@ -11,6 +11,7 @@ param(
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/../pretrained/assets.ps1"
+. "$PSScriptRoot/../document-search/storage.ps1"
 . "$PSScriptRoot/pack.ps1"
 
 $writer=$null
@@ -23,7 +24,7 @@ try {
     if ($Action -ne 'Search' -and $PSBoundParameters.ContainsKey('Probe')) {throw '-Probe is for Search only'}
     if (($Action -in 'Stage','Validate','Activate') -ne [bool]$Model) {throw 'Specify -Model only for Stage, Validate or Activate'}
     if ($SimulateFailure -and $Action -notin 'Activate','Rollback') {throw 'Failure control requires a switch operation'}
-    $base=Resolve-AssetRoot (Join-Path ([IO.Path]::GetTempPath()) 'windows-local-ai')
+    $base=Get-DocumentBase
     $root=Resolve-AssetRoot "$base/packs-$Store"
     $docs=Resolve-AssetRoot "$base/documents-$Store"
     if (![IO.Directory]::Exists($root)) {
@@ -91,6 +92,7 @@ try {
         [IO.File]::Copy("$docs/index.bin","$pending/index.bin")
         $pair=Get-Pair $pending $export $pins $catalog
         [IO.File]::WriteAllText("$pending/pair.json",$pair)
+        Assert-ReadableIndex $base $docs $pending $contract $epoch
         # Windows can briefly deny a directory rename just after a large graph copy.
         # Recheck the entire candidate before each bounded retry under the same leases.
         for ($attempt=1; ; $attempt++) {
@@ -110,6 +112,10 @@ try {
     }
     if ($target -cnotin $folders) {throw 'No staged pair for current catalog; rebuild and stage'}
     Assert-Pack $folder $export $pins $catalog
+    if ($Action -eq 'Status') {
+        Write-Output "integrity=checked active=$active previous=$previous staged=$($folders -join ',')"
+        return
+    }
     if ($Action -eq 'Search') {
         if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {throw 'Search requires Windows x64 PowerShell 7'}
         if ($export -eq 'compact' -and ![System.Runtime.Intrinsics.X86.Avx2]::IsSupported) {throw 'Compact requires AVX2'}
@@ -135,7 +141,8 @@ try {
         Invoke-CachedRuntime -Work $work -Sources $sources -AppArgs 'search',$export,$work,'-','hybrid',$Probe,$hash
         return
     }
-    if (!$mutate) {
+    Assert-ReadableIndex $base $docs $folder $contract $epoch
+    if ($Action -eq 'Validate') {
         Write-Output "validated=$target active=$active previous=$previous staged=$($folders -join ',')"
         return
     }
