@@ -104,5 +104,6 @@ static void Measure(string id, Func<string,float[]> encode, string text, int tok
     wall.Stop();
     Array.Sort(ms);
     double Percentile(int p) => ms[(int)Math.Ceiling(ms.Length * p / 100.0) - 1];
-    Console.WriteLine($"{id} tokens={tokens} limit={limit} observed={1+overlap} n={ms.Length} p50Ms={Percentile(50):F3} p95Ms={Percentile(95):F3} requestsPerSec={ms.Length / wall.Elapsed.TotalSeconds:F2}");
+    string samples = string.Join(",", ms.Select(value => value.ToString("F3")));
+    Console.WriteLine($"{id} tokens={tokens} limit={limit} observed={1+overlap} n={ms.Length} p50Ms={Percentile(50):F3} p95Ms={Percentile(95):F3} requestsPerSec={ms.Length / wall.Elapsed.TotalSeconds:F2} sortedMs={samples}");
 }
