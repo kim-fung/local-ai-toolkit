@@ -31,9 +31,15 @@ function fit(samples) {
   return { key: JSON.stringify(['association-v1', samples]), encode };
 }
 
+function modelKey(model) {
+  const { key } = model;
+  if (typeof key !== 'string' || !key.trim()) throw new Error('Model and index mismatch: invalid model key');
+  return key;
+}
+
 function build(current, model) {
   return {
-    key: model.key,
+    key: modelKey(model),
     rows: Array.from(current, ([id, doc]) => ({
       id, revision: doc.revision, vector: model.encode(doc.text)
     }))
@@ -41,7 +47,7 @@ function build(current, model) {
 }
 
 function retrieve(index, model, current, reader, query) {
-  if (index.key !== model.key) throw new Error('Model and index mismatch');
+  if (index.key !== modelKey(model)) throw new Error('Model and index mismatch');
   const vector = model.encode(query);
   if (!Object.keys(vector).length) return [];
   return rank(index.rows, current, reader, vector);

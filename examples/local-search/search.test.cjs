@@ -12,6 +12,11 @@ const index = { version: 1, rows: [
   { id: 'a', revision: 1, vector: { solar: 1 } }
 ] };
 assert.deepEqual(search(index, current, 'guest', 'Solar!').map(hit => hit.id), ['a', 'b']);
+// The single-term document stays fixed; the query changes from (1, 1) to (2, 1).
+for (const [version, expected] of [[1, 1 / Math.sqrt(2)], [2, 2 / Math.sqrt(5)]]) {
+  const hits = search({ ...index, version }, current, 'guest', 'solar solar sail');
+  assert.ok(Math.abs(hits.find(hit => hit.id === 'a').score - expected) < 1e-12);
+}
 assert.deepEqual(search(index, current, 'guest', 'sunlight'), []);
 assert.deepEqual(search(index, current, 'guest', 'constructor'), []);
 assert.throws(() => search({ ...index, version: 3 }, current, 'guest', 'solar'), /Unsupported/);

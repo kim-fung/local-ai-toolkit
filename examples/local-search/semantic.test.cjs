@@ -6,6 +6,15 @@ const tiny = fit([['a', 'red'], ['b', 'red'], ['b', 'blue']]);
 assert.deepEqual({ ...tiny.encode('RED blue') }, { a: 1, b: 2 });
 const wrong = fit([['a', 'blue'], ['b', 'red']]);
 assert.throws(() => retrieve(build(new Map(), tiny), wrong, new Map(), 'guest', 'red'), /mismatch/);
+const unkeyed = { encode: tiny.encode };
+assert.throws(() => retrieve({ rows: [] }, tiny, new Map(), 'guest', 'red'), /mismatch/);
+assert.throws(() => retrieve(build(new Map(), tiny), unkeyed, new Map(), 'guest', 'red'), /mismatch/);
+assert.throws(() => retrieve({ rows: [] }, unkeyed, new Map(), 'guest', 'red'), /mismatch/);
+for (const key of [undefined, null, '', '  ', 1, true, {}]) {
+  const model = { ...tiny, key };
+  assert.throws(() => retrieve({ rows: [], key }, model, new Map(), 'guest', 'red'), /mismatch/);
+  assert.throws(() => build(new Map(), model), /mismatch/);
+}
 
 for (const [query, expected] of [['auto maintenance', 'garage'], ['cycle maintenance', 'rack']]) {
   assert.ok(contexts.every(([, text]) => !text.includes(query)));
