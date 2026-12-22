@@ -65,10 +65,21 @@ sealed class NativeModel : ILocalModel, IDisposable
     public async Task Load(CancellationToken ct) => await model!.LoadAsync(ct);
     public Task Unload(CancellationToken ct) => model!.UnloadAsync(ct);
 
+    public INoteSession OpenSession() => new NativeSession(model!);
+
+    public void Dispose() => manager?.Dispose();
+}
+
+sealed class NativeSession(IModel model) : INoteSession
+{
+    readonly ChatSession session = new(model);
+    public ulong Turns => session.TurnCount;
+    public void Dispose() => session.Dispose();
+
     public async Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
     {
-        using var session = new ChatSession(model!);
-        session.SetStreaming(true);
+        ct.ThrowIfCancellationRequested();
+        if (Turns == 0) session.SetStreaming(true);
         using var request = new Request();
         request.AddItem(MessageItem.User(prompt));
         request.SetOptions(new RequestOptions {
@@ -86,8 +97,7 @@ sealed class NativeModel : ILocalModel, IDisposable
             }
         }
         using var final = await stream.FinalResponse;
+        ct.ThrowIfCancellationRequested();
         return final.FinishReason == FinishReason.Stop;
     }
-
-    public void Dispose() => manager?.Dispose();
 }

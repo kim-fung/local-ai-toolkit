@@ -178,6 +178,51 @@ result = await Workflow.Run([both], expired, default, cleanupSeconds: 0);
 Check(result.Code == 4 && !result.Text.Contains("draft") && expired.CleanupToken.IsCancellationRequested &&
     expired.Calls.SequenceEqual(pair), "expired cleanup budget rejects even late unload success");
 
+const string valid = """{"decision":"Chosen","openQuestion":"When?"}""";
+var reviews = Ready();
+var followUp = new TaskCompletionSource<bool>();
+reviews.OnCall = stage =>
+{
+    if (stage == "stream") reviews.Chunks = reviews.Prompts.Count % 2 == 1 ? [valid[..12], valid[12..]] : ["draft"];
+    if (stage == "stream" && reviews.Prompts.Count == 2) reviews.Finish = followUp.Task;
+};
+var reviewing = Workflow.Run([both], reviews, default, structuredReview: true);
+Check(!reviewing.IsCompleted && reviews.Opened == 1 && reviews.Closed == 0 && reviews.Prompts.Count == 2,
+    "valid JSON alone cannot release the session before the terminal response");
+followUp.SetResult(true);
+result = await reviewing;
+Check(result == new Result(0, $"garden: Decision: Chosen Open: When?{Environment.NewLine}orbit: Decision: Chosen Open: When?") &&
+    reviews.SessionIds.SequenceEqual([1, 1, 2, 2]) && reviews.Closed == 2 &&
+    reviews.Prompts[1] == reviews.Prompts[3] && !reviews.Prompts[1].Contains("Mira") &&
+    reviews.Calls.SequenceEqual(["lookup", "cache", "load", "generate", "generate", "generate", "generate", "unload"]),
+    "reuse a session only for the same note's structured follow-up; release both before unload");
+
+foreach (string bad in new[] { "[]", "{}", valid + " extra", valid.Replace("Chosen", " "),
+    valid.Replace("\"Chosen\"", "42"), valid.Replace("Chosen", "bad\\nlabel"),
+    valid.Replace("{", "{\"extra\":1,"), valid.Replace("{", "{\"decision\":\"other\",") })
+    Check(NoteReview.Parse(bad) is null, "reject malformed or unexpected review fields");
+
+foreach (string fault in new[] { "stale", "missing turn", "invalid JSON", "cancel follow-up", "truncated follow-up", "close fault" })
+{
+    using var caller = new CancellationTokenSource();
+    var attempt = Ready();
+    attempt.InitialTurns = fault == "stale" ? 1UL : 0UL;
+    attempt.Advance = fault != "missing turn";
+    attempt.OnCall = stage =>
+    {
+        if (stage == "close" && fault == "close fault") throw new Exception("private");
+        if (stage != "stream") return;
+        attempt.Chunks = [fault == "invalid JSON" ? "private" : valid];
+        if (attempt.Prompts.Count == 2 && fault == "cancel follow-up") caller.Cancel();
+        if (attempt.Prompts.Count == 2 && fault == "truncated follow-up") attempt.Complete = false;
+    };
+    result = await Workflow.Run([both], attempt, caller.Token, structuredReview: true);
+    Check(result.Code == (caller.IsCancellationRequested ? 130 : 4) && !result.Text.Contains("Chosen") &&
+        !result.Text.Contains("private") && !result.Text.Contains("draft") && attempt.Closed == 1 &&
+        attempt.Prompts.Count == (fault == "stale" ? 0 : fault == "missing turn" ? 1 : 2) && attempt.Calls.Last() == "unload",
+        $"{fault}: suppress both notes, dispose and unload without retry");
+}
+
 sealed class Assets { public bool Staged, Registered, Cached; }
 
 sealed class Fake(Assets disk) : ILocalModel
@@ -214,12 +259,30 @@ sealed class Fake(Assets disk) : ILocalModel
     public Task Release = Task.CompletedTask;
     public Task Unload(CancellationToken ct)
     {
+        if (Opened != Closed) throw new Exception("Session still open");
         CleanupToken = ct;
         Record("unload");
         Unloading.TrySetResult();
         return Release;
     }
-    public Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
+    public List<int> SessionIds = [];
+    public int Opened, Closed;
+    public ulong InitialTurns;
+    public bool Advance = true;
+    public INoteSession OpenSession() => new Session(this, ++Opened);
+    sealed class Session(Fake owner, int id) : INoteSession
+    {
+        public ulong Turns { get; private set; } = owner.InitialTurns;
+        public async Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
+        {
+            owner.SessionIds.Add(id);
+            bool complete = await owner.Generate(prompt, append, ct);
+            if (complete && owner.Advance) Turns++;
+            return complete;
+        }
+        public void Dispose() { owner.Closed++; owner.OnCall?.Invoke("close"); }
+    }
+    Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct)
     {
         Calls.Add("generate");
         Prompts.Add(prompt);

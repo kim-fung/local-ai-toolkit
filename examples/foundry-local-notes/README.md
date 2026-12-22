@@ -18,7 +18,7 @@ The dependency-free executable compiles `Workflow.cs` with an in-memory fake. Wi
 
 The batch tests hold the first terminal result and unload open separately, compare both prompts with single-note runs and inject faults, cancellation and an expired cleanup budget. The fake checks request order and output suppression. Native session isolation still needs manual acceptance.
 
-`Workflow` attempts one unload after each successful load, including when cancellation arrives during load. `NativeModel.Generate` checks fit, disposes streamed items, accepts only a terminal `Stop` and disposes the session before returning. A failed load leaves cleanup to manager disposal.
+`Workflow` attempts one unload after each successful load, including when cancellation arrives during load. `NativeModel.OpenSession` creates a `NativeSession` for each note. It checks fit before each turn, disposes streamed items and accepts only a terminal `Stop`. The workflow checks that the session started empty and advanced one turn per answer, then disposes it before the next note or unload. A failed load leaves cleanup to manager disposal.
 
 ## Manual acceptance only — separate approval required
 

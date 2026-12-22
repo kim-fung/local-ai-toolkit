@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 interface ILocalModel
 {
     bool Staged { get; }
@@ -6,9 +8,39 @@ interface ILocalModel
     Task Register(CancellationToken ct);
     Task<bool> Cached(CancellationToken ct);
     Task Load(CancellationToken ct);
-    // One fresh session. Deliver ordered deltas serially and finish cleanup before returning.
-    Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct);
+    INoteSession OpenSession();
     Task Unload(CancellationToken ct);
+}
+
+interface INoteSession : IDisposable
+{
+    ulong Turns { get; }
+    // Serial deltas; return only after the terminal response and stream cleanup.
+    Task<bool> Generate(string prompt, Action<string> append, CancellationToken ct);
+}
+
+record NoteReview(string Decision, string OpenQuestion)
+{
+    public static NoteReview? Parse(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            string? decision = null, open = null;
+            foreach (var field in document.RootElement.EnumerateObject())
+            {
+                if (field.Value.ValueKind != JsonValueKind.String) return null;
+                string value = field.Value.GetString()!.Trim();
+                if (value.Length is 0 or > 512 || value.Any(char.IsControl)) return null;
+                if (field.Name == "decision" && decision is null) decision = value;
+                else if (field.Name == "openQuestion" && open is null) open = value;
+                else return null;
+            }
+            return decision != null && open != null ? new(decision, open) : null;
+        }
+        catch (JsonException) { return null; }
+    }
 }
 
 record Result(int Code, string Text);
@@ -21,7 +53,7 @@ static class Workflow
     const string Orbit = "Mina postponed the satellite test. June 8 is proposed, not confirmed.";
 
     public static async Task<Result> Run(string[] args, ILocalModel model, CancellationToken ct,
-        ushort cleanupSeconds = 10)
+        ushort cleanupSeconds = 10, bool structuredReview = false)
     {
         bool setup = args is ["--approve-registration"];
         string[] notes = args switch
@@ -62,7 +94,7 @@ static class Workflow
             {
                 foreach (string note in notes)
                 {
-                    string? summary = await Summarize(model, note, ct);
+                    string? summary = await Summarize(model, note, structuredReview, ct);
                     if (summary is null) break;
                     summaries.Add(summary);
                 }
@@ -85,15 +117,31 @@ static class Workflow
 
     static string SingleLine(string summary) => summary.ReplaceLineEndings(" ").Replace('\v', ' ');
 
-    static async Task<string?> Summarize(ILocalModel model, string note, CancellationToken ct)
+    static async Task<string?> Summarize(ILocalModel model, string note, bool structuredReview, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        using var session = model.OpenSession();
+        if (session.Turns != 0) return null;
+        var summary = await Turn(session,
+            "Summarize decisions and open questions in one sentence. Preserve names, dates and negations.\nNote: " + note, ct);
+        if (!structuredReview || summary is null) return summary;
+
+        // Reuse history only within this note. Never replay the note or start a fallback session.
+        var json = await Turn(session,
+            "Check the summary against the original note. Return only a JSON object with exactly two nonempty string fields: decision and openQuestion. Preserve names, dates and negations.", ct);
+        if (json is null || NoteReview.Parse(json) is not { } review) return null;
+        return $"Decision: {review.Decision} Open: {review.OpenQuestion}";
+    }
+
+    static async Task<string?> Turn(INoteSession session, string prompt, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        ulong before = session.Turns;
         var draft = new System.Text.StringBuilder();
-        bool complete = await model.Generate(
-            "Summarize decisions and open questions in one sentence. Preserve names, dates and negations.\nNote: " + note,
+        bool complete = await session.Generate(prompt,
             delta => { if (!ct.IsCancellationRequested) draft.Append(delta); }, ct);
         ct.ThrowIfCancellationRequested();
         string text = draft.ToString().Trim();
-        return complete && text.Length > 0 ? text : null;
+        return complete && session.Turns == before + 1 && text.Length > 0 ? text : null;
     }
 }

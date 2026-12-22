@@ -25,6 +25,14 @@ There is no launch override. Before adding an inference run, require **all** of 
 
 Only then test a synthetic request, terminal response, unload and cleanup. Neither this check nor the separate manual procedure authorizes using the user's catalog under strict isolation.
 
+### What the 2.5.0 controls establish
+
+The [current Microsoft SDK reference](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) is not a version pin. For the exact C# surface, inspect the XML in the verified archive above. `UseSharedHost = false` selects in-process hosting, not a sandbox. `AppDataDir`, `ModelCacheDir` and `LogsDir` select locations; they do not prove that all writes stay there. `AdditionalSettings` is a string map, not documentation of a supported all-telemetry or no-refresh setting. Asking for `CatalogType.Local` **after** manager creation cannot establish silence during startup. No reviewed control guarantees all the prerequisites above. The qualification script remains read-only and does not launch Notes.
+
+### Adapter verification boundary
+
+Still unverified: actual turn counts and history isolation, native cancellation latency and release, provider placement, model adherence to the requested JSON shape and factual accuracy. The [2.5.0 FAQ](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/README.md) describes cooperative cancellation; it does not replace an external child deadline. No approved disposable catalog, child containment or system-write boundary was established.
+
 ## Optional local build
 
 From the repository root, choose one:
