@@ -33,6 +33,10 @@ For each unresolved snippet or template, retain a dated comparison with the exac
 
 ## Inputs to review separately
 
+For source delivery, compare the [SDK manifest](../src/inputs.json) and its shared, .NET and JavaScript files with the export. Check the inline grants and copied code in all ten C# and JavaScript adapter pairs (search, five feature pairs and four media pairs). Count the search pair once even though the SDK also uses it. Compare the exported [security guidance](../SECURITY.md) with current reporting arrangements; a fingerprint is not evidence of support or approval.
+
+The offline check pins `examples/ort-runtime.ps1` and nine example lock files: the package graphs for desktop OCR, .NET local pipeline, Foundry notes, image studio, knowledge assistant, local AI explorer, meeting assistant and WinUI, plus the Foundry managed graph. Reconcile each graph with the actual build and installed notices. These selected records do not cover every example or dependency.
+
 The [meeting example](../examples/meeting-assistant/README.md) records the specific whisper.cpp executable and Whisper Tiny English model, sources, terms, sizes and digests. Neither the runtime ZIP nor the model is included. If a future package bundles them, review the binary distribution and underlying model notices separately. The same principle applies to the optional PDF wheel, native libraries and SDK packages. Do not treat the project copyright as ownership of another party's artifacts.
 
 The [WinUI 3 feed](../examples/winui-local-ai/feed.csv) records eight exact archives and their terms. The [larger-model trial](../examples/larger-model/README.md) used MIT llama.cpp binaries and Apache-2.0 Qwen3-4B GGUF weights. Verify obligations for the individual packages, native dependencies and conversions before any redistribution.

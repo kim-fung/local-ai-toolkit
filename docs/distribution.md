@@ -14,7 +14,9 @@ The first two commands report the same decision. **Exit 2** means the inventory 
 
 Find the delivery in `routes`. Look up each blocker in `inventory` for its action, source paths and group SHA-256. `explicit-release-approval` is a separate decision for every route. For example, `windows-local-ai` requires both standalone attribution and SDK sample review. The verification and migration skills do not contain those samples. The plugin includes all three skills; the marketplace catalog includes the plugin. These five payloads come from the [collection allowlist](../tools/collection.ps1), not an archive inspection.
 
-The other routes describe possible deliveries, not additional packages. The offline guide includes both screenshots and the mark. Each starter uses the [template list](../templates/inputs.json), shared launcher and legal files. The source route includes all these groups plus model metadata, prompt code, output examples and selected dependency records. The marketplace catalog is **not** the model catalog. External models and runtimes are not cleared by checking their references.
+The other routes describe possible deliveries, not additional packages. The offline guide includes both screenshots and the mark. Each starter uses the [template list](../templates/inputs.json), shared launcher and legal files. The source route includes all these groups plus model metadata, prompt code, output examples and selected source inputs. The marketplace catalog is **not** the model catalog. External models and runtimes are not cleared by checking their references.
+
+The `source` group pins the [SDK input list](../src/inputs.json) and its listed files, 20 standalone adapters, nine example lock files (including both Foundry graphs), selected runtime and example records, SDK contracts and the [security policy](../SECURITY.md). The two search adapters serve both the SDK and standalone uses. The checker uses explicit paths, so review additions separately. A matching policy file does not establish a reporting channel. Follow the policy if you encounter a security concern.
 
 ## Act on a hold
 

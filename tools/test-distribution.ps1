@@ -20,16 +20,39 @@ $real = Read-Report 2 @()
 if ($real.status -cne 'pending-human-review' -or $real.routes.Count -ne 10 -or $real.inventory.sdk.files.Count -ne 3) {
     throw 'Incomplete distribution report.'
 }
-foreach ($row in $real.routes) {
-    if ($row.publication -cne 'blocked' -or 'explicit-release-approval' -cnotin $row.blockers -or $row.blockers.Count -lt 2) {
-        throw "Missing hold: $($row.route)"
+$plugin = @('windows-local-ai','windows-local-ai-verify','windows-local-ai-migrate','sdk','plugin')
+$scope = @{
+    'windows-local-ai'=@('windows-local-ai','sdk')
+    'windows-local-ai-verify'=@('windows-local-ai-verify')
+    'windows-local-ai-migrate'=@('windows-local-ai-migrate')
+    plugin=$plugin
+    catalog=$plugin + 'catalog'
+    'offline-guide'=@('guide')
+    'starter-dotnet'=@('starters','dotnet')
+    'starter-electron'=@('starters','electron')
+    'starter-winui'=@('starters','winui')
+    source=$plugin + @('catalog','models','guide','starters','dotnet','electron','winui','source')
+}
+foreach ($name in $scope.Keys) {
+    $rows = @($real.routes | Where-Object { $_.route -ceq $name })
+    $row = $rows[0]
+    $holds = $scope[$name] + 'explicit-release-approval'
+    if ($rows.Count -ne 1 -or $row.publication -cne 'blocked' -or
+        (Compare-Object $holds $row.blockers -CaseSensitive)) {
+        throw "Wrong route scope: $name"
     }
     foreach ($id in $row.blockers -cne 'explicit-release-approval') {
         if (!$real.inventory[$id].action -or !$real.inventory[$id].files.Count) { throw "Missing action: $id" }
     }
-    if (('sdk' -cin $row.blockers) -ne ($row.route -cin 'windows-local-ai','plugin','catalog','source') -or
-        ('guide' -cin $row.blockers) -ne ($row.route -cin 'offline-guide','source')) { throw 'Wrong route scope.' }
 }
+$source = $real.inventory.source.files
+$sdk = Get-Content -Raw -LiteralPath "$repo/src/inputs.json" | ConvertFrom-Json -AsHashtable
+foreach ($file in $sdk.shared + $sdk.dotnet + $sdk.javascript) {
+    if ($file -cnotin $source) { throw "Missing SDK input: $file" }
+}
+if (($source -cmatch '^examples/[^/]+/[^/]+\.lock\.json$').Count -ne 9 -or
+    ($source -cmatch '^src/(FeatureAdapters|MediaAdapters|SearchAdapter)/[^/]+\.(cs|mjs)$').Count -ne 20 -or
+    ($source | Group-Object -CaseSensitive | Where-Object Count -gt 1)) { throw 'Wrong source coverage.' }
 $text = pwsh -NoProfile -NonInteractive -File $check
 if ($LASTEXITCODE -ne 2 -or !($text -match 'Publication blocked') -or !($text -match 'starter-winui: blocked')) { throw 'Missing human report.' }
 
@@ -40,17 +63,39 @@ try {
         [IO.File]::Copy("$repo/$file", "$fixture/$file")
     }
     $null = Read-Report 2 $options
-    foreach ($file in 'docs/dependency-notices.md','models/catalog/catalog.json','site/explorer.png',
-        'templates/dotnet/Program.cs','templates/inputs.json','plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md',
-        'plugins/windows-local-ai/skills/windows-local-ai-verify/NOTICE.md') {
+    $changes = @(
+        'docs/dependency-notices.md','models/catalog/catalog.json','site/explorer.png',
+        'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',
+        'templates/inputs.json','tools/project-entry.ps1',
+        'plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md',
+        'plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md',
+        'plugins/windows-local-ai/skills/windows-local-ai-migrate/references/transitions.md',
+        'plugins/windows-local-ai/plugin.json','.github/plugin/marketplace.json',
+        'SECURITY.md','examples/ort-runtime.ps1','examples/foundry-local-notes/managed.lock.json',
+        'examples/foundry-local-notes/packages.lock.json','examples/desktop-ocr/packages.lock.json',
+        'src/inputs.json','src/LocalPipeline/Pipeline.cs','src/javascript/captions.mjs',
+        'src/SearchAdapter/LocalSearch.cs','src/FeatureAdapters/local-chat.mjs','src/MediaAdapters/LocalCaption.cs'
+    )
+    foreach ($file in $changes) {
         [IO.File]::AppendAllText("$fixture/$file", "`n")
         $bad = Read-Report 1 $options
         if ($bad.status -cne 'invalid' -or !$bad.problem -or $bad.routes.Count) { throw "Missed drift: $file" }
+        foreach ($id in $real.inventory.Keys) {
+            if ($file -cin $real.inventory[$id].files -and
+                (!$bad.inventory[$id].sha256 -or $bad.inventory[$id].sha256 -ceq $real.inventory[$id].sha256)) {
+                throw "Mutation did not change $id for $file"
+            }
+        }
         [IO.File]::Copy("$repo/$file", "$fixture/$file", $true)
     }
+    # Nested legal mismatches stop collection validation before any hashes are reported.
+    $notice = 'plugins/windows-local-ai/skills/windows-local-ai-verify/NOTICE.md'
+    [IO.File]::AppendAllText("$fixture/$notice", "`n")
+    $null = Read-Report 1 $options
+    [IO.File]::Copy("$repo/$notice", "$fixture/$notice", $true)
     [IO.File]::Delete("$fixture/site/office-guide.png")
     $null = Read-Report 1 $options
-    'PASS: ten publication holds, human and JSON reports, seven changed inputs and one missing screenshot.'
+    "PASS: ten publication holds, human and JSON reports, $($changes.Count) digest mutations, one notice mismatch and one missing screenshot."
 } finally {
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }

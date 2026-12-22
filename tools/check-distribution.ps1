@@ -11,16 +11,16 @@ $expected = @{
     sdk='9F2D600E564AE8329D2C3337A1F303449F5C257D93F78F73AC314F7D02A62209'
     'windows-local-ai-verify'='D9A827C911D7DF4EA4E3F1D516E2BE898F680A2A491E599A9A1EA171C09119F8'
     'windows-local-ai-migrate'='6260B03437C5E88AB51ADC5F9614DBC548035683B7235C876DE0843DF97AA685'
-    plugin='3718144ED51A5D6F69F37925E54E22548AF90BC949DF0AB04330CFC8D4B77DCD'
-    catalog='F200BC71ACB6215CC11C2265613FE138C17D185566F9EDB25757D0C9B49C3C0B'
-    models='981988CD77011DD1979AD6C58589C061339628C100FDC88698AFDEF6D63493C5'
-    guide='ABE8BC6E2E5A8D6FC6613C2BF6074BC5785870A3F6F0FCAFBCA41A29A4F1A0C4'
-    starters='14EDEF301163E6FE0B434A4433D636D96DD967505A958EC8EBCA21510DA99049'
+    plugin='0DF7D822D8CAAC3AF2B384B9ECF0C6A8407E522B26EFDE73EA931E16E39EEF7A'
+    catalog='54AE5AE9D0934831B095C91A31F33303D08EFB8500B842B21ABB8EDAFD17F15A'
+    models='8A34555278CDD1D711A6EB54AAE3FF0B9D78CF4E2016347A74DE98273B57DA22'
+    guide='16989B72FFC15AEC8EEA116835F1307CF6650ED59645EC71314E6FE07349208B'
+    starters='266B1A5CA26797BC2CADEE0353FC9231169500043E40CE2601495FA02B1B36E5'
     dotnet='E5A3239233A89FC200A8DC3723A4DFF527ECB1094C8C9AD6590E69D695D33FAC'
     electron='9B9501C95572587363B36057B4D885DB7CDA394A468BE855902087B603D22642'
     winui='87F4EE775FC3B44CF5CA8DED7E21E705EB9D20575D846BF954AFB06B79D686DE'
-    source='18461B088D3FD28106587201DB2D639070222A7213DF659F3AB367D0D2723A6B'
-    register='D9935E2FE73A47400B7464148198FAA145E987D92FBF633096E5F3B2E135C6AD'
+    source='581A3500AF60BB628CDDB581E51016903FD1A4088CA6655C1358BD413FC17C8E'
+    register='65754BA7CD82DC0BCE0D7C056786BFACA37F6DFDB38E8E06A516AE78EFD177DD'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -81,8 +81,31 @@ try {
         Add-Review $name @($inputs[$name] | ForEach-Object { "templates/$name/$_" }) $actions[$name]
         $routes += Route "starter-$name" @('starters',$name)
     }
-    Add-Review source @('tools/sdk-contracts.json','examples/foundry-local-notes/packages.lock.json',
-        'examples/genai-direct/runtime.psd1','examples/winui-local-ai/feed.csv','examples/meeting-assistant/README.md') 'Reconcile the entire export including adapters, examples and dependency records with the notice review.'
+    # Pin the SDK closure explicitly rather than following paths in a changed manifest.
+    # Both SearchAdapter files are also standalone adapters; hash each only once here.
+    Add-Review source @(
+        'SECURITY.md','tools/sdk-contracts.json','examples/ort-runtime.ps1',
+        'examples/genai-direct/runtime.psd1','examples/winui-local-ai/feed.csv','examples/meeting-assistant/README.md',
+        'examples/desktop-ocr/packages.lock.json','examples/dotnet-local-pipeline/packages.lock.json',
+        'examples/foundry-local-notes/managed.lock.json','examples/foundry-local-notes/packages.lock.json',
+        'examples/image-studio/packages.lock.json','examples/knowledge-assistant/packages.lock.json',
+        'examples/local-ai-explorer/packages.lock.json','examples/meeting-assistant/packages.lock.json',
+        'examples/winui-local-ai/packages.lock.json',
+        'src/inputs.json','LICENSE','NOTICE.md','src/Directory.Build.props','src/NuGet.Config',
+        'src/LocalPipeline/LocalPipeline.csproj','src/LocalPipeline/CaptionReview.cs','src/LocalPipeline/Notices.cs',
+        'src/LocalPipeline/PassageSearch.cs','src/LocalPipeline/Pipeline.cs',
+        'src/javascript/search.mjs','src/javascript/captions.mjs',
+        'src/SearchAdapter/LocalSearch.cs','src/SearchAdapter/local-search.mjs',
+        'src/FeatureAdapters/LocalChat.cs','src/FeatureAdapters/local-chat.mjs',
+        'src/FeatureAdapters/LocalExtraction.cs','src/FeatureAdapters/local-extraction.mjs',
+        'src/FeatureAdapters/LocalKnowledge.cs','src/FeatureAdapters/local-knowledge.mjs',
+        'src/FeatureAdapters/LocalOcr.cs','src/FeatureAdapters/local-ocr.mjs',
+        'src/FeatureAdapters/LocalSummarize.cs','src/FeatureAdapters/local-summarize.mjs',
+        'src/MediaAdapters/LocalCaption.cs','src/MediaAdapters/local-caption.mjs',
+        'src/MediaAdapters/LocalClassification.cs','src/MediaAdapters/local-classification.mjs',
+        'src/MediaAdapters/LocalEmbeddings.cs','src/MediaAdapters/local-embeddings.mjs',
+        'src/MediaAdapters/LocalTranscription.cs','src/MediaAdapters/local-transcription.mjs'
+    ) 'Compare the full export with the selected SDK, adapter, example, dependency and security inputs and review outstanding notices.'
     $routes += Route source @($inventory.Keys)
     $problem = 'Review drift: compare the inventory with docs/dependency-notices.md and repeat the affected reviews.'
     Add-Review register @('docs/dependency-notices.md') 'Reconcile all open rights and notice questions with the reviewed scope.'
