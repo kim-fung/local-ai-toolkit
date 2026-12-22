@@ -6,6 +6,7 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 | App | First exercise | Boundary |
 |---|---|---|
+| [Local AI Explorer](local-ai-explorer/README.md) | Search a field log, compare a label and caption, then inspect session timings. | Native WinUI 3; models run on demand. |
 | [Office guide · WinUI 3](winui-local-ai/README.md) | Start here for new Windows examples. Compare a keyword lookup and local MiniLM on the same sample questions. | Unpackaged Windows x64, app-local Windows App SDK, .NET 11 required. |
 | [Knowledge Explorer](knowledge-explorer/README.md) | Search synthetic Markdown, ask a supported question and verify the cited span. Remove the source. | Existing WPF app; collections last one session. MiniLM and Qwen are optional. |
 | [Private notes](private-notes/README.md) | Compare decisions across two sets of notes and fix a label. | Terminal; manual mode or a pinned local Qwen model. |

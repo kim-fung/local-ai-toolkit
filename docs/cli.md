@@ -10,7 +10,25 @@ For automation or another shell with PowerShell 7 installed, use `pwsh -NoProfil
 ./winai examples list
 ```
 
-Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. No download, service, custom input or arbitrary script option is exposed. `./winai guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `vision`, `chat`, `performance`, `release`.
+Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. `./winai guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `winui`, `vision`, `chat`, `performance`, `release`.
+
+## Toolkit commands
+
+Use `--version` for the checkout version. Full long options such as `--host-name`, `--run-local` and `--inspect-markers` map to `-HostName`, `-RunLocal` and `-InspectMarkers`. Abbreviations and duplicates are rejected. `--help` displays the command list. Start with `./winai setup` for a no-write checklist.
+
+| Command after `./winai` | Scope |
+|---|---|
+| `new knowledge --framework winui --destination PATH` | [Preview a starter](starters.md). Only `--apply` creates files. |
+| `add search --framework dotnet --project PATH` | Preview a sibling project to avoid inserting files into the existing app's build. `--apply` creates the sibling. |
+| `validate --project PATH` | Read the starter marker and compare expected inputs against this checkout. Extra files and runtime readiness are outside the check. |
+| `build --project PATH --feed FEED --apply` | Build a trusted generated WinUI project. Omit `--feed` for .NET and Electron. |
+| `run --project PATH --run-local --smoke` | Exercise a generated starter without inference. Omit `--smoke` to launch its default behavior. Review the destination and its build environment first. |
+| `devices` | Preview redacted inventory; `--inspect` reads it. No execution trace or inference. |
+| `explain --goal chat --provider Ollama` | Same fit and alternative explanation as `recommend`. |
+| `models search --task chat`, `models info --model minilm`, `models recommend --task chat --memory 8GB`, `providers`, `compare --model qwen2.5-0.5b --other smollm2-135m` | Consult the [local catalog](catalog.md). No scans, remote lookup or acquisition. |
+| `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md). `agents install` and `agents verify` use the existing `install` and `doctor` arguments and supported manager names. |
+| `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
+| `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). Model requests require separate in-app action. |
 
 ## Start with an existing project
 
