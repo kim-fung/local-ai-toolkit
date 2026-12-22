@@ -1,5 +1,7 @@
 # winai · project-local PowerShell CLI
 
+Run `./winai` in an interactive terminal for nine guided choices. `./winai menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. For the first offline result, `./winai demo --run-local` compiles the bundled C# search adapter in memory and searches three fictional notices without model or network access. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
+
 Open PowerShell 7 on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./winai` to [winai.ps1](../winai.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. Existing scripts using [wlai.ps1](../wlai.ps1) forward their arguments and exit codes to the same implementation.
 
 For automation or another shell with PowerShell 7 installed, use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
@@ -21,7 +23,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `new knowledge --framework winui --destination PATH` | [Preview a starter](starters.md). Only `--apply` creates files. |
 | `add search --framework dotnet --project PATH` | Preview a sibling project to avoid inserting files into the existing app's build. `--apply` creates the sibling. |
 | `plan search --project PATH --inspect-project` | Read one supported root manifest, identify framework and provider hints, then print the route and applicable change ID. |
-| `add search --project PATH --integrate --plan` | Preview one in-project search adapter. Use `--apply --expected-plan ID` in place of `--plan` after review. Include `--undo` in both invocations to move aside the unchanged adapter. See the [worked example](integration.md). |
+| `add search --project PATH --integrate --plan` | Preview one of [ten in-project adapter types](integration.md). Use `--apply --expected-plan ID` in place of `--plan` after review. Include `--undo` in both invocations to move aside the unchanged adapter. |
 | `validate --project PATH` | Read the starter marker and compare expected inputs against this checkout. Extra files and runtime readiness are outside the check. |
 | `build --project PATH --feed FEED --apply` | Build a trusted generated WinUI project. Omit `--feed` for .NET and Electron. |
 | `run --project PATH --run-local --smoke` | Exercise a generated starter without inference. Omit `--smoke` to launch its default behavior. Review the destination and its build environment first. |
@@ -31,6 +33,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md). `agents install` and `agents verify` use the existing `install` and `doctor` arguments and supported manager names. |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
 | `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). Model requests require separate in-app action. |
+| `examples run assistant`, `examples run studio`, `examples run meeting` | Preview a native example. Only add `--run-local` to launch after reviewing and building it. The assistant can reopen previously saved libraries. |
 
 ## Start with an existing project
 
@@ -46,6 +49,8 @@ For a new Windows desktop project, use `./winai guide -Goal winui`. To print a [
 `init` prints an integration plan, not a scaffold. All options are optional. Choose a `recommend` goal below, name your current provider with that goal, and optionally select a host for a skill preview. Nothing is installed. For a receipt app, for example, first test recognition on synthetic receipts and keep manual correction available.
 
 `analyze` previews the scope without accessing the path. `--inspect-markers` checks metadata for five known paths only. `--inspect-project` lists root names and reads one supported manifest to identify the stack. Use one scope at a time. `./winai plan search --project 'C:\work\sample' --inspect-project` adds a reviewable integration plan. See [apply and undo](integration.md) for the distinct `add search --integrate` route. It requires an explicit review step and never runs project scripts.
+
+`--json` on `analyze`, `plan` and `add ... --integrate --plan` emits one successful `winai-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages`. A null plan ID cannot authorize an edit. Check the exit status before parsing; error and usage messages still go to stderr. The record can include paths, so keep it private. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
 
 `diagnose` suggests the next check without running it. Select `setup` (default), `assets`, `quality`, `speed` or `skill` with `-Issue`. For example, separate a retrieval miss from an incorrect generated answer before changing models.
 

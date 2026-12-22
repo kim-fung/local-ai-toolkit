@@ -23,14 +23,14 @@ pwsh -NoProfile -File tools/catalog.ps1 -Action recommend -Task text -Provider '
 
 ## Read the evidence
 
-`--task search` and `--task knowledge` select embeddings for retrieval. A composed answer needs its own quality check. `--task vision` selects image classification; choose `captioning` for descriptions.
+`--task search` and `--task knowledge` select embeddings for retrieval. A composed answer needs its own quality check. `--task vision` selects image classification; choose `captioning` for descriptions. `--task summarize` and `--task extraction` select text candidates; prefer deterministic extraction when fields are structured. `--task transcription` selects speech candidates. `./winai models info --model whisper-tiny-en` describes a synthetic CPU speech check, not a general transcription benchmark.
 
 - **Documented-only** means the cited source identifies the model or operation. The proposed route still needs validation. Resolve aliases to an exact revision and verify the export, configuration, preprocessing and license before use. A license label does not establish redistribution rights.
 - **Tested** refers only to the recorded synthetic runs with matching artifacts: [pinned graphs](../examples/pretrained/assets.json), [streamed GGUF](../examples/chat-console/README.md), [four-billion-parameter trial](../examples/larger-model/README.md) and [caption example](../examples/local-caption/README.md). A row can be tested and still fail its quality threshold. It says nothing about other architectures, production quality, offline installation or accelerator placement. `-Architecture` accepts x64, Arm64 or x86 and flags missing target evidence.
 - **Storage** counts the named graph or selected files, not installed footprint. Budget separately for dependencies, staging and rollback. For example, the MiniLM graph alone is 90,405,214 bytes; that figure excludes its vocabulary.
 - **Estimated** FP16 weight bytes use the rounded parameter scale in a model name times two bytes per parameter. This hypothetical comparison is independent of export precision. It excludes caches, activations, buffers and runtime overhead. `-Memory 8GB` means 8,000,000,000 bytes. Measure peak host and device memory separately at the intended context length and concurrency. Unknown is not zero.
 
-`recommend` lists relevant prior tests first and places over-budget FP16 scenarios last. Ties use ID order. It does not predict performance or exclude an unknown. Compare task quality and latency on the same fixtures and retain the existing fallback.
+`recommend` prioritizes relevant prior tests, demotes over-budget FP16 scenarios and puts recorded failed quality gates last. Ties use ID order. It does not predict performance or exclude an unknown. Compare task quality and latency on the same fixtures and retain the existing fallback.
 
 ## Maintain the snapshot
 

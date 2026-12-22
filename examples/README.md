@@ -6,6 +6,9 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 | App | First exercise | Boundary |
 |---|---|---|
+| [Knowledge Assistant](knowledge-assistant/README.md) | Create a library, retrieve a notice and inspect a quoted answer. | Explicit persistent libraries; text and Markdown, narrow answer templates. |
+| [Local AI Image Studio](image-studio/README.md) | Compare provisional captions and reviewed alt text before export. | Batch files, exact duplicates and manual OCR; review before publishing. |
+| [Meeting notes](meeting-assistant/README.md) | Turn a timestamped sample into editable decisions, actions and unresolved questions. | The separate Whisper check uses locally synthesized English speech. No microphone. |
 | [Local AI Explorer](local-ai-explorer/README.md) | Search a field log, compare a label and caption, then inspect session timings. | Native WinUI 3; models run on demand. |
 | [Office guide · WinUI 3](winui-local-ai/README.md) | Start here for new Windows examples. Compare a keyword lookup and local MiniLM on the same sample questions. | Unpackaged Windows x64, app-local Windows App SDK, .NET 11 required. |
 | [Knowledge Explorer](knowledge-explorer/README.md) | Search synthetic Markdown, ask a supported question and verify the cited span. Remove the source. | Existing WPF app; collections last one session. MiniLM and Qwen are optional. |
@@ -16,6 +19,9 @@ Run commands from the repository root in a trusted checkout. Each example states
 | [Performance dashboard](performance-dashboard/index.html) | Compare cold startup, latency and memory on the same workload. | Offline browser; [recorded results and import format](performance-dashboard/README.md). |
 
 ### Smaller experiments
+
+- [Node semantic search](node-semantic/README.md): use the ESM adapter from CommonJS and keep inference off the renderer.
+- [Platform qualification](../docs/platform-32.md): separate observed machine prerequisites from eligibility and installed-device evidence.
 
 - [Existing app integration](../docs/integration.md): rehearse a reviewed source addition and two recovery cycles with a disposable C# or Node consumer.
 - [Runtime lab](runtime-lab/README.md): measure cold load, session reuse, concurrency and cancellation.
