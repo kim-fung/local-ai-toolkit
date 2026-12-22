@@ -47,7 +47,7 @@ async function answer(mode, input, model, generate = local) {
   if (mode === 'search' && model !== undefined) {
     label = 'Local inference unavailable for search. No query sent. Sample (no inference)';
   } else if (model !== undefined) {
-    if (/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i.test(model) && !/cloud/i.test(model)) {
+    if (/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i.test(model) && !/cloud|remote/i.test(model)) {
       const task = 'Answer from these notices in one sentence.';
       try {
         const text = await generate(`${task}\n${notices.join('\n')}\nQuestion: ${input}`, model);

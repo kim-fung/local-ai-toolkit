@@ -17,4 +17,6 @@ The sandboxed renderer gets only setup and question methods through the isolated
 
 Search never sends queries to a model. `./run.ps1 -RunLocal` refuses search with exit 2. Use `./run.ps1` instead.
 
+The desktop launcher waits for the configured application to close and propagates its exit code. For chat, names containing `cloud` or `remote` are rejected before generation. A name check alone cannot verify the service’s behavior.
+
 For optional **chat** generation, verify an already running **local-only** Ollama service and installed model. Set `$env:WINAI_MODEL` to that exact `name:tag`, then use `./run.ps1 -RunLocal`. This sends the notices and submitted question (the built-in example in console mode) to `http://127.0.0.1:11434/api/generate`. No discovery, redirects or pulls. Loopback does not guarantee the service stays offline. Use only synthetic text and no cloud models. Missing configuration, errors or a 60-second timeout fall back to labeled sample results. Check generated answers yourself.

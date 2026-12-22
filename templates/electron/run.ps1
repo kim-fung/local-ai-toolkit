@@ -10,7 +10,9 @@ $electron = $env:WINAI_ELECTRON
 $options = @()
 if ($RunLocal) { $options += '--local' }
 if ($electron -match '^[a-z]:[\\/].*[\\/]electron\.exe$' -and [IO.File]::Exists($electron)) {
-    & $electron "$PSScriptRoot/main.cjs" @options
+    $arguments = @('"{0}/main.cjs"' -f $PSScriptRoot) + $options
+    $process = Start-Process -FilePath $electron -ArgumentList $arguments -Wait -PassThru
+    exit $process.ExitCode
 } else {
     'Electron not configured or missing. Running the Node console sample instead (no window).'
     node "$PSScriptRoot/desk.cjs" @options

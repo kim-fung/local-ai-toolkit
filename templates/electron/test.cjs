@@ -21,10 +21,11 @@ async function test() {
     assert.match(prompt, /Question: printing/);
     return 'Test reply';
   };
-  for (const id of [undefined, '', 'fixture:cloud', 'https://example.invalid']) {
-    await answer('chat', 'printing', id, simulated);
+  for (const id of [undefined, '', 'fixture:cloud', 'x-remote:1', 'x:REMOTE', 'https://example.invalid']) {
+    const result = await answer('chat', 'printing', id, simulated);
+    assert.equal(calls, 0, `Unexpected generation for ${id}`);
+    assert.match(result, id === undefined ? /Sample \(no inference\)/ : /unavailable.*Printing/);
   }
-  assert.equal(calls, 0);
   const misleading = async () => { calls++; return 'Printing is in the basement.'; };
   for (const query of ['printing', 'parking', 'returns printing', 'is']) {
     const expected = await answer('search', query);
