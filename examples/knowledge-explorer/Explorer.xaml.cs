@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,24 +13,47 @@ public partial class Explorer : Window
     Library Current => (Library)Bases.SelectedItem;
     bool syncing;
     bool searching;
+    readonly CancellationTokenSource lifetime = new();
+    Func<Passage[], string, CancellationToken, Task<Passage[]>> rank = Semantic.Rank;
 
     [STAThread]
     public static int Main(string[] args)
     {
         var app = new Application();
         var window = new Explorer();
-        if (args.Contains("--smoke")) window.ContentRendered += async (_, _) =>
+        if (!args.Contains("--smoke")) return app.Run(window);
+        app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        File.Delete(CapturePath);
+        bool completed = false;
+        window.ContentRendered += async (_, _) =>
         {
-            try { await window.Smoke(args.Contains("--semantic")); app.Shutdown(0); }
+            if (args.Contains("--close-early")) { window.Close(); return; }
+            try
+            {
+                await window.Smoke(args.Contains("--semantic"));
+                if (window.lifetime.IsCancellationRequested) return;
+                completed = true;
+                app.Shutdown(0);
+            }
             catch (Exception e) { Console.Error.WriteLine(e); app.Shutdown(1); }
         };
-        return app.Run(window);
+        var exit = app.Run(window);
+        if (completed) return exit;
+        Console.Error.WriteLine("FAIL smoke window closed before checks completed.");
+        return 1;
     }
 
     public Explorer()
     {
         InitializeComponent();
         CreateBase(this, new RoutedEventArgs());
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        lifetime.Cancel();
+        lifetime.Dispose();
+        base.OnClosed(e);
     }
 
     void CreateBase(object sender, RoutedEventArgs e)
@@ -148,7 +172,7 @@ public partial class Explorer : Window
 
     async Task Search()
     {
-        if (searching) return;
+        if (searching || lifetime.IsCancellationRequested) return;
         ClearResults();
         string query = Query.Text.Trim();
         if (Current.Sources.Count == 0) return;
@@ -160,15 +184,22 @@ public partial class Explorer : Window
         if (Model.IsChecked == true)
         {
             searching = true;
-            IsEnabled = false;
+            var content = (UIElement)Content;
+            content.IsEnabled = false;
             Status.Text = "Checking local assets and comparing passages with MiniLM…";
-            try { hits = await Semantic.Rank(passages, query); mode = "MiniLM suggestions (up to 10)"; }
+            try { hits = await rank(passages, query, lifetime.Token); mode = "MiniLM suggestions (up to 10)"; }
             catch (Exception)
             {
+                if (lifetime.IsCancellationRequested) return;
                 hits = Passage.Keywords(passages, query);
                 mode = "Keyword fallback (MiniLM unavailable, unsupported text or over 128 passages)";
             }
-            finally { IsEnabled = true; searching = false; }
+            finally
+            {
+                if (!lifetime.IsCancellationRequested) content.IsEnabled = true;
+                searching = false;
+            }
+            if (lifetime.IsCancellationRequested) return;
         }
         else hits = Passage.Keywords(passages, query);
         ResultsTitle.Text = $"Passages ({hits.Length})";

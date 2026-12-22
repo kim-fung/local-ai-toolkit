@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,6 +11,67 @@ using System.Windows.Threading;
 
 public partial class Explorer
 {
+    static string CapturePath => Path.Combine(AppContext.BaseDirectory, "smoke.png");
+
+    static async Task CheckWorkerLifetime(string file, bool closeWindow)
+    {
+        var ready = new TaskCompletionSource<(Process Parent, Process Child)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var test = new Explorer();
+        test.Show();
+        try
+        {
+            test.ImportFiles(file);
+            test.Model.IsChecked = true;
+            test.Query.Text = "charging";
+            test.rank = async (passages, _, token) =>
+            {
+                try
+                {
+                    await Semantic.Run("delayed-worker.ps1", closeWindow ? "hold" : "exit",
+                        TimeSpan.FromSeconds(closeWindow ? 20 : 4), token,
+                        (pid, child) => ready.SetResult((Process.GetProcessById(pid), Process.GetProcessById(child))));
+                }
+                catch (Exception) when (token.IsCancellationRequested)
+                {
+                    // Simulate a ranker returning late success despite cancellation.
+                }
+                return passages;
+            };
+            var started = Stopwatch.StartNew();
+            var pending = test.Search();
+            var (parent, child) = await ready.Task.WaitAsync(TimeSpan.FromSeconds(6));
+            using (parent)
+            using (child)
+            {
+                if (child.HasExited || pending.IsCompleted) throw new InvalidOperationException("Worker did not delay");
+                if (closeWindow)
+                {
+                    var status = test.Status.Text;
+                    started.Restart();
+                    test.Close();
+                    // Intentionally withhold dispatcher turns: shutdown must not need a UI continuation.
+                    if (!parent.WaitForExit(1500) || !child.WaitForExit(1500) || started.ElapsedMilliseconds > 3000)
+                        throw new InvalidOperationException("Worker tree survived close");
+                    await pending.WaitAsync(TimeSpan.FromSeconds(2));
+                    if (test.Results.Items.Count != 0 || test.Status.Text != status)
+                        throw new InvalidOperationException("Late results after close");
+                    Console.WriteLine("PASS close cancels delayed worker tree without UI continuation or late results");
+                }
+                else
+                {
+                    await parent.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(2));
+                    if (child.HasExited || pending.IsCompleted) throw new InvalidOperationException("Missing pipe holder");
+                    await pending.WaitAsync(TimeSpan.FromSeconds(6));
+                    if (started.ElapsedMilliseconds is < 3800 or > 6500 || !child.WaitForExit(1500) ||
+                        !test.Status.Text.StartsWith("Keyword fallback"))
+                        throw new InvalidOperationException("Unbounded stream drain");
+                    Console.WriteLine("PASS deadline covers inherited output pipes and removes surviving child");
+                }
+            }
+        }
+        finally { if (test.IsVisible) test.Close(); }
+    }
+
     async Task Smoke(bool semantic)
     {
         static void Check(bool ok, string test)
@@ -76,8 +138,9 @@ public partial class Explorer
             {
                 var png = new PngBitmapEncoder();
                 png.Frames.Add(BitmapFrame.Create(image));
-                using var stream = File.Create(Path.Combine(AppContext.BaseDirectory, "smoke.png"));
+                using var stream = new MemoryStream();
                 png.Save(stream);
+                File.WriteAllBytes(CapturePath, stream.ToArray());
                 Console.WriteLine("PASS nonblank minimum-size render");
             }
             Click(Remove);
@@ -87,6 +150,8 @@ public partial class Explorer
             Check(Results.Items.Count == 0, "removed passage excluded");
             Click(Remove);
             Check(!Remove.IsEnabled && Preview.Text == "" && Location.Text == "", "last removal clears preview");
+            await CheckWorkerLifetime(file, true);
+            await CheckWorkerLifetime(file, false);
         }
         finally { Directory.Delete(dir, true); }
     }

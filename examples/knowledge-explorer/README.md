@@ -27,3 +27,7 @@ The worker returns at most ten passages with cosine similarity ≥ 0.30. This he
 dotnet examples/knowledge-explorer/bin/Release/net11.0-windows/Explorer.dll --smoke
 dotnet examples/knowledge-explorer/bin/Release/net11.0-windows/Explorer.dll --smoke --semantic
 ```
+
+The second command additionally requires actual MiniLM ranking. Both open WPF windows, exercise controls and the import handler with temporary synthetic files, then exit. The lifecycle checks use PowerShell 7 without model assets: one closes a window during a delayed search and checks for surviving processes and late results. Another lets the parent exit with a child holding the output pipes and verifies deadline fallback. To test the smoke harness itself, append `--close-early` to the first command: expect exit **1**, not success, and no `smoke.png`.
+
+The semantic worker waits for a start byte before launching descendants. The app sends that byte only after attaching a private Windows kill-on-close job. Closing the window cancels the search without waiting for process exit on the dispatcher. A single deadline covers startup, stdin, process exit and both output drains (16,384 characters each). Environments that disallow job assignment use keyword fallback. Windows process termination is asynchronous; forced stops can leave temporary model copies as noted above.

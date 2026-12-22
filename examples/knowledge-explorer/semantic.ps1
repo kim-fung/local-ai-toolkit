@@ -1,5 +1,7 @@
 #Requires -Version 7.0
 $ErrorActionPreference='Stop'
+# Do not launch any descendants until the parent has assigned our Windows job.
+if ([Console]::OpenStandardInput().ReadByte() -ne 1) { exit 2 }
 function Block($reason) { exit 2 }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { exit 2 }
 . "$PSScriptRoot/../pretrained/assets.ps1"
