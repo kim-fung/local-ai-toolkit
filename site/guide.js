@@ -42,3 +42,39 @@ field('copy').addEventListener('click', async () => {
 });
 updateHost();
 updatePrompt();
+
+// Index only the local guide, including the text inside closed disclosures.
+const query = field('query');
+const topic = field('topic');
+const groups = Array.from(field('entries').children, section => {
+  const title = section.querySelector('h3').textContent;
+  topic.add(new Option(title, title));
+  const items = Array.from(section.querySelectorAll('details, .gallery li'), row => ({
+    row, text: `${title} ${row.textContent}`.toLowerCase()
+  }));
+  return { section, title, items };
+});
+function filterGuide() {
+  const words = query.value.toLowerCase().trim().split(/\s+/);
+  let matches = 0;
+  for (const {section, title, items} of groups) {
+    const before = matches;
+    for (const {row, text} of items) {
+      row.hidden = (topic.value !== '' && topic.value !== title) || !words.every(word => text.includes(word));
+      if (!row.hidden) matches++;
+    }
+    section.hidden = matches === before;
+  }
+  field('count').textContent = matches ? `${matches} ${matches === 1 ? 'result' : 'results'}`
+    : 'No matches. Try fewer words or clear filters.';
+}
+query.addEventListener('input', filterGuide);
+topic.addEventListener('change', filterGuide);
+field('reset').addEventListener('click', () => {
+  query.value = topic.value = '';
+  filterGuide();
+  query.focus();
+});
+window.addEventListener('pageshow', filterGuide);
+filterGuide();
+field('filters').hidden = false;

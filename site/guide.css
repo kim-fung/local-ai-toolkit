@@ -43,7 +43,20 @@ button:hover { background:white }
 summary { color:#164dbf; cursor:pointer; font-weight:600; padding:.88rem 0 }
 summary:hover { text-decoration:underline }
 small { color:#385476; margin-left:.7rem; font-weight:400 }
-.rows details,#verify { border-top:1px solid #bfd1e6 }
+.rows details,#verify,#library,.gallery li { border-top:1px solid #bfd1e6 }
+#query { width:100%; height:auto; padding:.68rem; font:inherit; color:inherit; caret-color:#1951cc; border:1px solid #617ba0; border-radius:5px }
+#hint { margin:.35rem 0 0; font-size:1rem; color:#385476 }
+.results { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin-top:1rem; font-variant-numeric:tabular-nums }
+#reset { padding:.6rem .9rem }
+#reset:hover { background:#b8eedf }
+#entries h3 { margin-bottom:1rem }
+#entries section { padding-bottom:2.25rem }
+.gallery { list-style:none; padding:0; margin:0 }
+.gallery li { padding:.65rem 0 }
+.gallery a { display:flex; align-items:center; min-height:44px; width:fit-content }
+@media (min-width:801px) and (min-height:640px) {
+  #library>div:first-child { position:sticky; top:2rem }
+}
 details p { margin-top:0 }
 li { margin-bottom:.8rem }
 @media (prefers-reduced-motion:no-preference) { .wire { stroke-dasharray:10 6; animation:flow 2s linear 2 } @keyframes flow { to { stroke-dashoffset:-64 } } }

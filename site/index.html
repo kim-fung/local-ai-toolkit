@@ -15,7 +15,7 @@
 <a class="skip" href="#main">Skip to guide</a>
 <header><div class="wrap bar">
   <a class="brand" href="#main"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#1951cc" d="M2 10 18 1l16 9-16 9zM2 16l16 9 16-9v7l-16 9L2 23z"/><path fill="#00816e" d="M18 25v7l16-9v-7z"/></svg>Windows Local AI</a>
-  <nav aria-label="Guide"><a href="#start">Get started</a><a href="#prompt">Prompt builder</a><a href="#routes">Runtimes</a><a href="#verify">Verify</a></nav>
+  <nav aria-label="Guide"><a href="#start">Get started</a><a href="#prompt">Prompt builder</a><a href="#routes">Runtimes</a><a href="#verify">Verify</a><a href="#library">Docs &amp; examples</a></nav>
 </div></header>
 <main id="main">
   <div class="hero"><div class="wrap intro">
@@ -91,6 +91,92 @@
     <p>In the synthetic notices, the first query should find “Car repair.” After its access is revoked, the document should stay hidden even when the old index returns.</p>
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
     <p>For an existing implementation, ask <code>windows-local-ai-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>windows-local-ai-migrate</code> for a reversible plan. Both are optional.</p></div>
+  </section>
+  <section class="wrap spread" id="library" aria-labelledby="library-title">
+    <div>
+      <h2 id="library-title">Docs &amp; examples</h2>
+      <p>Find a walkthrough for your app or a test you can run. Links to Markdown files open local notes from the full checkout.</p>
+      <div id="filters" hidden>
+        <label for="query">Search these guides and examples</label>
+        <input type="search" id="query" autocomplete="off" aria-describedby="hint">
+        <p id="hint">Try “WPF”, “missing model” or “latency”.</p>
+        <label for="topic">Show</label>
+        <select id="topic"><option value="">All topics</option></select>
+        <div class="results"><span id="count" role="status"></span><button type="button" id="reset">Clear filters</button></div>
+      </div>
+    </div>
+    <div class="rows" id="entries">
+      <section>
+        <h3>Framework tutorials</h3>
+        <details><summary>WPF <small>Read a receipt with OCR</small></summary>
+          <ol><li>Check package identity in the process doing Windows OCR and confirm the printed language is installed. Otherwise keep manual entry.</li><li>Give each view a scan session. Clear it on the dispatcher before decoding a new image. Ignore old decodes and pass only the current grayscale image to the worker.</li><li>Switch from a synthetic receipt showing <code>12.50</code> to a blank one mid-scan. The old amount must never become available to copy. Reselect the receipt and compare every digit.</li></ol>
+          <p><a href="../examples/desktop-ocr/README.md">Connect the scan session</a></p></details>
+        <details><summary>Electron <small>Suggest image alt text</small></summary>
+          <ol><li>Expose describe and cancel through preload. Send asset and request IDs. Check the frame and ownership in the main process before starting a worker.</li><li>Invalidate the request when the selection changes. Only publish a suggestion for the current image. Leave saved text alone until the author accepts.</li><li>With Node installed, run the simulated service tests from the checkout root. Expect cancellation and worker failure cases to pass without a model.</li></ol>
+          <pre>node --test examples/electron-image-service/service.test.cjs examples/electron-image-service/caption.test.cjs</pre>
+          <p><a href="../examples/electron-image-service/README.md">Inspect the worker tests</a>. Repeat with the packaged app before trusting the integration.</p></details>
+        <details><summary>Node.js <small>Classify a support ticket</small></summary>
+          <p>With Node installed, run the local chat tests from the checkout root. The replies come from memory.</p>
+          <pre>node --test examples/local-chat/chat.test.mjs</pre>
+          <p>Follow the <a href="../examples/local-chat/README.md">chat adapter example</a> with the deterministic provider. Expect <code>printer</code> to return <code>support</code>. Check the missing model case: stop before chat and let the operator choose a verified model. Never retry a timed-out action automatically.</p></details>
+        <details><summary>WinUI 3 <small>Stream a summary in two windows</small></summary>
+          <ol><li>Give each window its own request ID and dispatcher queue. Stream a synthetic note into an editable draft.</li><li>On navigation, invalidate the ID and cancel. Check the ID again inside the callback. If posting fails, release resources on the worker side.</li><li>Close one window mid-stream. Only the surviving window should finish, with no text from the other note.</li></ol>
+          <p><a href="../docs/frameworks.md">Check the installed host</a></p></details>
+        <details><summary>.NET MAUI <small>Keep descriptions editable across platforms</small></summary>
+          <ol><li>Inject a photo describer into the page model. Register Windows dependencies only for the Windows build. Keep the existing provider elsewhere.</li><li>Cancel on page departure. Reopen the photo while the previous request drains and ignore its late result.</li><li>Test a second target without the Windows binaries. When no provider is available, the original description should still be editable.</li></ol>
+          <p><a href="../docs/frameworks.md">Compare platform boundaries</a></p></details>
+        <details><summary>More frameworks <small>Find the right integration point</small></summary><p>Use the <a href="../docs/frameworks.md">framework cookbook</a> for WinForms file classification, Tauri sidecars, Flutter transcription, Python batch embeddings, .NET console summaries and native C++ inference. These are implementation recipes, not installed application test results.</p></details>
+      </section>
+      <section>
+        <h3>Example gallery</h3>
+        <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
+        <ul class="gallery">
+          <li><a href="../examples/local-search/README.md">Search without a model download</a>Compare keywords with learned matches in synthetic notices.</li>
+          <li><a href="../examples/knowledge/README.md">Answer with citations</a>Test a follow-up question after access to a passage changes.</li>
+          <li><a href="../examples/document-search/README.md">Update a persistent index</a>Check stale results and questions with no answer.</li>
+          <li><a href="../examples/retrieval-quality/README.md">Measure retrieval quality</a>Compare ranking with false accepts on held-out queries.</li>
+          <li><a href="../examples/generation-quality/README.md">Score generated notes</a>Check omissions, unsupported answers and formatting.</li>
+          <li><a href="../examples/local-chat/README.md">Test local chat adapters</a>Simulate Ollama, llama.cpp and LM Studio replies and cancellation in Node.js.</li>
+          <li><a href="../examples/cached-qwen/README.md">Generate with cached Qwen</a>Compare exact copying with factual accuracy.</li>
+          <li><a href="../examples/foundry-local-notes/README.md">Summarize two notes</a>Simulate Foundry Local sessions with a shared model load.</li>
+          <li><a href="../examples/dotnet-local-pipeline/README.md">Switch .NET providers</a>Test rollback without repeating partial output.</li>
+          <li><a href="../examples/desktop-ocr/README.md">Read text in WPF</a>Check OCR language, image selection and late results.</li>
+          <li><a href="../examples/electron-image-service/README.md">Caption images in Electron</a>Exercise worker cleanup with synthetic pixels and simulated inference.</li>
+          <li><a href="../examples/windows-ai-operations/README.md">Draft with Windows AI APIs</a>Simulate readiness, filtering and cancellation in C#.</li>
+          <li><a href="../examples/pretrained/README.md">Run pretrained ONNX models</a>Classify generated pictures or compare MiniLM embeddings with approved assets.</li>
+          <li><a href="../examples/vision-robustness/README.md">Challenge a classifier</a>Change channels, shift the image or hide part of the subject.</li>
+          <li><a href="../examples/windows-ml-smoke/README.md">Train a tiny Windows ML model</a>Compare predictions against known labels.</li>
+          <li><a href="../examples/artifact-doctor/README.md">Check model files</a>Inspect input names, preprocessing and digests before loading.</li>
+          <li><a href="../examples/model-lifecycle/README.md">Recover an interrupted update</a>Restore a matching model and index with current permissions.</li>
+          <li><a href="../examples/deployment-preflight/README.md">Check deployment plans</a>Find missing assets and disk limits in a fictional fleet.</li>
+          <li><a href="../examples/inference-bench/README.md">Benchmark local inference</a>Compare latency, throughput and memory under load.</li>
+          <li><a href="../examples/performance-lab/README.md">Interpret timing results</a>Separate first-token latency from total completion time.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Runtime comparisons</h3>
+        <details><summary>Windows ML or ONNX Runtime?</summary><p>For an existing ONNX graph, compare Windows-managed providers with a portable binding you control. Keep the same inputs, preprocessing and CPU reference. Check unsupported operations and deployment size before comparing latency. <a href="#routes">Review runtime requirements</a>.</p></details>
+        <details><summary>Embedded generation or a local service?</summary><p>With embedded Foundry Local or llama.cpp, plan for native dependencies, model loading and cleanup in your app. With an existing Ollama, LM Studio or llama.cpp server, test a missing model and service outage instead. Verify the actual processing location either way. <a href="../docs/providers.md">Compare deployment paths</a>.</p></details>
+        <details><summary>Windows AI APIs or a bundled model?</summary><p>For a supported OS task, test readiness on the oldest target device. If you need the same model revision across platforms, compare a bundled model against the extra storage, licensing and update work. Keep a manual path when neither is ready.</p></details>
+      </section>
+      <section>
+        <h3>Quality evidence</h3>
+        <details><summary>Can I trust a search result?</summary><p>In the 0.9 preview, FP32 and compact hybrid retrieval each ranked the right passage first for 57 of 64 answerable questions. They also accepted 14 and 13 of 32 negative questions respectively. Both failed. Show the supporting passage and allow “no answer”.</p><p><a href="../examples/retrieval-quality/README.md">Read the retrieval checks and limits</a></p></details>
+        <details><summary>Can I save a generated note automatically?</summary><p>Keep review and manual editing. In the 0.9 preview note test, Small passed 1 of 8 prompts, Medium 4 and Hybrid 5. Each produced a forbidden response. Passing the separate knowledge checks did not predict safe drafts.</p></details>
+      </section>
+      <section>
+        <h3>Troubleshooting</h3>
+        <details><summary>The agent cannot find the skill</summary><p>Compare the active project path with <a href="#start">the selected host’s path</a>. Check for duplicate copies and missing references. Open a fresh conversation and ask which file was used. Discovery alone does not prove activation.</p></details>
+        <details><summary>Offline launch fails with a missing model</summary><p>Check the exact model revision and cache access under the installed app’s account. Keep input editable. If approved files are present, correct the configuration with permission and retry disconnected. Otherwise report the missing prerequisite instead of downloading or switching services.</p></details>
+        <details><summary>The GPU is listed but inference is slow</summary><p>Time loading and warm inference separately on the same synthetic input. Compare against CPU output. Look for fallback in approved operation traces. Without a trace, report placement as unknown. <a href="../docs/troubleshooting.md">Find the first mismatch</a>.</p></details>
+      </section>
+      <section>
+        <h3>FAQ</h3>
+        <details><summary>Does this page run a model?</summary><p>No. Search filters this page in memory. The prompt builder produces text only. Check your coding agent’s data policy before sharing project details.</p></details>
+        <details><summary>Does localhost mean my data stays local?</summary><p>No. A service can forward requests or invoke remote tools. Check the configured model, tools and network behavior with synthetic input and permission before using private data.</p></details>
+        <details><summary>Why can’t I open an example?</summary><p>The skill folder alone does not include samples. Open <code>site/index.html</code> from the full checkout alongside <code>examples</code>, <code>docs</code>. If the browser offers to save a Markdown file, open the existing file in your editor instead.</p></details>
+      </section>
+    </div>
   </section>
 </main>
 <footer><div class="wrap bar"><span>Windows Local AI · Independent local preview</span><a href="#main">Back to top</a></div></footer>
