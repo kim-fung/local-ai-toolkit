@@ -38,4 +38,4 @@ The first command previews the demo. The second compiles the adapter in memory: 
 - **App design:** [Frameworks](frameworks.md) · [Reusable components](components.md) · [Providers](providers.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
 - **Evidence:** [Recorded measurements](../examples/performance-dashboard/README.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
-Preview target: `0.69.0-preview.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.
+Preview target: `0.79.0-preview.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.

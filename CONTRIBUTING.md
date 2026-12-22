@@ -1,6 +1,6 @@
 # Contributing
 
-Windows Local AI is a preview (`0.69.0-preview.1`). It is not currently accepting issues, pull requests or other submissions. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
+Windows Local AI is a preview (`0.79.0-preview.1`). It is not currently accepting issues, pull requests or other submissions. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
 
 ## Where to make a change
 
