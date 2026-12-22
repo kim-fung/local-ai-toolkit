@@ -31,11 +31,11 @@ After a failed run, open **Models** (Alt+M). **Model to review** follows the las
 - **MiniLM:** search by keyword. With no sources, start from your draft or choose **Load sample**. Search for `departure` and check line 2 for `08:30`.
 - **MobileNet or ViT-GPT-2:** inspect the red pixel fraction for the current drawing, not a classification or caption.
 
-The adjacent guide button changes the Developer preview to WinUI with built-in rules for chat, search or vision. It does not save or run code. Return with Alt+M. Review the pin manifest in **Preview acquisition** before retrying a failed file check. Never use a mismatched set.
+The adjacent guide button changes the Developer preview to WinUI with built-in rules for chat, search or vision. It does not save or run code. Return with Alt+M. Review the pin manifest in **Preview acquisition** before retrying a failed file check. Never use a mismatched set. When a set fails verification or the check cannot finish, its catalog row opens the manual tool instead of focusing a model action. Both text models lead to Chat in that case. No text moves between pages. Model buttons still require a separate choice and worker checks.
 
 Keyword search ranks whole source lines by distinct matching terms. Each citation shows up to 220 characters around the first hit on that line. Only MiniLM splits the source into passages before searching.
 
-**Comparisons** use the same current message, query and collection, or synthetic image. Only Qwen receives optional context. Separate worker times include staging and cleanup; manual timings cover extraction, keyword lookup or drawing and pixel preparation. These tasks do different work. Times are observations, not comparable accuracy scores or reproducible benchmarks. **Models** selects and focuses the corresponding action without performing inference.
+**Comparisons** use the same current message, query and collection, or synthetic image. Only Qwen receives optional context. Separate worker times include staging and cleanup; manual timings cover extraction, keyword lookup or drawing and pixel preparation. These tasks do different work. Times are observations, not comparable accuracy scores or reproducible benchmarks. Opening a catalog row never performs inference.
 
 ## Generate an integration guide
 

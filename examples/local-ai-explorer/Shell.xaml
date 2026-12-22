@@ -93,7 +93,7 @@
                                 <ComboBoxItem Content="Wall clock"/><ComboBoxItem Content="Stop sign"/>
                             </ComboBox>
                             <Image x:Name="Preview" Width="200" Height="200" HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="Pixels" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="Pixels" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <Button x:Name="Classify" Content="Classify with MobileNet" Style="{ThemeResource AccentButtonStyle}"/>
                             <Button x:Name="Describe" Content="Caption with ViT–GPT-2"/>
                             <TextBlock Style="{StaticResource Note}" Text="Scores rank ImageNet labels, not accuracy. Generated descriptions can invent details."/>
@@ -107,7 +107,7 @@
                                 <ComboBoxItem Content="Qwen3 1.7B"/><ComboBoxItem Content="Qwen2.5 0.5B"/><ComboBoxItem Content="MiniLM"/><ComboBoxItem Content="MobileNet"/><ComboBoxItem Content="ViT-GPT-2"/>
                             </ComboBox>
                             <TextBlock x:Name="ReadinessSummary" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="Recovery" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="Recovery" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <StackPanel x:Name="NextActions" Orientation="Horizontal" Spacing="8">
                                 <Button x:Name="Fallback"/>
                                 <Button x:Name="RulesGuide"/>

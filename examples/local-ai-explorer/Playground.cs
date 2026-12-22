@@ -39,10 +39,13 @@ public sealed partial class Shell
         var files=readiness.GetValueOrDefault(entry.Key,"Unchecked");
         var result=outcomes.GetValueOrDefault(entry.Key,"Not run");
         ReadinessSummary.Text=$"{files}   /   {SizeOf(entry.Key)}   /   Last run: {result}";
+        Recovery.FontWeight=files=="Hash mismatch" ? ReadinessSummary.FontWeight : CheckedAt.FontWeight;
         Recovery.Text=Manual.IsOn ? "Manual tools only. File checks and model runs are off in Privacy & settings." : files switch {
             "Missing files" => "Preview acquisition to find the required files. Check again after restoring approved copies.",
             "Hash mismatch" => "Do not use these files. Compare them with the pinned revision, then check again.",
             "Not local" or "Cannot verify" => "Check access to local, unlinked copies of the pinned files, then retry the file check.",
+            _ when result=="Cleanup incomplete" => "Close Explorer before inspecting temporary worker files. Resolve cleanup before retrying.",
+            _ when result=="Token cap reached" => "The reply was discarded. Ask for a shorter answer or choose a higher cap in Playground if available.",
             _ when result is "Failed" or "Timed out" => "Check PowerShell 7, the cached runtime and free space. Recheck files before retrying.",
             "Files verified" => "The files matched at the last check. Only a task run tests the CPU runtime.",
             _ => "Check local files before trying the model, or continue without it."
@@ -83,6 +86,9 @@ public sealed partial class Shell
         RuntimeChoice.SelectedIndex=0;
         Capability.SelectedIndex=Catalog[StorageModel.SelectedIndex].Category;
         Go(7);
+        Status.Text=SaveGuide.IsEnabled
+            ? $"WinUI {Selected(Capability)} preview with built-in rules. Nothing saved. Return to Models (Alt+M)."
+            : "Preview unavailable. Nothing saved. Return to Models (Alt+M).";
         Guide.Focus(FocusState.Programmatic);
     }
 

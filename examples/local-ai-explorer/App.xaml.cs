@@ -33,6 +33,7 @@ public sealed partial class Shell : Window
     readonly Dictionary<string,string> outcomes = new();
     Dictionary<string,string> readiness = new();
     const string Inventory = "Model file check";
+    bool inventoryFailed;
     bool discardActivity;
     CancellationTokenSource? active;
     readonly List<Source> sources = [];
@@ -145,23 +146,32 @@ public sealed partial class Shell : Window
         var button = new Button { Content=row, HorizontalAlignment=HorizontalAlignment.Stretch,
             HorizontalContentAlignment=HorizontalAlignment.Stretch, Padding=new Thickness(18,14,18,14) };
         AutomationProperties.SetName(button,$"{title}. {detail}");
-        button.Click += (_,_) => {
-            if (key.Length!=0) SelectModel(key);
-            Go(index);
-            if (key.Length==0) return;
-            if (key==Small) TargetModel.SelectedIndex=2;
-            var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, Small=>Compare, "MobileNet"=>Classify, _=>Describe };
-            Status.Text = Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
-                : readiness.GetValueOrDefault(key) switch {
-                    "Files verified" => $"{key} selected. Files verified at last check. Choose {action.Content} when ready.",
-                    null => $"{key} selected. Files unchecked. Open Models (Alt+M) to check or choose a manual tool.",
-                    _ => Explain(key)
-                };
-            if (action.IsEnabled) action.Focus(FocusState.Programmatic);
-            else if (key!=Small) FocusFallback();
-            else LabPrompt.Focus(FocusState.Programmatic);
-        };
+        button.Click += (_,_) => OpenRoute(index,key);
         host.Children.Add(button);
+    }
+
+    bool NeedsFallback(string key) => inventoryFailed || (readiness.TryGetValue(key,out var state) && state!="Files verified");
+
+    void OpenRoute(int index,string key)
+    {
+        if (active!=null) return;
+        if (key.Length==0) { Go(index); return; }
+        SelectModel(key);
+        if (NeedsFallback(key))
+        {
+            OpenFallback();
+            Status.Text=$"{key}: {readiness.GetValueOrDefault(key,"File check incomplete")}. {Status.Text} Return to Models (Alt+M) to recheck.";
+            return;
+        }
+        Go(index);
+        if (key==Small) TargetModel.SelectedIndex=2;
+        var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, Small=>Compare, "MobileNet"=>Classify, _=>Describe };
+        Status.Text = Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
+            : readiness.ContainsKey(key) ? $"{key} selected. Files verified at last check. Choose {action.Content} when ready."
+            : $"{key} selected. Files unchecked. Open Models (Alt+M) to check or choose a manual tool.";
+        if (action.IsEnabled) action.Focus(FocusState.Programmatic);
+        else if (key!=Small) FocusFallback();
+        else LabPrompt.Focus(FocusState.Programmatic);
     }
 
     void Refresh()
@@ -176,7 +186,9 @@ public sealed partial class Shell : Window
         void Model(int index,string key,string label) => Route(Models,index,
             $"{key}{(selectedModel==key ? " (selected)" : "")}   ·   {readiness.GetValueOrDefault(key,"Unchecked")}   ·   {outcomes.GetValueOrDefault(key,"Not run")}",label,key);
         foreach (var entry in Catalog.Where(x=>Filter.SelectedIndex==0 || Filter.SelectedIndex==x.Category))
-            Model(entry.Page,entry.Key,$"{entry.Description} · {SizeOf(entry.Key)}");
+            Model(entry.Page,entry.Key,NeedsFallback(entry.Key)
+                ? entry.Category switch { 1=>"Open Chat for sentence extraction", 2=>"Open Knowledge for keyword search", _=>"Open Vision for a pixel check" }
+                : $"{entry.Description} · {SizeOf(entry.Key)}");
     }
 
     Task CheckModels()
@@ -184,6 +196,7 @@ public sealed partial class Shell : Window
         if (active!=null || Manual.IsOn) return Task.CompletedTask;
         readiness.Clear();
         sizes.Clear(); PlanText.Text="";
+        inventoryFailed=false;
         CheckedAt.Text = "";
         Refresh();
         return Run(Inventory,true,async token => {
@@ -283,6 +296,11 @@ public sealed partial class Shell : Window
                 if (!discardActivity)
                 {
                     if (result=="Cancelled") Status.Text = $"{name} cancelled. You can retry.";
+                    if (name==Inventory)
+                    {
+                        inventoryFailed=result!="Completed";
+                        if (inventoryFailed) CheckedAt.Text=Status.Text;
+                    }
                     if (model && name!=Inventory) outcomes[name] = result;
                     history.Insert(0,$"{DateTime.Now:HH:mm:ss}    {name}    ·    {result}    ·    {watch.Elapsed.TotalMilliseconds:N0} ms{timing}");
                     if (history.Count>20) history.RemoveAt(20);
@@ -485,7 +503,7 @@ public sealed partial class Shell : Window
         StorageModel.SelectedIndex=0;
         UseContext.IsChecked=false;
         ReportPath.Text = GuidePath.Text = "";
-        readiness.Clear(); CheckedAt.Text = "";
+        readiness.Clear(); CheckedAt.Text = ""; inventoryFailed=false;
         sizes.Clear(); PlanText.Text=""; LabPrompt.Text=""; ResetLab();
         ClearConversation(); ClearActivity(); RemoveSource(); Choice.SelectedIndex=0; Draw();
         Status.Text = "Session data cleared. Your manual mode preference is unchanged.";

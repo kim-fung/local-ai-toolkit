@@ -301,11 +301,23 @@ public sealed partial class Shell
             const string inventory="""{"Qwen":"Files verified|1048576","Qwen2.5":"Cannot verify","MiniLM":"Hash mismatch","MobileNet":"Missing files","Caption":"Not local"}""";
             await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory.Replace("1048576","-1"))));
             Check(Status.Text.StartsWith("File check failed") && sizes.Count==0 && readiness.Count==0);
+            OpenRoute(8,Small);
+            Check(Focused(Prompt) && Status.Text.Contains("File check incomplete"));
+            Go(4);
+            Check(CheckedAt.Text.StartsWith("File check failed"));
             stage="synthetic inventory retry";
             await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory)));
             Check(CheckedAt.Text.Contains("1 of 5") && sizes["Qwen"]==1048576);
+            OpenRoute(1,"Qwen");
+            Check(Focused(Send) && Status.Text.Contains("Files verified"));
+            Go(4);
+            stage="failed file check must not focus a model action";
+            OpenRoute(2,"MiniLM");
+            Check(Focused(Sample) && !Focused(Rank));
+            Go(4);
             await Run("MiniLM",true,_=>throw new InvalidDataException());
             Check(ReadinessSummary.Text.Contains("Hash mismatch") && ReadinessSummary.Text.Contains("Failed") && Recovery.Text.Contains("Do not use"));
+            Check(Recovery.FontWeight.Equals(ReadinessSummary.FontWeight));
             await Capture("recovery");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
             await Capture("recovery-narrow");
@@ -324,6 +336,16 @@ public sealed partial class Shell
             var attempts=history.Count;
             Prompt.Text="Ferry. Dock.";
             LabPrompt.Text="Separate draft";
+            var oldTarget=TargetModel.SelectedIndex;
+            stage="negative catalog routes preserve drafts and target";
+            foreach (var entry in Catalog.Skip(1))
+            {
+                Go(4);
+                OpenRoute(entry.Page,entry.Key);
+                Check(Focused(entry.Category==1 ? Extract : entry.Category==2 ? Find : Choice));
+                Check(Status.Text.Contains(readiness[entry.Key]) && Status.Text.Contains("Alt+M"));
+                Check(TargetModel.SelectedIndex==oldTarget && history.Count==attempts && active==null);
+            }
             Framework.SelectedIndex=3;
             RuntimeChoice.SelectedIndex=2;
             foreach (var (index,goal) in new[]{(0,"chat"),(1,"chat"),(2,"search"),(3,"vision"),(4,"vision")})
@@ -338,8 +360,16 @@ public sealed partial class Shell
                 Go(4);
                 OpenRulesGuide();
                 Check(Focused(Guide) && Guide.Text.StartsWith($"# winui / {goal} / Built-in rules"));
+                Check(Status.Text.Contains($"WinUI {goal}") && Status.Text.Contains("Nothing saved") && Status.Text.Contains("Alt+M"));
                 Check(history.Count==attempts && active==null && chat.Count==0 && sources.Count==1);
             }
+            stage="run recovery guidance";
+            Go(4);
+            await Run("Qwen",true,_=>throw new OutputLimit());
+            Check(Recovery.Text.Contains("shorter answer") && ReadinessSummary.Text.Contains("Token cap reached"));
+            outcomes["Qwen"]="Cleanup incomplete";
+            Refresh();
+            Check(Recovery.Text.Contains("Close Explorer"));
             ClearSession();
             Check(ReadinessSummary.Text.Contains("Unchecked") && CheckedAt.Text=="" && outcomes.Count==0);
         }
