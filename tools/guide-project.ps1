@@ -1,5 +1,28 @@
 #Requires -Version 7.0
 # Advisory routes only. Never pass project arguments on to a runner.
+function Show-TargetPlan([string]$Target) {
+    $plans=@{
+        winui=@('Launch the approved WinUI 3 build outside the checkout. Confirm process architecture, Windows App SDK delivery and package identity where required.',
+                'Start a search, replace it, then close the window during startup. Reject late UI updates. Confirm all workers exit and manual operation survives missing assets.')
+        ocr=@('Check package identity in the OCR worker and the exact installed language. Missing identity or language must preserve manual correction.',
+              'Use the synthetic receipt. Compare every field and line break, including 19.98. Reject a flattened or incomplete replacement; retain the reviewed draft.')
+        cpu=@('Lock the CPU reference build, graph, preprocessing, labels and fixtures. Separate startup from inference.',
+              'Check known positives, negatives, malformed shapes and the exact output tolerance. Retain access to manual operation when the model is missing.')
+        gpu=@('Match the CPU reference at production shapes. Record GPU adapter, driver, provider and observed partitions for the same request.',
+              'Require separately authorized execution evidence. Report CPU partitions and transfers. Verify unavailable behavior with optional fallback disabled.')
+        npu=@('Verify vendor, driver, provider, quantization, shapes and supported operators on the intended NPU.',
+              'Require separately authorized execution evidence. For NPU-only policy, any CPU graph compute fails. Unknown partitions block the claim. Exercise the unavailable path.')
+        foundry=@('Read docs/foundry-build.md before initializing any manager. Check isolation, telemetry, offline catalog and a verified disposable model copy.',
+                  'Stop if outbound behavior or isolation is unknown. Direct GenAI output and DLL loading cannot establish manager activation.')
+    }
+    if (!$plans.ContainsKey($Target)) { Reject-Usage 'Unknown qualification target' }
+    "UNVERIFIED: $Target test plan only. No inspection, installation, inference or tracing."
+    'Obtain approval for each operation. Use a synthetic fixture and agree on quality, latency and fallback before measuring.'
+    $plans[$Target]
+    'Compare disconnected first launch, warm repeat and restart. Record attempted acquisition separately. Stop on unexpected transfer or silent fallback.'
+    'Record build, target class, fixture, expected and observed outcome, budget, recovery and remaining gaps. Omit paths, IDs and raw content. See docs/target-qualification.md.'
+}
+
 function Show-ProjectPlan([string]$Goal,[string]$Provider,[string]$HostName) {
     if ($HostName -and $HostName -notin 'OpenCode','Copilot','Claude','Codex') { Reject-Usage 'Unknown host' }
     if ($Provider -and !$Goal) { Reject-Usage 'Specify -Goal with -Provider' }

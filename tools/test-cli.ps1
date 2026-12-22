@@ -32,6 +32,11 @@ try {
     Check 0 'search: MiniLM' @('examples','list')
     Check 0 'No service' @('guide','-Goal','chat')
     Check 0 'without weights' @('guide','-Goal','search')
+    Check 0 'winui-local-ai.*qualify -Target winui' @('guide','-Goal','winui')
+    foreach ($target in 'winui','ocr','cpu','gpu','npu','foundry') {
+        Check 0 "(?s)^UNVERIFIED: $target .*disconnected first launch.*target-qualification" @('qualify','-Target',$target)
+    }
+    Check 0 'CPU graph compute fails' @('qualify','-Target','npu')
     Check 2 'guide -Goal' @('guide')
     Check 0 'init -Goal ocr.*analyze.*diagnose' @('guide','-Goal','existing')
     Check 0 'Dry run: no project inspection' @('init')
@@ -178,6 +183,7 @@ exit 0
     Check 1 'already exists' @('package','-Destination',$data,'-WritePackages')
 
     foreach ($bad in @(
+        @('qualify'), @('qualify','-Target','other'), @('qualify','-Target','winui','-Inspect'), @('qualify','-Target','gpu','-RunLocal'),
         @('init','-Apply'), @('init','-Provider','LocalOCR'), @('init','-HostName','other'),
         @('analyze','-InspectMarkers'), @('analyze','-Project',$data,'-Inspect'),
         @('analyze','-Project',$data,'-InspectMarkers','-inspectmarkers'),

@@ -21,6 +21,8 @@ Each execution grant applies to one invocation. Without its grant, a change or r
 ./winai diagnose -Issue quality
 ```
 
+For a new Windows desktop project, use `./winai guide -Goal winui`. To print a [target test plan](target-qualification.md), run `./winai qualify -Target winui` or choose `ocr`, `cpu`, `gpu`, `npu` or `foundry`. The plan is unverified until the approved checks have actually run. This command accepts no execution flags.
+
 `init` prints an integration plan, not a scaffold. All options are optional. Choose a `recommend` goal below, name your current provider with that goal, and optionally select a host for a skill preview. Nothing is installed. For a receipt app, for example, first test recognition on synthetic receipts and keep manual correction available.
 
 `diagnose` suggests the next check without running it. Select `setup` (default), `assets`, `quality`, `speed` or `skill` with `-Issue`. For example, separate a retrieval miss from an incorrect generated answer before changing models.

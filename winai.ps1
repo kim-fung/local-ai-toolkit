@@ -6,13 +6,14 @@ $usage=@'
 Automation: pwsh -NoProfile -File ./winai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
   help
-  guide                                    [-Goal existing|install|search|vision|chat|performance|release]
+  guide                                    [-Goal existing|install|winui|search|vision|chat|performance|release]
   init                                     [-Goal NAME] [-Provider NAME] [-HostName HOST]
   analyze                                  -Project PATH [-InspectMarkers]
   diagnose                                 [-Issue setup|assets|quality|speed|skill]
   models compatibility                     -Model vision|search|compact|Small|Medium|Hybrid -Goal vision|search|chat|knowledge
   recommend                                [-Goal chat|search|knowledge|vision|ocr|speech|onnx] [-Provider NAME]
   readiness                                [-Inspect] (inventory and temporary SDK compilation)
+  qualify                                  -Target winui|ocr|cpu|gpu|npu|foundry (print test plan only)
   report                                   (instructions for a redacted summary)
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
@@ -68,6 +69,7 @@ try {
         'guide' { $optional=@('Goal') }
         'recommend' { $optional='Goal','Provider' }
         'readiness' { $grant='Inspect' }
+        'qualify' { $required=@('Target') }
         'report' {}
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
         'evaluate retrieval' { $grant='RunLocal' }
@@ -106,7 +108,7 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
-    if ($command -in 'init','analyze','diagnose','models compatibility') {
+    if ($command -in 'init','analyze','diagnose','models compatibility','qualify') {
         . "$PSScriptRoot/tools/guide-project.ps1"
         switch ($command) {
             'init' {
@@ -115,6 +117,7 @@ try {
             }
             'analyze' { Show-ProjectMarkers @options }
             'diagnose' { Show-DiagnosticPlan @options }
+            'qualify' { Show-TargetPlan @options }
             'models compatibility' { Show-ModelFit @options }
         }
         exit 0
@@ -132,6 +135,7 @@ try {
         $choices=[ordered]@{
             existing='Start with ./winai init -Goal ocr (replace ocr with your task). Preview ./winai analyze -Project <existing-project> for optional marker checks. Use ./winai diagnose if blocked.'
             install='Preview a managed copy: ./winai install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
+            winui='For a new Windows desktop app, start with examples/winui-local-ai/README.md. Keep inference behind a service, make cancellation explicit and retain a manual path. Preview the installed checks with ./winai qualify -Target winui. Existing WPF apps can keep their UI.'
             search='Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./winai examples run documents -Model Compact. Review examples/document-search/README.md first.'
             vision='For image descriptions see examples/local-caption/README.md (synthetic images), examples/electron-image-service/README.md (simulated worker) or examples/windows-ai-operations/README.md (check device eligibility). For fixed labels only, review examples/pretrained/README.md and preview: ./winai examples run vision -Directory <verified-pack>.'
             chat='Read examples/cached-qwen/README.md. Preview ./winai examples run qwen -Model Medium for three fixed synthetic prompts. Requires exact cached files. No service or download.'
@@ -161,7 +165,7 @@ try {
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         'knowledge: retrieve evidence and generate an answer locally (default Medium)'
         'Separate applications (see examples/README.md for prerequisites and commands):'
-        '  Desktop: knowledge-explorer, receipt-review'
+        '  Desktop: winui-local-ai (WinUI 3), knowledge-explorer and receipt-review (WPF)'
         '  Terminal: private-notes, image-organizer, chat-console'
         '  Browser: examples/performance-dashboard/index.html'
         exit 0

@@ -48,6 +48,7 @@ try {
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Script 'examples/private-notes/test.ps1'
+        Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
         Run-Check 'Recorded performance dashboard' 'node' @('examples/performance-dashboard/test.cjs')
         if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }
         Run-Check 'Local chat adapters' 'node' @('--test','examples/local-chat/chat.test.mjs')
