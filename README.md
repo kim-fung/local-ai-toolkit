@@ -115,7 +115,7 @@ For new apps, preview `./winai new knowledge --framework winui`, `./winai new ch
 
 ## Explore the apps
 
-![Local AI Explorer showing an offline field-log example](site/explorer.png)
+![Local AI Explorer Home with Explore the log, Playground, Chat and Vision before the first run](site/explorer.png)
 
 [Build Local AI Explorer](examples/local-ai-explorer/README.md) with the required local package feed, then open it with `./winai examples run explorer --run-local`. Choose **Home → Explore the log → Find keywords** to find the ferry time without a model. Use **Developer** to preview starter code. Model actions require separate choices. See [tutorials](docs/tutorials.md) and [performance dashboard](examples/performance-dashboard/index.html) for limitations.
 
