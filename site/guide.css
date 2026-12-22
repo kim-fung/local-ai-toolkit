@@ -52,7 +52,9 @@ input[type=search] { width:100%; height:auto; padding:.68rem; font:inherit; colo
 .results button { padding:.6rem .9rem }
 .results button:hover { background:#b8eedf }
 ::selection { color:#102f54; background:#b3cbff }
-nav a { color:#18365c; font-size:1rem }
+nav { gap:0 clamp(.85rem,1.6vw,1.55rem) }
+nav a { display:flex; align-items:center; min-height:44px; color:#18365c; font-size:1rem }
+#workflows>section { scroll-margin-top:1.5rem }
 nav a:hover { color:#164dbf }
 .hero { border-block:1px solid #d6e3f5 }
 .intro { padding-block:clamp(3rem,5vw,5rem) }
@@ -103,7 +105,6 @@ li { margin-bottom:.8rem }
   .intro,.spread { grid-template-columns:100%; gap:1.45rem; padding:2.5rem 0 }
   .bar,nav { gap:.45rem 1rem; font-size:.98rem }
   .intro figure { width:min(100%,340px); margin:auto }
-  nav a { display:flex; align-items:center; min-height:44px }
   nav { width:100%; gap:0 1rem; justify-content:space-between }
   th,td { padding:.6rem .25rem }
   .flow li { padding:.6rem .2rem }
@@ -112,7 +113,7 @@ li { margin-bottom:.8rem }
 }
 @media (max-width:640px) {
   .bar { padding:.75rem 0 }
-  nav { gap:0 .75rem; justify-content:flex-start }
+  nav { gap:0 1rem; justify-content:flex-start }
   nav a { font-size:.94rem }
   .intro p { margin:1.2rem 0 1.5rem; font-size:1.125rem }
   .intro .actions { gap:1rem }
