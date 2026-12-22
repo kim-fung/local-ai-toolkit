@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classify } from './chat.mjs';
+import { classify, createTicketSession } from './chat.mjs';
 
 const model = 'demo/toy:small';
 const origin = 'http://127.0.0.1:11434';
@@ -149,4 +149,143 @@ test('deadline covers body reads even if transport ignores abort; late inventory
   release(inventory);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, 1);
+});
+
+const unavailable = failed('recovery-unavailable');
+
+for (const vendor of ['ollama', 'llama.cpp', 'lm-studio']) {
+  test(`${vendor}: review a ticket queue, contrast offline labels and roll back failed suggestion`, async () => {
+    const native = vendor === 'ollama';
+    const list = response(native ? inventory : { data: [{ id: model }] });
+    const reply = response(native ? answer : { choices: [{ message, finish_reason: 'stop' }] });
+    const { options, calls } = fixture(list, reply, list, { status: 503 }, list, reply);
+    options.vendor = vendor;
+    const batch = createTicketSession(options);
+    options.vendor = 'deterministic'; // changing host preferences cannot reroute this batch
+    const suggestions = [];
+    for (const ticket of ['printer', 'invoice']) {
+      const result = await batch.send(ticket);
+      if (!result.ok) {
+        assert.deepEqual(result, failed('http-error', 'chat'));
+        break; // operator review, not an automatic retry
+      }
+      suggestions.push({ ticket, vendor: result.vendor, label: result.label });
+    }
+    assert.deepEqual(suggestions, [{ ticket: 'printer', vendor, label: 'billing' }]);
+    assert.equal((await classify('printer', options)).label, 'support');
+    assert.deepEqual(batch.history(), suggestions);
+    assert.deepEqual(batch.recoverOffline(), unavailable);
+    assert.equal(calls.length, 4);
+    batch.history()[0].label = 'untrusted';
+    await batch.send('printer');
+    const sent = JSON.parse(calls[5].body).messages;
+    assert.deepEqual(sent, [JSON.parse(calls[1].body).messages[0], message, sent[0]]);
+    batch.clear();
+    assert.deepEqual(batch.history(), []);
+  });
+}
+
+test('retain whole turns, prune oldest pairs for the exact serialized budget, refuse before GET', async () => {
+  const { options, calls } = fixture(...Array(8).fill([response(inventory), response(answer)]).flat());
+  const session = createTicketSession(options, { maxTurns: 2 });
+  for (const ticket of ['invoice', 'printer', 'invoice', 'printer']) await session.send(ticket);
+  assert.deepEqual(session.history().map(t => t.ticket), ['invoice', 'printer']);
+  const messages = JSON.parse(calls[7].body).messages;
+  assert.deepEqual(messages.map(m => m.role), ['user', 'assistant', 'user', 'assistant', 'user']);
+  assert.match(messages[0].content, /demo printer/);
+  const maxBytes = Buffer.byteLength(calls[1].body);
+  const tight = createTicketSession(options, { maxBytes });
+  await tight.send('printer');
+  await tight.send('invoice');
+  assert.equal(calls[11].body, calls[1].body);
+  const small = createTicketSession(options, { maxBytes: maxBytes - 1 });
+  assert.deepEqual(await small.send('invoice'), failed('request-too-large'));
+  assert.deepEqual(await small.send('arbitrary text'), failed('invalid-ticket'));
+  assert.equal(calls.length, 12);
+  for (const settings of [{ maxTurns: 0 }, { maxTurns: 13 }, { maxBytes: 4097 }, { maxBytes: NaN }]) {
+    assert.throws(() => createTicketSession(options, settings), TypeError);
+  }
+});
+
+test('manual recovery consumes only the latest missing-model or disconnected inventory once', async () => {
+  const { options, calls } = fixture(response({ models: [] }), () => { throw Error(); },
+    response({ models: [] }), response({ models: [] }), response(inventory), response(answer));
+  const session = createTicketSession(options);
+  for (const code of ['model-missing', 'transport-error']) {
+    assert.deepEqual(await session.send('printer'), failed(code, 'inventory'));
+    assert.deepEqual(session.recoverOffline(), { ok: true, vendor: 'deterministic', ticket: 'printer', label: 'support' });
+    assert.deepEqual(session.recoverOffline(), unavailable);
+  }
+  assert.deepEqual(session.history(), []);
+  assert.equal(calls.length, 2);
+  await session.send('printer');
+  session.clear();
+  assert.deepEqual(session.recoverOffline(), unavailable);
+  await session.send('printer');
+  await session.send('invoice');
+  assert.deepEqual(session.recoverOffline(), unavailable);
+  assert.equal(calls.length, 6);
+});
+
+test('trust failures, HTTP denials and model refusals are terminal for the turn', async () => {
+  for (const [steps, code, stage] of [
+    [[response({ models: [{ name: model, cloud: true }] })], 'remote-model', 'inventory'],
+    [[{ status: 403 }], 'http-error', 'inventory'],
+    [[response(inventory), response({ done: true, message: { ...message, refusal: 'no' } })], 'invalid-output', 'chat'],
+  ]) {
+    const { options, calls } = fixture(...steps);
+    const session = createTicketSession(options);
+    assert.deepEqual(await session.send('printer'), failed(code, stage));
+    assert.deepEqual(session.recoverOffline(), unavailable);
+    assert.deepEqual(session.history(), []);
+    assert.equal(calls.length, steps.length);
+  }
+});
+
+test('clear cancels a pending POST; ignored abort and late completion cannot overwrite replacement', async () => {
+  let release, started;
+  const posted = new Promise(resolve => { started = resolve; });
+  const pending = new Promise(resolve => { release = resolve; });
+  const { options, calls } = fixture(response(inventory), () => { started(); return pending; },
+    response(inventory), response(answer));
+  const session = createTicketSession(options);
+  const old = session.send('printer');
+  await posted;
+  assert.deepEqual(await session.send('invoice'), failed('busy'));
+  session.clear();
+  const replacement = session.send('invoice');
+  assert.deepEqual(await old, failed('cancelled', 'chat'));
+  assert.equal(calls[1].signal.aborted, true);
+  assert.equal((await replacement).ok, true);
+  release(response(answer));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(session.history().map(t => t.ticket), ['invoice']);
+  assert.deepEqual(session.recoverOffline(), unavailable);
+  assert.equal(calls.length, 4);
+});
+
+test('cancel suppresses even a resolved offline result without losing committed history', async () => {
+  const session = createTicketSession({ vendor: 'deterministic' });
+  await session.send('invoice');
+  const stale = session.send('printer');
+  session.cancel();
+  assert.deepEqual(await stale, failed('cancelled'));
+  assert.deepEqual(session.history(), [{ ticket: 'invoice', vendor: 'deterministic', label: 'billing' }]);
+});
+
+test('only a pre-chat deadline permits manual recovery; neither deadline replays work', async () => {
+  for (const stage of ['inventory', 'chat']) {
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const slow = { status: 200, json: () => pending };
+    const { options, calls } = stage === 'inventory' ? fixture(slow) : fixture(response(inventory), slow);
+    const session = createTicketSession({ ...options, timeoutMs: 10 });
+    assert.deepEqual(await session.send('invoice'), failed('timeout', stage));
+    assert.deepEqual(session.recoverOffline(), stage === 'inventory'
+      ? { ok: true, vendor: 'deterministic', ticket: 'invoice', label: 'billing' } : unavailable);
+    release(stage === 'inventory' ? inventory : answer);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(session.history(), []);
+    assert.equal(calls.length, stage === 'inventory' ? 1 : 2);
+  }
 });

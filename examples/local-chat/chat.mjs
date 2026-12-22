@@ -53,8 +53,18 @@ function readLabel(body, ollama) {
       ['billing', 'support'].includes(value.label)) return value.label;
 }
 
+function prompt(ticket) {
+  const content = `Return only JSON: {"label":"billing"} for charges or {"label":"support"} for equipment. Ticket: ${tickets.get(ticket)[0]}`;
+  return { role: 'user', content };
+}
+
+// Keep the original one-shot caller stateless, including its signal contract.
+export function classify(ticket, options = {}) {
+  return runTurn(ticket, options, [], 4096);
+}
+
 // transport is an explicitly injected, trusted Fetch-compatible function.
-export async function classify(ticket, options = {}) {
+async function runTurn(ticket, options, history, maxBytes) {
   const input = tickets.get(ticket);
   if (!input) return failure('invalid-ticket', 'setup');
   if (!record(options)) return failure('invalid-config', 'setup');
@@ -75,6 +85,16 @@ export async function classify(ticket, options = {}) {
     return failure('invalid-model', 'setup');
   }
   if (remote(model)) return failure('remote-model', 'setup');
+
+  // Only fixed ASCII prompts, normalized labels and validated ASCII model IDs.
+  // Serialized length therefore counts UTF-8 bytes, including JSON escapes.
+  const messages = [...history, prompt(ticket)];
+  let body = JSON.stringify({ model, messages, stream: false });
+  while (body.length > maxBytes && messages.length > 1) {
+    messages.splice(0, 2);
+    body = JSON.stringify({ model, messages, stream: false });
+  }
+  if (body.length > maxBytes) return failure('request-too-large', 'setup');
 
   const [listPath, chatPath] = routes.get(vendor);
   const ollama = vendor === 'ollama';
@@ -115,10 +135,9 @@ export async function classify(ticket, options = {}) {
     if (error) return failure(error, stage);
 
     stage = 'chat'; // From here the server may have acted, even on timeout or failure.
-    const content = `Return only JSON: {"label":"billing"} for charges or {"label":"support"} for equipment. Ticket: ${input[0]}`;
     const result = await request(chatPath, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages: [{ role: 'user', content }], stream: false }),
+      body,
     });
     if (stopped || !result.ok) return stopped ?? result;
     const label = readLabel(result.body, ollama);
@@ -133,4 +152,66 @@ export async function classify(ticket, options = {}) {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);
   }
+}
+
+// One review batch per session. Provider settings are pinned at creation.
+export function createTicketSession(options, { maxTurns = 6, maxBytes = 1024 } = {}) {
+  if (!record(options) || options.signal != null || !Number.isInteger(maxTurns) ||
+      maxTurns < 1 || maxTurns > 12 || !Number.isInteger(maxBytes) || maxBytes < 1 || maxBytes > 4096) {
+    throw new TypeError('Invalid session settings. Use cancel() to interrupt a session.');
+  }
+  const config = { ...options };
+  const turns = [];
+  let active;
+  let recoverable;
+
+  function cancel() {
+    const pending = active;
+    active = undefined;
+    recoverable = undefined;
+    pending?.abort();
+  }
+
+  return {
+    cancel,
+    clear() {
+      turns.length = 0;
+      cancel();
+    },
+    history: () => turns.map(turn => ({ ...turn })),
+    // A separate manual suggestion, never inserted as model-authored context.
+    recoverOffline() {
+      if (!recoverable) return failure('recovery-unavailable', 'setup');
+      const ticket = recoverable;
+      recoverable = undefined;
+      return { ok: true, ticket, vendor: 'deterministic', label: tickets.get(ticket)[1] };
+    },
+    async send(ticket) {
+      if (active) return failure('busy', 'setup');
+      recoverable = undefined;
+      const turn = new AbortController();
+      active = turn;
+      try {
+        const history = turns.flatMap(({ ticket, label }) => [
+          prompt(ticket), { role: 'assistant', content: JSON.stringify({ label }) },
+        ]);
+        const result = await runTurn(ticket, { ...config, signal: turn.signal }, history, maxBytes);
+        // Even a resolved promise can be superseded before this continuation.
+        if (active !== turn) {
+          const stage = result.ok ? (result.vendor === 'deterministic' ? 'setup' : 'chat') : result.stage;
+          return failure('cancelled', stage);
+        }
+        if (result.ok) {
+          turns.push({ ticket, label: result.label, vendor: result.vendor });
+          if (turns.length > maxTurns) turns.shift();
+        } else if (result.stage === 'inventory' &&
+            ['model-missing', 'timeout', 'transport-error'].includes(result.code)) {
+          recoverable = ticket;
+        }
+        return result;
+      } finally {
+        if (active === turn) active = undefined;
+      }
+    },
+  };
 }

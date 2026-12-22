@@ -19,6 +19,20 @@ const result = await classify('printer', { vendor: 'deterministic' });
 
 The only input IDs are `printer` and `invoice`. Each selects fixed synthetic text. The deterministic fallback returns the corresponding known label (`support` or `billing`) without inference. Select it explicitly when local execution is unavailable or unapproved. No provider discovery, implicit default or automatic failover occurs.
 
+## Review a support queue without committing a routing decision
+
+Use one session per review batch. This extends the one-ticket example above; `classify` remains stateless. Try the same two synthetic tickets from the repository root:
+
+```powershell
+node --input-type=module -e "import { createTicketSession } from './examples/local-chat/chat.mjs'; const batch = createTicketSession({vendor:'deterministic'}); for (const id of ['printer','invoice']) { const result = await batch.send(id); if (!result.ok) break; } console.table(batch.history())"
+```
+
+Expect `printer → support`, then `invoice → billing`. For the existing server caller below, pass the same trusted options **without** `signal` to `createTicketSession` instead. Use `batch.cancel()` to stop a turn or `batch.clear()` to discard the batch and cancel pending work. Never mix unrelated users in one batch: prior successful prompts and normalized labels are sent to that same provider. A wrong label can influence later suggestions.
+
+- `await batch.send(id)` returns the same result shape as `classify`. Only success changes history. A second in-flight send returns `busy` without dispatch. A cancelled result cannot overwrite a newer turn. Stop the queue on failure; leave that ticket unassigned.
+- `batch.history()` returns a copy of recent suggestions, not a durable queue. A second constructor argument `{ maxTurns: 6, maxBytes: 1024 }` sets the defaults. Retain 1–12 completed turns. For server requests, limit the serialized POST body to 1–4096 bytes, dropping oldest complete pairs first. If the current prompt alone exceeds the budget, `request-too-large` stops before inventory. This is not a token, header or response limit.
+- Only after an inventory `model-missing`, `transport-error` or `timeout`, an operator can explicitly call `batch.recoverOffline()` once. It returns the ticket and deterministic suggestion without sending anything or adding it to model history. Starting another turn, cancelling or clearing expires that option. Otherwise it returns `recovery-unavailable`. Refusals, HTTP errors, trust failures and **all** post-dispatch failures end the turn without replay or automatic fallback.
+
 ## Integrate an existing user-managed server
 
 Choose **one** vendor and verify the specific origin, transport, server process and model ID together before setting `localOnlyVerified: true`. Keep those choices in trusted developer configuration. Never take approval or routing settings from a ticket, model output or an untrusted caller.
