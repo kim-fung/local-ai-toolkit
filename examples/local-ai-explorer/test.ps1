@@ -17,4 +17,4 @@ foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"
     if ($image.LastWriteTimeUtc -lt $start -or $image.Length -lt 1024) { throw "Missing capture: $page" }
 }
-"PASS: seven WinUI pages, synthetic import, citations, deletion, cancellation, navigation and clear during drafts, recovery, history and manual mode. File checks, Qwen streaming, MiniLM, MobileNet and ViT-GPT-2 requested: $RunLocal"
+"PASS: seven WinUI pages, synthetic import, cross-boundary citations, deletion, cancellation, navigation and clear during drafts, recovery, worker cleanup and residual warning, history and manual mode. File checks, Qwen streaming, MiniLM, MobileNet and ViT-GPT-2 requested: $RunLocal"

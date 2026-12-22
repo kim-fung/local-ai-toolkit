@@ -122,6 +122,8 @@
             </ScrollViewer>
             <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <StackPanel Spacing="6" VerticalAlignment="Center">
+                    <TextBlock x:Name="CleanupWarning" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" TextWrapping="Wrap" FontWeight="SemiBold"
+                        Text="Temporary worker files may remain. Close Explorer before inspecting .local/run-* folders in this example. Do not delete active folders."/>
                     <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
                     <ProgressBar x:Name="Progress" Visibility="Collapsed"/>
                 </StackPanel>

@@ -36,12 +36,18 @@ public sealed partial class Shell : Window
     bool discardActivity;
     CancellationTokenSource? active;
     Source? source;
-    bool closing;
+    bool closing, closeAfterCleanup;
 
     public Shell()
     {
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
+        AppWindow.Closing += (_,e) => {
+            if (active==null) return;
+            e.Cancel = true;
+            closeAfterCleanup = true;
+            Stop();
+        };
         Closed += (_,_) => { closing = true; active?.Cancel(); };
         Nav.SelectionChanged += (_,e) => {
             Stop();
@@ -197,6 +203,14 @@ public sealed partial class Shell : Window
             result = "Completed";
             Status.Text = $"{name}   •   Completed in {watch.Elapsed.TotalMilliseconds:N0} ms";
         }
+        catch (ScratchCleanupException)
+        {
+            // This warning must survive cancellation, navigation and clearing activity.
+            closeAfterCleanup = false;
+            CleanupWarning.Visibility = Visibility.Visible;
+            result = "Cleanup incomplete";
+            Status.Text = "Worker cleanup incomplete. Result discarded.";
+        }
         catch (Exception) when (request.IsCancellationRequested) { result = "Cancelled"; }
         catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or use manual tools."; }
         catch (Exception)
@@ -222,6 +236,7 @@ public sealed partial class Shell : Window
                 SetBusy(false);
                 Refresh();
                 if (!request.IsCancellationRequested) previous?.Focus(FocusState.Programmatic);
+                if (closeAfterCleanup) Close();
             }
         }
     }

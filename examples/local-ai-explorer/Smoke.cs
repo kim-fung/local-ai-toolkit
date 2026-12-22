@@ -22,6 +22,21 @@ public sealed partial class Shell
         {
             Check(history.Count==0 && !Manual.IsOn);
             await Capture(stage);
+            stage="failed worker scratch cleanup";
+            string? name=null;
+            bool failed=false;
+            try { await Semantic.Run("scratch-probe.ps1","{}",TimeSpan.FromSeconds(12),default,s=>name=s); }
+            catch (InvalidDataException) { failed=true; }
+            Check(failed && name!=null && name.StartsWith("run-") && Guid.TryParseExact(name[4..],"D",out _));
+            var probe=Path.GetFullPath("../../../.local/"+name,AppContext.BaseDirectory);
+            Check(!Directory.Exists(probe));
+            stage="successful worker scratch cleanup";
+            var scratch=await WorkerScratch.WithDirectory(path=>{
+                Directory.CreateDirectory(path);
+                File.WriteAllText(Path.Combine(path,"probe.txt"),"synthetic");
+                return Task.FromResult(path);
+            });
+            Check(!Directory.Exists(scratch));
             await CheckStaleDrafts();
             stage = "file";
             Go(2);
@@ -139,6 +154,8 @@ public sealed partial class Shell
             await Capture("settings");
             ClearSession();
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && source==null && Prompt.Text=="" && VisionResult.Text=="");
+            stage="residual scratch warning";
+            await CheckLockedScratch();
             Environment.ExitCode=0;
         }
         catch (Exception ex)
@@ -147,6 +164,40 @@ public sealed partial class Shell
             Environment.ExitCode=1;
         }
         finally { File.Delete(fixture); Close(); }
+
+        async Task CheckLockedScratch()
+        {
+            string? file=null;
+            FileStream? held=null;
+            try
+            {
+                Check(CleanupWarning.Visibility==Visibility.Collapsed);
+                bool delivered=false;
+                await Run("Cleanup test",false,async _=>{
+                    await WorkerScratch.WithDirectory(path=>{
+                        Directory.CreateDirectory(path);
+                        file=Path.Combine(path,"locked.txt");
+                        held=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+                        ClearSession();
+                        return Task.FromResult("synthetic");
+                    });
+                    return ()=>delivered=true;
+                });
+                Check(!delivered && file!=null && File.Exists(file));
+                Go(0);
+                Check(CleanupWarning.Visibility==Visibility.Visible && !CleanupWarning.Text.Contains(file!));
+                Check(history.Count==0 && Scroll.IsEnabled);
+            }
+            finally
+            {
+                if (held!=null)
+                {
+                    held.Dispose();
+                    File.Delete(file!);
+                    Directory.Delete(Path.GetDirectoryName(file!)!);
+                }
+            }
+        }
 
         async Task CheckStaleDrafts()
         {
