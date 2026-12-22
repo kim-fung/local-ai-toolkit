@@ -1,0 +1,59 @@
+using System;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+// Synthetic library notices and a 64 x 64 solid red PNG.
+string[] notes = ["[A] Returns go in the blue box.", "[B] Printing is on level two."];
+const string image = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACHSURBVHhe7dAhAQAADITA719681QAcQbJbjuzMdg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsGMNg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsGMNg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsGMNg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsHQ4jh0hEeUY0AAAAASUVORK5CYII=";
+var goal = args[0];
+var question = goal switch {
+    "chat" => "Welcome a reader to the library.",
+    "vision" => "What color fills this square?",
+    "search" => "printing",
+    "knowledge" => "Where do returns go?",
+    _ => throw new ArgumentException("Unknown capability")
+};
+var matches = notes.Where(n => question.Split(' ').Any(t => t.Length > 4 && n.Contains(t, StringComparison.OrdinalIgnoreCase))).ToArray();
+var sample = goal switch {
+    "chat" => "Welcome! Ask about printing or returns.",
+    "vision" => "Red (known fixture label, not classification).",
+    "search" => string.Join("\n", matches),
+    _ => matches.Length == 0 ? "No source." : "Source: " + matches[0]
+};
+Console.WriteLine($"{goal}: {question}");
+if (args[1] == "smoke") {
+    var expected = goal switch { "chat" => "Welcome!", "vision" => "Red", "search" => "[B] Printing", _ => "Source: [A] Returns" };
+    if (!sample.StartsWith(expected, StringComparison.Ordinal) || Convert.FromBase64String(image)[0] != 137) return 1;
+    Console.WriteLine("PASS: offline sample");
+}
+if (args[1] == "local") {
+    var model = Environment.GetEnvironmentVariable("WINAI_MODEL") ?? "";
+    if (Regex.IsMatch(model, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z") && !model.Contains("cloud", StringComparison.OrdinalIgnoreCase)) {
+        try {
+            var prompt = goal switch {
+                "knowledge" => "Answer only from these notices and cite their IDs. ",
+                "search" => "Return matching notices verbatim for this query. ",
+                _ => ""
+            } + question + "\n" + string.Join("\n", matches);
+            string[] images = goal == "vision" ? [image] : [];
+            using var http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) {
+                Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 131072
+            };
+            using var result = await http.PostAsJsonAsync("http://127.0.0.1:11434/api/generate",
+                new { model, prompt, images, stream = false, options = new { num_predict = 96 } });
+            result.EnsureSuccessStatusCode();
+            var data = await result.Content.ReadFromJsonAsync<JsonElement>();
+            if (data.TryGetProperty("response", out var field) && field.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(field.GetString())) {
+                Console.WriteLine("Local model (unverified): " + new string(field.GetString()!.Where(c => !char.IsControl(c)).ToArray()));
+                return 0;
+            }
+        } catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or System.IO.IOException) { }
+    }
+    Console.WriteLine("Local inference unavailable. Check WINAI_MODEL and the local service.");
+}
+Console.WriteLine("Sample (no inference): " + sample);
+return 0;

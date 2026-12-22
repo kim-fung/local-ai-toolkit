@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library desk</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="renderer.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Library desk</h1>
+    <p id="mode">Connecting to the desktop app…</p>
+    <form>
+      <label for="query">Ask about printing, returns or hours</label>
+      <div><input id="query" required maxlength="240" autocomplete="off"><button disabled>Ask</button></div>
+    </form>
+    <h2>Result</h2>
+    <p role="status">Submit the example or try another question.</p>
+  </main>
+</body>
+</html>

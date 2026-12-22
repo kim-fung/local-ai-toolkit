@@ -1,0 +1,16 @@
+# Library desk · Electron or plain Node
+
+Use PowerShell 7 and Node 22+ on Windows. No install or package manager is needed. From this folder:
+
+```powershell
+./build.ps1
+./test.ps1
+./run.ps1 -Smoke
+./run.ps1
+```
+
+Build checks source files only. Test and smoke run plain Node checks with simulated replies, never a desktop window or model. For a window, set `$env:WINAI_ELECTRON` to the absolute local path of a trusted, current `electron.exe` before running `./run.ps1`. Otherwise Node prints the selected example. Set `capability.txt` to `chat` or `search`. Edit the three synthetic notices and sample question in `desk.cjs`. Offline chat uses simple rules; search matches words of at least four letters.
+
+The sandboxed renderer gets only setup and question methods through the isolated preload. The main process checks the sending frame and owns the model choice. Replies render as text. Do not load remote pages or expose raw IPC.
+
+For optional generation, verify an already running **local-only** Ollama service and installed model. Set `$env:WINAI_MODEL` to that exact `name:tag`, then use `./run.ps1 -RunLocal`. This sends the notices and submitted question (the built-in example in console mode) to `http://127.0.0.1:11434/api/generate`. No discovery, redirects or pulls. Loopback does not guarantee the service stays offline. Use only synthetic text and no cloud models. Missing configuration, errors or a 60-second timeout fall back to labeled sample results. Check generated answers yourself.
