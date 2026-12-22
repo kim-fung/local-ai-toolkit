@@ -1,10 +1,23 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createSearch } = require('./search.cjs');
+const { createSearch, createCatalogue, hybrid, questions, records } = require('./search.cjs');
 
 async function check() {
   const lexical = createSearch();
   if (process.argv.length === 2) {
+    assert.throws(() => createCatalogue(), /Invalid catalogue/);
+    const options = { signal: new AbortController().signal };
+    for (const text of [...records, ...questions]) assert.match(text, /^[a-zA-Z0-9 .,?!'-]{1,120}$/);
+    const unexpected = () => assert.fail('Unexpected ranking');
+    assert.equal(await hybrid(unexpected, 'pr-104?', records, options), 0);
+    assert.equal(await hybrid(unexpected, 'PR-104', [records[0], records[0]], options), null);
+    assert.equal(await hybrid(unexpected, 'PR-1040', records, options), null);
+    assert.equal(await hybrid(unexpected, 'PR-104 EV-105', records, options), null);
+    assert.equal(await hybrid(async (query, subset) => {
+      assert.equal(query, 'parking');
+      assert.deepEqual(subset, [records[1]]);
+      return null;
+    }, 'EV-105. parking', records, options), null);
     assert.throws(() => createSearch('../not-a-session'), /Invalid staging/);
     for (const bad of [-1, 3, 0.5, null, '0', { id: 0, path: 'x' }]) {
       await assert.rejects(lexical.search(bad), /Invalid fixture/);
@@ -35,6 +48,26 @@ async function check() {
     const result = await local.search(id);
     assert.deepEqual(result, { status: 'ok', mode: 'semantic', index });
     console.log(`PASS MiniLM CPU: fixture ${id} -> ${index ?? 'abstain'}`);
+  }
+  const expected = [1, 0, 0, 1, 1, null, null, null, null, null];
+  assert.equal(expected.length, questions.length);
+  const modes = ['semantic', 'hybrid'];
+  const services = modes.map(mode => createCatalogue(process.argv[3], mode));
+  await assert.rejects(services[1].search(questions.length), /Invalid fixture/);
+  for (const [id, target] of expected.entries()) {
+    // Alternate first runner. Report errors against labels, not just agreement.
+    const results = [];
+    for (const i of [id % 2, 1 - id % 2]) {
+      const start = Date.now();
+      const result = await services[i].search(id);
+      const ms = Date.now() - start;
+      assert.equal(result.status, 'ok');
+      assert.equal(result.mode, modes[i]);
+      results[i] = result.index;
+      console.log(`${id} ${result.mode}: ${result.index} (${ms} ms), expected ${target}`);
+    }
+    if (id < 2 || id === 5 || id === 9) assert.equal(results[1], results[0]);
+    if (id !== 9) assert.equal(results[1], target); // Unpriced charging is a diagnostic, not an entailment test.
   }
 }
 // An unresolved Promise alone cannot keep Node alive. Fail closed on early exit.

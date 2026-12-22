@@ -15,6 +15,25 @@ into **local CPU inference**. It must print both `fixture 1 -> 1` (a paraphrase
 that lexical search misses) and `fixture 2 -> abstain` (whales). A missing pack
 is a blocked run, not a lexical success. There is no remote fallback.
 
+## Compare catalogue lookup with semantic search
+
+`-RunLocal` also prints ten paired results and elapsed milliseconds. In the
+trusted staged host, `createCatalogue(session)` from `search.cjs` selects
+hybrid lookup; `createCatalogue(session, 'semantic')` selects the baseline.
+Both accept only integer fixture IDs 0–9 via `search(id)` and share `cancel()`.
+These are separate from the original `createSearch` fixtures below.
+
+For example, fixture 2 (`pr-104?`) selects printer record **0** by key.
+Fixture 7 asks about charging under the printer key. Hybrid strips the key
+and checks the remaining topic against **only** the printer record. It returns
+`null` rather than switching to parking. A key is a whole word of ASCII letters,
+a hyphen and digits, matched case-insensitively against uppercase record keys.
+Missing or ambiguous key matches and multiple keys refuse without inference;
+a unique key alone also needs no encoder. No key means ordinary semantic search.
+This is not a general identifier parser or an answer generator. Both methods
+can retrieve a location for a price question. The last row reports that risk
+and tests parity, not correctness. See `check.cjs` for labels and assertions.
+
 ## What crosses the boundary
 
 ```js
@@ -24,7 +43,7 @@ const lexical = createSearch();
 const result = await lexical.search(0); // { status: 'ok', mode: 'lexical', index: 1 }
 ```
 
-Only integers 0 (literal), 1 (paraphrase) and 2 (unrelated) select built-in
+For `createSearch`, only integers 0 (literal), 1 (paraphrase) and 2 (unrelated) select built-in
 queries. Index 0 is the printer, 1 is parking, and `null` means no accepted
 match. Never test the index for truthiness. `check.cjs` shows the semantic
 equivalent: the trusted launcher supplies the staging session once, not the

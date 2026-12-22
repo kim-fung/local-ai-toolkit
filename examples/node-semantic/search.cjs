@@ -8,6 +8,31 @@ const passages = [
   'Electric vehicle charging stations are on the lower level of the parking garage.'
 ];
 
+// A separate snapshot keeps the original smoke tests and fixture IDs intact.
+const records = Object.freeze([`PR-104. ${passages[0]}`, `EV-105. ${passages[1]}`]);
+const questions = Object.freeze([
+  probes[1], 'How do I clear a paper jam in the printer?',
+  'pr-104?', 'EV-105', 'EV-105. Where can I recharge my electric car?',
+  probes[2], 'EV-106. Where can I recharge my electric car?',
+  'PR-104. Where can I recharge my electric car?',
+  'PR-104 or EV-105. Where are the charging stations?',
+  'How much do the electric vehicle charging stations cost?'
+]);
+
+// Only an unambiguous, standalone catalogue key can bypass semantic ranking.
+async function hybrid(find, query, snapshot, options) {
+  options.signal.throwIfAborted();
+  const keys = query.match(/\b[a-z]+-\d+\b/gi) ?? [];
+  if (!keys.length) return find(query, snapshot, options);
+  if (keys.length !== 1) return null;
+  const prefix = `${keys[0].toUpperCase()}.`;
+  const matches = snapshot.filter(line => line.startsWith(prefix));
+  if (matches.length !== 1) return null;
+  const topic = query.replace(keys[0], '').replace(/^[\s:?!.,]+|[\s:?!.,]+$/g, '');
+  if (topic && await find(topic, matches, options) === null) return null;
+  return snapshot.indexOf(matches[0]);
+}
+
 // Host startup configuration, never taken from a renderer request.
 function validateSession(session) {
   if (session !== undefined && (typeof session !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(session))) {
@@ -15,7 +40,16 @@ function validateSession(session) {
   }
 }
 
+function createCatalogue(session, mode = 'hybrid') {
+  if (session === undefined || !['semantic', 'hybrid'].includes(mode)) throw new Error('Invalid catalogue configuration');
+  return service(session, (id, session, signal) => run(id, session, signal, mode), questions.length);
+}
+
 function createSearch(session, dispatch = run) {
+  return service(session, dispatch, probes.length);
+}
+
+function service(session, dispatch, count) {
   validateSession(session);
   let current;
   function cancel() {
@@ -23,7 +57,7 @@ function createSearch(session, dispatch = run) {
     current = undefined;
   }
   async function search(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= probes.length) throw new Error('Invalid fixture');
+    if (!Number.isInteger(id) || id < 0 || id >= count) throw new Error('Invalid fixture');
     cancel();
     const ticket = current = new AbortController();
     try {
@@ -39,7 +73,7 @@ function createSearch(session, dispatch = run) {
   return { search, cancel };
 }
 
-function run(id, session, signal) {
+function run(id, session, signal, catalogue) {
   return new Promise((resolve, reject) => {
     const { SystemRoot, TEMP, ProgramFiles } = process.env;
     const child = fork(join(__dirname, 'worker.cjs'), [], {
@@ -57,7 +91,7 @@ function run(id, session, signal) {
     signal.addEventListener('abort', stop, { once: true });
     child.on('error', stop);
     child.on('message', value => {
-      if (reply || !['lexical', 'semantic'].includes(value?.mode) ||
+      if (reply || value?.mode !== (catalogue ?? (session ? 'semantic' : 'lexical')) ||
           (value.index !== null && ![0, 1].includes(value.index))) return stop();
       reply = { status: 'ok', mode: value.mode, index: value.index };
     });
@@ -67,8 +101,9 @@ function run(id, session, signal) {
       if (!stopped && code === 0 && reply) resolve(reply);
       else reject(new Error('Search unavailable'));
     });
-    child.send({ id, session }, error => { if (error) stop(); });
+    child.send({ id, session, catalogue }, error => { if (error) stop(); });
   });
 }
 
-module.exports = { createSearch, validateSession, probes: Object.freeze(probes), passages: Object.freeze(passages) };
+module.exports = { createSearch, createCatalogue, hybrid, records, questions, validateSession,
+  probes: Object.freeze(probes), passages: Object.freeze(passages) };
