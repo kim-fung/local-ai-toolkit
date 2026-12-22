@@ -301,10 +301,10 @@ public sealed partial class Shell : Window
         Citations.Text = "";
         var query = Query.Text.Trim();
         if (source==null || query.Length==0) { Status.Text = "Load a source and enter a search term."; return Task.CompletedTask; }
-        var passages = source.Passages().ToArray();
+        var passages = model ? source.Passages().Take(129).ToArray() : Array.Empty<Passage>();
         if (model && passages.Length>128) { Status.Text = "More than 128 passages. Use keywords or import a shorter selection."; return Task.CompletedTask; }
         return Run(model ? "MiniLM" : "Keywords",model,async token => {
-            var matches = model ? await Semantic.Rank(passages,query,token) : Passage.Keywords(passages,query).Take(10).ToArray();
+            var matches = model ? await Semantic.Rank(passages,query,token) : LineSearch.Find(source,query);
             return () => Citations.Text = matches.Length==0 ? "No match. Try another word." :
                 string.Join("\n\n",matches.Select(p=>$"{p.Citation}\n{p.Text}"));
         });
