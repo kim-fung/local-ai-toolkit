@@ -6,7 +6,16 @@ Give your coding agent the project context it needs to add local AI to a Windows
 
 The agent can help you decide whether search alone is enough, choose a model if you need one, and test the result against questions with known answers. It also checks what happens when a model is missing, a document is restricted or a device lacks an accelerator.
 
-`0.20.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Searchable guide](site/index.html) · [15 tutorials](docs/tutorials.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+## Add search to an existing app
+
+From the repository root in PowerShell 7 on Windows, replace the sample path with a trusted local .NET or Node project. The first command prints a generic plan without accessing the directory. The second reads one project manifest and checks root filenames. Neither runs the application or changes its files.
+
+```powershell
+./winai plan search --project 'C:\work\Reader'
+./winai plan search --project 'C:\work\Reader' --inspect-project
+```
+
+Follow the [integration walkthrough](docs/integration.md) to review the exact change, add a local search adapter, connect your caller and test rollback. Existing code and dependencies stay under your control. For a separate sample, use the companion route below.
 
 ## Start a project or explore a working app
 
@@ -20,6 +29,8 @@ From a trusted checkout in PowerShell 7 on Windows:
 ```
 
 These commands preview or print guidance. Follow the [starter walkthrough](docs/starters.md) to create a project with `--apply`, build against a trusted local package feed and run the native smoke test. To try [Local AI Explorer](examples/local-ai-explorer/README.md) after building it, run `./winai examples run explorer --run-local`. Use a sample log to compare keyword and semantic retrieval, then check the cited line. Model use is a separate choice.
+
+![Local AI Explorer with a sample field log, chat and vision tasks](site/explorer.png)
 
 Already have an app? `./winai add search --framework dotnet --project 'C:\work\Reader'` previews an independent companion project beside Reader, leaving its source and build inputs alone. [Compare models](docs/catalog.md), [reuse the .NET pipeline](docs/components.md) or [choose your coding agent](docs/host-routes.md).
 

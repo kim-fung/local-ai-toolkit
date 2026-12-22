@@ -14,7 +14,7 @@ $null=New-Item -ItemType Directory -Path $scratch
 try {
     $project=Join-Path $scratch 'existing [app]'
     $null=New-Item -ItemType Directory -Path $project
-    Check 0 '0\.20\.0-preview\.1' @('--version')
+    Check 0 '0\.27\.0-preview\.1' @('--version')
     Check 0 'CAPABILITY' @('new','--help')
     Check 0 'No installation' @('setup')
     Check 0 'cannot prove placement' @('devices')

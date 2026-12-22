@@ -56,7 +56,7 @@ function Reject-Usage([string]$Reason) {
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.20.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.27.0-preview.1'; exit 0 }
     if ($args.Count -gt 1 -and $args[-1] -eq '--help' -and !($args[0..($args.Count-2)] -notmatch '^[a-z]+$')) { $usage; exit 0 }
     $words=@()
     $i=0
