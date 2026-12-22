@@ -1,0 +1,129 @@
+<Window x:Class="Desk.Shell" Title="Local AI Explorer"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <NavigationView x:Name="Nav" PaneTitle="Explorer" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
+        OpenPaneLength="222" ExpandedModeThresholdWidth="900" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <NavigationView.Resources>
+            <Style TargetType="TextBlock" x:Key="Note">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Section" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+                <Setter Property="Margin" Value="0,14,0,0"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+        </NavigationView.Resources>
+        <NavigationView.MenuItems>
+            <NavigationViewItem Content="Home" Icon="Home" AccessKey="H"/>
+            <NavigationViewItem Content="Chat" Icon="Message" AccessKey="C"/>
+            <NavigationViewItem Content="Knowledge" Icon="Library" AccessKey="K"/>
+            <NavigationViewItem Content="Vision" Icon="Pictures" AccessKey="V"/>
+            <NavigationViewItemSeparator/>
+            <NavigationViewItem Content="Models" Icon="AllApps" AccessKey="M"/>
+            <NavigationViewItem Content="Performance" Icon="Clock" AccessKey="P"/>
+        </NavigationView.MenuItems>
+        <NavigationView.FooterMenuItems>
+            <NavigationViewItem x:Name="Settings" Content="Privacy &amp; settings" Icon="Setting" AccessKey="S"/>
+        </NavigationView.FooterMenuItems>
+        <Grid RowDefinitions="*,Auto">
+            <ScrollViewer x:Name="Scroll" HorizontalContentAlignment="Stretch">
+                <Grid MaxWidth="850">
+                <StackPanel Padding="36,30,36,32" Spacing="16">
+                    <TextBlock x:Name="Heading" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
+                    <Grid x:Name="Pages">
+                        <StackPanel Spacing="10">
+                            <Grid Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="22" ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Start with a field note" TextWrapping="Wrap"/>
+                                    <TextBlock TextWrapping="Wrap" Text="Find the next departure in a sample log. Compare keyword search with a local model and check the original line."/>
+                                    <Button x:Name="OpenSample" Content="Explore the log" Style="{ThemeResource AccentButtonStyle}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                                <Viewbox x:Name="Chart" Grid.Column="1" Width="204" Margin="20,0,0,0">
+                                    <Canvas Width="210" Height="144">
+                                        <Ellipse Canvas.Left="126" Canvas.Top="9" Width="45" Height="45" Fill="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                        <Path Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" Opacity=".21" Data="M0,95 L60,30 91,64 113,43 178,102 210,80 V130 H0Z"/>
+                                        <Path Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" Opacity=".55" Data="M0,76 L35,53 111,106 167,64 210,96 V130 H0Z"/>
+                                        <Path Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" Data="M0,103 Q45,76 100,112 Q150,87 210,108 V130 H0Z"/>
+                                        <Path Stroke="{ThemeResource LayerFillColorDefaultBrush}" StrokeThickness="2" Data="M102,130 Q60,121 113,115 Q145,110 139,101"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Section}" Text="Try another task"/>
+                            <StackPanel x:Name="Routes" Spacing="6"/>
+                            <TextBlock Style="{StaticResource Section}" Text="This session"/>
+                            <TextBlock x:Name="Latest" Style="{StaticResource Note}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Each prompt stands alone. Qwen runs on your CPU and may be wrong. Use short English prompts (printable ASCII, 360 characters, 64 output tokens)."/>
+                            <TextBox x:Name="Prompt" Header="Message" MaxLength="360" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100"/>
+                            <StackPanel x:Name="ChatActions" Orientation="Horizontal" Spacing="10">
+                                <Button x:Name="Send" Content="Send to Qwen" Style="{ThemeResource AccentButtonStyle}"/>
+                                <Button x:Name="Extract" Content="First sentence only"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="First sentence copies text without using a model."/>
+                            <TextBlock Style="{StaticResource Section}" Text="Conversation"/>
+                            <TextBlock x:Name="Transcript" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                            <Button x:Name="ClearChat" Content="Clear conversation"/>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource Note}" Text="Paste text or enter a fixed-drive path to a UTF-8 .txt or .md file (256 KiB max). Import replaces the session copy. Your original stays untouched."/>
+                            <TextBox x:Name="Draft" Header="Text or local file path" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80" MaxHeight="145" MaxLength="8192"/>
+                            <StackPanel x:Name="SourceActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="Paste" Content="Use text"/>
+                                <Button x:Name="Import" Content="Import file"/>
+                                <Button x:Name="Sample" Content="Load sample"/>
+                            </StackPanel>
+                            <TextBlock x:Name="SourceName" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                            <TextBox x:Name="Query" Header="Search within this source" MaxLength="160"/>
+                            <StackPanel x:Name="SearchActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="Find" Content="Find keywords" Style="{ThemeResource AccentButtonStyle}"/>
+                                <Button x:Name="Rank" Content="Run MiniLM"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="MiniLM compares up to 128 short English passages locally. For other text, use keywords."/>
+                            <Button x:Name="Delete" Content="Delete session copy"/>
+                            <TextBlock x:Name="Citations" IsTextSelectionEnabled="True" TextWrapping="Wrap" FontSize="16" Margin="0,8,0,0"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Inspect the same 224 × 224 synthetic drawing with two models. Neither uses your camera or pictures."/>
+                            <ComboBox x:Name="Choice" Header="Drawing" SelectedIndex="0">
+                                <ComboBoxItem Content="Wall clock"/><ComboBoxItem Content="Stop sign"/>
+                            </ComboBox>
+                            <Image x:Name="Preview" Width="200" Height="200" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="Pixels" TextWrapping="Wrap"/>
+                            <Button x:Name="Classify" Content="Classify with MobileNet" Style="{ThemeResource AccentButtonStyle}"/>
+                            <Button x:Name="Describe" Content="Caption with ViT–GPT-2"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Scores rank ImageNet labels, not accuracy. Generated descriptions can invent details."/>
+                            <TextBlock x:Name="VisionResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Availability is checked only when you run a task. Each worker verifies existing files and uses Windows ML on CPU. No downloads or remote fallback."/>
+                            <StackPanel x:Name="Models" Spacing="10"/>
+                            <TextBlock Style="{StaticResource Note}" Text="If a run fails, check the pinned assets, local disk space, PowerShell 7 and the cached runtime. You can always use the manual tools."/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Wall time includes verification, startup, model loading and cleanup. Qwen also reports generation timing. Last 20 attempts, newest first."/>
+                            <Button x:Name="ClearRuns" Content="Clear activity"/>
+                            <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>
+                            <TextBlock TextWrapping="Wrap" Text="No account, cloud inference or automatic model checks. Model buttons start a separate process for that request only. Text travels through local pipes, not command arguments."/>
+                            <TextBlock TextWrapping="Wrap" Text="Prompts, source text, replies and timings stay in session memory. Closing clears the session. Model files and worker binaries are staged in .local and may remain after a crash."/>
+                            <ToggleSwitch x:Name="Manual" Header="Manual tools only"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Disable all model buttons for this session. You can still extract a sentence, search text and inspect pixels."/>
+                            <Button x:Name="ClearAll" Content="Clear all session data"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                </Grid>
+            </ScrollViewer>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                <StackPanel Spacing="6" VerticalAlignment="Center">
+                    <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+                    <ProgressBar x:Name="Progress" Visibility="Collapsed"/>
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="Cancel" Content="Cancel" AccessKey="X" Visibility="Collapsed"/>
+            </Grid>
+        </Grid>
+    </NavigationView>
+</Window>
