@@ -88,6 +88,7 @@ $source=Join-Path $package "skills/$Skill"
 $checkoutHashes=@{}
 $reviewed=Get-Fingerprint $source 'Checkout' $checkoutHashes
 if ($reviewed -eq 'absent') { throw "Missing checkout source: $PluginRoot/skills/$Skill. Verify the trusted checkout." }
+Assert-LegalFiles (Split-Path $PSScriptRoot) $source
 if ($Action -eq 'Doctor') { 'Doctor: read-only project check.' }
 elseif (!$Apply) { 'Dry run: no files will be changed.' }
 "$Action $target"

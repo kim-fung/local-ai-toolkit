@@ -29,6 +29,9 @@ function Inventory([string]$Folder) {
 try {
     Make $project
     Make (Split-Path $manager)
+    foreach ($file in $LegalFiles) {
+        Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot) $file) -Destination $checkout
+    }
     foreach ($file in 'manage-project.ps1','collection.ps1') {
         [IO.File]::Copy((Join-Path $PSScriptRoot $file),(Join-Path $checkout "tools/$file"))
     }
@@ -103,6 +106,18 @@ try {
     & $manager @options -Action Install -Apply | Out-Null
     $old=(Get-FileHash -LiteralPath $entry).Hash
     Check ($old -eq (Get-FileHash -LiteralPath $source).Hash) 'installed bytes'
+    foreach ($file in $LegalFiles) {
+        $legal=Join-Path $target $file
+        $trusted=Join-Path (Split-Path $source) $file
+        [IO.File]::AppendAllText($trusted,'PRIVATE-FIXTURE')
+        Reject { & $manager @options -Action Update -Apply } 'Legal file mismatch:'
+        [IO.File]::Copy((Join-Path $checkout $file),$trusted,$true)
+        [IO.File]::AppendAllText($legal,'PRIVATE-FIXTURE')
+        Reject { & $manager @options -Action Uninstall -Apply } "Edited installation.*$file"
+        [IO.File]::Delete($legal)
+        Reject { & $manager @options -Action Update -Apply } "Installation: Missing: $file"
+        [IO.File]::Copy($trusted,$legal)
+    }
     $duplicate=Join-Path $project ".agents/skills/$id"
     Make $duplicate
     Reject { & $manager @options -Action Doctor } 'Duplicate'

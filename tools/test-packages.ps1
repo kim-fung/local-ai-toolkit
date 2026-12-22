@@ -31,6 +31,22 @@ try {
     $stage = Join-Path $scratch 'unpack'
     Expand-Archive -LiteralPath "$out/$catalogName" -DestinationPath $stage
     Assert-Collection $stage
+    Assert-LegalFiles $repo $stage
+    Expand-Archive -LiteralPath "$out/$PluginId-plugin-$version.zip" -DestinationPath "$scratch/plugin"
+    Assert-Payload "$scratch/plugin/$PluginId" $PluginFiles
+    Assert-LegalFiles $repo "$scratch/plugin/$PluginId"
+    foreach ($folder in @($stage,"$stage/$PluginRoot") + @($SkillFiles.Keys | ForEach-Object { "$stage/$PluginRoot/skills/$_" })) {
+        foreach ($file in 'LICENSE','NOTICE.md') {
+            $path = Join-Path $folder $file
+            [IO.File]::AppendAllText($path,"`n")
+            try { Assert-Collection $stage; throw 'Altered legal file accepted' }
+            catch { if ($_.Exception.Message -notlike 'Legal file mismatch:*') { throw } }
+            Remove-Item -LiteralPath $path
+            try { Assert-Collection $stage; throw 'Missing legal file accepted' }
+            catch { if ($_.Exception.Message -notlike 'Missing:*') { throw } }
+            Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $path
+        }
+    }
     $roots = '.opencode/skills','.github/skills','.agents/skills','.claude/skills'
     foreach ($parent in $roots) {
         foreach ($id in $SkillFiles.Keys) {
@@ -40,6 +56,16 @@ try {
         }
     }
     $installed="$scratch/.opencode/skills/$PluginId"
+    foreach ($file in 'LICENSE','NOTICE.md') {
+        $path = Join-Path $installed $file
+        [IO.File]::AppendAllText($path,"`n")
+        try { & "$PSScriptRoot/verify-installed.ps1" -Folder $installed; throw 'Altered legal file accepted' }
+        catch { if ($_.Exception.Message -notlike 'Changed file:*') { throw } }
+        Remove-Item -LiteralPath $path
+        try { & "$PSScriptRoot/verify-installed.ps1" -Folder $installed; throw 'Missing legal file accepted' }
+        catch { if ($_.Exception.Message -notlike 'Missing:*') { throw } }
+        Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $path
+    }
     if ($IsWindows) {
         $alias=Join-Path $scratch 'linked-parent'
         New-Item -ItemType Junction -Path $alias -Target "$scratch/.opencode/skills" | Out-Null

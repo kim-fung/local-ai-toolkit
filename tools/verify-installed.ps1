@@ -13,6 +13,7 @@ $expected=$SkillFiles[$id]
 $source=Join-Path (Split-Path $PSScriptRoot) "$PluginRoot/skills/$id"
 if ($root.FullName -eq [IO.Path]::GetFullPath($source)) {throw 'Select an installed copy outside the source folder'}
 Assert-Payload $source $expected
+Assert-LegalFiles (Split-Path $PSScriptRoot) $source
 Assert-Payload $root.FullName $expected
 foreach ($file in $expected) {
     $reference=(Get-FileHash -LiteralPath (Join-Path $source $file)).Hash

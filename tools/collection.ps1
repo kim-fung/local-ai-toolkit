@@ -1,19 +1,36 @@
 # One explicit release allowlist. Never discover extra skills or files by glob.
 $PluginId = 'windows-local-ai'
 $PluginRoot = "plugins/$PluginId"
+$LegalFiles = @('LICENSE','NOTICE.md')
 $SkillFiles = [ordered]@{
     'windows-local-ai' = @(
         'SKILL.md', 'references/selection.md', 'references/integration.md', 'references/proof.md',
         'references/windows-ml.md', 'references/foundry-local.md', 'references/windows-ai-apis.md',
         'scripts/inspect-windows.ps1'
-    )
-    'windows-local-ai-verify' = @('SKILL.md','references/verification.md','scripts/measure-samples.ps1')
-    'windows-local-ai-migrate' = @('SKILL.md','references/migration.md','references/transitions.md')
+    ) + $LegalFiles
+    'windows-local-ai-verify' = @('SKILL.md','references/verification.md','scripts/measure-samples.ps1') + $LegalFiles
+    'windows-local-ai-migrate' = @('SKILL.md','references/migration.md','references/transitions.md') + $LegalFiles
 }
 $CatalogFiles = @('.github/plugin/marketplace.json','.claude-plugin/marketplace.json','.agents/plugins/marketplace.json')
-$PluginFiles = @('plugin.json','.claude-plugin/plugin.json') + @(
+$PluginFiles = @('plugin.json','.claude-plugin/plugin.json') + $LegalFiles + @(
     foreach ($id in $SkillFiles.Keys) { foreach ($item in $SkillFiles[$id]) { "skills/$id/$item" } }
 )
+$CatalogPayload = $CatalogFiles + $LegalFiles + @($PluginFiles | ForEach-Object { "$PluginRoot/$_" })
+
+function Assert-LegalFiles([string]$Base, [string]$Folder) {
+    foreach ($file in $LegalFiles) {
+        $original = Join-Path $Base $file
+        $copy = Join-Path $Folder $file
+        foreach ($path in $original,$copy) {
+            if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing: $file" }
+            if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked legal file: $file" }
+        }
+        if (![IO.File]::ReadAllText($original).Trim() -or
+            (Get-FileHash -LiteralPath $original).Hash -cne (Get-FileHash -LiteralPath $copy).Hash) {
+            throw "Legal file mismatch: $copy"
+        }
+    }
+}
 
 function Assert-Payload([string]$Folder, [string[]]$Expected) {
     if (!(Test-Path -LiteralPath $Folder -PathType Container)) { throw "Missing directory: $Folder" }
@@ -62,6 +79,8 @@ function Assert-Keys($Data,[string[]]$Keys,[string]$Label) {
 function Assert-Collection([string]$Base) {
     $dir = Join-Path $Base $PluginRoot
     Assert-Payload $dir $PluginFiles
+    Assert-LegalFiles $Base $dir
+    foreach ($id in $SkillFiles.Keys) { Assert-LegalFiles $Base (Join-Path $dir "skills/$id") }
     $root = Read-Manifest $dir 'plugin.json'
     $claude = Read-Manifest $dir '.claude-plugin/plugin.json'
     $fields = @('name','version','description','author','keywords')

@@ -11,6 +11,7 @@ function Assert-Package([string]$Folder) {
     if ($id -cnotin $SkillFiles.Keys) { throw "Unknown skill: $id" }
     $files = $SkillFiles[$id]
     Assert-Payload $Folder $files
+    Assert-LegalFiles $repo $Folder
     $entryText = Get-Content -LiteralPath (Join-Path $Folder 'SKILL.md') -Raw
     if ($entryText -cnotmatch '\A---\r?\nname: ([a-z0-9-]+)\r?\ndescription: ([^\r\n]+)\r?\n---\r?\n' -or $Matches[1] -cne $id) { throw 'Invalid entry metadata' }
     $description = $Matches[2]
@@ -19,6 +20,7 @@ function Assert-Package([string]$Folder) {
     foreach ($file in $files) {
         $text = Get-Content -LiteralPath (Join-Path $Folder $file) -Raw
         if (!$text.Trim() -or $text -match '(?i)[a-z]:[\\/]Users[\\/]|local-only[/\\]|internal-only[/\\]|[/\\]private-data[/\\]') { throw "Empty or private reference: $file" }
+        if ($file -cin $LegalFiles) { continue } # Distribution texts, not instructional resources.
         if ($file -cne 'SKILL.md' -and !$entryText.Contains("]($file)")) { throw "Unreachable: $file" }
         if ($file -notlike '*.md') { continue }
         if ($text -match '(?m)^\s*\[[^\]]+\]:|\]\s*\[|<\s*(a|img)\s') { throw "Unsupported link syntax: $file" }
@@ -65,7 +67,7 @@ try {
     "PASS: $skill standalone copy; rejected parent link, indirect link, wrong name, private marker and missing reference."
   }
   $stage = Join-Path $scratch 'catalog'
-  foreach ($file in ($CatalogFiles + @($PluginFiles | ForEach-Object {"$PluginRoot/$_"}))) {
+  foreach ($file in $CatalogPayload) {
     $dest = Join-Path $stage $file
     [IO.Directory]::CreateDirectory((Split-Path $dest)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $dest

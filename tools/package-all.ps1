@@ -49,8 +49,7 @@ try {
         Export-Checked $id "$PluginRoot/skills/$id" $id $SkillFiles[$id]
     }
     Export-Checked "$PluginId-plugin" $PluginRoot $PluginId $PluginFiles
-    $catalog = $CatalogFiles + @($PluginFiles | ForEach-Object {"$PluginRoot/$_"})
-    Export-Checked "$PluginId-catalog" '' '' $catalog
+    Export-Checked "$PluginId-catalog" '' '' $CatalogPayload
     $archives = @(Get-ChildItem -LiteralPath $release -File -Filter '*.zip' | Sort-Object Name)
     if ($archives.Count -ne ($SkillFiles.Count + 2)) { throw 'Incomplete release; refusing to emit checksums.' }
     $checksums = $archives | ForEach-Object {
