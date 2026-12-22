@@ -1,8 +1,8 @@
-# Windows Local AI
+# <img src="site/mark.svg" width="38" height="38" alt=""> Windows Local AI
 
 Add offline search to your Windows app without changing frameworks. Start with keywords, then try a local model for search by meaning. The examples also cover chat, OCR, image descriptions and transcription.
 
-**0.49.0-preview.1 · Preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+**0.59.0-preview.1 · Preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
 ## Try offline search without a model
 
@@ -37,22 +37,24 @@ Check for missing source with `./winai readiness --demo`. For automation, add `-
 |---|---|
 | Coding agent | [Try the skill in your project](#try-it-in-a-project) to plan a feature before editing. |
 | CLI | [Preview changes to an existing app](#extend-an-existing-app) or [start a WinUI 3, .NET or Electron project](docs/starters.md). |
-| Reusable source libraries | [Reference the source directly](docs/components.md) to rank passages and check evidence in your own code. |
+| Reusable source libraries | [Search authorized passages](docs/components.md) or [review a caption](docs/components.md#review-a-caption-without-saving-it) in .NET or JavaScript. |
 | WinUI 3 app | [Build Local AI Explorer](#explore-the-apps) to inspect search results and their sources. |
 
 For semantic search, see [MiniLM search](examples/node-semantic/README.md) and its separate asset requirements. A relevant passage can still miss the answer; check the evidence before displaying a claim.
 
-## Verify a model you already have
+## Choose a runtime and verify a model pack
 
 Compare [local providers](docs/providers.md), [estimate storage and memory needs](examples/deployment-preflight/README.md) or [distinguish device inventory from execution evidence](docs/platform-32.md).
 
 ```powershell
+./winai runtime list
 ./winai models list --json
-# Replace the example path with a reviewed local copy, outside this checkout.
+# Only after approving local reads, replace the example paths with your own:
+./winai models status --directory 'C:\work\models' --json
 ./winai models verify --model minilm --path 'C:\work\models\minilm.onnx' --json
 ```
 
-Listing shows expected files. Verification reads the selected file and compares its length and SHA-256. A matching graph still needs its companion files, a compatible runtime and a successful test on your target. No model is downloaded. See the [catalog](docs/catalog.md) and [offline gallery](site/index.html).
+The first two commands read the catalog and expected file list. They do not detect installations. `models status` checks five named files for three packs in an existing folder outside the checkout. `models verify` checks one graph. Neither downloads anything. If the vocabulary is missing, search and compact both have gaps; vision can still pass. Even when every file matches, test the runtime separately on your target. See the [catalog](docs/catalog.md) and [offline gallery](site/index.html).
 
 ## Try it in a project
 

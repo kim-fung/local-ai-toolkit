@@ -1,5 +1,21 @@
 'use strict';
 const field = id => document.getElementById(id);
+const menu = field('menu');
+menu.hidden = false;
+menu.addEventListener('click', () => {
+  menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+});
+field('tasks').addEventListener('click', event => {
+  if (event.target.closest('a') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    menu.setAttribute('aria-expanded', 'false');
+  }
+});
+menu.closest('header').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true' && menu.offsetWidth) {
+    menu.setAttribute('aria-expanded', 'false');
+    menu.focus();
+  }
+});
 const hosts = [['.opencode','OpenCode'],['.github','Copilot'],['.claude','Claude'],['.agents','Codex']];
 const checks = [
   field('host-check').textContent,
@@ -22,6 +38,7 @@ const answer = field('answer');
 const statusLine = field('status');
 function chooseWorkflow() {
   for (const section of field('workflows').children) section.hidden = section.id !== field('journey').value;
+  field('view-task').setAttribute('href', `#${field('journey').value}`);
 }
 field('journey').addEventListener('change', chooseWorkflow);
 chooseWorkflow();
@@ -60,12 +77,17 @@ field('clear-models').addEventListener('click', () => {
 compareModels();
 field('model-tools').hidden = false;
 
-for (const [index, block] of document.querySelectorAll('pre:not(#path), .request').entries()) {
+// Named inventory and SDK commands must not renumber older command links.
+let commandIndex = 0;
+for (const block of document.querySelectorAll('pre:not(#path), .request')) {
   const button = document.createElement('button');
   button.textContent = block.matches('.request') ? 'Copy prompt' : block.textContent.includes('\n') ? 'Copy commands' : 'Copy command';
   const purpose = block.dataset.copy || block.closest('details')?.querySelector('summary')?.textContent.trim();
   if (purpose) button.setAttribute('aria-label', `${button.textContent}: ${purpose}`);
-  block.id ||= `command-${index}`;
+  if (!block.id?.endsWith('-command')) {
+    block.id ||= `command-${commandIndex}`;
+    commandIndex++;
+  }
   button.setAttribute('aria-describedby', block.id);
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
@@ -164,6 +186,10 @@ function revealTopic(hash, restoring = false) {
   if (workflow?.hidden) {
     field('journey').value = workflow.id;
     chooseWorkflow();
+    if (!restoring) {
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
     target.scrollIntoView();
   }
   const example = target?.matches('#tutorials details[id]');

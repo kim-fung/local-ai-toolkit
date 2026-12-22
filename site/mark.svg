@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Windows Local AI</title>
+  <path fill="#103758" d="M24 0 45 12v24L24 48 3 36V12Z"/>
+  <path fill="#1951cc" d="M24 0 45 12 24 24 3 12Z"/>
+  <path fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M10 16v15l14 8 14-8V16l-14 8Z"/>
+  <path fill="#8cecd2" d="m24 6 10 6-10 6-10-6Z"/>
+</svg>
