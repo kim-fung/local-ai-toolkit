@@ -9,6 +9,8 @@ function Read-Report($expected, $options) {
     $output = pwsh -NoProfile -NonInteractive -File $check -Json @options
     $code = $LASTEXITCODE
     $report = $output | ConvertFrom-Json -AsHashtable
+    if ($report.projectHolds.confidentialReporting -notmatch 'SECURITY\.md' -or
+        $report.projectHolds.acceptance -notmatch 'human acceptance') { throw 'Missing project-wide publication holds.' }
     if ($code -ne $expected -or $report.publication -cne 'blocked' -or
         $report.privateTests -cne 'not-assessed' -or $report.releaseApproval -cne 'required') {
         throw "Unexpected distribution result: exit $code; $($report.problem)"
@@ -54,7 +56,8 @@ if (($source -cmatch '^examples/[^/]+/[^/]+\.lock\.json$').Count -ne 9 -or
     ($source -cmatch '^src/(FeatureAdapters|MediaAdapters|SearchAdapter)/[^/]+\.(cs|mjs)$').Count -ne 20 -or
     ($source | Group-Object -CaseSensitive | Where-Object Count -gt 1)) { throw 'Wrong source coverage.' }
 $text = pwsh -NoProfile -NonInteractive -File $check
-if ($LASTEXITCODE -ne 2 -or !($text -match 'Publication blocked') -or !($text -match 'starter-winui: blocked')) { throw 'Missing human report.' }
+if ($LASTEXITCODE -ne 2 -or !($text -match 'Publication blocked') -or !($text -match 'starter-winui: blocked') -or
+    !($text -match 'All routes: .*SECURITY\.md') -or !($text -match 'All routes: .*human acceptance')) { throw 'Missing human report.' }
 
 $options = @('-FixtureRoot',$fixture)
 try {

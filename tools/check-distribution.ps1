@@ -11,15 +11,15 @@ $expected = @{
     sdk='9F2D600E564AE8329D2C3337A1F303449F5C257D93F78F73AC314F7D02A62209'
     'windows-local-ai-verify'='D9A827C911D7DF4EA4E3F1D516E2BE898F680A2A491E599A9A1EA171C09119F8'
     'windows-local-ai-migrate'='6260B03437C5E88AB51ADC5F9614DBC548035683B7235C876DE0843DF97AA685'
-    plugin='0DF7D822D8CAAC3AF2B384B9ECF0C6A8407E522B26EFDE73EA931E16E39EEF7A'
-    catalog='54AE5AE9D0934831B095C91A31F33303D08EFB8500B842B21ABB8EDAFD17F15A'
-    models='8A34555278CDD1D711A6EB54AAE3FF0B9D78CF4E2016347A74DE98273B57DA22'
-    guide='16989B72FFC15AEC8EEA116835F1307CF6650ED59645EC71314E6FE07349208B'
-    starters='266B1A5CA26797BC2CADEE0353FC9231169500043E40CE2601495FA02B1B36E5'
+    plugin='803B77B1994FC204C13C90E2816F1ACE7F1D41CE8AA1E3543DCD5730C13B7EB2'
+    catalog='490B8F17F12CD1304E88DE82968371653189E83EA091DE5A6326C8588F6D79A4'
+    models='17CED576841B8AA872DE1FF05FB9F87D61226920D45EFDF0A37E698425E8DE64'
+    guide='D599152CCDC70728353BE3B66AF1C13DE33301DBBADFD0F4FF784A838D3CFEFA'
+    starters='825DD7B7A04BCDFD76222A71DDA387DF5E5D42E8B485B32D40E5E81A059BC645'
     dotnet='E5A3239233A89FC200A8DC3723A4DFF527ECB1094C8C9AD6590E69D695D33FAC'
     electron='9B9501C95572587363B36057B4D885DB7CDA394A468BE855902087B603D22642'
     winui='87F4EE775FC3B44CF5CA8DED7E21E705EB9D20575D846BF954AFB06B79D686DE'
-    source='581A3500AF60BB628CDDB581E51016903FD1A4088CA6655C1358BD413FC17C8E'
+    source='E4280AA69BB32C83BE6C1737324DA188B7D9CAE73847CE50A6042077C4A3413E'
     register='65754BA7CD82DC0BCE0D7C056786BFACA37F6DFDB38E8E06A516AE78EFD177DD'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
@@ -120,11 +120,16 @@ try {
 $report = [ordered]@{
     status=if ($problem) { 'invalid' } else { 'pending-human-review' }
     publication='blocked'; privateTests='not-assessed'; releaseApproval='required'
+    projectHolds=[ordered]@{
+        confidentialReporting='No confidential reporting route is available. See SECURITY.md.'
+        acceptance='Obtain human acceptance and target-specific evidence for the intended scope. See docs/compatibility.md.'
+    }
     problem=$problem; routes=$routes; inventory=$inventory
 }
 if ($Json) { ConvertTo-Json -InputObject $report -Depth 8 }
 else {
     "Publication blocked ($($report.status)). Private tests not assessed. Explicit release approval required."
+    foreach ($hold in $report.projectHolds.Values) { "All routes: $hold" }
     if ($problem) { $problem }
     foreach ($route in $routes) { "$($route.route): blocked by $($route.blockers -join ', ')" }
     foreach ($key in $inventory.Keys) { "$key`: $($inventory[$key].action)" }

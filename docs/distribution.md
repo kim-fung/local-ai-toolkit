@@ -12,6 +12,8 @@ The first two commands report the same decision. **Exit 2** means the inventory 
 
 ## Read a route
 
+Read `projectHolds` first. Every route requires a confidential reporting channel and human acceptance for the intended [support scope](compatibility.md). These are standing requirements; the checker never contacts a service or decides whether a person approved an artifact. See [Security](../SECURITY.md) for the current reporting limits.
+
 Find the delivery in `routes`. Look up each blocker in `inventory` for its action, source paths and group SHA-256. `explicit-release-approval` is a separate decision for every route. For example, `windows-local-ai` requires both standalone attribution and SDK sample review. The verification and migration skills do not contain those samples. The plugin includes all three skills; the marketplace catalog includes the plugin. These five payloads come from the [collection allowlist](../tools/collection.ps1), not an archive inspection.
 
 The other routes describe possible deliveries, not additional packages. The offline guide includes both screenshots and the mark. Each starter uses the [template list](../templates/inputs.json), shared launcher and legal files. The source route includes all these groups plus model metadata, prompt code, output examples and selected source inputs. The marketplace catalog is **not** the model catalog. External models and runtimes are not cleared by checking their references.
@@ -19,6 +21,8 @@ The other routes describe possible deliveries, not additional packages. The offl
 The `source` group pins the [SDK input list](../src/inputs.json) and its listed files, 20 standalone adapters, nine example lock files (including both Foundry graphs), selected runtime and example records, SDK contracts and the [security policy](../SECURITY.md). The two search adapters serve both the SDK and standalone uses. The checker uses explicit paths, so review additions separately. A matching policy file does not establish a reporting channel. Follow the policy if you encounter a security concern.
 
 ## Act on a hold
+
+Use the [offline dependency inventory](notice-inventory.md) to identify exact versions in the example locks. Review applicable notices for actual shipped files separately, including generated code and any redistributable runtime.
 
 1. Compare the proposed artifact with the [open notice review](dependency-notices.md). Trace copied material, replace or remove unresolved inputs, and include applicable notices wherever recipients need them. Check the actual generated output and dependencies, not just source declarations.
 2. On drift, inspect the changes before updating the affected `$expected` values in the [checker](../tools/check-distribution.ps1) and the review notes together. The digest covers ordered `path SHA256` lines joined by LF without a final newline, using UTF-8 and uppercase file hashes of checkout bytes. Check line endings. A changed starter list or launcher stops the check before template enumeration. Matching hashes only identify the inputs; they never close an action.

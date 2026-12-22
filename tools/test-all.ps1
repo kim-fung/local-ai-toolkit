@@ -40,6 +40,7 @@ try {
     Run-Script 'tools/test-agents.ps1'
     Run-Script 'tools/test-catalog.ps1'
     Run-Script 'tools/test-distribution.ps1'
+    Run-Script 'tools/test-notice-inventory.ps1'
     if ($IsWindows) { Run-Script 'examples/winui-local-ai/test-feed.ps1' }
     Run-Script 'tools/test-starter.ps1'
     Run-Script 'tools/check-sources.ps1'
@@ -113,5 +114,7 @@ try {
         Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect')
     }
     Run-Script 'tools/test-packages.ps1'
+    if ($IsWindows) { Run-Script 'tools/test-archive-adoption.ps1' }
+    else { Write-Output 'SKIPPED: Windows standalone archive installation rehearsal.' }
     Write-Output 'Offline checks passed. Live hosts, models and deployment require separate testing.'
 } finally { Pop-Location }

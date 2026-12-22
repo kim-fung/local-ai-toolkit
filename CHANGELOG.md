@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.89.0-preview.1
+
+- Choose a setup goal from the [CLI](docs/cli.md) before installing tools or building a starter.
+- Identify projects with the 0.79 launcher when comparing a generated starter with the current checkout.
+- Copy a preview command separately from the full guide on [Explorer’s Developer page](examples/local-ai-explorer/README.md).
+- Rehearse standalone archive installation in a disposable project and check [locked dependency versions](docs/notice-inventory.md) before reviewing notices.
+- In the [Node search example](examples/node-semantic/README.md), review a candidate passage and explicitly choose a supported field. The example rechecks access before displaying the source and quote.
+
 ## 0.79.0-preview.1
 
 - Follow the [quick start](README.md#try-offline-search-without-a-model) to run a keyword search, then choose a project skill, an app integration or Local AI Explorer.

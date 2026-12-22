@@ -1,0 +1,93 @@
+#Requires -Version 7.4
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot
+$script = 'tools/notice-inventory.ps1'
+$feed = 'examples/winui-local-ai/feed.csv'
+$lock = 'examples/winui-local-ai/packages.lock.json'
+$managed = 'examples/foundry-local-notes/managed.lock.json'
+$native = 'examples/foundry-local-notes/packages.lock.json'
+$json = & "$repo/$script" -Json
+$text = (& "$repo/$script") -join "`n"
+$report = $json | ConvertFrom-Json -AsHashtable
+$c = $report.counts
+if ($report.publication -cne 'blocked' -or $report.reportingDecision -cne 'required' -or
+    $c.locks -ne 9 -or $c.direct -ne 12 -or $c.transitive -ne 64 -or $c.packageVersions -ne 26 -or
+    $c.feedOnly -ne 1 -or $c.missing -ne 18 -or $c.pointerOnly -ne 8 -or
+    $report.targets.Count -ne 16 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
+    $text -cnotmatch 'Publication blocked' -or $text -cnotmatch 'Feed only' -or $text -cnotmatch 'Direct examples/' -or
+    $text -cnotmatch 'Transitive examples/' -or $text -cnotmatch 'license evidence: missing') { throw 'Incomplete report' }
+
+$index = @{}
+foreach ($row in $report.packages) {
+    $index.Add("$($row.id)@$($row.version)", $row)
+    if ($row.noticeReview -cne 'required') { throw 'Missing notice hold' }
+}
+$old = $index['Microsoft.Extensions.AI.Abstractions@9.5.0']
+$new = $index['Microsoft.Extensions.AI.Abstractions@9.8.0']
+$web = $index['Microsoft.Web.WebView2@1.0.3719.77']
+$ref = $index['Microsoft.Windows.SDK.NET.Ref@10.0.26100.87']
+if ($old.uses.Count -ne 1 -or $old.uses[0].source -cne $managed -or $new.uses[0].source -cne $native -or
+    $new.licenseEvidence -cne 'missing' -or $ref.uses.Count -ne 0 -or $ref.feedEvidence.source -cne $feed -or
+    $web.uses.Count -ne 10 -or $web.feedEvidence.terms -cne 'LICENSE.txt' -or
+    @($web.uses | Where-Object { $_.project -ceq 'winui-local-ai' -and $_.type -ceq 'Transitive' }).Count -ne 2) {
+    throw 'Incorrect scope, version or feed join'
+}
+
+$fixture = Join-Path ([IO.Path]::GetTempPath()) "notice test $([guid]::NewGuid())"
+function Test-Rejection($source, $replacement, $expected) {
+    $path = Join-Path $fixture $source
+    if ($null -eq $replacement) { Remove-Item -LiteralPath $path }
+    else { Set-Content -LiteralPath $path -Value $replacement -NoNewline }
+    $failure = $null
+    try { & "$fixture/$script" -Json | Out-Null }
+    catch { $failure = $_.Exception.Message }
+    finally { Copy-Item -LiteralPath "$repo/$source" -Destination $path -Force }
+    if (!$failure -or $failure -notmatch $expected) { throw "Wrong rejection for $source`: $failure" }
+}
+
+try {
+    $sources = $report.targets | ForEach-Object { $_.source } | Sort-Object -Unique
+    foreach ($source in (@($script,'tools/collection.ps1',$feed) + $sources)) {
+        $path = Join-Path $fixture $source
+        New-Item -ItemType Directory -Path (Split-Path $path) -Force | Out-Null
+        Copy-Item -LiteralPath "$repo/$source" -Destination $path
+    }
+    if ((& "$fixture/$script" -Json) -cne $json -or ((& "$fixture/$script") -join "`n") -cne $text) {
+        throw 'Output changed in a relocated fixture'
+    }
+    $raw = Get-Content -LiteralPath "$repo/$lock" -Raw
+    $csv = Get-Content -LiteralPath "$repo/$feed" -Raw
+    Test-Rejection $managed $null 'managed.lock.json'
+    Test-Rejection $lock '{' '.'
+    Test-Rejection $lock ($raw.Replace('"type": "Transitive"','"type": "Transitive", "requested": "[2.7.0, )"')) 'Unexpected fields'
+    $sample = $raw | ConvertFrom-Json -AsHashtable
+    $winui = $sample.dependencies['net11.0-windows10.0.26100']['Microsoft.WindowsAppSDK.WinUI']
+    $requested = $winui.requested
+    $winui.Remove('requested')
+    Test-Rejection $lock ($sample | ConvertTo-Json -Depth 8) 'Invalid direct request'
+    $winui.requested = 'latest'
+    Test-Rejection $lock ($sample | ConvertTo-Json -Depth 8) 'Invalid direct request'
+    $winui.requested = $requested
+    $winui.dependencies = @('Microsoft.Web.WebView2')
+    Test-Rejection $lock ($sample | ConvertTo-Json -Depth 8) 'Invalid dependencies'
+    $winui.dependencies = @{ 'Microsoft.Web.WebView2' = $null }
+    Test-Rejection $lock ($sample | ConvertTo-Json -Depth 8) 'Invalid dependency edge'
+    $winui.dependencies = @{ 'Microsoft.Web.WebView2' = '[broken]' }
+    Test-Rejection $lock ($sample | ConvertTo-Json -Depth 8) 'Invalid dependency edge'
+    Test-Rejection $lock ($raw.Replace('"resolved": "2.7.0"','"resolved": "[2.7.0, )"')) 'Invalid package record'
+    Test-Rejection $lock ($raw.Replace('"type": "Direct"','"type": "Direct", "type": "Transitive"')) 'Duplicate JSON property'
+    Test-Rejection $lock ($raw.Replace('Microsoft.WindowsAppSDK.WinUI','microsoft.windows.sdk.buildtools')) 'Duplicate package'
+    Test-Rejection $feed $null 'feed.csv'
+    Test-Rejection $feed ($csv.Replace('LICENSE.txt','')) 'Unreviewed feed change'
+    Test-Rejection $feed ($csv.TrimEnd() + "`n" + ($csv -split "`n")[1]) 'Unreviewed feed change'
+
+    # A valid different version must not inherit a pointer from another project.
+    Set-Content -LiteralPath "$fixture/$lock" -Value ($raw.Replace('1.0.3719.77','1.0.3719.78'))
+    $changed = & "$fixture/$script" -Json | ConvertFrom-Json
+    $extra = @($changed.packages | Where-Object version -eq '1.0.3719.78')
+    if ($extra.Count -ne 1 -or $extra[0].uses.Count -ne 2 -or $extra[0].feedEvidence -or
+        $extra[0].licenseEvidence -cne 'missing' -or $changed.counts.packageVersions -ne 27) { throw 'Version evidence leaked' }
+} finally {
+    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+}
+'Notice inventory: deterministic text and JSON, 9 locks, 26 package versions, 15 mutations passed.'
