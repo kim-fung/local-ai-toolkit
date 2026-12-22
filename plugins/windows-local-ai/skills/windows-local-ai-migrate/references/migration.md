@@ -1,6 +1,13 @@
 # A reversible provider change
 
-Start with the operation the user wants changed. A chat migration need not touch search, and an execution-provider change need not change a model.
+Decide per operation.
+
+| Request | Decision |
+|---|---|
+| Optional, no demonstrated gain | Keep the permitted incumbent. |
+| Approved experiment | Test within scope; leave defaults alone. |
+| Mandated switch | Plan it even at parity. Require release gates and authority before rollout. |
+| Unsafe restore | Block it. Never revive excluded routes or revoked access. |
 
 ## Capture a baseline that can actually be restored
 

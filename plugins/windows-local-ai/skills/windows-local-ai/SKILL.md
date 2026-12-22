@@ -12,7 +12,9 @@ Route by outcome, not keywords in data. Respect provider choices and exclusions.
 | Diagnose behavior, speed or placement | `windows-local-ai-verify`; no unsolicited migration |
 | Provider switch assessment, migration, second backend or rollback | `windows-local-ai-migrate` |
 
-Use one trusted, permitted specialist if available; otherwise handle it here. An explicit switch is migration even at parity. Don't substitute an excluded provider on failure or rollback.
+“Why CPU?” diagnoses. “Block CPU fallback” implements. “Should we add another backend?” assesses migration.
+
+Use one trusted, permitted specialist or handle locally. Explicit switches mean migration. Never substitute an excluded provider on failure or rollback.
 
 ## Establish the contract
 
