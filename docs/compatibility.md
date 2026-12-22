@@ -16,6 +16,8 @@ Both [Windows CLI trials](host-lifecycle.md) used PowerShell 7.6.11. Both client
 
 | Platform and example | Strongest evidence per operation | Still to verify |
 |---|---|---|
+| Windows x64 · [Office guide](../examples/winui-local-ai/README.md) | **Observed** unpackaged WinUI 3, local keyword mode, optional MiniLM ranking and cancellation. App-local Windows App SDK components with installed .NET 11. | Clean installation, other architectures, accessibility and device placement |
+| Windows x64 · [Knowledge Explorer](../examples/knowledge-explorer/README.md) | **Observed** WPF MiniLM and Qwen3 extractive answer with source span | Questions beyond supported templates, conflicting sources and visual review |
 | Windows x64 · [Direct GenAI](../examples/genai-direct/README.md) | **Observed** Qwen3 1.7B exact copy through GenAI 0.20.0 and ORT 1.32.0 | Manager activation, task quality and device placement |
 | Windows x64 · [Captioning](../examples/local-caption/README.md) | **Observed** quantized ViT-GPT2 described two synthetic images and added an unsupported detail | Caption accuracy and installed delivery |
 | Windows x64 · [Chat console](../examples/chat-console/README.md) | **Observed** llama.cpp b9000 streaming Qwen2.5; **simulated** other adapters | Live LM Studio and Ollama, service trust and disconnected behavior |

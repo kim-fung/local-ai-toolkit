@@ -6,7 +6,7 @@ Give your coding agent the project context it needs to add local AI to a Windows
 
 The agent can help you decide whether search alone is enough, choose a model if you need one, and test the result against questions with known answers. It also checks what happens when a model is missing, a document is restricted or a device lacks an accelerator.
 
-`0.13.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Searchable guide](site/index.html) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+`0.14.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Searchable guide](site/index.html) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
 ## Try it in a project
 
@@ -76,9 +76,19 @@ For a project-specific plan, use the [optional CLI](docs/cli.md) from this check
 
 ## Explore the applications
 
+For a new native Windows project, start with the [WinUI 3 Office guide](examples/winui-local-ai/README.md). It answers preset questions from three sample notices. Compare keyword lookup with optional local MiniLM retrieval. The `ISearch` interface keeps the model separate from the window.
+
+```powershell
+./winai guide -Goal winui
+./winai examples run winui            # preview only
+./winai examples run winui -RunLocal  # open your trusted local Release build
+```
+
+The launcher never downloads or installs the app. Follow the example's build instructions first if the Release output is missing.
+
 | Try this | What to look for |
 |---|---|
-| [Knowledge Explorer](examples/knowledge-explorer/README.md) | Compare keyword and semantic search, inspect the original line and remove the source. |
+| [Knowledge Explorer](examples/knowledge-explorer/README.md) | Compare keyword and semantic search, ask Qwen a supported question and verify the cited line. |
 | [Receipt Review](examples/receipt-review/README.md) | Correct a misread total in a practice draft and export the reviewed fields. |
 | [Private notes](examples/private-notes/README.md) | Extract decisions and open questions, then compare the drafts with their source lines. |
 | [Image organizer](examples/image-organizer/README.md) | Find duplicates and compare provisional model captions with your own descriptions. |

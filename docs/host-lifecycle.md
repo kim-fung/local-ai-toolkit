@@ -17,6 +17,10 @@ The last command checks both opt-in gates. Without `-RunLocal`, discovery exits 
 
 OpenCode uses the existing service and its normal inherited discovery policy. Only the OpenCode branch closes its temporary locations between changes, checks for a unique marker and waits for three consistent catalog snapshots on empty controls. Initial indexing exceeded the old 12-second limit; the retry loop now allows 60 seconds per catalog, excluding any overrun by an individual CLI call.
 
+## 0.14 recheck · 2026-12-22 UTC
+
+OpenCode 2.6.6 and Copilot CLI 1.0.114-0 repeated the temporary project lifecycle with the new manifests. Copilot also passed temporary plugin mount and removal. Both still listed entries missing a guide. No prompt was submitted. The `./winai` checkout command is separate from host registration.
+
 ## 0.9 recheck · 2026-12-22 UTC
 
 Both clients below passed the temporary project lifecycle again with the updated entries. The OpenCode CLI required an explicit `-Executable` path on this machine. Copilot also passed temporary plugin mounting and removal. Both still listed copies with missing references. No prompts were submitted; activation remains unverified for this revision.
