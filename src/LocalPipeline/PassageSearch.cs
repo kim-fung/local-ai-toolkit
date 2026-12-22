@@ -21,20 +21,7 @@ public static class PassageSearch
         var original = Copy(snapshot) ?? throw new ArgumentException("Invalid search snapshot.", nameof(snapshot));
         if (original.Length == 0 || string.IsNullOrWhiteSpace(query)) return null;
 
-        Passage[]? Live()
-        {
-            cancellation.ThrowIfCancellationRequested();
-            SearchSnapshot? state;
-            try { state = current(); }
-            catch (Exception) when (cancellation.IsCancellationRequested)
-            {
-                throw new OperationCanceledException(cancellation);
-            }
-            var rows = state is not null && state.RequestId == snapshot.RequestId &&
-                state.Account == snapshot.Account && state.Revision == snapshot.Revision ? Copy(state) : null;
-            cancellation.ThrowIfCancellationRequested();
-            return rows;
-        }
+        Passage[]? Live() => ReadLive(snapshot, current, cancellation);
 
         double[] GuardedEncode(string text)
         {
@@ -66,6 +53,85 @@ public static class PassageSearch
         if (index is null) return null;
         var hit = original[index.Value];
         return before.Contains(hit) && Live()?.Contains(hit) == true ? hit : null;
+    }
+
+    /// <summary>Await an approved encoder for the query and each authorized passage. Never retries with keywords.</summary>
+    public static async Task<Passage?> FindSemanticAsync(string query, SearchSnapshot snapshot,
+        Func<SearchSnapshot?> current, Func<string, CancellationToken, Task<float[]>> encode,
+        double minimum, CancellationToken cancellation = default)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(encode);
+        if (query.Length > 4096) throw new ArgumentOutOfRangeException(nameof(query));
+        if (!double.IsFinite(minimum) || minimum is < -1 or > 1)
+            throw new ArgumentOutOfRangeException(nameof(minimum));
+
+        var original = Copy(snapshot) ?? throw new ArgumentException("Invalid search snapshot.", nameof(snapshot));
+        if (original.Length == 0 || string.IsNullOrWhiteSpace(query)) return null;
+
+        bool Authorized() => ReadLive(snapshot, current, cancellation) is { } rows &&
+            new HashSet<Passage>(rows).IsSupersetOf(original);
+
+        async Task<double[]> UnitAsync(string text)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var vector = await encode(text, cancellation).ConfigureAwait(false);
+            cancellation.ThrowIfCancellationRequested();
+            if (vector is not { Length: >= 1 and <= 8192 }) throw new ArgumentException("Invalid vector length.");
+            var unit = Array.ConvertAll(vector, value => (double)value);
+            double norm = 0;
+            foreach (double value in unit) norm += value * value;
+            if (!(norm > 0) || !double.IsFinite(norm)) throw new ArgumentException("Invalid vector.");
+            double scale = Math.Sqrt(norm);
+            for (int i = 0; i < unit.Length; i++) unit[i] /= scale;
+            return unit;
+        }
+
+        try
+        {
+            if (!Authorized()) return null;
+            // Resume the loop on the caller's context for current() and encode().
+            var q = await UnitAsync(query.Trim());
+            Passage? best = null;
+            foreach (var row in original)
+            {
+                if (!Authorized()) return null;
+                var v = await UnitAsync(row.Text);
+                if (q.Length != v.Length) throw new ArgumentException("Embedding widths differ.");
+                double score = 0;
+                for (int i = 0; i < q.Length; i++) score += q[i] * v[i];
+                // Match LocalSearch's inclusive floor and first-wins tolerance.
+                if (best is null ? score >= minimum - 1e-12 : score > minimum + 1e-12)
+                {
+                    best = row;
+                    minimum = score;
+                }
+            }
+            cancellation.ThrowIfCancellationRequested();
+            return best is not null && Authorized() ? best : null;
+        }
+        catch (Exception) when (cancellation.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancellation);
+        }
+    }
+
+    private static Passage[]? ReadLive(SearchSnapshot snapshot, Func<SearchSnapshot?> current,
+        CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        SearchSnapshot? state;
+        try { state = current(); }
+        catch (Exception) when (cancellation.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancellation);
+        }
+        var rows = state is not null && state.RequestId == snapshot.RequestId &&
+            state.Account == snapshot.Account && state.Revision == snapshot.Revision ? Copy(state) : null;
+        cancellation.ThrowIfCancellationRequested();
+        return rows;
     }
 
     private sealed class RevokedException : Exception { }

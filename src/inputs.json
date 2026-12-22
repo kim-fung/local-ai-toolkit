@@ -8,7 +8,8 @@
     "src/LocalPipeline/Notices.cs",
     "src/LocalPipeline/PassageSearch.cs",
     "src/LocalPipeline/Pipeline.cs",
-    "src/SearchAdapter/LocalSearch.cs"
+    "src/SearchAdapter/LocalSearch.cs",
+    "src/MediaAdapters/LocalEmbeddings.cs"
   ],
   "javascript": [
     "src/javascript/search.mjs",

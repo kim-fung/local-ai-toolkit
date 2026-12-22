@@ -8,33 +8,40 @@ var live = library;
 int sequence = 0;
 SearchSnapshot Begin() => live = library with { RequestId = $"request-{++sequence}" };
 
-void Show(string query, Func<string, double[]>? encode = null)
+void Show(Passage? hit)
 {
-    var request = Begin();
-    var hit = PassageSearch.Find(query, request, () => live, encode, encode is null ? null : 0.9);
     Console.WriteLine(hit is null ? "No result" : $"{hit.Id}: {hit.Text}");
 }
 
-Show("APPROVED date");
-Show("swimming pool");
-Show("garage charging");
+foreach (var query in new[] { "APPROVED date", "swimming pool", "garage charging" })
+    Show(PassageSearch.Find(query, Begin(), () => live));
 
 // Tiny synthetic vectors demonstrate an explicit provider, not a trained encoder.
-double[] Encode(string text) => text == "recharge" || text == library.Passages[1].Text ? [1, 0] : [0, 1];
-Show("recharge", Encode);
-Show("recharge", text =>
+async Task<float[]> Encode(string text, CancellationToken token)
 {
-    live = live with { Passages = [library.Passages[0]] };
-    return Encode(text);
-});
-Show("recharge", text => { live = live with { Account = "another-reader" }; return Encode(text); });
-Show("recharge", text => { Begin(); return Encode(text); });
+    await Task.Yield();
+    token.ThrowIfCancellationRequested();
+    return text == "recharge" || text == library.Passages[1].Text ? [1, 0] : [0, 1];
+}
+
+Task<Passage?> Search(Action? duringRequest = null) =>
+    PassageSearch.FindSemanticAsync("recharge", Begin(), () => live, async (text, token) =>
+    {
+        var vector = await Encode(text, token);
+        duringRequest?.Invoke();
+        return vector;
+    }, 0.9);
+
+Show(await Search());
+Show(await Search(() => live = live with { Passages = [library.Passages[0]] }));
+Show(await Search(() => live = live with { Account = "another-reader" }));
+Show(await Search(() => Begin()));
 
 // Map these deliberately injected failures to separate host outcomes.
 using var stop = new CancellationTokenSource();
 try
 {
-    PassageSearch.Find("recharge", Begin(), () => live, _ =>
+    await PassageSearch.FindSemanticAsync("recharge", Begin(), () => live, (_, _) =>
     {
         stop.Cancel();
         throw new InvalidDataException();
@@ -42,7 +49,7 @@ try
 }
 catch (OperationCanceledException error) when (error.CancellationToken == stop.Token)
 { Console.WriteLine("Cancelled"); }
-try { PassageSearch.Find("recharge", Begin(), () => live, _ => throw new InvalidDataException(), 0.9); }
+try { await PassageSearch.FindSemanticAsync("recharge", Begin(), () => live, (_, _) => throw new InvalidDataException(), 0.9); }
 catch (InvalidDataException) { Console.WriteLine("Provider failed"); }
-try { PassageSearch.Find("recharge", Begin(), () => live, Encode, 2); }
+try { await PassageSearch.FindSemanticAsync("recharge", Begin(), () => live, Encode, 2); }
 catch (ArgumentOutOfRangeException) { Console.WriteLine("Invalid input"); }

@@ -60,6 +60,28 @@ var hit = PassageSearch.Find("approved", start, () => live);
 Console.WriteLine(hit?.Text ?? "No result");
 ```
 
+**Async semantic search in .NET.** Use `PassageSearch.FindSemanticAsync` with a `Func<string, CancellationToken, Task<float[]>>`. If your provider already matches that signature, pass it directly. To check a specific width, compile [LocalEmbeddings.cs](../src/MediaAdapters/LocalEmbeddings.cs) once in **your app**, not in `LocalPipeline`. For a sibling app under `src`, add `<Compile Include="../MediaAdapters/LocalEmbeddings.cs" />` inside an `ItemGroup`. The [external consumer check](../tools/test-sdk-consumers.ps1) exercises this arrangement with a synthetic provider.
+
+Continuing the example above, `provider` is your approved local encoder, `dimensions` its expected width and `token` the request's cancellation token:
+
+```csharp
+async Task<float[]> Encode(string text, CancellationToken cancellation)
+{
+    var result = await WinAi.Integration.LocalEmbeddings.EmbedAsync(
+        text, dimensions, provider, cancellation);
+    return result.Value ?? throw new NotSupportedException();
+}
+
+var semanticHit = await PassageSearch.FindSemanticAsync(
+    "decision", start, () => live, Encode, minimum: 0.9, cancellation: token);
+```
+
+For UI callers, start the search on the UI context and `await` it. The search preserves the caller's synchronization context, when present, for calls to `current` and `encode`. Keep both callbacks responsive. Don't block on `.Result` or `.Wait()`; the search may need that same context to continue.
+
+**After awaiting, recheck immediately before display.** The active request, account, revision or access to the exact passage ID and text can change between the search's last check and your UI update. Read the current state again on the UI thread and clear the result if cancelled, stale or unauthorized. If you queue the update, perform this check inside the queued callback.
+
+The async path awaits the trimmed query and each passage in order, with 1–8,192 components per vector. It checks live access before each call and again before returning a hit. The first best score wins ties. Choose a threshold for your encoder; `0.9` is illustrative. Missing support is not a keyword request. For an existing synchronous `double[]` encoder, keep using `Find`.
+
 **JavaScript.** Import [search.mjs](../src/javascript/search.mjs) from an ES module, preserving the relative path to `src/SearchAdapter/local-search.mjs`. This example assumes the importing file is in the checkout root.
 
 ```js
