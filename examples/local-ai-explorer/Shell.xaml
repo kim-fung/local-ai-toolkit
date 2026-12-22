@@ -125,12 +125,26 @@
                             <StackPanel x:Name="Models" Spacing="8"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Wall time includes verification, startup, model loading and cleanup. Qwen also reports generation timing. Last 20 attempts, newest first."/>
-                            <Button x:Name="ClearRuns" Content="Clear activity"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Export only the attempts below. No prompts, paths, replies or sources. Choose a private, unsynced folder. Existing files stay untouched."/>
+                            <TextBlock x:Name="SessionCounts" Text="No attempts this session." TextWrapping="Wrap"/>
+                            <ComboBox x:Name="OperationFilter" Header="Task · last 20 attempts" AutomationProperties.Name="Filter recent attempts by task" HorizontalAlignment="Stretch" IsEnabled="False"/>
+                            <TextBlock x:Name="Latency" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="ScopeNote" Style="{StaticResource Note}"/>
+                            <ComboBox x:Name="AttemptPicker" Header="Attempt · newest first" AutomationProperties.Name="Choose an attempt to inspect" HorizontalAlignment="Stretch" IsEnabled="False"/>
+                            <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="Advice" Style="{StaticResource Note}"/>
+                            <Button x:Name="ManualRoute" Content="Open sentence extraction"/>
+                            <Button x:Name="ReviewFiles" Content="Open Models" Visibility="Collapsed"/>
+                            <TextBlock Style="{StaticResource Section}" Text="Activity report"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Save filtered rows with session numbers, local times, tasks, settings, outcomes, timings and counts. No session totals, prompts, replies, sources or paths. Choose a new file in a private, unsynced folder."/>
                             <TextBox x:Name="ReportPath" Header="New report (.md)" PlaceholderText="C:\work\session.md"/>
-                            <Button x:Name="SaveReport" Content="Save report"/>
-                            <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                            <Button x:Name="SaveReport" Content="Save report" IsEnabled="False"/>
+                            <TextBlock Style="{StaticResource Section}" Text="Session history"/>
+                            <Button x:Name="ClearRuns" Content="Clear all activity…" IsEnabled="False"/>
+                            <StackPanel x:Name="ClearPrompt" Spacing="8" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap" Text="Clear history and counts for every task, including hidden attempts? Saved reports stay on disk. This cannot be undone."/>
+                                <Button x:Name="KeepRuns" Content="Keep activity"/>
+                                <Button x:Name="ConfirmClear" Content="Clear all activity"/>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Spacing="12">
                             <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>

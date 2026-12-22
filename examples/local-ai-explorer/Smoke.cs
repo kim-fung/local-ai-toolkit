@@ -99,7 +99,7 @@ public sealed partial class Shell
                 Check(outcomes["MiniLM"]=="Cancelled" && Citations.Text=="");
             }
             await Search(local);
-            if (local) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Contains("Keywords"));
+            if (local) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Detail.Contains("Keywords"));
             Check(Citations.Text.Contains("08:30"));
             await Capture("knowledge");
             Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
@@ -110,7 +110,7 @@ public sealed partial class Shell
             Check(Cancel.Visibility==Visibility.Visible && !Scroll.IsEnabled);
             Stop(); late.SetResult(()=>stale=true);
             await pending;
-            Check(!stale && history[0].Contains("Cancelled") && Scroll.IsEnabled);
+            Check(!stale && history[0].Outcome=="Cancelled" && Scroll.IsEnabled);
             Go(1);
             stage="extract";
             Prompt.Text="Meet at the dock. Bring a map.";
@@ -127,7 +127,7 @@ public sealed partial class Shell
                 });
                 await Respond(true);
                 PartialReply.UnregisterPropertyChangedCallback(property,observer);
-                Check(Transcript.Text.Contains("Qwen    MAPLE") && history[0].Contains("tokens") && PartialReply.Text=="");
+                Check(Transcript.Text.Contains("Qwen    MAPLE") && history[0].Detail.Contains("tokens") && PartialReply.Text=="");
                 stage="Qwen streaming";
                 Check(frames>=2);
                 stage="bounded follow-up";
@@ -135,7 +135,7 @@ public sealed partial class Shell
                 Prompt.Text="Repeat the previous word only.";
                 Check(WithContext(Prompt.Text,out var count).Contains("Assistant: MAPLE") && count==1);
                 await Respond(true);
-                Check(turns.Count==2 && history[0].Contains("Prior turns: 1") && history[0].Contains("First sentence"));
+                Check(turns.Count==2 && history[0].Detail.Contains("Prior turns: 1") && history[0].Detail.Contains("First sentence"));
                 Check(turns[0].Contains("Assistant: MAPLE"));
                 Check(WithContext(new string('x',360),out count).Length==360 && count==0);
             }
@@ -157,7 +157,7 @@ public sealed partial class Shell
                 // Preserve the known case miss from cached-qwen rather than normalizing the response.
                 Check(MediumReply.Text=="MAPLE" && SmallReply.Text=="Maple" && history.Count==prior+2);
                 Check(MediumStats.Text.StartsWith("Exact match") && SmallStats.Text.StartsWith("Not an exact match"));
-                Check(MediumStats.Text.Contains("first token") && SmallStats.Text.Contains("characters") && history[0].Contains("cap 16 · 2 CPU threads"));
+                Check(MediumStats.Text.Contains("first token") && SmallStats.Text.Contains("characters") && history[0].Detail.Contains("cap 16 · 2 CPU threads"));
             }
             await Capture("playground");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
@@ -209,7 +209,7 @@ public sealed partial class Shell
             await Capture("storage");
             stage="performance";
             Go(5); await Capture("performance");
-            Check(outcomes.Count==(local ? 5 : 0) && Metrics.Text.Contains("Cancelled"));
+            Check(outcomes.Count==(local ? 5 : 0) && Report().Contains("Cancelled"));
             stage="starter previews and exports";
             Go(7);
             Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs") && Guide.Text.Contains("cites Notice 1"));
@@ -252,10 +252,10 @@ public sealed partial class Shell
             {
                 Export(GuidePath,Guide.Text,Status);
                 Check(File.ReadAllText(export)==Guide.Text);
-                Export(ReportPath,Metrics.Text,Status);
+                Export(ReportPath,Report(),Status);
                 Check(Status.Text.StartsWith("Could not") && File.ReadAllText(export)==Guide.Text);
                 ReportPath.Text=export+".md";
-                Export(ReportPath,Metrics.Text,Status);
+                Export(ReportPath,Report(),Status);
                 var report=File.ReadAllText(ReportPath.Text);
                 Check(report.Contains("Cancelled") && !report.Contains("MAPLE") && !report.Contains("dock") && !report.Contains(fixture));
             }
@@ -273,6 +273,7 @@ public sealed partial class Shell
             Check(LabPrompt.Text=="" && sizes.Count==0 && PlanText.Text=="");
             Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
+            await CheckPerformance();
             await CheckRecovery();
             stage="residual scratch warning";
             await CheckLockedScratch();
@@ -284,6 +285,72 @@ public sealed partial class Shell
             Environment.ExitCode=1;
         }
         finally { File.Delete(fixture); Close(); }
+
+        async Task CheckPerformance()
+        {
+            bool Focused(object target) => Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
+            stage="empty performance";
+            Go(5);
+            Check(!SaveReport.IsEnabled && !AttemptPicker.IsEnabled && Report()=="" && counts.Count==0);
+            await Capture("performance-empty");
+            stage="performance retention and exclusions";
+            for (int i=0;i<17;i++) RecordAttempt("Keywords","Keywords","Completed",50,"");
+            RecordAttempt("Qwen","Chat · Qwen3 · Prior turns: 0","Completed",500,"");
+            RecordAttempt("Qwen","Playground · Qwen3 · cap 16 · 2 CPU threads","Completed",900,"");
+            RecordAttempt("Qwen","Playground · Qwen3 · cap 32 · 2 CPU threads","Token cap reached",1000,"");
+            RecordAttempt("MiniLM","MiniLM","Completed",20,"");
+            RecordAttempt("MiniLM","MiniLM","Completed",10,"");
+            RecordAttempt("MiniLM","MiniLM","Cancelled",700,"");
+            RecordAttempt("MiniLM","MiniLM","Timed out",800,"");
+            RecordAttempt("MiniLM","MiniLM","Failed",600,"");
+            Check(history.Count==20 && SessionCounts.Text.Contains("25 total") && counts["Completed"]==21);
+            Check(OperationFilter.Items.Count==6 && !Latency.Text.Contains("Mean"));
+            stage="keyboard focus and filtered report";
+            Check(Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(OperationFilter).Contains("task"));
+            Check(Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(AttemptPicker).Contains("attempt"));
+            Check(OperationFilter.Focus(FocusState.Keyboard) && Focused(OperationFilter));
+            OperationFilter.SelectedIndex=2;
+            Check(Latency.Text.StartsWith("No completed") && Advice.Text.Contains("shorter"));
+            OperationFilter.SelectedIndex=1;
+            Check(Focused(OperationFilter) && Latency.Text.StartsWith($"Mean {15d:N1} ms") && ScopeNote.Text.Contains("3 incomplete"));
+            Check(!Report().Contains("Qwen") && Report().Contains("Cancelled") && visible.Length==5);
+            Check((string)SaveReport.Content=="Save report (5)");
+            Check(AttemptPicker.Focus(FocusState.Keyboard) && Focused(AttemptPicker));
+            AttemptPicker.SelectedIndex=1;
+            Check(Metrics.Text.Contains("Timed out") && Advice.Text.Contains("shorter"));
+            AttemptPicker.SelectedIndex=0;
+            Check(Focused(AttemptPicker) && Advice.Text.Contains("Models"));
+            await Capture("performance-detail");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            await Capture("performance-narrow");
+            stage="filtered save and confirmation";
+            string snapshot=Report();
+            Check(snapshot.StartsWith("#25 ") && snapshot.Contains("#21 ") && !snapshot.Contains("25 total"));
+            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
+            await Capture("performance-save");
+            AskClear(true);
+            Check(Focused(KeepRuns) && Report()==snapshot && counts.Values.Sum()==25);
+            await Task.Delay(150);
+            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
+            await Capture("performance-confirm");
+            AskClear(false);
+            ConfirmActivityClear();
+            Check(Report()==snapshot && ClearRuns.Visibility==Visibility.Visible);
+            stage="model failure touch route in manual mode";
+            Check(ReviewFiles.Visibility==Visibility.Visible && ReviewFiles.Focus(FocusState.Keyboard));
+            OpenModelsReview();
+            Check(Focused(StorageModel) && StorageModel.SelectedIndex==2 && !VerifyFiles.IsEnabled && Status.Text.Contains("Manual tools"));
+            Go(5);
+            stage="manual recovery from performance";
+            Check(ManualRoute.Focus(FocusState.Keyboard) && Focused(ManualRoute));
+            OpenManualRoute();
+            Check(Focused(Sample) && Manual.IsOn && active==null && !Rank.IsEnabled && history.Count==20);
+            Go(5);
+            AskClear(true);
+            ConfirmActivityClear();
+            Check(!SaveReport.IsEnabled && Metrics.Text=="" && Report()=="" && counts.Count==0 && Focused(ManualRoute));
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
+        }
 
         async Task CheckRecovery()
         {
@@ -301,6 +368,12 @@ public sealed partial class Shell
             const string inventory="""{"Qwen":"Files verified|1048576","Qwen2.5":"Cannot verify","MiniLM":"Hash mismatch","MobileNet":"Missing files","Caption":"Not local"}""";
             await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory.Replace("1048576","-1"))));
             Check(Status.Text.StartsWith("File check failed") && sizes.Count==0 && readiness.Count==0);
+            stage="file check performance route";
+            Go(5);
+            Check(ManualRoute.Visibility==Visibility.Collapsed && ReviewFiles.Visibility==Visibility.Visible && Advice.Text.Contains("PowerShell"));
+            await Capture("performance-inventory");
+            OpenModelsReview();
+            Check(Focused(VerifyFiles) && active==null && history.Count==1 && Status.Text.Contains("No check started"));
             OpenRoute(8,Small);
             Check(Focused(Prompt) && Status.Text.Contains("File check incomplete"));
             Go(4);
@@ -308,6 +381,10 @@ public sealed partial class Shell
             stage="synthetic inventory retry";
             await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory)));
             Check(CheckedAt.Text.Contains("1 of 5") && sizes["Qwen"]==1048576);
+            Go(5);
+            Check(ManualRoute.Visibility==Visibility.Collapsed && Advice.Text.Contains("individual"));
+            OpenModelsReview();
+            Check(Focused(VerifyFiles) && history.Count==2 && active==null);
             OpenRoute(1,"Qwen");
             Check(Focused(Send) && Status.Text.Contains("Files verified"));
             Go(4);

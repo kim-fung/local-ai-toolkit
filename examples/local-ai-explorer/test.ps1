@@ -13,6 +13,8 @@ if (!$process.WaitForExit($(if ($RunLocal) {390000} else {45000}))) {
 if ($process.ExitCode -ne 0) { throw "Explorer smoke failed ($($process.ExitCode)). See failure.txt if present." }
 $pages=@('home','knowledge','chat','vision','models','performance','settings','developer','developer-narrow')
 $pages+='playground','playground-narrow','storage','snippet','recovery','recovery-narrow'
+$pages+='performance-empty','performance-detail','performance-narrow'
+$pages+='performance-save','performance-confirm','performance-inventory'
 if ($RunLocal) { $pages+='classification' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"

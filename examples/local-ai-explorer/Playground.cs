@@ -54,9 +54,11 @@ public sealed partial class Shell
         RulesGuide.Content=entry.Category switch { 1=>"Preview chat guide", 2=>"Preview search guide", _=>"Preview vision guide" };
     }
 
-    void FocusFallback()
+    void FocusFallback() => FocusFallback(Catalog[StorageModel.SelectedIndex].Category);
+
+    void FocusFallback(int page)
     {
-        Control target=Catalog[StorageModel.SelectedIndex].Category switch {
+        Control target=page switch {
             1 => Prompt.Text.Trim().Length==0 ? Prompt : Extract,
             2 when sources.Count==0 => Draft.Text.Length==0 ? Sample : Draft,
             2 => Query.Text.Trim().Length==0 ? Query : Find,
@@ -173,7 +175,6 @@ public sealed partial class Shell
             var stats=small ? SmallStats : MediumStats;
             output.Text="Checking files and generating…";
             await Run(name,true,async token=>{
-                timing=$"\nPlayground · {(small ? "Qwen2.5 0.5B" : "Qwen3 1.7B")} · cap {limit} · {threads} CPU threads";
                 var clock=Stopwatch.StartNew();
                 var raw=await Semantic.Run(small ? "small.ps1" : "answer.ps1",payload,TimeSpan.FromSeconds(120),token,_=>{});
                 var wall=clock.Elapsed.TotalMilliseconds;
@@ -181,7 +182,7 @@ public sealed partial class Shell
                 var details=$"{reply.Count} tokens · {reply.Text.Length} characters\n{reply.FirstMs:N0} ms to first token · {reply.TotalMs:N0} ms generation\n{wall:N0} ms including worker setup and cleanup";
                 var check=input!=CopyPrompt ? "" : reply.Text=="MAPLE" ? "Exact match\n" : "Not an exact match\n";
                 return ()=>{ output.Text=reply.Text; stats.Text=check+details; timing+="\n"+details; };
-            });
+            }, $"Playground · {(small ? "Qwen2.5 0.5B" : "Qwen3 1.7B")} · cap {limit} · {threads} CPU threads");
             if (closing || discardActivity) return;
             if (!outcomes.TryGetValue(name,out var result)) return;
             if (result!="Completed") output.Text=Status.Text;

@@ -29,7 +29,7 @@ public sealed partial class Shell : Window
 {
     const string Log = "North ridge field station\nThe ferry departure is at 08:30 from the east dock.\nCollect the weather sensors before noon.";
     const string Ready = "On device   •   Models run only when you choose them.";
-    readonly List<string> history = [], chat = [];
+    readonly List<string> chat = [];
     readonly Dictionary<string,string> outcomes = new();
     Dictionary<string,string> readiness = new();
     const string Inventory = "Model file check";
@@ -54,6 +54,7 @@ public sealed partial class Shell : Window
         Closed += (_,_) => { closing = true; active?.Cancel(); };
         Nav.SelectionChanged += (_,e) => {
             Stop();
+            AskClear(false);
             var item = (NavigationViewItem)e.SelectedItem;
             var index = item == Settings ? 6 : item == Developer ? 7 : item == Lab ? 8 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
             for (int i=0; i<Pages.Children.Count; i++)
@@ -102,11 +103,18 @@ public sealed partial class Shell : Window
         Cancel.Click += (_,_) => Stop();
         StopAndClear.Click += (_,_) => ClearSession();
         VerifyFiles.Click += async (_,_) => await CheckModels();
-        ClearRuns.Click += (_,_) => ClearActivity();
+        ClearRuns.Click += (_,_) => AskClear(true);
+        KeepRuns.Click += (_,_) => { AskClear(false); ClearRuns.Focus(FocusState.Programmatic); };
+        ConfirmClear.Click += (_,_) => ConfirmActivityClear();
+        OperationFilter.SelectionChanged += (_,_) => ShowAttempts();
+        AttemptPicker.SelectionChanged += (_,_) => { if (AttemptPicker.SelectedIndex>=0) ShowAttempt(); };
+        ManualRoute.Click += (_,_) => OpenManualRoute();
+        ReviewFiles.Click += (_,_) => OpenModelsReview();
+        ResetPerformance();
         foreach (var option in new[]{Framework,Capability,RuntimeChoice}) option.SelectionChanged += (_,_) => GenerateGuide();
         GenerateGuide();
         SaveGuide.Click += (_,_) => Export(GuidePath,Guide.Text,Status);
-        SaveReport.Click += (_,_) => Export(ReportPath,Metrics.Text,Status);
+        SaveReport.Click += (_,_) => Export(ReportPath,Report(),Status);
         ClearAll.Click += (_,_) => ClearSession();
         Manual.Toggled += (_,_) => {
             EnableModels();
@@ -176,9 +184,7 @@ public sealed partial class Shell : Window
 
     void Refresh()
     {
-        Latest.Text = history.FirstOrDefault() ?? "No runs yet. Try a task to see its elapsed time here.";
-        Metrics.Text = history.Count==0 ? Latest.Text : string.Join("\n\n",history);
-        SaveReport.IsEnabled = history.Count>0;
+        Latest.Text = history.FirstOrDefault()?.Detail ?? "No runs yet. Try a task to see its elapsed time here.";
         ReviewModel();
         ShowContext();
         Transcript.Text = chat.Count==0 ? "Your last ten exchanges will appear here, newest first." : string.Join("\n\n",chat);
@@ -249,7 +255,7 @@ public sealed partial class Shell : Window
     }
 
     // Providers return a UI commit, so cancellation also discards late successes.
-    async Task Run(string name, bool model, Func<CancellationToken,Task<Action>> execute)
+    async Task Run(string name, bool model, Func<CancellationToken,Task<Action>> execute, string? operation=null)
     {
         if (active != null || (model && Manual.IsOn)) return;
         if (model && name!=Inventory) SelectModel(name);
@@ -302,8 +308,7 @@ public sealed partial class Shell : Window
                         if (inventoryFailed) CheckedAt.Text=Status.Text;
                     }
                     if (model && name!=Inventory) outcomes[name] = result;
-                    history.Insert(0,$"{DateTime.Now:HH:mm:ss}    {name}    ·    {result}    ·    {watch.Elapsed.TotalMilliseconds:N0} ms{timing}");
-                    if (history.Count>20) history.RemoveAt(20);
+                    RecordAttempt(name,operation ?? name,result,watch.Elapsed.TotalMilliseconds,timing);
                 }
                 else Status.Text = "Session cleared. No pending work.";
                 SetBusy(false);
@@ -384,7 +389,7 @@ public sealed partial class Shell : Window
                 chat.Insert(0,$"You    {text}\n{comparison}{name}    {answer}");
                 if (chat.Count>10) chat.RemoveAt(10);
             };
-        });
+        }, model ? $"Chat · Qwen3 · Prior turns: {count}" : name);
     }
 
     bool CanAdd()
@@ -495,7 +500,11 @@ public sealed partial class Shell : Window
     }
 
     void ClearConversation() { Stop(); HidePreview(); chat.Clear(); turns.Clear(); Prompt.Text = ""; Refresh(); Status.Text = "Conversation cleared."; }
-    void ClearActivity() { history.Clear(); outcomes.Clear(); Refresh(); Status.Text = "Activity cleared."; }
+    void ClearActivity()
+    {
+        history.Clear(); outcomes.Clear(); counts.Clear(); ReportPath.Text="";
+        ResetPerformance(); Refresh(); Status.Text = "Activity cleared.";
+    }
     void ClearSession()
     {
         discardActivity = true;
