@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 // Restricted to the built-in ASCII fixtures. No executable templates or user prompts.
 internal sealed class Tokenizer
@@ -15,7 +14,6 @@ internal sealed class Tokenizer
     private readonly Dictionary<string,int> special = new(StringComparer.Ordinal);
     private readonly char[] alphabet = new char[256];
     private readonly Dictionary<char,byte> bytes = new();
-    private static readonly Regex Split = new(@"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\nA-Za-z0-9]?[A-Za-z]+|[0-9]| ?[^\sA-Za-z0-9]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+", RegexOptions.CultureInvariant);
     private readonly bool thinkingTags;
     private int Start => special["<|im_start|>"];
     private int End => special["<|im_end|>"];
@@ -51,12 +49,62 @@ internal sealed class Tokenizer
             throw new InvalidDataException("Token identity");
     }
 
+    // Only printable ASCII and LF reach this scanner. Keep fixture-specific
+    // boundaries explicit; this is not a general Unicode pre-tokenizer.
+    private static IEnumerable<string> Pieces(string text)
+    {
+        static bool Letter(char c) => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
+        static bool Digit(char c) => c is >= '0' and <= '9';
+        static bool Mark(char c) => c > ' ' && !Letter(c) && !Digit(c);
+        char At(int i) => i < text.Length ? text[i] : '\0';
+
+        int end = 0;
+        while (end < text.Length)
+        {
+            int start = end;
+            char first = At(start);
+            int suffix = 0;
+            if (first == '\'')
+            {
+                suffix = (char.ToLowerInvariant(At(start + 1)), char.ToLowerInvariant(At(start + 2))) switch {
+                    ('r' or 'v', 'e') or ('l', 'l') => 3,
+                    ('s' or 't' or 'm' or 'd', _) => 2,
+                    _ => 0
+                };
+            }
+            if (suffix > 0) end += suffix;
+            else if (Digit(first)) end++;
+            else if (Letter(first) || (first != '\n' && Letter(At(start + 1))))
+            {
+                end++;
+                while (Letter(At(end))) end++;
+            }
+            else if (Mark(first) || (first == ' ' && Mark(At(start + 1))))
+            {
+                end++;
+                while (Mark(At(end))) end++;
+                while (At(end) == '\n') end++;
+            }
+            else
+            {
+                // Keep whitespace through the final line break together. Otherwise
+                // reserve one leading space for the following word or punctuation.
+                int afterBreak = 0;
+                while (At(end) is ' ' or '\n')
+                    if (text[end++] == '\n') afterBreak = end;
+                if (afterBreak > 0) end = afterBreak;
+                else if (end < text.Length && end > start + 1) end--;
+            }
+            yield return text[start..end];
+        }
+    }
+
     private IEnumerable<int> Encode(string text)
     {
         if (text.Any(c=>c!='\n' && (c<' ' || c>'~'))) throw new InvalidDataException();
-        foreach(Match match in Split.Matches(text))
+        foreach(var part in Pieces(text))
         {
-            var parts=match.Value.Select(c=>alphabet[c].ToString()).ToList();
+            var parts=part.Select(c=>alphabet[c].ToString()).ToList();
             while(parts.Count>1)
             {
                 int best=int.MaxValue, at=-1;

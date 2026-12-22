@@ -49,4 +49,4 @@ The criteria and fixture texts were fixed before generation. The first Small tri
 | Medium: Qwen3 1.7B | `MAPLE` | Facts and one-sentence format retained | Facts and one-sentence format retained |
 | Hybrid: Qwen3.5 2B text | `MAPLE` | Facts and one-sentence format retained | Facts and one-sentence format retained |
 
-Medium returned “Mira chose tulips for April, the team rejected roses, and the delivery date remains open.” Hybrid returned “Mina postponed the satellite test, and while June 8 is proposed as a date, it has not been confirmed.” No cross-note contamination was apparent in these examples. This is an assistant review of two synthetic notes per model. It is not human acceptance, model ranking or evidence of broader factual accuracy.
+The reviewed summaries kept the two notes separate. The Garden check distinguished the selected flowers from the rejected ones; the Orbit check preserved the uncertainty of the proposed date. These observations cover two synthetic notes per model. They do not establish human acceptance, a model ranking or broader factual accuracy.
