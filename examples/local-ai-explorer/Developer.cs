@@ -80,7 +80,7 @@ public sealed partial class Shell
             "dotnet" => ("Program.cs", "", "Move the goal switch and request in Program.cs behind your console command. Pass the question explicitly and preserve the labeled fallback. Requires .NET SDK 9+ with matching runtime and reference pack."),
             _ => ("desk.cjs", "test.cjs", "Call answer from main.cjs only. Preserve sender checks and the isolated preload. Run tests with Node 22+; they simulate responses without starting Electron.")
         };
-        var build = framework == "winui" ? "./winai build --project $app --feed (Resolve-Path ./examples/winui-local-ai/.local/feed).Path --apply\n" : "";
+        var build = framework == "winui" ? "./lait build --project $app --feed (Resolve-Path ./examples/winui-local-ai/.local/feed).Path --apply\n" : "";
         var retest = framework == "winui" ? """
             After editing, use the generated project's scripts. The checkout CLI checks pristine starter inputs, and test.ps1 runs the existing binary without rebuilding. Rebuild first and stop if the build fails:
 
@@ -92,7 +92,7 @@ public sealed partial class Shell
             pwsh -NoProfile -File "$app/test.ps1"
             ```
             """ : "After editing, rerun the generated project's test.ps1 directly.";
-        var preview = $"./winai new {goal} --framework {framework}";
+        var preview = $"./lait new {goal} --framework {framework}";
         var command = preview+" --destination $app";
         var requirements = framework switch {
             "winui" => "Windows x64, .NET SDK 11.0.101, matching runtime and eight reviewed feed.csv archives. Rebuild before testing changes to Providers.cs.",
@@ -137,7 +137,7 @@ public sealed partial class Shell
                 $app = Read-Host 'New absolute folder path'
                 {command}
                 {command} --apply
-                ./winai validate --project $app
+                ./lait validate --project $app
                 {build}pwsh -NoProfile -File "$app/test.ps1"
                 ```
 

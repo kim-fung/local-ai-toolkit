@@ -116,7 +116,7 @@ function updateHost() {
   field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
   for (const [id, action] of [['command','install'], ['verify-command','verify']]) {
     const block = field(id);
-    block.textContent = `./winai agents ${action} --host-name ${host} --project 'C:\\work\\MyApp'`;
+    block.textContent = `./lait agents ${action} --host-name ${host} --project 'C:\\work\\MyApp'`;
     block.nextElementSibling.querySelector('span').textContent = '';
   }
 }

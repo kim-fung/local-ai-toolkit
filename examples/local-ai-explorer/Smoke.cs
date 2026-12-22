@@ -310,7 +310,8 @@ public sealed partial class Shell
             await Click(CopyCommand);
             Check(Status.Text.StartsWith("Could not copy") && copied=="" && HasFocus(CopyCommand));
             await Click(CopyCommand);
-            Check(Status.Text.StartsWith("Preview command copied") && copied=="./winai new knowledge --framework winui" && copied==PreviewCommand.Text && writes==3);
+            Check(Status.Text.StartsWith("Preview command copied") && copied=="./lait new knowledge --framework winui" && copied==PreviewCommand.Text && writes==3);
+            Check(Guide.Text.Contains("./lait validate --project $app") && Guide.Text.Contains("./lait build --project $app --feed"));
             stage="explicit guide copy denied and retried";
             Check(CopyGuide.IsEnabled && CopyGuide.Focus(FocusState.Keyboard));
             await Click(CopyGuide);
@@ -330,7 +331,7 @@ public sealed partial class Shell
             RuntimeChoice.SelectedIndex=1;
             Check(writes==6 && NextSteps.Text.Contains("Node 22+") && CopyCommand.IsEnabled);
             await Click(CopyCommand);
-            Check(writes==7 && copied=="./winai new chat --framework electron" && copied==PreviewCommand.Text);
+            Check(writes==7 && copied=="./lait new chat --framework electron" && copied==PreviewCommand.Text);
             Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("WINAI_MODEL"));
             stage="Ollama shell initializes project path";
             var sections=Guide.Text.Split("In a fresh shell:");
@@ -342,13 +343,13 @@ public sealed partial class Shell
             Check(Guide.Text.Contains("Program.cs") && Guide.Text.Contains("new chat --framework dotnet"));
             Check(NextSteps.Text.Contains("SDK 9+") && Status.Text.StartsWith("Selection changed"));
             await Click(CopyCommand);
-            Check(writes==8 && copied=="./winai new chat --framework dotnet");
+            Check(writes==8 && copied=="./lait new chat --framework dotnet");
             RuntimeChoice.SelectedIndex=2;
             Check(!SaveGuide.IsEnabled && Guide.Text=="" && !CopyCommand.IsEnabled && PreviewCommand.Text=="");
             RuntimeChoice.SelectedIndex=0;
             Capability.SelectedIndex=2;
             await Click(CopyCommand);
-            Check(writes==9 && copied=="./winai new search --framework dotnet");
+            Check(writes==9 && copied=="./lait new search --framework dotnet");
             stage="rules-only search starters";
             foreach (int framework in new[]{0,2,1})
             {

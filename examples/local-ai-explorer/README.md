@@ -15,7 +15,7 @@ pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1
 & ./examples/local-ai-explorer/bin/Release/net11.0-windows10.0.26100.0/Explorer.exe
 ```
 
-The repository launcher for the existing build is `./winai examples run explorer --run-local`. Launching the window does not consent to inference. Review local build output before running it.
+The repository launcher for the existing build is `./lait examples run explorer --run-local`. Launching the window does not consent to inference. Review local build output before running it.
 
 ## Choose what runs
 
@@ -45,7 +45,7 @@ Keyword search ranks whole source lines by distinct matching terms. Each citatio
 
 ## Generate an integration guide
 
-Open **Developer** (Alt+D), choose a framework, task and runtime, then check the prerequisites. Search starters use **Built-in rules** only. Their guides omit shared source excerpts that include model code for other tasks. For WinUI, .NET or Electron, **Copy preview command** copies one dry-run line, such as `./winai new search --framework dotnet`. Run it yourself in PowerShell 7.4+ at the trusted checkout root. It previews a default destination without creating files. Use the full guide to preview your own path before approving any write. Python, TypeScript and C++ examples are standalone snippets, not CLI starters.
+Open **Developer** (Alt+D), choose a framework, task and runtime, then check the prerequisites. Search starters use **Built-in rules** only. Their guides omit shared source excerpts that include model code for other tasks. For WinUI, .NET or Electron, **Copy preview command** copies one dry-run line, such as `./lait new search --framework dotnet`. Run it yourself in PowerShell 7.4+ at the trusted checkout root. It previews a default destination without creating files. Use the full guide to preview your own path before approving any write. Python, TypeScript and C++ examples are standalone snippets, not CLI starters.
 
 Tab to a copy button and press Enter or Space. **Copy guide** copies the full Markdown preview, including separate steps that write files. Review it one line at a time. If copying fails, retry, type the preview line or choose **Save guide**. Changing a selection updates the preview, not the clipboard. Copy again after switching examples. Clearing the session does not clear the clipboard.
 
