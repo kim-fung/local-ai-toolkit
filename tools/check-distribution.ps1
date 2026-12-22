@@ -7,20 +7,20 @@ $inventory = [ordered]@{}
 $routes = @()
 # Scope fingerprints, not evidence of permission. Check the starter list before following it.
 $expected = @{
-    'windows-local-ai'='7A29B4FB4D9CFA73E505D79274A01BC8FE51BF0649BBA596C25CE2A7A25D4B80'
-    sdk='AABCF7ED2D8DD304CD2422F44331201C913765C33917B709BFFC2D28EF1EA362'
+    'windows-local-ai'='A8EC2DEF4382CF19751F5181A9A5AFACFE7BE29A60946419F9AB240B2F2DC713'
+    sdk='7356EA0AB3F1BF9B41AAEAB49EAE6D5A065BFF3E8A1130A91EFCA2609186735D'
     'windows-local-ai-verify'='D9A827C911D7DF4EA4E3F1D516E2BE898F680A2A491E599A9A1EA171C09119F8'
     'windows-local-ai-migrate'='6260B03437C5E88AB51ADC5F9614DBC548035683B7235C876DE0843DF97AA685'
-    plugin='AD6A6384F8B52817CCDB26DEFFF85280F1A80391F2F2A6A124994E006EF0D362'
-    catalog='DE9655743A1BBBED3B374570B6706ABB1589A5339234ECA8066FCB04CE5B98B5'
-    models='AAAEBC3CAC40C01A1136FE385B4C058506464492269742A672DCE6BB045C86B4'
+    plugin='E77B29C7F96A8DF6359F306022C49DD08246BDD568BFEE8AE0C14DC3CF3AB19B'
+    catalog='2112617CF1BE0FA2844400B33E03BCE2BAA3FA699C47E0A3640E9DA86241EBA7'
+    models='A2D870CCDC2E7766DE44AF2BFA74667BD1E60E43AEC7BFEB6E61C9C86F88A373'
     guide='D38DB576B128A842AB6C718CB28AAC0BC3ADDAFD5CAA1B96B17D3AC688AFD5D0'
     starters='494819E9A3072C8BD47DC727833C9B3713AA3397263770296BB3B7169D8EA3A0'
     dotnet='A711889D055FD7924071C01CB952CC656F39AE44C075CD0E88F34C3F6B80CEFB'
     electron='42407D5E778427DF7AB136156AD59EEC39E4389D34A3B79323187760B14D63C8'
     winui='BFCDFE40531259D8E29015696DB5F0276941E9B11BF4010EC90CC072BFCDEB47'
-    source='1E41C79C0B8DC11B5C97EAB36F31FD9D4777CD5CB8B4E6D5EE1BBFA5DB5B1DA0'
-    register='CAD8327B9317F7F458CB2945C6858A915BB5E75403D793B004ADE5B548CC0E45'
+    source='299B4E77E8A79ED937B3B9FDF46152EC85409CD1A86659757316CDE55BC92DB4'
+    register='1401900020B4A013090BF11F1A48BF2DCABC6A678AEC559CA826B2BBF6264567'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -84,7 +84,8 @@ try {
     # Pin the SDK closure explicitly rather than following paths in a changed manifest.
     # Both SearchAdapter files are also standalone adapters; hash each only once here.
     Add-Review source @(
-        'SECURITY.md','docs/package-licenses.md','tools/sdk-contracts.json','examples/ort-runtime.ps1','tools/test-vision-fixture.ps1',
+        'SECURITY.md','docs/package-licenses.md','docs/gpt2-license.txt','tools/sdk-contracts.json','examples/ort-runtime.ps1','tools/test-vision-fixture.ps1',
+        'docs/branding/README.md','docs/branding/social-preview.svg','docs/branding/social-preview.png',
         'examples/genai-direct/runtime.psd1','examples/winui-local-ai/feed.csv','examples/meeting-assistant/README.md',
         'examples/desktop-ocr/packages.lock.json','examples/dotnet-local-pipeline/packages.lock.json',
         'examples/foundry-local-notes/managed.lock.json','examples/foundry-local-notes/packages.lock.json',
@@ -121,14 +122,21 @@ $report = [ordered]@{
     status=if ($problem) { 'invalid' } else { 'pending-human-review' }
     publication='blocked'; privateTests='not-assessed'; releaseApproval='required'
     projectHolds=[ordered]@{
-        confidentialReporting='No confidential reporting route is available. See SECURITY.md.'
+        confidentialReporting='GitHub private vulnerability reporting is not verified. Enable and test after separately approved public visibility, before release. See SECURITY.md.'
         acceptance='Obtain human acceptance and target-specific evidence for the intended scope. See docs/compatibility.md.'
+    }
+    transition=[ordered]@{
+        reporting='github-only'; liveChecksPerformed=$false
+        visibility='blocked'; beforeVisibility=@('source-and-history-rights','scope-acceptance','operator-and-responder-readiness','owner-authorization')
+        beforeRelease=@('private-reporting-verified','exact-artifact-approval')
+        community='inactive'
     }
     problem=$problem; routes=$routes; inventory=$inventory
 }
 if ($Json) { ConvertTo-Json -InputObject $report -Depth 8 }
 else {
     "Publication blocked ($($report.status)). Private tests not assessed. Explicit release approval required."
+    'Visibility blocked: review source and history rights, scope acceptance, operator and responder readiness and owner authorization first. No live settings checked.'
     foreach ($hold in $report.projectHolds.Values) { "All routes: $hold" }
     if ($problem) { $problem }
     foreach ($route in $routes) { "$($route.route): blocked by $($route.blockers -join ', ')" }

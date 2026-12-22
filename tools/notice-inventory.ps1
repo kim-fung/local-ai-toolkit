@@ -115,7 +115,7 @@ foreach ($record in ($lines | ConvertFrom-Csv)) {
 
 $rows = @($packages.Values)
 $report = [ordered]@{
-    publication='blocked'; review='docs/dependency-notices.md'; reportingDecision='required'; reportingSource='SECURITY.md'
+    publication='blocked'; review='docs/dependency-notices.md'; reportingDecision='github-only'; reportingVerification='pending'; reportingSource='SECURITY.md'
     counts=[ordered]@{
         locks=$locks.Count; direct=$direct; transitive=$transitive; packageVersions=$rows.Count
         feedOnly=@($rows | Where-Object { !$_.uses.Count }).Count
@@ -125,7 +125,7 @@ $report = [ordered]@{
     targets=$targets; packages=$rows
 }
 if ($Json) { $report | ConvertTo-Json -Depth 8; return }
-'Publication blocked. See docs/dependency-notices.md. Security reporting decision required (SECURITY.md).'
+'Publication blocked. See docs/dependency-notices.md. GitHub private reporting verification pending (SECURITY.md).'
 'All license texts and notices require review. Feed pointers are not permission.'
 ($report.counts.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ' '
 foreach ($scope in $targets) { "$($scope.source) $($scope.target): $($scope.count)" }

@@ -24,7 +24,7 @@ The nine locks contain **12 direct and 64 transitive occurrences** across 16 tar
 
 Of **26 package/version pairs**, 18 have `missing` license evidence in these inputs and eight have a `pointer-only` filename or URL. `feedEvidence` records the archive name, recorded SHA-256 and terms reference. A match does not prove that another project used those bytes. Neither a pointer nor a digest supplies the license or third-party notices.
 
-For every pair, follow the [dependency and notice review](dependency-notices.md): reconcile the exact artifact and destination, distinguish build-only from bundled files, obtain applicable texts and exceptions, and record required credits, installed paths, reviewer and date. Separately decide whether and how to accept security reports before release. [SECURITY.md](../SECURITY.md) currently offers no reporting channel. Keep sensitive information private.
+For every pair, follow the [dependency and notice review](dependency-notices.md): reconcile the exact artifact and destination, distinguish build-only from bundled files, obtain applicable texts and exceptions, and record required credits, installed paths, reviewer and date. GitHub-only private reporting is planned and awaits verification. [SECURITY.md](../SECURITY.md) describes the current limits. Keep sensitive information private.
 
 ## What the parser checks
 

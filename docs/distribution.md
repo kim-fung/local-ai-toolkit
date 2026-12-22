@@ -12,7 +12,11 @@ The first two commands report the same decision. **Exit 2** means the inventory 
 
 ## Read a route
 
-Read `projectHolds` first. Every route requires a confidential reporting channel and human acceptance for the intended [support scope](compatibility.md). These are standing requirements; the checker never contacts a service or decides whether a person approved an artifact. See [Security](../SECURITY.md) for the current reporting limits.
+Read `projectHolds` and `transition` first. The checker describes the release policy offline. It cannot inspect GitHub settings, verify a reporter's access or record a person's approval. See [Security](../SECURITY.md) for the current reporting limits.
+
+1. **While private:** reconcile the complete source and visible history, obtain human acceptance for the [support scope](compatibility.md) and obtain explicit authorization for the exact visibility change. Confirm the operator and reporting responders are ready. Public visibility exposes the source immediately, even without a tag or announcement.
+2. **Only after a separately authorized transition:** immediately enable [GitHub private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository). Verify the private form, permissions and notification delivery with an authorized, fictional rehearsal. The reporting gap during this transition cannot be eliminated by an offline check.
+3. **Before release:** require working confidential reporting and approval of the exact artifact. Stop if the feature is absent or verification fails. Keep announcements and community intake closed until separately authorized. Do not direct security reports to public issues. Returning a repository to private cannot recall public copies.
 
 Find the delivery in `routes`. Look up each blocker in `inventory` for its action, source paths and group SHA-256. `explicit-release-approval` is a separate decision for every route. For example, `windows-local-ai` requires both standalone attribution and SDK sample review. The verification and migration skills do not contain those samples. The plugin includes all three skills; the marketplace catalog includes the plugin. These five payloads come from the [collection allowlist](../tools/collection.ps1), not an archive inspection.
 

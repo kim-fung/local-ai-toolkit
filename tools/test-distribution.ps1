@@ -9,6 +9,15 @@ function Read-Report($expected, $options) {
     $output = pwsh -NoProfile -NonInteractive -File $check -Json @options
     $code = $LASTEXITCODE
     $report = $output | ConvertFrom-Json -AsHashtable
+    $t = $report.transition
+    if ($t.reporting -cne 'github-only' -or $t.liveChecksPerformed -isnot [bool] -or $t.liveChecksPerformed -or
+        $t.visibility -cne 'blocked' -or $t.community -cne 'inactive' -or
+        $t.beforeVisibility -isnot [array] -or $t.beforeVisibility.Count -ne 4 -or
+        $t.beforeRelease -isnot [array] -or $t.beforeRelease.Count -ne 2 -or
+        ($t.beforeVisibility -join ',') -cne 'source-and-history-rights,scope-acceptance,operator-and-responder-readiness,owner-authorization' -or
+        ($t.beforeRelease -join ',') -cne 'private-reporting-verified,exact-artifact-approval') {
+        throw 'Missing or unsafe visibility or release sequence.'
+    }
     if ($report.projectHolds.confidentialReporting -notmatch 'SECURITY\.md' -or
         $report.projectHolds.acceptance -notmatch 'human acceptance') { throw 'Missing project-wide publication holds.' }
     if ($code -ne $expected -or $report.publication -cne 'blocked' -or
@@ -57,6 +66,7 @@ if (($source -cmatch '^examples/[^/]+/[^/]+\.lock\.json$').Count -ne 9 -or
     ($source | Group-Object -CaseSensitive | Where-Object Count -gt 1)) { throw 'Wrong source coverage.' }
 $text = pwsh -NoProfile -NonInteractive -File $check
 if ($LASTEXITCODE -ne 2 -or !($text -match 'Publication blocked') -or !($text -match 'starter-winui: blocked') -or
+    !($text -match 'Visibility blocked: .*history rights') -or !($text -match 'GitHub private vulnerability reporting.*before release') -or
     !($text -match 'All routes: .*SECURITY\.md') -or !($text -match 'All routes: .*human acceptance')) { throw 'Missing human report.' }
 
 $options = @('-FixtureRoot',$fixture)
@@ -67,7 +77,8 @@ try {
     }
     $null = Read-Report 2 $options
     $changes = @(
-        'docs/dependency-notices.md','docs/package-licenses.md','models/catalog/catalog.json','site/explorer.png',
+        'docs/dependency-notices.md','docs/package-licenses.md','docs/gpt2-license.txt','models/catalog/catalog.json','site/explorer.png',
+        'docs/branding/social-preview.png','docs/branding/social-preview.svg',
         'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',
         'templates/inputs.json','tools/project-entry.ps1','tools/test-vision-fixture.ps1','examples/local-caption/Caption.cs',
         'plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md',

@@ -1,6 +1,8 @@
 # Security
 
-Windows Local AI `1.0.0-beta.1` is a preview. There is currently no channel for reporting security concerns, and no response or fix timeline is offered. Do not post suspected vulnerabilities, credentials or private data in a public or shared place.
+Windows Local AI `1.0.0-beta.1` is an unreleased source candidate. **There is currently no active reporting channel.** No response or fix timeline is promised.
+
+The planned channel is GitHub private vulnerability reporting. Once enabled and verified, use **Security → Advisories → Report a vulnerability** on the official repository. If that option is unavailable, keep details private. Never disclose security concerns through Issues, Discussions, pull requests or public comments. GitHub `noreply` addresses are for commit attribution and cannot receive reports.
 
 If something behaves unexpectedly, such as an unplanned file write, network access or model download:
 

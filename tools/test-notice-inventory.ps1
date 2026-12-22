@@ -10,7 +10,7 @@ $json = & "$repo/$script" -Json
 $text = (& "$repo/$script") -join "`n"
 $report = $json | ConvertFrom-Json -AsHashtable
 $c = $report.counts
-if ($report.publication -cne 'blocked' -or $report.reportingDecision -cne 'required' -or
+if ($report.publication -cne 'blocked' -or $report.reportingDecision -cne 'github-only' -or $report.reportingVerification -cne 'pending' -or
     $c.locks -ne 9 -or $c.direct -ne 12 -or $c.transitive -ne 64 -or $c.packageVersions -ne 26 -or
     $c.feedOnly -ne 1 -or $c.missing -ne 18 -or $c.pointerOnly -ne 8 -or
     $report.targets.Count -ne 16 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
