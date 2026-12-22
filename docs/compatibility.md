@@ -1,5 +1,18 @@
 # Compatibility by evidence level
 
+## Support matrix
+
+| Route | Preview scope | Evidence limit |
+|---|---|---|
+| [Checkout CLI](cli.md) | Windows, PowerShell 7, trusted checkout. Use `winai.ps1`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
+| [Existing app search](integration.md) | .NET and Node adapter preview, reviewed write and undo | Disposable consumers ran before, during and after integration. Your caller, access controls and corpus still need tests. |
+| [New projects](starters.md) | WinUI, .NET and Electron starter paths | Windows x64 WinUI and console samples ran. Electron logic ran in Node; the packaged window and live service remain unverified. |
+| [Agent skills](install.md) | Project-local folders or the documented plugin route | Two CLI hosts exercised parts of discovery. A listing does not prove activation, complete files or correct advice. See host rows below. |
+| [App examples](../examples/local-ai-explorer/README.md) | Selected Windows x64 development runs with local inputs | No blanket installed, disconnected, Arm64, GPU or NPU qualification. Verify each model and device separately. |
+| [Sample measurements](../examples/performance-dashboard/README.md) | Historical measurements, not supported configurations | Both tested text models scored 4/12. Text and caption quality gates failed despite successful execution. |
+
+For an unlisted combination, treat support as **unverified**. Use [target qualification](target-qualification.md) to record the exact operation and environment rather than extending a neighboring result.
+
 **Observed** means a real host or runtime performed the named operation. **Compiled** means the source built against cached references. **Simulated** means a double or fictional input exercised the workflow. **Guide only** means the target still needs a trial. Read each label against its specific operation.
 
 ## Can my agent read the skill?
