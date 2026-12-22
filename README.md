@@ -2,7 +2,7 @@
 
 Build offline search, chat, OCR, image descriptions and transcription into Windows apps with your coding agent. Keep your existing framework and runtime, or compare Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime and other [local providers](docs/providers.md).
 
-**0.33.0-preview.2 · Local preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+**0.39.0-preview.1 · Local preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
 ## Choose a starting point
 
@@ -17,10 +17,13 @@ Build offline search, chat, OCR, image descriptions and transcription into Windo
 For a first result in **PowerShell 7.4+ on Windows**, run this in the trusted checkout:
 
 ```powershell
+./winai readiness --demo
 ./winai demo --run-local
 ```
 
-Expect a garage charging notice with a citation, then no match for a swimming pool. The demo uses the C# keyword adapter on three fictional notices. It needs no model, network, project access or setup. Run `./winai` for the guided menu or `./winai --help` for automation.
+The first command checks that the demo source is present. The second runs the C# keyword adapter on three fictional notices. Expect a garage charging notice with a citation, then no match for a swimming pool. It needs no model, network, project access or setup. Add `--json` to either command for automation. Only the executed demo can report `verified: true`. Run `./winai` for the guided menu.
+
+**Next:** `./winai new search --framework electron` previews an Electron app without writing files. For a real local encoder, see [MiniLM search](examples/node-semantic/README.md) and its separate asset requirements. A relevant passage can still miss the answer; check the evidence before displaying a claim.
 
 ## Try it in a project
 
