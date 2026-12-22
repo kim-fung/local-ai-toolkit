@@ -36,11 +36,13 @@ const goals = [
 ];
 const answer = field('answer');
 const statusLine = field('status');
-function chooseWorkflow() {
-  for (const section of field('workflows').children) section.hidden = section.id !== field('journey').value;
-  field('view-task').setAttribute('href', `#${field('journey').value}`);
+function chooseWorkflow(announce = false) {
+  const journey = field('journey');
+  for (const section of field('workflows').children) section.hidden = section.id !== journey.value;
+  field('view-task').setAttribute('href', `#${journey.value}`);
+  field('journey-status').textContent = announce ? `Showing instructions: ${journey.selectedOptions[0].textContent}.` : '';
 }
-field('journey').addEventListener('change', chooseWorkflow);
+field('journey').addEventListener('change', () => chooseWorkflow(true));
 chooseWorkflow();
 field('chooser').hidden = false;
 
@@ -183,14 +185,17 @@ field('reset').addEventListener('click', () => {
 function revealTopic(hash, restoring = false) {
   const target = field(hash.slice(1));
   const workflow = target?.closest('#workflows > section');
-  if (workflow?.hidden) {
-    field('journey').value = workflow.id;
-    chooseWorkflow();
+  if (workflow) {
+    const wasHidden = workflow.hidden;
+    if (wasHidden) {
+      field('journey').value = workflow.id;
+      chooseWorkflow();
+    }
     if (!restoring) {
       target.tabIndex = -1;
       target.focus({preventScroll:true});
     }
-    target.scrollIntoView();
+    if (wasHidden || !restoring) target.scrollIntoView();
   }
   const example = target?.matches('#tutorials details[id]');
   if ((example || target?.parentElement === field('entries')) && (query.value || topic.value)) {

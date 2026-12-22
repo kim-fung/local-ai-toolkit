@@ -22,6 +22,7 @@ p+h3 { margin-top:2rem }
 .intro .actions { row-gap:.8rem }
 .alternatives { display:flex; flex-basis:100%; flex-wrap:wrap; gap:0 1.25rem; font-size:1rem }
 #view-task { display:none }
+#journey-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .alternatives a { display:flex; align-items:center; min-height:44px }
 figure { margin:0 }
 figure svg { display:block; width:100% }
@@ -37,6 +38,7 @@ select { width:100%; min-width:0; padding:.68rem; font:inherit; color:inherit; b
 .check { display:flex; align-items:center; gap:.5rem; min-height:44px }
 input { width:1.3rem; height:1.3rem; accent-color:#1951cc }
 pre,code { font: .96rem/1.6 Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+#pack-command span { display:inline-block; max-width:100% }
 pre,.request { padding:1rem; background:#eef5ff; border-left:4px solid #007965 }
 .request { margin-bottom:1rem; user-select:all }
 .jump { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem }

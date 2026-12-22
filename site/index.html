@@ -59,6 +59,7 @@
       <div hidden id="chooser"><label for="journey">I want to</label>
         <select id="journey" aria-controls="workflows"><option value="sdk">Run the search SDK example</option><option value="offline-pack">Check an offline pack</option><option value="existing">Install the skill</option><option value="new-app">Create a WinUI app</option><option value="integration">Extend an existing app</option><option value="explore">Try Local AI Explorer</option><option value="compare">Compare results</option></select>
         <a id="view-task" href="#sdk">View instructions</a>
+        <span id="journey-status" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
       <div id="stack-picker" hidden>
         <label for="stack">Framework example</label>
@@ -78,7 +79,7 @@
     </section>
     <section id="offline-pack"><h3>Check an offline pack</h3>
       <p>In PowerShell 7 at the root of a trusted full checkout, replace <code>PATH</code> with the quoted path to your approved local model folder.</p>
-      <pre id="pack-command" data-copy="Check known model files">./winai models status --directory PATH --json</pre>
+      <pre id="pack-command" data-copy="Check known model files">./winai models status <span>--directory</span> PATH --json</pre>
       <p>Check which known files are present. Then review runtime prerequisites separately:</p>
       <pre id="runtime-command" data-copy="List runtime prerequisites">./winai runtime list --json</pre>
       <p>These checks don’t install anything or prove a model can run offline. Resolve missing prerequisites before testing with synthetic input.</p>
