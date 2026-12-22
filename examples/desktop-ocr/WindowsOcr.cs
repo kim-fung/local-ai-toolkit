@@ -29,7 +29,8 @@ public static class WindowsOcr
             using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(image.Pixels.ToArray().AsBuffer(),
                 BitmapPixelFormat.Gray8, image.Width, image.Height, BitmapAlphaMode.Ignore);
             var result = await engine.RecognizeAsync(bitmap).AsTask(token);
-            return result.Text;
+            // The aggregate Text property does not promise line separators.
+            return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));
         }, token);
 
     private static OcrEngine OpenEngine(string tag, GrayImage image)

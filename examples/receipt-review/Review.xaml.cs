@@ -36,7 +36,7 @@ public partial class Review : Window
         Confirm.Checked += (_, _) => Export.IsEnabled = true;
         Confirm.Unchecked += (_, _) => Export.IsEnabled = false;
         RenderSample();
-        Populate(Draft.Sample.Replace("19.98", "19.9B"), "Practice draft");
+        Populate(Draft.Parse(Draft.Sample.Replace("19.98", "19.9B")), "Practice draft");
         Status.Text = "Try classic Windows OCR (en-US), or correct the draft by hand. Reading won’t replace your edits.";
     }
 
@@ -69,9 +69,8 @@ public partial class Review : Window
         scan.Replace(w, h, pixels);
     }
 
-    private void Populate(string text, string source)
+    private void Populate(Draft draft, string source)
     {
-        var draft = Draft.Parse(text);
         Merchant.Text = draft.Merchant;
         Date.Text = draft.Date;
         Currency.SelectedItem = null;
@@ -148,7 +147,16 @@ public partial class Review : Window
 
     private void ApplyClicked(object sender, RoutedEventArgs e)
     {
-        if (scan.CanCopy && scan.Text != null) Populate(scan.Text, "Windows OCR draft");
+        if (!scan.CanCopy || scan.Text == null) return;
+        var candidate = Draft.Parse(scan.Text);
+        var message = candidate.Validate(out var receipt);
+        if (receipt == null)
+        {
+            Announce(Status, $"OCR could not replace all fields. Your draft was kept. {message}");
+            return;
+        }
+        Populate(candidate, "Windows OCR draft");
+        Announce(Status, "Fields replaced. Check them against the receipt.");
     }
 
     private void ExportClicked(object sender, RoutedEventArgs e)
@@ -182,19 +190,23 @@ public partial class Review : Window
         var app = new Application();
         var session = new ScanSession(WindowsOcr.RecognizeAsync);
         var view = new Review(session);
-        if (args is ["--check"])
+        if (args is not (["--check"] or ["--check", "--close-early"])) return app.Run(view);
+
+        // Closing the last window normally exits WPF with zero, even during an await.
+        bool completed = false;
+        view.ShowActivated = false;
+        if (args.Length == 2) view.Loaded += (_, _) => view.Close();
+        view.ContentRendered += async (_, _) =>
         {
-            view.ShowActivated = false;
-            view.ContentRendered += async (_, _) =>
+            try
             {
-                try
-                {
-                    await Checks.Run(view, session, view.identity);
-                    app.Shutdown(0);
-                }
-                catch { app.Shutdown(1); }
-            };
-        }
-        return app.Run(view);
+                await Checks.Run(view, session, view.identity);
+                completed = view.IsVisible;
+                app.Shutdown(completed ? 0 : 1);
+            }
+            catch { app.Shutdown(1); }
+        };
+        var exitCode = app.Run(view);
+        return completed ? exitCode : 1;
     }
 }

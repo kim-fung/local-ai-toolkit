@@ -59,13 +59,38 @@ internal static class Checks
         view.Merchant.Text = "Revised";
         Check(!view.Export.IsEnabled && view.Confirm.IsChecked == false, "edits invalidate consent");
 
+        var recognized = Draft.Sample.ReplaceLineEndings(Environment.NewLine);
         var fake = new ScanSession((image, tag, token) => Task.FromResult(
-            image.Pixels.Span.Contains((byte)0) && tag == "en-US" ? Draft.Sample : ""));
+            image.Pixels.Span.Contains((byte)0) && tag == "en-US" ? recognized : ""));
         var simulated = new Review(fake);
         await simulated.ReadSample();
         Check(simulated.Apply.Visibility == Visibility.Visible && !simulated.Confirm.IsEnabled, "synthetic recognition requires explicit apply");
         simulated.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(simulated.Confirm.IsEnabled && simulated.Total.Text == "19.98", "apply synthetic result");
+        simulated.Merchant.Text = "Manual shop";
+        simulated.Date.Text = "2026-01-01";
+        simulated.Currency.SelectedItem = "GBP";
+        simulated.Subtotal.Text = "10.00";
+        simulated.Tax.Text = "2.00";
+        simulated.Total.Text = "12.00";
+        simulated.Confirm.IsChecked = true;
+        foreach (var (reason, text) in new[]
+        {
+            ("flattened", Draft.Sample.Replace('\n', ' ')),
+            ("missing merchant", Draft.Sample[(Draft.Sample.IndexOf('\n') + 1)..]),
+            ("missing tax", Draft.Sample.Replace("Tax             1.48\n", "")),
+            ("invalid total", Draft.Sample.Replace("19.98", "19.99"))
+        })
+        {
+            recognized = text;
+            await simulated.ReadSample();
+            simulated.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(simulated.Merchant.Text == "Manual shop" && simulated.Date.Text == "2026-01-01" &&
+                simulated.Currency.SelectedItem as string == "GBP" && simulated.Subtotal.Text == "10.00" &&
+                simulated.Tax.Text == "2.00" && simulated.Total.Text == "12.00" && simulated.Export.IsEnabled &&
+                simulated.Transcript.Text.ReplaceLineEndings("\n") == text && simulated.Status.Text.Contains("kept"),
+                $"{reason} OCR preserves manual fields, confirmation and transcript");
+        }
         simulated.Close();
 
         draft.Validate(out var receipt);

@@ -14,8 +14,10 @@ internal record Draft(string Merchant, string Date, string Currency, string Subt
         var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string Field(string label)
         {
-            var matches = lines.Where(l => l.StartsWith(label + " ", StringComparison.OrdinalIgnoreCase)).ToArray();
-            return matches.Length == 1 ? matches[0][label.Length..].Trim() : "";
+            // The merchant occupies its own line; never reuse it as a labeled field.
+            bool Matches(string line) => line.StartsWith(label + " ", StringComparison.OrdinalIgnoreCase);
+            var matches = lines.Where(Matches).ToArray();
+            return matches.Length == 1 && !Matches(lines[0]) ? matches[0][label.Length..].Trim() : "";
         }
         return new(lines.FirstOrDefault() ?? "", Field("Date"), Field("Currency"),
             Field("Subtotal"), Field("Tax"), Field("Total"));
