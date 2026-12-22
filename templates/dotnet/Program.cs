@@ -8,7 +8,8 @@ using System.Threading.Tasks;
 
 // Synthetic library notices and a 64 x 64 solid red PNG.
 string[] notes = ["[A] Returns go in the blue box.", "[B] Printing is on level two."];
-const string image = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACHSURBVHhe7dAhAQAADITA719681QAcQbJbjuzMdg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsGMNg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsGMNg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsGMNg0gMGmAQw2DWCwaQCDTQMYbBrAYNMABpsHQ4jh0hEeUY0AAAAASUVORK5CYII=";
+// Generated from opaque red pixels by tools/test-vision-fixture.ps1 -Generate in the source repository.
+const string image = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA1ElEQVR4AWP4z8DwfyTjER8AIz4ARnwAjPgAGPEBMOIDYMQHwIgPgBEfACM+AEZ8AIz4ABjxATDiA2DEB8CID4ARHwAjPgBGfACM+AAY8QEw4gNgxAfAiA+AER8AIz4ARnwAjPgAGPEBMOIDYMQHwIgPgBEfACM+AEZ8AIz4ABjxATDiA2DEB8CID4ARHwAjPgBGfACM+AAY8QEw4gNgxAfAiA+AER8AIz4ARnwAjPgAGPEBMOIDYMQHwIgPgBEfACM+AEZ8AIz4ABjxATDiA2DEBwAAQ4jh0i5CI64AAAAASUVORK5CYII=";
 var goal = args[0];
 var question = goal switch {
     "chat" => "Welcome a reader to the library.",

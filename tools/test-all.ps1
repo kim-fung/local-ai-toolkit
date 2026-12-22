@@ -43,6 +43,7 @@ try {
     Run-Script 'tools/test-notice-inventory.ps1'
     if ($IsWindows) { Run-Script 'examples/winui-local-ai/test-feed.ps1' }
     Run-Script 'tools/test-starter.ps1'
+    Run-Script 'tools/test-vision-fixture.ps1'
     Run-Script 'tools/check-sources.ps1'
     Run-Script 'tools/check-sdk-contracts.ps1'
     Run-Script 'tools/test-sdk-contracts.ps1'
