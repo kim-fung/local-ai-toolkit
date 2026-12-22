@@ -18,6 +18,8 @@ If evidence is missing, offer the linked Microsoft capture procedure to an autho
 
 ## Time equivalent work
 
+For retrieval-augmented generation, isolate the first failing stage. If no permitted passage answers the question, expect abstention. If the right passage is missing, check ranking, chunk boundaries, model pairing and access first. If it is present, compare the actual prompt, output and resolved citations with that revision. A plausible answer can still invent a date or reverse a decision. Recheck after access changes and on a fresh conversation. Do not credit a fallback quote as verified free-form generation.
+
 For a trained model, separate fitting and export from runtime startup. Check class order, model metadata, input types and shapes before timing. Include a held-out challenge on which a shortcut would fail. Compare predictions with independent labels as well as a numeric reference: two engines may agree on a bad prediction. Report unexpected failures and silent path changes beside every timing.
 
 Freeze app, device, power and thermal conditions, input mix, shape, batch, concurrency, token limits, decoding, quality floor and timing boundaries. Interleave independent repetitions across routes to reduce drift. Change only the variable under test; otherwise describe whole configurations, not causal gains. Split fallback from intended runs. Repeat without profiling overhead. Keep peak memory, errors and all attempt counts next to success-only timings. Don't rank routes with unequal quality or missing coverage.

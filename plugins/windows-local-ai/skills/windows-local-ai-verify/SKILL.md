@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai-verify
-description: Use for diagnosis-only requests about existing Windows local AI. Check readiness, output quality, offline behavior, slow inference, CPU/GPU/NPU placement or fallback. Standalone; no main skill needed. Not for implementation, repairs, provider choices or migration.
+description: Use for diagnosing existing local AI on Windows, including Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime, Ollama, llama.cpp and LM Studio. Check quality, offline readiness, latency, placement or fallback. Not for implementation, switching or repairs.
 ---
 
 # Verify an existing inference path (opt-in preview)

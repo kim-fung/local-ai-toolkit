@@ -46,6 +46,8 @@ Stop new work, drain or cancel in-flight requests and fence late responses. Reco
 
 ## Choose an oracle outside the implementation
 
+For a grounded answer, log only authorized evidence. Compare each claim against the exact retrieved revision and passage. Verify the cited ID was available to this reader at retrieval and display. Reject invented citations, unsupported numbers, omitted negations, stale permissions and conflicting sources. Require an explicit no-answer state when support is insufficient. Test a second turn that changes the topic or withdraws access. Check cached answers, snippets and conversation history for leaks. A citation's existence does not establish entailment.
+
 For search, reserve queries with **no relevant answer**. Report ranking before filtering, then correct accepted hits, declined positives and false accepts separately. Choose any cutoff on independent calibration data. A top-ranked result is not evidence that the corpus answers the question. Test incremental builds against a full rebuild, including duplicates and revocations. Reuse stored embeddings only under a matching encoder contract and current access.
 
 Keep four findings separate: did the binding compile, did the model load, did the task produce the right result and did the intended device execute it? A compiled API may be unavailable on an older OS. When a user corrects the target, re-evaluate the deployment gates and retire incompatible advice, including setup instructions. A source read-back cannot prove behavior.
