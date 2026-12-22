@@ -10,7 +10,11 @@ Use these prompts in a project you own. Add “advice only” for a recommendati
 | An existing app already works offline | “Keep our local OCR engine and compare its language coverage with Windows AI APIs. What happens if a pack is missing?” |
 | A classifier ships to managed PCs | “Compare Windows ML and standalone ONNX Runtime for our ONNX graph. List what the offline image needs and how to tell where each operation ran.” |
 | The app owns generation | “Compare a Foundry Local model variant with our llama.cpp/GGUF build for summarizing case notes. Include update ownership, cache location and memory checks.” |
-| A developer already runs a server | “Use the existing Ollama or LM Studio endpoint only if inference stays on this PC. Plan for a stopped service or missing model. Leave settings unchanged.” |
+| A developer already runs a server | "Use the existing Ollama or LM Studio endpoint only if inference stays on this PC. Plan for a stopped service or missing model. Leave settings unchanged." |
+| A web app needs private text classification | "Compare Transformers.js with direct ONNX Runtime Web. Can the installed client classify on first launch offline without WebGPU or a server round trip?" |
+| A Python prototype must ship to desktop users | "Compare keeping PyTorch with exporting to ONNX. Show which shapes and near-threshold results would disqualify the export." |
+| Hardware differs between sites | "Compare the existing DirectML path with OpenVINO on Intel PCs and the appropriate EP on other targets. Include cold start, partial fallback and driver changes." |
+| Generation must use a pinned tokenizer | "Inventory the ONNX Runtime GenAI bundle. How would we detect a mismatched tokenizer or stop condition before rollout?" |
 
 ## Define a useful result
 
@@ -41,8 +45,14 @@ Use the [framework cookbook](frameworks.md) to pick the integration point, repro
 | Electron | Preload bridge, frame authorization, packaging and worker | [Image service](../examples/electron-image-service/README.md) tested in Node with simulated IPC. Native Windows and Mac builds outstanding. |
 | Tauri | Rust commands, capabilities, packaged binaries | [Framework seams](../plugins/windows-local-ai/skills/windows-local-ai/references/integration.md). No compiled bridge. |
 | Flutter | Dart service, registered plugin and target-specific FFI | Same framework guide. No compiled plugin. |
+| React Native Windows | Native module registration and JS instance lifetime | [Photo labeling recipe](frameworks.md#react-native-windows). No compiled module. |
+| Avalonia | View-model lifetime, dispatcher and platform-specific service | [Search recipe](frameworks.md#avalonia). No live host. |
+| Blazor | Component execution location, prerendering and disposal | [Summary recipe](frameworks.md#blazor). No live host. |
+| WebView2 | Document origin, navigation and native message handling | [Image description recipe](frameworks.md#webview2). No live host. |
 | Native C++, Node.js or Python | Native libraries, worker ownership and build architecture | [Windows ML](../plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md) and [Foundry Local](../plugins/windows-local-ai/skills/windows-local-ai/references/foundry-local.md) include binding-specific limitations. No blanket cross-language support claim. |
 
 ## Ask for a report
+
+If the job is model preparation, documentation lookup or package identity rather than app integration, see [which specialist skill to use](landscape-2026.md#which-skill-owns-the-task).
 
 > Show the route and closest alternative, what changed, commands and exit statuses, what the installed app actually returned, requested versus observed hardware, fallback and remaining checks. Redact sensitive details. If evidence is unavailable, give me the smallest next test.

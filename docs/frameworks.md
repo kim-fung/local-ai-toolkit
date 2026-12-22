@@ -52,6 +52,30 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 
 **Check:** Launch the distributed Windows bundle with its plugin and model assets. Test a build without plugin registration: report transcription unavailable and retain playback. Reopen a clip during processing and verify partials arrive only for the new request.
 
+## React Native Windows
+
+**Label a photo.** Use the [React Native Windows](https://microsoft.github.io/react-native-windows/) module mechanism for the app's pinned architecture. Pass an opaque asset ID to a Windows native module, not a path supplied by JavaScript. Resolve it against the current selection, run classification off the calling thread and return a label and request ID. Detach listeners and invalidate jobs when the JS instance goes away.
+
+**Check:** In a release build verify native registration, then remount the screen during classification. A new screen reusing the same asset must not receive the old label. Test missing native binaries separately from missing weights.
+
+## Avalonia
+
+**Search local notes.** Inject a search service into the view model. Keep Windows-only runtime loading behind that service. Query on a worker and publish a result snapshot on the [Avalonia UI dispatcher](https://docs.avaloniaui.net/docs/app-development/threading) only if the window and query still match.
+
+**Check:** Open two windows, close the first during a query and verify the second can still use the shared index. Launch another supported OS build without Windows binaries to check the alternate service or explicit unavailable state.
+
+## Blazor
+
+**Summarize selected text.** Identify where the component runs. In [Blazor Hybrid](https://learn.microsoft.com/aspnet/core/blazor/hybrid/), inject a native .NET service and cancel on component disposal. For client-side WebAssembly, consider the [browser worker path](providers.md#when-the-model-or-host-narrows-the-choice). With interactive server rendering, a server service runs on the server. Do not send the selection there when the PC is the required boundary.
+
+**Check:** Record which process receives synthetic text, including during prerendering. Navigate away while streaming. Verify no duplicate request on activation and no completion applied after disposal. If the server is remote, check that even the input event does not transmit the selection.
+
+## WebView2
+
+**Describe a selected image.** Choose between page-local inference and a host-owned worker. For the latter, follow [WebView2 security guidance](https://learn.microsoft.com/microsoft-edge/webview2/concepts/security): validate the source origin, operation, message size and asset ownership. Bind requests to the current document, revoke them on navigation and check the destination again before replying. Never expose a general file reader.
+
+**Check:** Navigate to another document at the same origin while a result is pending. The new page must receive nothing. Verify an unapproved origin cannot start a job and that a missing WebView2 runtime has a separate diagnostic from a missing model.
+
 ## Node.js
 
 **Stream a draft from a local service.** Keep endpoint selection in the trusted process. For an existing Ollama or LM Studio service, map the configured model to a verified local artifact. Normalize the chosen protocol's stream into draft fragments, completion and failure. Give each request its own cancellation handle and leave the shared server running.
