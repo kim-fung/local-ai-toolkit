@@ -1,6 +1,6 @@
 # Two synthetic notes, one model load
 
-**Managed API compiled; native runtime unverified.** See the [optional locked build check](../../docs/foundry-build.md) for the package list and exclusions. `Program.cs` targets Windows x64 and pins `Microsoft.AI.Foundry.Local` to 2.5.0. It uses the in-process SDK. There is no server, public catalog, installer, model or provider download, cloud fallback, note input or path argument. Only `garden` (default) and `orbit` are accepted as note names.
+**Locked Windows x64 build and standalone DLL loads verified; inference unverified.** See the [optional offline build checks](../../docs/foundry-build.md) for the package list and limits. `Program.cs` pins `Microsoft.AI.Foundry.Local` to 2.5.0 and uses the in-process SDK. It requests only the local catalog and does not explicitly start a server, install software, download models or providers, or use cloud inference. This is not a network isolation guarantee. Only `garden` (default) and `orbit` are accepted as note names, not note text or paths.
 
 Run `Notes --both` to summarize `garden` then `orbit` in one process. Each note gets a fresh chat session, prompt and output buffer. The app prints both labeled summaries together after cleanup. A blank, interrupted or incomplete response stops the batch and discards both drafts. Registration stays a separate command.
 

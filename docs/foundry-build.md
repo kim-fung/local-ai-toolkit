@@ -1,24 +1,35 @@
 # Check the Foundry Local C# binding on Windows
 
-The [notes example](../examples/foundry-local-notes/README.md) has two independent checks. Its dependency-free tests exercise workflow behavior with a fake. The optional build below compiles the actual `Program.cs` and `Workflow.cs` against `Microsoft.AI.Foundry.Local` 2.5.0. It never runs Notes.
+The [notes example](../examples/foundry-local-notes/README.md) has dependency-free workflow tests with a fake. The checks below compile the actual `Program.cs` and `Workflow.cs` against `Microsoft.AI.Foundry.Local` 2.5.0. None runs Notes.
 
 ## Optional local build
 
-From the repository root, in a fresh process:
+From the repository root, choose one:
 
 ```powershell
+# Managed API only
 pwsh -NoProfile -File examples/foundry-local-notes/check-managed.ps1
+
+# Full locked build, no native execution
+pwsh -NoProfile -File examples/foundry-local-notes/check-managed.ps1 -Full
+
+# Full locked build plus DLL loading (executes native initialization code)
+pwsh -NoProfile -File examples/foundry-local-notes/check-managed.ps1 -Full -LoadNative
 ```
 
 The script uses [offline.config](../examples/foundry-local-notes/offline.config), a local folder source with fallback folders cleared. It redirects CLI home, NuGet caches, scratch, temporary files and build outputs under the ignored `.local-deps/` directory. It disables build servers, workload update notifications, development certificate generation and tool PATH setup. Restore uses offline certificate revocation checks and skips NuGet auditing. Review advisories and trust separately before staging. Use an isolated machine with egress blocked if network silence is required.
 
 `CheckManagedApi=true` selects [managed.lock.json](../examples/foundry-local-notes/managed.lock.json) and [prunes](https://learn.microsoft.com/nuget/consume-packages/package-references-in-project-files#prunepackagereference) `Microsoft.AI.Foundry.Local.Runtime` 2.5.0 and its dependencies. The script forces a locked restore and a nonincremental Release build of `Notes.csproj` for `net11.0/win-x64`. A fresh isolated package cache passed with zero warnings and zero errors. No SDK API edits were needed.
 
-**Do not run the resulting DLL.** The ordinary project still requests the native dependency graph. That graph was neither restored nor locked here. The check cannot establish native loading, device placement, registration, disconnected operation, inference or output quality. Those require separate approval and the example's manual acceptance procedure.
+`-Full` uses the ordinary project's [packages.lock.json](../examples/foundry-local-notes/packages.lock.json), without pruning the runtime. It also passed a fresh locked restore from the folder feed and Release build with zero warnings and zero errors. Both modes remove their temporary cache and output on exit. Neither changes the staged feed.
+
+`-LoadNative` additionally starts a fresh PowerShell child. The [probe](../examples/foundry-local-notes/probe-native.ps1) copies only five DLLs to a private directory, verifies all five SHA-256 hashes against the reviewed package assets, then uses absolute paths and [restricted dependency search](https://learn.microsoft.com/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw) (DLL directory and System32). Each load and release succeeded: `onnxruntime_providers_shared.dll`, `onnxruntime.dll`, `onnxruntime-genai.dll`, `Microsoft.Windows.AI.MachineLearning.dll` and `foundry_local.dll`. This tests the Windows loader, not delayed dependencies or SDK initialization. No host executable, manager, catalog or model was started.
+
+**Embedded inference remains untested.** No approved model was staged in the isolated workspace. The 2.5.0 SDK's `Configuration` XML documentation says an empty `CatalogUrls` defaults to the Azure catalog and `DisableNonessentialTelemetry` still permits a minimal ProcessInfo event. Notes also uses a fixed ProgramData model path and defaults to per-user SDK data. Do not use the build check as proof of isolation. Before registration or inference, require an approved model, disposable isolated profile and verified outbound block. Follow the example's manual acceptance procedure for device placement, disconnected operation and output quality.
 
 ## Package evidence
 
-These are compressed package bytes from the [NuGet Gallery](https://www.nuget.org/packages/Microsoft.AI.Foundry.Local/2.5.0). For each ID and version, the public [metadata record](https://www.nuget.org/api/v2/Packages(Id='Microsoft.AI.Foundry.Local',Version='2.5.0')) gives `PackageSize`, dependencies, license URL and SHA-512 `PackageHash`. All packages in both tables list the [MIT license](https://licenses.nuget.org/MIT). Check bundled third-party notices separately before redistribution. Model licenses are separate.
+These are compressed package bytes from the [NuGet Gallery](https://www.nuget.org/packages/Microsoft.AI.Foundry.Local/2.5.0). For each ID and version, the public [metadata record](https://www.nuget.org/api/v2/Packages(Id='Microsoft.AI.Foundry.Local',Version='2.5.0')) gives `PackageSize`, dependencies, license URL and SHA-512 `PackageHash`. Verify the whole archive against that hash, not the lock's `contentHash`. All packages below list the [MIT license](https://licenses.nuget.org/MIT). Check bundled third-party notices separately before redistribution. Model licenses are separate.
 
 | Locked package | Version | Bytes |
 | --- | --- | ---: |
@@ -46,4 +57,12 @@ The initial review also staged six MIT packages that .NET 11 omitted from the lo
 | Microsoft.Extensions.Options | 9.0.9 | 454,112 |
 | Microsoft.Extensions.Primitives | 9.0.9 | 176,250 |
 
-The excluded [runtime 2.5.0](https://www.nuget.org/packages/Microsoft.AI.Foundry.Local.Runtime/2.5.0) (52,629,452 bytes) requires [ONNX Runtime 1.32.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0) (184,391,411) and [ONNX Runtime GenAI Foundry 0.20.0](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntimeGenAI.Foundry/0.20.0) (26,406,795). These three MIT packages alone total **263,427,658 bytes** before further dependencies. Only metadata and licenses were reviewed for this branch.
+| --- | --- | ---: |
+| Microsoft.AI.Foundry.Local.Runtime | 2.5.0 | 52,629,452 |
+| Microsoft.ML.OnnxRuntime | 1.32.0 | 184,391,411 |
+| Microsoft.ML.OnnxRuntimeGenAI.Foundry | 0.20.0 | 26,406,795 |
+| Microsoft.ML.OnnxRuntime.Managed | 1.32.0 | 1,045,776 |
+| Microsoft.ML.OnnxRuntimeGenAI.Managed | 0.20.0 | 305,061 |
+| Microsoft.Extensions.AI.Abstractions | 9.8.0 | 799,377 |
+| System.Numerics.Tensors | 9.0.0 | 453,618 |
+| **New attempts** | | **266,031,490** |
