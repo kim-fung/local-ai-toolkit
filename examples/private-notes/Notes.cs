@@ -4,6 +4,48 @@ using System.Linq;
 
 public static class PrivateNotes
 {
+    // Generation and review share one reader. Keep type-ahead in this session only.
+    public sealed class Commands
+    {
+        private readonly Queue<string> ready = new();
+        private string partial = "";
+
+        public void Poll(Func<ConsoleKeyInfo?> next)
+        {
+            // A long paste must not hold the decoder inside its token callback.
+            for (int i = 0; i < 64 && next() is ConsoleKeyInfo key; i++)
+            {
+                if (key.Key == ConsoleKey.Escape) throw new OperationCanceledException();
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    ready.Enqueue(partial);
+                    partial = "";
+                }
+                else if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (partial.Length > 0) partial = partial[..^1];
+                }
+                else if (!char.IsControl(key.KeyChar)) partial += key.KeyChar;
+            }
+        }
+
+        public string Read(Func<string> readLine)
+        {
+            if (ready.Count > 0)
+            {
+                var line = ready.Dequeue();
+                Console.WriteLine(line);
+                return line;
+            }
+            if (partial.Length == 0) return readLine();
+            var prefix = partial;
+            partial = "";
+            Console.Write(prefix);
+            var suffix = readLine();
+            return suffix == null ? null : prefix + suffix;
+        }
+    }
+
     private sealed class Row
     {
         public string Id, Text;
@@ -52,7 +94,7 @@ public static class PrivateNotes
         }
     }
 
-    public static void Review(Func<string, string> classify, bool demo)
+    public static void Review(Func<string, string> classify, bool demo, Commands commands = null)
     {
         Console.WriteLine("Private notes | " + (classify == null ? "Manual" : "Local Qwen") +
             " | No app history. Terminal scrollback may remain.");
@@ -74,7 +116,7 @@ public static class PrivateNotes
         Compare(rows);
         if (classify != null)
         {
-            Console.WriteLine("\nSuggested labels | Esc during generation stops at a token boundary.");
+            Console.WriteLine(demo ? "\nSuggested labels" : "\nSuggested labels | Esc stops generation. Commands wait for review.");
             foreach (var row in rows)
             {
                 try
@@ -94,7 +136,7 @@ public static class PrivateNotes
         while (!demo)
         {
             Console.Write("\nLabel e.g. A1 d (decision), q (question), o (other), u (clear)\ncompare | draft | quit > ");
-            var command = Console.ReadLine()?.Trim().ToUpperInvariant();
+            var command = (commands == null ? Console.ReadLine() : commands.Read(Console.ReadLine))?.Trim().ToUpperInvariant();
             if (command == null || command == "QUIT") return;
             if (command == "COMPARE") { Compare(rows); continue; }
             if (command == "DRAFT") { Show(rows); continue; }

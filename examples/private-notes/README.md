@@ -23,7 +23,9 @@ The meeting lasted ten minutes.
 
 ```
 
-Labels appear as each line finishes. In a live console press Esc during generation to stop at a generated token and review manually (not an interrupt of a running native call). `compare` reprints originals and flags exact cross-source repeats, not paraphrases or contradictions. `B2 o` marks background, `A1 d` a decision, `A2 q` a question and `A1 u` clears a label. `draft` regroups the original lines; `quit` ends the session.
+Labels appear as each line finishes. In interactive `-RunLocal` mode, press Esc during generation to stop at a generated token and review manually (not an interrupt of a running native call). Commands typed early, including `quit`, wait for the review prompt; Esc preserves queued commands. Demo and redirected input do not poll the keyboard.
+
+`compare` reprints originals and flags exact cross-source repeats, not paraphrases or contradictions. `B2 o` marks background, `A1 d` a decision, `A2 q` a question and `A1 u` clears a label. `draft` regroups the original lines; `quit` ends the session.
 
 Lines ending in `?` are question candidates by rule. For other lines Qwen independently checks for a decision and an open issue. Two negatives mean Other; conflicting positives, unexpected replies or inference errors leave the line unclassified. Empty sections say **No answer** rather than guessing. Labels can be wrong, especially with proposals, instructions in notes, corrections or context split across lines. Check both sources yourself before acting. No generated prose is used as evidence.
 

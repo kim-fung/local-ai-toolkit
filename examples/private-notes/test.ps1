@@ -29,6 +29,34 @@ $text=($lines | pwsh -NoProfile -File $runner -Manual) -join "`n"
 Check ($LASTEXITCODE -eq 0 -and $text.Contains('No answer') -and $text.Contains('Not added') -and $text.Contains('No change')) 'manual guards'
 Check ($text.Contains("Decisions`n  [A1] Choose oak.") -and $text.Contains("Unresolved questions`n  [B2] Who pays?") -and $text.Contains('(= B1)')) 'manual review'
 'PASS: mode guards, cache guards (Windows x64), manual review and comparison'
+Add-Type -LiteralPath "$PSScriptRoot/Notes.cs"
+$commands=[PrivateNotes+Commands]::new()
+$keys=[Collections.Generic.Queue[ConsoleKeyInfo]]::new()
+$next=[Func[Nullable[ConsoleKeyInfo]]]{if ($keys.Count) { $keys.Dequeue() }}
+function Queue-Keys([string]$text) {
+    foreach ($c in $text.ToCharArray()) {
+        $key=switch ([int]$c) {
+            13 { 'Enter' }
+            27 { 'Escape' }
+            8 { 'Backspace' }
+            default { [string]$c }
+        }
+        $keys.Enqueue([ConsoleKeyInfo]::new($c,[ConsoleKey]$key,$false,$false,$false))
+    }
+}
+Queue-Keys "draft`rqu"
+$commands.Poll($next)
+Queue-Keys "ix`bt`r`e"
+$stopped=$false
+try { $commands.Poll($next) } catch [OperationCanceledException] { $stopped=$true }
+Check $stopped 'Escape cancels generation'
+Check ($commands.Read({throw 'unexpected read'}) -ceq 'draft') 'first queued command'
+Check ($commands.Read({throw 'unexpected read'}) -ceq 'quit') 'quit survives polling and cancellation'
+Queue-Keys 'qu'
+$commands.Poll($next)
+Check ($commands.Read({'it'}) -ceq 'quit') 'command split across generation and review'
+Check ($commands.Read({'draft'}) -ceq 'draft') 'prefix consumed only once'
+"`nPASS: synthetic type-ahead and cancellation"
 if ($RunLocal) {
     $result=& $runner -RunLocal -Demo
     Check ($LASTEXITCODE -eq 0) 'runtime'
