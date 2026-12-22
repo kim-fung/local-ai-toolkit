@@ -24,7 +24,7 @@
   <div class="hero"><div class="wrap intro">
     <div><h1>Build local AI<br>into your <span>Windows app.</span></h1>
       <p>Windows Local AI is a coding agent skill for adding and testing on-device features. Use the optional CLI to preview changes before you write code.</p>
-      <div class="actions"><a class="button" href="#start">Get started <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a></div>
+      <div class="actions"><a class="button" href="#start">Get started <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a><a class="text" href="#samples">Try a sample</a></div>
     </div>
     <figure><svg viewBox="0 0 480 390" role="img" aria-labelledby="schematic">
       <title id="schematic">Local search: an app retrieves an authorized passage on the PC, then checks a draft against its source.</title>
@@ -201,6 +201,48 @@
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
     <p>For an existing implementation, ask <code>windows-local-ai-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>windows-local-ai-migrate</code> for a reversible plan. Both are optional.</p></div>
   </section>
+  <section class="wrap spread" id="samples" aria-labelledby="sample-title">
+    <div>
+      <h2 id="sample-title">Try a sample</h2>
+      <p>First time? Read the <a href="#timing-sample">saved timings</a>, then <a href="#search-sample">test a revoked permission</a>. Neither needs a model.</p>
+      <p>Choose a task by the evidence you need. Run commands yourself from a trusted checkout root. If a file or prerequisite is missing, stop and use the recorded example instead.</p>
+      <div class="jump"><a href="#explorer">See Explorer</a><a href="#examples">Browse all examples</a></div>
+    </div>
+    <div class="rows trials">
+      <details id="timing-sample" open>
+        <summary>Compare two MiniLM exports<small>Recorded · Browser</small></summary>
+        <p>For the interactive view, keep the dashboard folder together and enable JavaScript. <a href="../examples/performance-dashboard/index.html">Open the performance dashboard</a> and choose 10 tokens with a concurrency limit of 2. Leave the saved data in place.</p>
+        <p><strong>Look for:</strong> Compact throughput spans 513.05 to 713.37 requests/s across four workers. A single result hides that spread. These are saved measurements, not your PC’s speed.</p>
+        <p>With Node.js, check the saved rows against the bundled snapshot. Expect a parity pass, not a new benchmark.</p>
+        <pre>node examples/performance-dashboard/test.cjs</pre>
+        <a href="../examples/performance-dashboard/README.md">Read the measurement guide</a>
+      </details>
+      <details id="search-sample">
+        <summary>Keep revoked results out of search<small>Synthetic · Node.js</small></summary>
+        <p>Use an existing Node.js runtime. The sample learns word associations from eight fictional contexts in memory. It reads no personal files.</p>
+        <pre>node examples/local-search/semantic.cjs guest auto maintenance
+node examples/local-search/semantic.cjs guest ocean</pre>
+        <p><strong>Look for:</strong> “Car repair” ranks first under <code>semantic</code>, disappears after the update and stays hidden on rollback. “Car parking” can still appear. If “Car repair” returns, check current permissions before trusting an older index.</p>
+        <p>The second query should return empty lists at every stage. Passing both cases says nothing about real authentication.</p>
+        <a href="../examples/local-search/README.md">Inspect the search fixtures and limits</a>
+      </details>
+      <details id="caption-sample">
+        <summary>Check captions against a clock and a sign<small>Local inference · Windows x64</small></summary>
+        <p>Requires PowerShell 7, .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached DLLs and approved, verified model files. Check the <a href="../examples/local-caption/README.md">caption prerequisites</a> first. Use only assets already on disk.</p>
+        <p>Run the model-free controls first. Stop on any failure. A pass checks the pipeline, not the captions.</p>
+        <pre>pwsh -NoProfile -File examples/local-caption/test.ps1</pre>
+        <p>Only with approval for inference, run the two generated images through the cached model:</p>
+        <pre>pwsh -NoProfile -File examples/local-caption/test.ps1 -RunLocal</pre>
+        <p><strong>Look for:</strong> “clock” on the clock and “stop sign”, “red” and “blue” on the sign. Read both captions for invented details even if the checks pass.</p>
+      </details>
+      <details id="device-sample">
+        <summary>Verify an offline launch<small>Installed app · Target device</small></summary>
+        <p>Use an approved test device with your installed app and synthetic input. Record the app and asset versions. Compare a clean disconnected first launch with a warm restart.</p>
+        <p><strong>Look for:</strong> the expected citation or a clear unavailable state with a manual path. A warm pass cannot clear a failed first launch. Without a trace, leave device placement unknown.</p>
+        <a href="#verify">Review the verification checklist</a>
+      </details>
+    </div>
+  </section>
   <section class="builder" id="gallery">
     <div class="wrap spread" id="explorer">
       <div><h2>Local AI Explorer</h2><p>Try search, chat and vision in one WinUI app. Start with a field log and check the result against the original line.</p>
@@ -208,7 +250,8 @@
         <figure class="capture"><a href="explorer.png"><img src="explorer.png" alt="Enlarge Explorer Home showing Explore the log, Chat and Vision before any runs." width="1084" height="771"></a><figcaption>WinUI 3 · Synthetic field log · No runs yet</figcaption></figure></div>
       <div><h3>Run the demo</h3><p>These screenshots show earlier local runs. This guide cannot launch apps. After an approved local build, open Explorer from the full checkout in PowerShell 7:</p>
         <pre>./winai examples run explorer --run-local</pre>
-        <ol><li>On Home, select <strong>Explore the log</strong>.</li><li>Use <strong>Find keywords</strong> to locate the next departure. Check its time in the source.</li><li>If cached inference is approved and MiniLM is available, select <strong>Run MiniLM</strong>. Does it find the same line?</li></ol>
+        <ol><li>On Home, select <strong>Explore the log</strong>.</li><li>Use <strong>Find keywords</strong> to locate the next departure. Check the ferry time against line 2. No model is needed.</li><li>If cached inference is approved and MiniLM is available, select <strong>Run MiniLM</strong>. Does it find the same line?</li></ol>
+        <p>No Windows x64 build or offline package feed? <a href="#search-sample">Try the Node.js search check</a>.</p>
       </div>
     </div>
     <div class="wrap spread">
@@ -315,7 +358,7 @@
       </section>
       <section id="examples">
         <h3>Example gallery</h3>
-        <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
+        <p><a href="#samples">Choose a sample by evidence tier</a> or <a href="#library">search the library</a>. Read prerequisites first. Use synthetic inputs and assets you already have.</p>
         <p>The three WinUI commands below only preview a launch. Run them in PowerShell 7 from a trusted full checkout. Read the linked prerequisites first. Only after an approved local build, append <code>--run-local</code> to the command for the app you want to open.</p>
         <ul class="gallery">
           <li><a href="#explorer">Local AI Explorer</a>Compare keyword and semantic search in a WinUI field log, then explore chat and vision.</li>
@@ -388,5 +431,5 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.39.0-preview.3 · MIT</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.49.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
 </body></html>

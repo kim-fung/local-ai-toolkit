@@ -54,6 +54,14 @@ summary { color:#164dbf; cursor:pointer; font-weight:600; padding:.88rem 0 }
 summary:hover { text-decoration:underline }
 small { color:#385476; margin-left:.7rem; font-weight:400 }
 .rows details,#verify,#library,.gallery li { border-top:1px solid #bfd1e6 }
+#samples { border-top:1px solid #bfd1e6 }
+.trials details { scroll-margin-top:1.5rem }
+.trials summary { font-size:1.18rem; line-height:1.4; padding:1.15rem 0 }
+.trials small { display:block; margin:.3rem 0 0 1.2rem; color:#006655; font-size:.97rem; font-weight:600 }
+.trials details[open] { padding-bottom:1rem }
+.trials details[open] summary { color:#0e2a50 }
+.trials details>a { display:inline-flex; align-items:center; min-height:44px }
+.trials .copy-actions:last-of-type { margin-bottom:.5rem }
 input[type=search] { width:100%; height:auto; padding:.68rem; font:inherit; color:inherit; caret-color:#1951cc; border:1px solid #617ba0; border-radius:5px }
 #hint { margin:.35rem 0 0; font-size:1rem; color:#385476 }
 .results { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin-top:1rem; font-variant-numeric:tabular-nums }

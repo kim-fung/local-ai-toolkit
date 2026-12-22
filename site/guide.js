@@ -173,6 +173,8 @@ function revealTopic(hash) {
   if (example) {
     stack.value = target.id;
     updateRecipe();
+  }
+  if (example || target?.matches('.trials details[id]')) {
     target.open = true;
     target.querySelector('summary').focus({preventScroll:true});
     target.scrollIntoView();
@@ -187,6 +189,15 @@ window.addEventListener('pageshow', () => {
   updatePrompt();
   filterGuide();
   revealTopic(location.hash);
+  // Reload may restore a scroll offset measured with more samples open.
+  const summary = document.activeElement;
+  if (summary.matches('.trials summary')) {
+    requestAnimationFrame(() => {
+      if (document.activeElement === summary && summary.getBoundingClientRect().top < 0) {
+        summary.parentElement.scrollIntoView();
+      }
+    });
+  }
 });
 for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.addEventListener('click', () => {
