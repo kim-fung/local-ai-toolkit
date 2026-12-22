@@ -25,6 +25,14 @@ The repository launcher for the existing build is `./winai examples run explorer
 - **Models:** **Check local files** reads and hashes only the pinned model sets (60-second limit), without copying or loading them. A timestamped file result and last task outcome are separate. Missing, inaccessible or mismatched assets are not repaired. A matching hash does not prove available memory, runtime compatibility or a successful run. Select a row to open its task, not to start it. Recheck after local changes.
 - **Performance** shows the most recent 20 attempts including failures and cancellations. Wall time includes startup and cleanup. Qwen's first-token and generation times exclude staging. **Privacy & settings → Manual tools only** disables model actions and file verification for this session. Use Tab and arrow keys, Enter/Space on buttons, or Alt access keys for pages and **Cancel**.
 
+After a failed run, open **Models** (Alt+M). **Model to review** follows the last model opened or attempted, independently of the catalog filter. Use the arrows to choose another set. Tab to the manual tool and press Enter to open it:
+
+- **Qwen or Qwen2.5:** extract the first sentence in Chat. Playground text stays separate.
+- **MiniLM:** search by keyword. With no sources, start from your draft or choose **Load sample**. Search for `departure` and check line 2 for `08:30`.
+- **MobileNet or ViT-GPT-2:** inspect the red pixel fraction for the current drawing, not a classification or caption.
+
+The adjacent guide button changes the Developer preview to WinUI with built-in rules for chat, search or vision. It does not save or run code. Return with Alt+M. Review the pin manifest in **Preview acquisition** before retrying a failed file check. Never use a mismatched set.
+
 Keyword search ranks whole source lines by distinct matching terms. Each citation shows up to 220 characters around the first hit on that line. Only MiniLM splits the source into passages before searching.
 
 **Comparisons** use the same current message, query and collection, or synthetic image. Only Qwen receives optional context. Separate worker times include staging and cleanup; manual timings cover extraction, keyword lookup or drawing and pixel preparation. These tasks do different work. Times are observations, not comparable accuracy scores or reproducible benchmarks. **Models** selects and focuses the corresponding action without performing inference.

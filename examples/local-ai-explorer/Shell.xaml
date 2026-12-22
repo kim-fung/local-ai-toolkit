@@ -100,23 +100,29 @@
                             <TextBlock x:Name="VisionResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16" Margin="0,6,0,0"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Choose a model to open its task without starting it. Check local files to verify assets without downloading or running models. Only a task run tests the CPU runtime."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Check all five sets against pinned hashes. This reads local files without downloading or running models."/>
                             <Button x:Name="VerifyFiles" Content="Check local files" Style="{ThemeResource AccentButtonStyle}"/>
-                            <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}"/>
-                            <ComboBox x:Name="Filter" Header="Browse catalog" SelectedIndex="0">
-                                <ComboBoxItem Content="All models"/><ComboBoxItem Content="Text generation"/><ComboBoxItem Content="Search"/><ComboBoxItem Content="Vision"/>
-                            </ComboBox>
-                            <StackPanel x:Name="Models" Spacing="8"/>
-                            <TextBlock Style="{StaticResource Section}" Text="Storage preview"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Verified sizes cover pinned files only. Preview a plan without downloading or deleting anything."/>
-                            <ComboBox x:Name="StorageModel" Header="Model files" SelectedIndex="0">
+                            <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite"/>
+                            <ComboBox x:Name="StorageModel" Header="Model to review" SelectedIndex="0">
                                 <ComboBoxItem Content="Qwen3 1.7B"/><ComboBoxItem Content="Qwen2.5 0.5B"/><ComboBoxItem Content="MiniLM"/><ComboBoxItem Content="MobileNet"/><ComboBoxItem Content="ViT-GPT-2"/>
                             </ComboBox>
+                            <TextBlock x:Name="ReadinessSummary" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="Recovery" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="NextActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="Fallback"/>
+                                <Button x:Name="RulesGuide"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="The fallback opens a tool without a model. The preview sets Developer to WinUI and built-in rules. Neither runs a task or saves a file."/>
                             <StackPanel x:Name="PlanActions" Orientation="Horizontal" Spacing="8">
                                 <Button x:Name="Acquire" Content="Preview acquisition"/><Button x:Name="Cleanup" Content="Preview cleanup"/>
                             </StackPanel>
                             <TextBlock x:Name="PlanText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock Style="{StaticResource Note}" Text="If a run fails, check the pinned assets, local disk space, PowerShell 7 and the cached runtime. You can always use the manual tools."/>
+                            <TextBlock Style="{StaticResource Section}" Text="Open a model task"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Select a row to open its task without starting it. Sizes cover verified files only, not runtime memory."/>
+                            <ComboBox x:Name="Filter" Header="Browse catalog" SelectedIndex="0">
+                                <ComboBoxItem Content="All models"/><ComboBoxItem Content="Text generation"/><ComboBoxItem Content="Search"/><ComboBoxItem Content="Vision"/>
+                            </ComboBox>
+                            <StackPanel x:Name="Models" Spacing="8"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
                             <TextBlock Style="{StaticResource Note}" Text="Wall time includes verification, startup, model loading and cleanup. Qwen also reports generation timing. Last 20 attempts, newest first."/>

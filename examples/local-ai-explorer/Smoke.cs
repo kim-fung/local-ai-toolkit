@@ -273,6 +273,7 @@ public sealed partial class Shell
             Check(LabPrompt.Text=="" && sizes.Count==0 && PlanText.Text=="");
             Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
+            await CheckRecovery();
             stage="residual scratch warning";
             await CheckLockedScratch();
             Environment.ExitCode=0;
@@ -283,6 +284,65 @@ public sealed partial class Shell
             Environment.ExitCode=1;
         }
         finally { File.Delete(fixture); Close(); }
+
+        async Task CheckRecovery()
+        {
+            bool Focused(object target) => Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
+            stage="manual mode fallback";
+            Go(4);
+            StorageModel.SelectedIndex=2;
+            Check(Recovery.Text.StartsWith("Manual tools") && Fallback.IsEnabled);
+            OpenFallback();
+            Check(Focused(Sample) && sources.Count==0 && history.Count==0);
+            Go(6);
+            Manual.IsOn=false;
+            Go(4);
+            stage="reject invalid inventory";
+            const string inventory="""{"Qwen":"Files verified|1048576","Qwen2.5":"Cannot verify","MiniLM":"Hash mismatch","MobileNet":"Missing files","Caption":"Not local"}""";
+            await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory.Replace("1048576","-1"))));
+            Check(Status.Text.StartsWith("File check failed") && sizes.Count==0 && readiness.Count==0);
+            stage="synthetic inventory retry";
+            await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory)));
+            Check(CheckedAt.Text.Contains("1 of 5") && sizes["Qwen"]==1048576);
+            await Run("MiniLM",true,_=>throw new InvalidDataException());
+            Check(ReadinessSummary.Text.Contains("Hash mismatch") && ReadinessSummary.Text.Contains("Failed") && Recovery.Text.Contains("Do not use"));
+            await Capture("recovery");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            await Capture("recovery-narrow");
+            Check(NextActions.Orientation==Microsoft.UI.Xaml.Controls.Orientation.Vertical);
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
+            stage="keyword recovery preserves input";
+            Draft.Text="Pending note";
+            OpenFallback();
+            Check(Focused(Draft) && Draft.Text=="Pending note" && sources.Count==0);
+            LoadSample();
+            Go(4);
+            OpenFallback();
+            Check(Focused(Find) && Query.Text=="departure" && Citations.Text=="");
+            await Search(false);
+            Check(Citations.Text.Contains("08:30"));
+            var attempts=history.Count;
+            Prompt.Text="Ferry. Dock.";
+            LabPrompt.Text="Separate draft";
+            Framework.SelectedIndex=3;
+            RuntimeChoice.SelectedIndex=2;
+            foreach (var (index,goal) in new[]{(0,"chat"),(1,"chat"),(2,"search"),(3,"vision"),(4,"vision")})
+            {
+                stage=$"fallback and guide {index}";
+                Go(4);
+                StorageModel.SelectedIndex=index;
+                Check(ReadinessSummary.Text.Contains(readiness[Catalog[index].Key]));
+                OpenFallback();
+                Check(Focused(goal=="chat" ? Extract : goal=="search" ? Find : Choice));
+                Check(Prompt.Text=="Ferry. Dock." && LabPrompt.Text=="Separate draft" && Draft.Text=="Pending note");
+                Go(4);
+                OpenRulesGuide();
+                Check(Focused(Guide) && Guide.Text.StartsWith($"# winui / {goal} / Built-in rules"));
+                Check(history.Count==attempts && active==null && chat.Count==0 && sources.Count==1);
+            }
+            ClearSession();
+            Check(ReadinessSummary.Text.Contains("Unchecked") && CheckedAt.Text=="" && outcomes.Count==0);
+        }
 
         async Task CheckLockedScratch()
         {

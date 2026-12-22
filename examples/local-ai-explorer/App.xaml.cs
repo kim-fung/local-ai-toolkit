@@ -67,6 +67,7 @@ public sealed partial class Shell : Window
             Scroll.Margin = new Thickness(0,e.NewSize.Width < 600 ? 44 : 0,0,0);
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
             StarterChoices.Orientation = e.NewSize.Width < 470 ? Orientation.Vertical : Orientation.Horizontal;
+            NextActions.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
             foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
             Generation.Orientation = Results.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
@@ -108,6 +109,7 @@ public sealed partial class Shell : Window
         ClearAll.Click += (_,_) => ClearSession();
         Manual.Toggled += (_,_) => {
             EnableModels();
+            ReviewModel();
             Status.Text = Manual.IsOn ? "Manual tools only. Model buttons disabled." : Ready;
         };
         RemoveSource();
@@ -144,14 +146,20 @@ public sealed partial class Shell : Window
             HorizontalContentAlignment=HorizontalAlignment.Stretch, Padding=new Thickness(18,14,18,14) };
         AutomationProperties.SetName(button,$"{title}. {detail}");
         button.Click += (_,_) => {
-            selectedModel=key;
+            if (key.Length!=0) SelectModel(key);
             Go(index);
             if (key.Length==0) return;
             if (key==Small) TargetModel.SelectedIndex=2;
             var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, Small=>Compare, "MobileNet"=>Classify, _=>Describe };
             Status.Text = Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
-                : $"{key} selected. {readiness.GetValueOrDefault(key,"Unchecked")}. Choose {action.Content} when ready.";
+                : readiness.GetValueOrDefault(key) switch {
+                    "Files verified" => $"{key} selected. Files verified at last check. Choose {action.Content} when ready.",
+                    null => $"{key} selected. Files unchecked. Open Models (Alt+M) to check or choose a manual tool.",
+                    _ => Explain(key)
+                };
             if (action.IsEnabled) action.Focus(FocusState.Programmatic);
+            else if (key!=Small) FocusFallback();
+            else LabPrompt.Focus(FocusState.Programmatic);
         };
         host.Children.Add(button);
     }
@@ -161,6 +169,7 @@ public sealed partial class Shell : Window
         Latest.Text = history.FirstOrDefault() ?? "No runs yet. Try a task to see its elapsed time here.";
         Metrics.Text = history.Count==0 ? Latest.Text : string.Join("\n\n",history);
         SaveReport.IsEnabled = history.Count>0;
+        ReviewModel();
         ShowContext();
         Transcript.Text = chat.Count==0 ? "Your last ten exchanges will appear here, newest first." : string.Join("\n\n",chat);
         Models.Children.Clear();
@@ -172,31 +181,40 @@ public sealed partial class Shell : Window
 
     Task CheckModels()
     {
+        if (active!=null || Manual.IsOn) return Task.CompletedTask;
         readiness.Clear();
         sizes.Clear(); PlanText.Text="";
         CheckedAt.Text = "";
         Refresh();
         return Run(Inventory,true,async token => {
             var raw = await Semantic.Run("readiness.ps1","{}",TimeSpan.FromSeconds(60),token);
-            var files = JsonSerializer.Deserialize<Dictionary<string,string>>(raw) ?? throw new InvalidDataException();
-            files[CaptionModel] = files["Caption"];
-            files.Remove("Caption");
-            if (files.Count!=Catalog.Length || !Catalog.All(x=>files.ContainsKey(x.Key))) throw new InvalidDataException();
-            var measured = new Dictionary<string,long>();
-            foreach (var entry in Catalog)
-            {
-                var parts=files[entry.Key].Split('|');
-                if (parts[0]!="Files verified") continue;
-                if (parts.Length!=2 || !long.TryParse(parts[1],out long bytes) || bytes<=0) throw new InvalidDataException();
-                measured.Add(entry.Key,bytes);
-                files[entry.Key]=parts[0];
-            }
-            return () => {
-                readiness = files;
-                sizes = measured;
-                CheckedAt.Text = $"Checked at {DateTime.Now:T}   ·   {sizes.Count} of {Catalog.Length} sets verified   ·   {sizes.Values.Sum()/1048576d:N1} MiB verified";
-            };
+            return InventoryResult(raw);
         });
+    }
+
+    Action InventoryResult(string raw)
+    {
+        var files = JsonSerializer.Deserialize<Dictionary<string,string>>(raw) ?? throw new InvalidDataException();
+        if (files.Count!=Catalog.Length || !files.TryGetValue("Caption",out var caption)) throw new InvalidDataException();
+        files[CaptionModel] = caption;
+        files.Remove("Caption");
+        var measured = new Dictionary<string,long>();
+        foreach (var entry in Catalog)
+        {
+            if (!files.TryGetValue(entry.Key,out var value) || value==null) throw new InvalidDataException();
+            if (value is "Missing files" or "Hash mismatch" or "Not local" or "Cannot verify") continue;
+            var parts=value.Split('|');
+            if (parts.Length!=2 || parts[0]!="Files verified" || !long.TryParse(parts[1],out long bytes) || bytes<=0)
+                throw new InvalidDataException();
+            measured.Add(entry.Key,bytes);
+            files[entry.Key]=parts[0];
+        }
+        var total=measured.Values.Sum();
+        return () => {
+            readiness = files;
+            sizes = measured;
+            CheckedAt.Text = $"Checked at {DateTime.Now:T}   ·   {sizes.Count} of {Catalog.Length} sets verified   ·   {total/1048576d:N1} MiB verified";
+        };
     }
 
     void EnableModels() => Compare.IsEnabled = VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
@@ -221,7 +239,7 @@ public sealed partial class Shell : Window
     async Task Run(string name, bool model, Func<CancellationToken,Task<Action>> execute)
     {
         if (active != null || (model && Manual.IsOn)) return;
-        if (model && name!=Inventory) selectedModel=name;
+        if (model && name!=Inventory) SelectModel(name);
         using var request = new CancellationTokenSource();
         active = request;
         discardActivity = false;
@@ -248,7 +266,7 @@ public sealed partial class Shell : Window
             Status.Text = "Worker cleanup incomplete. Result discarded.";
         }
         catch (Exception) when (request.IsCancellationRequested) { result = "Cancelled"; }
-        catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or use manual tools."; }
+        catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or choose a manual tool in Models (Alt+M)."; }
         catch (OutputLimit) { result="Token cap reached"; Status.Text=$"{name}: reply discarded. Raise the cap or ask for a shorter answer."; }
         catch (Exception)
         {
@@ -464,6 +482,7 @@ public sealed partial class Shell : Window
     {
         discardActivity = true;
         selectedModel="";
+        StorageModel.SelectedIndex=0;
         UseContext.IsChecked=false;
         ReportPath.Text = GuidePath.Text = "";
         readiness.Clear(); CheckedAt.Text = "";

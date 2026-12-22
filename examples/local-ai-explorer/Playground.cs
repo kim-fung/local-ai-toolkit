@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace Desk;
 
@@ -24,6 +26,66 @@ public sealed partial class Shell
     Dictionary<string,long> sizes = new();
     string SizeOf(string key) => sizes.TryGetValue(key,out var size) ? $"{size/1048576d:N1} MiB" : "Size unknown";
 
+    void SelectModel(string key)
+    {
+        selectedModel=key;
+        StorageModel.SelectedIndex=Array.FindIndex(Catalog,x=>x.Key==key);
+    }
+
+    void ReviewModel()
+    {
+        if (StorageModel.SelectedIndex<0) return;
+        var entry=Catalog[StorageModel.SelectedIndex];
+        var files=readiness.GetValueOrDefault(entry.Key,"Unchecked");
+        var result=outcomes.GetValueOrDefault(entry.Key,"Not run");
+        ReadinessSummary.Text=$"{files}   /   {SizeOf(entry.Key)}   /   Last run: {result}";
+        Recovery.Text=Manual.IsOn ? "Manual tools only. File checks and model runs are off in Privacy & settings." : files switch {
+            "Missing files" => "Preview acquisition to find the required files. Check again after restoring approved copies.",
+            "Hash mismatch" => "Do not use these files. Compare them with the pinned revision, then check again.",
+            "Not local" or "Cannot verify" => "Check access to local, unlinked copies of the pinned files, then retry the file check.",
+            _ when result is "Failed" or "Timed out" => "Check PowerShell 7, the cached runtime and free space. Recheck files before retrying.",
+            "Files verified" => "The files matched at the last check. Only a task run tests the CPU runtime.",
+            _ => "Check local files before trying the model, or continue without it."
+        };
+        Fallback.Content=entry.Category switch { 1=>"Open sentence extraction", 2=>"Open keyword search", _=>"Open pixel check" };
+        RulesGuide.Content=entry.Category switch { 1=>"Preview chat guide", 2=>"Preview search guide", _=>"Preview vision guide" };
+    }
+
+    void FocusFallback()
+    {
+        Control target=Catalog[StorageModel.SelectedIndex].Category switch {
+            1 => Prompt.Text.Trim().Length==0 ? Prompt : Extract,
+            2 when sources.Count==0 => Draft.Text.Length==0 ? Sample : Draft,
+            2 => Query.Text.Trim().Length==0 ? Query : Find,
+            _ => Choice
+        };
+        target.Focus(FocusState.Programmatic);
+    }
+
+    void OpenFallback()
+    {
+        if (active!=null) return;
+        var page=Catalog[StorageModel.SelectedIndex].Category;
+        Go(page);
+        Status.Text=page switch {
+            1 => "Use the Chat message and choose First sentence only. Playground text stays in Playground.",
+            2 when sources.Count==0 => "Add a source or load the sample, then choose Find keywords.",
+            2 => "Enter a term and choose Find keywords. Your collection is unchanged.",
+            _ => "Choose a drawing to inspect its red pixels. This is not a prediction."
+        };
+        FocusFallback();
+    }
+
+    void OpenRulesGuide()
+    {
+        if (active!=null) return;
+        Framework.SelectedIndex=0;
+        RuntimeChoice.SelectedIndex=0;
+        Capability.SelectedIndex=Catalog[StorageModel.SelectedIndex].Category;
+        Go(7);
+        Guide.Focus(FocusState.Programmatic);
+    }
+
     void PreviewStorage(bool cleanup)
     {
         var entry=Catalog[StorageModel.SelectedIndex];
@@ -34,7 +96,7 @@ public sealed partial class Shell
 
     string Explain(string name) => readiness.GetValueOrDefault(name) switch {
         "Missing files" => $"{name}: last check found missing assets. Review the acquisition preview in Models or use manual tools.",
-        "Hash mismatch" => $"{name}: last check found different file contents. Verify the pinned revision before retrying.",
+        "Hash mismatch" => $"{name}: last check found different file contents. Review the pins or choose a manual tool in Models (Alt+M).",
         "Not local" or "Cannot verify" => $"{name}: check local access and use unlinked files. Retry Check local files in Models.",
         _ => $"{name} failed. Check local files in Models, free space, PowerShell 7 and cached ONNX Runtime 1.28.3. " +
             (name is "Qwen" or Small ? "Try a shorter prompt and request one ASCII line." : "Try manual tools.")
@@ -43,7 +105,9 @@ public sealed partial class Shell
     void InitLab()
     {
         Filter.SelectionChanged += (_,_)=>Refresh();
-        StorageModel.SelectionChanged += (_,_)=>PlanText.Text="";
+        StorageModel.SelectionChanged += (_,_)=>{ PlanText.Text=""; ReviewModel(); };
+        Fallback.Click += (_,_)=>OpenFallback();
+        RulesGuide.Click += (_,_)=>OpenRulesGuide();
         Acquire.Click += (_,_)=>PreviewStorage(false);
         Cleanup.Click += (_,_)=>PreviewStorage(true);
         InsertExample.Click += (_,_)=>LoadExample();
