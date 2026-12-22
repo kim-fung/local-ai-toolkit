@@ -7,6 +7,7 @@ body { margin:0; color:#18365c; font:1.075rem/1.58 'Segoe UI',system-ui,sans-ser
 a { color:#164dbf; font-weight:600; text-underline-offset:.25em }
 header a { text-decoration:none; padding:.45rem 0 }
 a:hover { text-decoration:underline }
+a[href$=".md"]::after { content:" (local Markdown)"; font-size:.88em; font-weight:400 }
 .skip { position:absolute; left:-100vw; background:white; padding:1rem }
 .skip:focus { left:0; z-index:1 }
 :focus-visible { outline:3px solid #b04200; outline-offset:4px }
@@ -20,10 +21,8 @@ h3 { font-size:1.38rem; letter-spacing:-.01em }
 p+h3 { margin-top:2rem }
 .intro p { max-width:45ch; font-size:1.22rem; margin:1.35rem 0 1.6rem }
 .intro .actions { row-gap:.8rem }
-.alternatives { display:flex; flex-basis:100%; flex-wrap:wrap; gap:0 1.25rem; font-size:1rem }
 #view-task { display:none }
 #journey-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-.alternatives a { display:flex; align-items:center; min-height:44px }
 figure { margin:0 }
 figure svg { display:block; width:100% }
 .button,button { background:#1951cc; color:white; padding:.85rem 1.25rem; border:0; border-radius:6px; font:inherit; font-weight:600; cursor:pointer; text-decoration:none }
@@ -39,6 +38,8 @@ select { width:100%; min-width:0; padding:.68rem; font:inherit; color:inherit; b
 input { width:1.3rem; height:1.3rem; accent-color:#1951cc }
 pre,code { font: .96rem/1.6 Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
 #pack-command span { display:inline-block; max-width:100% }
+.output { display:block; padding:1rem; background:#eef5ff; color:#103758 }
+#activation { margin-top:1.5rem }
 pre,.request { padding:1rem; background:#eef5ff; border-left:4px solid #007965 }
 .request { margin-bottom:1rem; user-select:all }
 .jump { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem }
@@ -124,14 +125,14 @@ meter::-moz-meter-bar { background:#007965 }
 #entries section { padding-bottom:2.25rem }
 .gallery { list-style:none; padding:0; margin:0 }
 .gallery li { padding:.65rem 0 }
-.gallery a { display:flex; align-items:center; min-height:44px; width:fit-content }
+.gallery a { display:block; padding-block:.5rem; min-height:44px; width:fit-content }
 @media (min-width:801px) and (min-height:640px) {
   #library>div:first-child { position:sticky; top:2rem }
 }
 details p { margin-top:0 }
 li { margin-bottom:.8rem }
 @media (prefers-reduced-motion:no-preference) { .wire { stroke-dasharray:10 6; animation:flow 2s linear 2 } @keyframes flow { to { stroke-dashoffset:-64 } } }
-@media (max-width:77rem) {
+@media (max-width:54rem) {
   #menu:not([hidden]) { display:block }
   #menu:not([hidden])[aria-expanded=false]+nav { display:none }
   #tasks { display:grid; width:100%; grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr)); gap:0 1rem; border-top:1px solid #bfd1e6 }
@@ -154,8 +155,8 @@ li { margin-bottom:.8rem }
   .brand img { width:32px; height:32px }
   nav a { font-size:.94rem }
   .intro p { margin:1rem 0 1.25rem; font-size:1.125rem }
-  .intro .actions { display:grid; grid-template-columns:1fr 1fr; gap:0 .75rem; font-size:1rem }
+  .intro .actions { display:grid; gap:0; font-size:1rem }
   .intro .button { grid-column:1/-1; justify-content:space-between; gap:.75rem; padding:.8rem 1rem; margin-bottom:.45rem }
-  .alternatives { display:contents }
+  .intro figure { display:none }
   .intro { padding-block:2rem }
 }

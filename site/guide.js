@@ -114,8 +114,11 @@ function updateHost() {
   const [folder,host] = hosts[field('host').selectedIndex];
   field('host-check').textContent = checks[field('host').selectedIndex];
   field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
-  field('command').textContent = `./winai install -HostName ${host} -Project 'C:\\work\\MyApp'`;
-  field('command').nextElementSibling.querySelector('span').textContent = '';
+  for (const [id, action] of [['command','install'], ['verify-command','verify']]) {
+    const block = field(id);
+    block.textContent = `./winai agents ${action} --host-name ${host} --project 'C:\\work\\MyApp'`;
+    block.nextElementSibling.querySelector('span').textContent = '';
+  }
 }
 function updatePrompt() {
   const provider = field('runtime').value;
@@ -192,8 +195,9 @@ function revealTopic(hash, restoring = false) {
       chooseWorkflow();
     }
     if (!restoring) {
-      target.tabIndex = -1;
-      target.focus({preventScroll:true});
+      const destination = target === workflow ? workflow.querySelector('h3') : target;
+      destination.tabIndex = -1;
+      destination.focus({preventScroll:true});
     }
     if (wasHidden || !restoring) target.scrollIntoView();
   }
@@ -238,6 +242,11 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.addEventListener('click', event => {
     // Changed fragments go through hashchange; repeat visits need explicit recovery.
     if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      // Native repeat navigation would move focus back off the heading or summary.
+      const target = field(link.hash.slice(1));
+      if (target?.closest('#workflows > section') || target?.matches('#tutorials details[id], .trials details[id]')) {
+        event.preventDefault();
+      }
       revealTopic(link.hash);
     }
   });

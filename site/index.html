@@ -17,21 +17,19 @@
   <a class="brand" href="#main"><img src="mark.svg" width="38" height="38" alt="">Windows Local AI</a>
   <button id="menu" hidden aria-controls="tasks" aria-expanded="false">Tasks <svg width="16" height="10" aria-hidden="true"><path d="m2 2 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   <nav id="tasks" aria-label="Developer tasks">
-    <a href="#sdk">Search SDK</a><a href="#offline-pack">Offline pack</a>
-    <a href="#existing">Install skill</a><a href="#new-app">New app</a><a href="#integration">Extend app</a>
-    <a href="#explore">Explorer</a><a href="#compare">Compare</a><a href="#samples">Samples</a><a href="#library">Docs</a><a href="#help">Help</a>
+    <a href="#start">All tasks</a><a href="#existing">Install skill</a><a href="#explore">Explorer</a>
+    <a href="#samples">Samples</a><a href="#library">Docs</a><a href="#help">Help</a>
   </nav>
 </div></header>
 <main id="main">
   <div class="hero"><div class="wrap intro">
-    <div><h1>Build local AI<br>into your <span>Windows app.</span></h1>
-      <p>Start with a search that runs without a model. Or use the coding agent skill to plan a feature and the optional CLI to preview changes.</p>
-      <div class="actions"><a class="button" href="#sdk">Run the search example <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a>
-        <div class="alternatives"><a href="#start">All tasks</a><a href="#offline-pack">Check a pack</a><a href="#samples">Try a sample</a></div>
+    <div><h1>Offline search for <span>Windows apps</span></h1>
+      <p>Search three fictional notices with PowerShell. No model, SDK or coding agent required.</p>
+      <div class="actions"><a class="button" href="#demo">Try the offline demo <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a>
       </div>
     </div>
     <figure><svg viewBox="0 0 480 390" role="img" aria-labelledby="schematic">
-      <title id="schematic">Local search: an app retrieves an authorized passage on the PC, then checks a draft against its source.</title>
+      <title id="schematic">Keyword search on your PC returns a matching notice and its source.</title>
       <defs>
         <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#b8cfea"/></pattern>
         <g id="tile"><path d="M0 0 111 60 217 2v13L111 74 0 14Z" fill="#b3cbff"/><path d="m111 60 106-58v13L111 74Z" fill="#6d98fc"/><path d="M0 0 106-58 217 2 111 60Z" fill="#fff"/></g>
@@ -49,28 +47,47 @@
         <g transform="translate(373 66)"><path d="M0 0h78v52H48l-12 12V52H0Z" stroke="#007965" fill="#d2f7ea"/><path d="m15 23 6 6 11-13m8 4h23m-23 10h15" stroke="#007965" stroke-width="3"/></g>
         <g fill="#fff" stroke="#007965" stroke-width="3"><circle cx="47" cy="163" r="5"/><circle cx="239" cy="267" r="5"/><circle cx="411" cy="173" r="5"/></g>
       </g>
-      <g fill="#18365c" font-size="15" font-weight="600" text-anchor="middle"><text x="55" y="40">Source</text><text x="239" y="54">Local model</text><text x="412" y="47">Answer</text><text x="253" y="378">Your PC</text></g>
+      <g fill="#18365c" font-size="15" font-weight="600" text-anchor="middle"><text x="55" y="40">Notices</text><text x="239" y="54">Keyword search</text><text x="412" y="47">Match</text><text x="253" y="378">Your PC</text></g>
       <path d="M239 63v31" stroke="#2154bb" stroke-dasharray="3 3"/>
     </svg></figure>
   </div></div>
 
   <section class="wrap spread" id="start">
     <div><h2>Choose your first task</h2>
+      <noscript><p><a href="#demo">Offline demo</a>, <a href="#starter">.NET starter</a>, <a href="#sdk">Search SDK</a>, <a href="#offline-pack">Offline pack</a>, <a href="#new-app">New app</a>, <a href="#integration">Extend app</a> or <a href="#compare">Compare results</a>.</p></noscript>
       <div hidden id="chooser"><label for="journey">I want to</label>
-        <select id="journey" aria-controls="workflows"><option value="sdk">Run the search SDK example</option><option value="offline-pack">Check an offline pack</option><option value="existing">Install the skill</option><option value="new-app">Create a WinUI app</option><option value="integration">Extend an existing app</option><option value="explore">Try Local AI Explorer</option><option value="compare">Compare results</option></select>
-        <a id="view-task" href="#sdk">View instructions</a>
+        <select id="journey" aria-controls="workflows"><option value="demo">Try offline search</option><option value="starter">Create a .NET search app</option><option value="sdk">Run the search SDK example</option><option value="offline-pack">Check an offline pack</option><option value="existing">Install the skill</option><option value="new-app">Create a WinUI app</option><option value="integration">Extend an existing app</option><option value="explore">Try Local AI Explorer</option><option value="compare">Compare results</option></select>
+        <a id="view-task" href="#demo">View instructions</a>
         <span id="journey-status" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
       <div id="stack-picker" hidden>
         <label for="stack">Framework example</label>
         <div class="jump"><select id="stack"></select><a id="recipe" href="#tutorials">View example</a></div>
       </div>
-      <p>This page prepares text only. For CLI tasks, use PowerShell 7 at the root of a trusted full checkout. Review paths before running commands.</p>
+      <p>This page only prepares text. For CLI tasks, use PowerShell 7.4+ at the root of a trusted full checkout. Replace placeholders like <code>PATH</code> and <code>C:\work\…</code> with your own quoted local paths.</p>
       <p>No checkout? <a href="#prompt">Build a first prompt</a> here. Ask what happens to search results when a document becomes private.</p>
       <p><a href="#tutorials">Find your framework</a>, <a href="#models">compare models</a> or <a href="#routes">choose a runtime</a>.</p>
       <a href="../docs/tutorials.md">Open the tutorial index</a>
     </div>
     <div id="workflows">
+    <section id="demo"><h3>Try offline search</h3>
+      <p>On Windows, open PowerShell 7.4+ at the root of a trusted full checkout. Preview the test without compiling or running it:</p>
+      <pre id="preview-command" data-copy="Preview the keyword demo">./winai demo</pre>
+      <p>Review the <a href="../src/SearchAdapter/LocalSearch.cs">C# adapter</a>. Only if approved, compile it in memory and search the notices:</p>
+      <pre id="demo-command" data-copy="Run the approved keyword demo">./winai demo --run-local</pre>
+      <p>Expect these first two lines:</p>
+      <code class="output">garage charging: Charging is available in the garage. [notice 2]
+swimming pool: No matching notice.</code>
+      <p><strong>Both results mean success.</strong> The miss is intentional: no notice contains both “swimming” and “pool”.</p>
+      <a href="#starter">Next: create a .NET search app (optional)</a>
+    </section>
+    <section id="starter"><h3>Create a .NET search app</h3>
+      <p>From the checkout root, preview the console starter. Building it requires a stable .NET SDK 9+ with its runtime and reference pack.</p>
+      <pre id="starter-command" data-copy="Preview the .NET search starter">./winai new search --framework dotnet</pre>
+      <p>Check the proposed folder beside the checkout. To choose a different new folder, preview again with <code>--destination 'C:\work\Search'</code>, replacing the placeholder path. Only add <code>--apply</code> after approving the destination.</p>
+      <p>Review the generated README and scripts before running them. The sample searches fictional library notices without a model.</p>
+      <a href="../docs/starters.md">Starter instructions</a> or <a href="#sdk">try the JavaScript reader</a>.
+    </section>
     <section id="sdk"><h3>Run the search SDK example</h3>
       <p>With Node.js 22 or later, run the <a href="../src/Reader/reader.mjs">JavaScript reader</a> from the root of a trusted full checkout. It uses sample passages and a synthetic encoder, not a downloaded model.</p>
       <pre id="reader-command" data-copy="Run the JavaScript reader">node src/Reader/reader.mjs</pre>
@@ -87,17 +104,21 @@
     </section>
     <section id="existing"><h3>Install the skill</h3><p>Already installed? <a href="#activation">Check activation</a> before sending project details.</p><div id="agent-picker" hidden><label for="host">Your coding agent</label>
       <select id="host"><option>OpenCode</option><option>GitHub Copilot CLI</option><option>Claude Code</option><option>Codex</option></select>
-      </div><p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder into your project. Check that the entry ends up here:</p>
+      </div><p>Choose one method per project. If you already have a copy, check its location first. Both methods use this project-relative entry:</p>
       <noscript>OpenCode example below. For other agents, see the <a href="../docs/host-routes.md">host paths</a>.</noscript>
       <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
-      <p>Keep the references and scripts together. Check the active path, avoid duplicate copies and open a fresh conversation. To uninstall a manual copy, preserve any edits and remove only that folder.</p>
-      <details><summary>Prefer a managed install on Windows?</summary><p>Preview in PowerShell 7 from the checkout. Change the example path first.</p>
-        <pre id="command" data-copy="Install the skill">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
-        <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
+      <details><summary>Managed install on Windows</summary><p>Do not install over a manual copy. In PowerShell 7.4+ from the checkout, replace the placeholder path with your existing project folder and preview:</p>
+        <pre id="command" data-copy="Preview the skill install">./winai agents install --host-name OpenCode --project 'C:\work\MyApp'</pre>
+        <p>Review the destination. Only add <code>--apply</code> to install. Then verify the same project and host:</p>
+        <pre id="verify-command" data-copy="Verify the managed skill">./winai agents verify --host-name OpenCode --project 'C:\work\MyApp'</pre>
+        <p>For later previews, replace <code>agents verify</code> with <code>agents update</code>, <code>agents rollback</code> or <code>agents uninstall</code>. Review each preview before adding <code>--apply</code>. Keep private history in <code>.windows-local-ai/</code> out of source control.</p>
+      </details>
+      <details><summary>Manual copy instead</summary>
+        <p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder to the location above, keeping references and scripts together. Skip the managed commands. To uninstall, preserve edits and remove only your manual folder.</p>
       </details>
       <h3 id="activation">Check activation</h3>
       <p id="host-check" aria-live="polite">In OpenCode, check skill permissions and request windows-local-ai by name.</p>
-      <p>Confirm the agent reads the project copy of <code>SKILL.md</code>. A listing alone doesn't prove activation. If the path differs, <a href="../docs/host-routes.md">check host paths and duplicate copies</a> before continuing.</p>
+      <p>Open a fresh conversation and confirm the agent reads the project copy of <code>SKILL.md</code>. A listing alone doesn’t prove activation. If the path differs, <a href="../docs/host-routes.md">check host paths and duplicate copies</a> before continuing.</p>
       <a href="#prompt">Write your first request</a>
     </section>
     <section id="new-app"><h3>Create a WinUI knowledge app</h3>
@@ -106,7 +127,8 @@
       <pre data-copy="Create the WinUI project">./winai new knowledge --framework winui --destination 'C:\work\Demo'</pre>
       <p>Review the preview. Only append <code>--apply</code> to the second command if you want to create the project.</p>
       <details><summary>Validate, build and launch locally</summary>
-        <p>Replace the sample paths with the generated project path and an approved local package feed. Review the code and prerequisites before allowing build writes or running the app.</p>
+        <p>Before building on Windows x64, check for .NET SDK 11.0.101, its matching runtime and all 8 reviewed NuGet archives cached in an approved local feed. See the <a href="../templates/winui/feed.csv">archive list</a>. The checkout does not include the packages. Stop if any are missing.</p>
+        <p>Replace both placeholder paths with the generated project and local feed folders. Review the code before allowing build writes or running the app.</p>
         <pre data-copy="Validate the WinUI project">./winai validate --project 'C:\work\Demo'</pre>
         <pre data-copy="Build the WinUI project">./winai build --project 'C:\work\Demo' --feed 'C:\work\Feed' --apply</pre>
         <pre data-copy="Launch the WinUI project">./winai run --project 'C:\work\Demo' --run-local</pre>
@@ -212,7 +234,7 @@
     </figure>
     <p>All three produced a forbidden response. Keep drafts editable. Compare the <a href="../examples/generation-quality/README.md">eight synthetic prompts per model</a>.</p></div>
     <div><h3>Try a keyword search without a model</h3>
-    <p>In PowerShell 7.4+ on Windows, run this from the root of a trusted full checkout. It runs the C# keyword adapter on three fictional notices without network access.</p>
+    <p>First <a href="#demo">preview the demo and review the adapter</a>. Only after approval, run this in PowerShell 7.4+ on Windows from the root of a trusted full checkout.</p>
     <pre data-copy="Run the keyword demo">./winai demo --run-local</pre>
     <p>Expect a citation for garage charging and no match for a swimming pool. This checks keyword lookup, not semantic search.</p>
     <h3>Test access changes in Node.js</h3><p>With Node already installed, run this separate example from the checkout root:</p>
@@ -299,19 +321,19 @@ node examples/local-search/semantic.cjs guest ocean</pre>
         <h3>PowerShell CLI</h3>
         <details><summary>Plan an integration <small>Start with an existing app</small></summary>
           <p>Use PowerShell 7 at the root of a trusted checkout. The CLI is separate from the skill. These commands print guidance without creating files or installing anything.</p>
-          <pre>./winai guide -Goal existing
-./winai init -Goal ocr -Provider LocalOCR -HostName Codex</pre>
-          <p>For an explicit PowerShell launch, use <code>pwsh -NoProfile -File ./winai.ps1 guide -Goal existing</code>. Existing scripts can still use <code>wlai.ps1</code>.</p>
+          <pre>./winai guide --goal existing
+./winai init --goal ocr --provider LocalOCR --host-name Codex</pre>
+          <p>For an explicit PowerShell launch, use <code>pwsh -NoProfile -File ./winai.ps1 guide --goal existing</code>. Existing scripts can still use <code>wlai.ps1</code>.</p>
           <p>For a receipt app, compare a synthetic total with the printed amount before enabling export. Keep manual correction available.</p></details>
         <details><summary>Preview project analysis <small>Choose what to inspect</small></summary>
           <p>From the checkout root, preview the scope without accessing the project path:</p>
-          <pre>./winai analyze -Project 'C:\work\sample'</pre>
-          <p>Only add <code>-InspectMarkers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p>
+          <pre>./winai analyze --project 'C:\work\sample'</pre>
+          <p>Only add <code>--inspect-markers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p>
           <p>To read the selected manifest instead, <a href="#integration">plan search for .NET or Node.js</a>.</p></details>
         <details><summary>Check model compatibility and diagnose quality</summary>
           <p>Run these advisory checks from the checkout root:</p>
-          <pre>./winai models compatibility -Model compact -Goal search
-./winai diagnose -Issue quality</pre>
+          <pre>./winai models compatibility --model compact --goal search
+./winai diagnose --issue quality</pre>
           <p>Compact fits the search example. The knowledge runner needs FP32 search plus a generator. Exit zero means the lookup finished, not that the model is present or compatible. For a wrong answer, check the retrieved passage first.</p>
           <p><a href="../docs/cli.md">Read the CLI commands and permission limits</a></p></details>
       </section>
@@ -451,5 +473,5 @@ node examples/local-search/semantic.cjs guest ocean</pre>
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.59.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.69.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
 </body></html>
