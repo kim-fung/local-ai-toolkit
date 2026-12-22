@@ -69,6 +69,9 @@ foreach ($file in $packages) {
 
 $guides = Join-Path $PSScriptRoot '../plugins/windows-local-ai/skills/windows-local-ai/references'
 $score, $qualify = Get-Fragments 'windows-ml.md'
+$startup = Select-String -LiteralPath "$guides/windows-ml.md" -Pattern '`(await Microsoft\.Windows\.AI\.MachineLearning\.ExecutionProviderCatalog\.GetDefault\(\)\.RegisterCertifiedAsync\(\);)`' -CaseSensitive -AllMatches
+if (@($startup.Matches).Count -ne 1) { throw 'Expected one Windows ML registration precondition' }
+$registration = $startup.Matches[0].Groups[1].Value
 $classic, $modern = Get-Fragments 'windows-ai-apis.md'
 $source = @"
 using System;
@@ -79,7 +82,12 @@ namespace ML {
     using Microsoft.ML.OnnxRuntime;
     static class Check {
 $score
-        static async Task Qualify(string epName, string modelPath, float[] pixels) {
+        static async Task Initialize() {
+#line $($startup.LineNumber) "windows-ml.md"
+$registration
+#line default
+        }
+        static float[] Qualify(string epName, string modelPath, float[] pixels, string[] labels) {
 $qualify
         }
     }
@@ -119,4 +127,4 @@ try {
 } finally {
     Remove-Item -LiteralPath $temp.FullName -Recurse -Force
 }
-'PASS: four C# fragments compiled only; no runtime checks.'
+'PASS: four C# fragments and inline registration compiled only; no runtime checks.'

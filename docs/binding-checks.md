@@ -6,7 +6,9 @@ For maintainers only, outside the skill package. On Windows, after approving loc
 pwsh -NoProfile -File tools/test-windows-bindings.ps1 -Inspect
 ```
 
-The check reads exactly two `csharp` fences in order from each guide under `plugins/windows-local-ai/skills/windows-local-ai/references/`. In `windows-ml.md`, `Score` is a class member and the provider-selection fragment is an async method taking `epName`, `modelPath` and `pixels`. In `windows-ai-apis.md`, classic and modern OCR become separate async methods taking a `SoftwareBitmap`, a `CancellationToken` and, for classic OCR only, a `Language`. The wrapper adds imports, signatures and `#line` mappings, not replacement API implementations. Inline code, prose and other guides are outside this check.
+The check reads exactly two `csharp` fences in order from each guide under `plugins/windows-local-ai/skills/windows-local-ai/references/`. In `windows-ml.md`, `Score` checks the score count against the label count. The selection method takes `epName`, `modelPath`, `pixels` and `labels` and returns candidate scores. The script also extracts the single inline `RegisterCertifiedAsync` statement into a separate async initializer. Compilation cannot establish that startup ran before selection.
+
+In `windows-ai-apis.md`, classic and modern OCR become separate async methods taking a `SoftwareBitmap`, a `CancellationToken` and, for classic OCR only, a `Language`. The wrapper adds imports, signatures and `#line` mappings, not replacement API implementations. Other inline code, prose and other guides are outside this check.
 
 ## Local inputs and differences
 
@@ -23,6 +25,8 @@ There is no project evaluation, restore, download, installation, analyzer or sou
 ## Interpret the result
 
 On 2026-12-22, SDK 11.0.101 and reference pack 11.0.1 compiled all four fragments with the same pins and CS1701 warnings after the OCR edits. This checks the calls, not whether cancellation stops work or copied text preserves line breaks. Test both in the installed app.
+
+On 2026-12-22, SDK 11.0.101 and reference pack 11.0.1 compiled the revised four fragments and inline registration with the same pins and seven CS1701 warnings. Neither classifier outputs nor provider availability were tested.
 
 - **0 — compiled.** On 2026-12-21, SDK 11.0.101 and reference pack 11.0.1 compiled all four fragments with CS1701 warnings about assumed framework assembly matches across versions. Warnings remain visible. This says nothing about runtime resolution, package identity, activation, model readiness, UI, inference, hardware placement or correctness. No sample or generated library runs.
 - **1 — failed.** Check compiler diagnostics against the Markdown lines, then distinguish a wrapper or version mismatch from a guide error. Missing, empty or extra fences also fail. Recheck after changes to the examples or projections.

@@ -4,7 +4,7 @@
 
 If placement is unclear and changes the plan, ask: **If the NPU is unavailable, may the app classify on CPU?** Record the answer, required devices, offline boundary (including first launch), maximum missed-defect rate and response deadline. Use the project's existing permissions for ordinary edits and tests. Obtain specific permission for device inspection, provisioning and trace collection. Without access, give the procedure and mark results unverified.
 
-Sources and release examples checked 2026-12-21. The C# fragments compiled against cached 2.5.96 with assembly warnings. The 2.6.93 target below is source-reviewed; rebuild against the app's lock and test the installed binary before relying on it.
+Sources and release examples checked 2026-12-21. WinUI and registration API comparisons added 2026-12-22. The C# fragments compiled against cached 2.5.96 with assembly warnings. The 2.6.93 target below is source-reviewed; rebuild against the app's lock and test the installed binary before relying on it.
 
 ## Freeze the contract and package
 
@@ -18,42 +18,46 @@ For pretrained assets pin both the original model and the exact export. Inventor
 
 For retrieval, check whether the model returns one vector or token states. Verify input types and axes against the resolved graph. If the model card calls for masked mean pooling, ignore padding, divide by the count of included tokens and L2-normalize only as specified. Reject invalid masks and nonfinite or zero vectors. Verify token IDs independently, including continuation pieces. Rebuild indexes and compare rankings and margins on held-out queries after quantization, even if dimensions stay fixed.
 
-Adapt this C# fragment inside a class using `System`, `System.Collections.Generic`, `System.Linq` and `Microsoft.ML.OnnxRuntime`. It expects one FP32 NCHW image and one FP32 score tensor. Validate against `InputMetadata` and `OutputMetadata` first; substitute actual names and dimensions. Don't infer normalization from shape or apply softmax twice. Compare the [Learn walkthrough](https://learn.microsoft.com/windows/ai/new-windows-ml/tutorial) and [tagged ORT binding test](https://github.com/microsoft/onnxruntime/blob/v1.30.1/csharp/test/Microsoft.ML.OnnxRuntime.Tests.Common/InferenceTest.cs).
+Inside a class import `System`, `System.Collections.Generic`, `System.Linq` and `Microsoft.ML.OnnxRuntime`. Check `InputMetadata` and `OutputMetadata`: one FP32 NCHW image, one FP32 score per label. Adapt names and dimensions. Don't infer normalization or repeat softmax. Compare [WinUI tensor handling](https://learn.microsoft.com/windows/ai/models/get-started-onnx-winui), the [Learn walkthrough](https://learn.microsoft.com/windows/ai/new-windows-ml/tutorial) and [tagged ORT binding test](https://github.com/microsoft/onnxruntime/blob/v1.30.1/csharp/test/Microsoft.ML.OnnxRuntime.Tests.Common/InferenceTest.cs).
 
 ```csharp
-static float[] Score(InferenceSession session, float[] pixels)
+static float[] Score(InferenceSession session, float[] pixels, int labelCount)
 {
-    if (pixels.Length != 3 * 224 * 224)
-        throw new ArgumentException("Expected one 224x224 RGB image");
-    using var image = OrtValue.CreateTensorValueFromMemory<float>(
-        pixels, new long[] { 1, 3, 224, 224 });
-    var feeds = new Dictionary<string, OrtValue> { ["image"] = image };
+    const int side = 224;
+    if (labelCount < 1 || pixels.Length != 3 * side * side)
+        throw new ArgumentException("Check labels and RGB crop");
+    long[] layout = { 1, 3, side, side };
+    using var crop = OrtValue.CreateTensorValueFromMemory<float>(pixels, layout);
     using var run = new RunOptions();
-    using var outputs = session.Run(run, feeds, new[] { "scores" });
-    return outputs[0].GetTensorDataAsSpan<float>().ToArray();
+    var feeds = new Dictionary<string, OrtValue> { ["image"] = crop };
+    using var batch = session.Run(run, feeds, new[] { "scores" });
+    var row = batch[0].GetTensorDataAsSpan<float>();
+    if (row.Length != labelCount) throw new InvalidOperationException("Label mismatch");
+    foreach (float score in row)
+        if (!(score >= float.MinValue && score <= float.MaxValue))
+            throw new InvalidOperationException("Invalid defect score");
+    return row.ToArray();
 }
 ```
 
-Start with `using var cpu = new InferenceSession(modelPath);` without accelerator options. Verify CPU placement. Call `Score(cpu, pixels)` for each fixture; reject wrong output lengths or nonfinite values before mapping scores to labels. Keep the input buffer unchanged during the call. Load and run off the UI thread, reuse the session, bound queued work and discard canceled results. Wait for active runs before disposal.
+Verify CPU placement with `using var cpu = new InferenceSession(modelPath);`. Run `Score(cpu, pixels, labelCount: labels.Length)` per fixture. Keep pixels unchanged during inference. Load and run off-thread, reuse sessions, bound queues and discard canceled results. Drain before disposal.
 
 ## Choose a provider without promising placement
 
 Check the [EP and driver matrix](https://learn.microsoft.com/windows/ai/new-windows-ml/supported-execution-providers). Downloadable catalog providers require Windows 11 24H2 (build 26100) or newer. Included CPU and DirectML have different requirements. Catalog compatibility isn't installation. For disconnected startup, [register installed certified EPs](https://learn.microsoft.com/windows/ai/new-windows-ml/register-execution-providers) once during initialization. Only in an approved connected setup may you substitute [EnsureAndRegisterCertifiedAsync](https://learn.microsoft.com/windows/ai/new-windows-ml/initialize-execution-providers); it may download and install providers.
 
-In an async qualification method, supply `epName` from the approved configuration and reuse the same `modelPath` and `pixels`. This [explicit selection](https://learn.microsoft.com/windows/ai/new-windows-ml/select-execution-providers) example refuses ambiguous matches; for multiple adapters require a verified device mapping.
+Precondition for [explicit selection](https://learn.microsoft.com/windows/ai/new-windows-ml/select-execution-providers): successful registration. At disconnected startup use [the offline call](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.machinelearning.executionprovidercatalog.registercertifiedasync): `await Microsoft.Windows.AI.MachineLearning.ExecutionProviderCatalog.GetDefault().RegisterCertifiedAsync();`. In a separate method returning `float[]`, pass the approved `epName`, same `modelPath`, `pixels` and `labels`. Multiple adapters require verified mapping.
 
 ```csharp
 var env = OrtEnv.Instance();
-var catalog = Microsoft.Windows.AI.MachineLearning.ExecutionProviderCatalog.GetDefault();
-await catalog.RegisterCertifiedAsync();
-var devices = env.GetEpDevices().Where(d => d.EpName == epName &&
-    d.HardwareDevice.Type == OrtHardwareDeviceType.NPU).ToArray();
-if (devices.Length != 1)
-    throw new InvalidOperationException("Need exactly one matching NPU");
+var approved = env.GetEpDevices().Where(d => d.EpName == epName);
+var npus = approved.Where(d => d.HardwareDevice.Type == OrtHardwareDeviceType.NPU).ToArray();
+if (npus.Length == 0) throw new InvalidOperationException("NPU unavailable");
+if (npus.Length > 1) throw new InvalidOperationException("Map scanner to adapter");
 using var options = new SessionOptions();
-options.AppendExecutionProvider(env, devices, new Dictionary<string, string>());
+options.AppendExecutionProvider(env, npus, new Dictionary<string, string>());
 using var candidate = new InferenceSession(modelPath, options);
-var scores = Score(candidate, pixels);
+return Score(candidate, pixels, labelCount: labels.Length);
 ```
 
 Test GPU separately with its corresponding device type and supported options. A preference policy such as `PREFER_NPU` permits other outcomes. Even explicit selection can leave graph work on CPU. **This example measures a candidate, not an NPU-only enforcement mechanism.** If execution elsewhere is forbidden, don't run production inputs without a validated fail-closed configuration.
