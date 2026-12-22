@@ -8,6 +8,8 @@ For noninteractive use, supply -Goal with guide or recommend.
   help | --version                         (-RunLocal and --run-local are equivalent)
   new [CAPABILITY]                         [--framework winui|dotnet|electron] [--destination PATH] [--apply]
   add CAPABILITY                           --project PATH [--framework NAME] [--apply] (separate sibling project)
+  plan CAPABILITY                          --project PATH [--inspect-project]
+  add search                               --project PATH --integrate [--undo] (--plan | --apply --expected-plan ID)
   build                                    --project PATH [--feed PATH] [--apply]
   run                                      --project PATH [--run-local] [--smoke]
   validate                                 --project PATH
@@ -21,7 +23,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   compare                                  --model ID --other ID
   guide                                    [-Goal existing|install|winui|search|vision|chat|performance|release]
   init                                     [-Goal NAME] [-Provider NAME] [-HostName HOST]
-  analyze                                  -Project PATH [-InspectMarkers]
+  analyze                                  --project PATH [--inspect-markers | --inspect-project]
   diagnose                                 [-Issue setup|assets|quality|speed|skill]
   models compatibility                     -Model vision|search|compact|Small|Medium|Hybrid -Goal vision|search|chat|knowledge
   recommend                                [-Goal chat|search|knowledge|vision|ocr|speech|onnx] [-Provider NAME]
@@ -65,7 +67,7 @@ try {
     $aliases=@{'agents install'='install';'agents verify'='doctor';'explain'='recommend'}
     if ($aliases.ContainsKey($command)) { $command=$aliases[$command] }
     $capability=$null
-    if ($words.Count -eq 2 -and $words[0] -in 'new','add') {
+    if ($words.Count -eq 2 -and $words[0] -in 'new','add','plan') {
         $capability=$words[1]
         $command=$words[0]
     }
@@ -81,7 +83,8 @@ try {
     $tasks=@{vision='Vision';search='Retrieval';compact='Compact';all='All'}
     switch ($command) {
         'new' { $optional='Framework','Destination'; $grant='Apply' }
-        'add' { $required=@('Project'); $optional=@('Framework'); $grant='Apply' }
+        'add' { $required=@('Project'); $optional='Framework','ExpectedPlan'; $grant='Apply'; $flags='Plan','Integrate','Undo' }
+        'plan' { $required=@('Project'); $grant='InspectProject' }
         'build' { $required=@('Project'); $optional=@('Feed'); $grant='Apply' }
         'run' { $required=@('Project'); $grant='RunLocal'; $flags=@('Smoke') }
         'validate' { $required=@('Project') }
@@ -102,7 +105,7 @@ try {
         }
         'models list' {}
         'init' { $optional='Goal','Provider','HostName' }
-        'analyze' { $required=@('Project'); $grant='InspectMarkers' }
+        'analyze' { $required=@('Project'); $grant='InspectMarkers'; $flags=@('InspectProject') }
         'diagnose' { $optional=@('Issue') }
         'models compatibility' { $required='Model','Goal' }
         'guide' { $optional=@('Goal') }
@@ -137,7 +140,7 @@ try {
         if ($token -cmatch '\A-([A-Za-z]+)\z') { $key=$Matches[1] }
         elseif ($token -cmatch '\A--([A-Za-z]+(?:-[A-Za-z]+)*)\z') {
             $key=$Matches[1]
-            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages'}
+            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages';'inspect-project'='InspectProject';'expected-plan'='ExpectedPlan'}
             if ($longNames.ContainsKey($key)) { $key=$longNames[$key] }
             elseif ($key.Contains('-')) { Reject-Usage 'Unknown long option' }
         } else { Reject-Usage 'Expected a named option' }
@@ -153,6 +156,15 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
+    if ($command -eq 'plan' -or ($command -eq 'analyze' -and $options.InspectProject) -or
+        ($command -eq 'add' -and ($options.Integrate -or $options.Plan -or $options.Undo -or $options.ExpectedPlan))) {
+        if ($options.InspectMarkers -or $options.Framework) { Reject-Usage 'Use a single inspection scope. Integration detects the framework.' }
+        . "$PSScriptRoot/tools/starter.ps1"
+        . "$PSScriptRoot/tools/inspect-project.ps1"
+        . "$PSScriptRoot/tools/integration.ps1"
+        Invoke-Integration -Action $command -Capability $capability @options
+        exit 0
+    }
     if ($command -in 'new','add','build','run','validate','export') {
         . "$PSScriptRoot/tools/starter.ps1"
         Invoke-Starter -Action $command -Capability $capability @options
