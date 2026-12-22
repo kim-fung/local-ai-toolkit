@@ -2,11 +2,13 @@
 
 ## What would leave the repository?
 
-The [allowlist](../tools/collection.ps1) and [packager](../tools/package-all.ps1) describe three standalone skills, a plugin and a catalog archive. Their inputs are Markdown, PowerShell and JSON. The list excludes examples, model files, runtime binaries, repository-level license files and this page. The tracked source review found no root distribution license. A future root license alone would miss independently copied skill folders.
+The [allowlist](../tools/collection.ps1) and [packager](../tools/package-all.ps1) describe three standalone skills, a plugin and a catalog archive. Original material travels with the MIT license and scope notice at each delivery root, including the nested standalone folders. The skill archives exclude examples, model files, runtime binaries and this page. The separate source exports carry their own root copies. Generated starters receive both texts. Individual integration adapters carry the MIT grant inline. If copying substantial portions of an example or template by hand, include the license as well.
 
-Before distribution, review the provenance of prose, scripts, code fences, templates and synthetic fixtures. Identify copied or adapted portions and their exact sources. Links alone do not establish permission to import content. Add approved license and notice files to every applicable delivery route, updating the allowlist, verification and packaging tests together. Inspect each extracted archive and direct folder independently.
+The local source review found no confirmed bundled third-party implementation or model weights. The two site screenshots show project windows with fictional data. The small PNG embedded in the .NET starter represents a generated solid-red test image. Provenance of illustrative C# snippets in the three SDK guides and upstream-derived model templates still needs individual review. A link identifies a source; it does not establish permission to reproduce its contents. Keep the exact upstream notices with any incorporated third-party material.
 
 ## Inputs to review separately
+
+The [meeting example](../examples/meeting-assistant/README.md) records the specific whisper.cpp executable and Whisper Tiny English model, sources, terms, sizes and digests. Neither the runtime ZIP nor the model is included. If a future package bundles them, review the binary distribution and underlying model notices separately. The same principle applies to the optional PDF wheel, native libraries and SDK packages. Do not treat the project copyright as ownership of another party's artifacts.
 
 The [Qwen trial](../examples/cached-qwen/README.md) includes project-authored inference code and a manifest of locally observed digests. No cached weights, tokenizer files, original model templates, service binaries or runtime DLLs belong in a release. Before any third-party delivery, review each upstream model, export terms, template and tokenizer rights, permitted cache reuse and local implementation provenance independently. Success on the developer's machine grants no redistribution rights.
 

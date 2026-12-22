@@ -2,6 +2,8 @@
 
 Build offline search, chat, OCR, image descriptions and transcription into Windows apps with your coding agent. Keep your existing framework and runtime, or compare Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime and other [local providers](docs/providers.md).
 
+**0.33.0-preview.2 · Local preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+
 ## Choose a starting point
 
 | I want to… | Start here |
@@ -36,6 +38,8 @@ For other hosts, use the [folder matrix](docs/host-routes.md). [Verification](pl
 
 ## Extend an existing app
 
+Keep the app **outside this toolkit**. For example, use `C:\work\Reader` alongside `C:\work\windows-local-ai`, never inside it. The CLI refuses in-place edits under its own checkout.
+
 ```powershell
 ./winai plan search --project 'C:\work\Reader'
 ./winai add search --project 'C:\work\Reader' --integrate --plan
@@ -51,6 +55,10 @@ For new apps, preview `./winai new knowledge --framework winui`, `./winai new ch
 
 After [building Local AI Explorer](examples/local-ai-explorer/README.md), open it with `./winai examples run explorer --run-local`. Compare results, inspect sources and use **Developer** to preview starter code. Model actions require separate choices. See [tutorials](docs/tutorials.md) and [performance dashboard](examples/performance-dashboard/index.html) for limitations.
 
-The coding agent has its own data policies. Local app inference does not guarantee local agent processing. Use synthetic examples, review provider settings and avoid private files in trials. This candidate has no approved distribution license. Do not redistribute or publish it.
+The coding agent has its own data policies. Local app inference does not guarantee local agent processing. Use synthetic examples, review provider settings and avoid private files in trials.
+
+## License
+
+Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Separately acquired models, runtimes, datasets and other third-party materials have their own terms. See [NOTICE.md](NOTICE.md). Official publication and third-party review are still pending.
 
 [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Reporting concerns](SECURITY.md)
