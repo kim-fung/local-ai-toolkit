@@ -39,6 +39,8 @@ try {
     Run-Script 'tools/test-cli.ps1'
     Run-Script 'tools/test-agents.ps1'
     Run-Script 'tools/test-catalog.ps1'
+    Run-Script 'tools/test-distribution.ps1'
+    if ($IsWindows) { Run-Script 'examples/winui-local-ai/test-feed.ps1' }
     Run-Script 'tools/test-starter.ps1'
     Run-Script 'tools/check-sources.ps1'
     Run-Script 'tools/check-sdk-contracts.ps1'
@@ -59,15 +61,17 @@ try {
     Run-Script 'examples/knowledge/test.ps1'
     Run-Script 'examples/generation-quality/test.ps1'
     Run-Script 'examples/retrieval-quality/test.ps1'
-    if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
+    if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples. SDK consumers, generated apps, integrations and adapter suites also skipped.' }
     else {
         Run-Script 'examples/private-notes/test.ps1'
         Run-Script 'src/test.ps1' @('-WithNode')
+        Run-Script 'tools/test-sdk-consumers.ps1'
         Run-Script 'tools/test-generated.ps1'
         Run-Script 'tools/test-integration.ps1' @('-BuildFixtures')
         Run-Script 'tools/test-feature-adapters.ps1' @('-BuildFixtures')
         Run-Script 'tools/test-media-adapters.ps1' @('-BuildFixtures')
         Run-Script 'examples/node-semantic/test.ps1'
+        Run-Script 'tools/test-semantic-directory.ps1'
         if ($IsWindows) {
             Run-Check 'Build local CLI for parity tests' 'dotnet' @('build','cli/winai.csproj','-c','Release','--disable-build-servers')
             Run-Script 'cli/test.ps1'
@@ -84,6 +88,7 @@ try {
         Run-Check 'Recorded performance dashboard' 'node' @('examples/performance-dashboard/test.cjs')
         if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }
         if ($IsWindows -and $PSVersionTable.PSVersion -ge [version]'7.5') { Run-Script 'examples/image-organizer/test.ps1' }
+        else { Write-Output 'SKIPPED: Image Organizer requires Windows and PowerShell 7.5 or newer.' }
         if ($BuildDesktop) {
             Run-Check 'Knowledge Explorer' 'dotnet' @('build','examples/knowledge-explorer','-c','Release','--disable-build-servers')
             Run-Check 'Receipt Review offline restore' 'dotnet' @('restore','examples/receipt-review','--configfile','examples/receipt-review/NuGet.Config')

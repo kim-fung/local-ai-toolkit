@@ -2,6 +2,8 @@
 
 Original material is licensed under [MIT](../LICENSE), credited to `Copyright (c) 2026 Windows Local AI contributors`. The [scope notice](../NOTICE.md) does not replace third-party notices. This inventory records dependency and notice checks, not legal clearance.
 
+**Publication hold.** All unresolved provenance, rights and notice questions below block the affected delivery routes. Run the [offline distribution check](distribution.md) to see the open actions. Private testing, matching file hashes and passing package checks do not resolve them. Obtain explicit release approval for the exact artifact and destination after review.
+
 Additional local experiments use [Foundry Local native packages](foundry-build.md), [ViT-GPT2 caption assets](../examples/local-caption/README.md) and [local chat](../examples/chat-console/README.md). Review the exact native binaries, transitive notices, upstream model and conversion, tokenizer, training data and selected quantization separately. These assets and temporary runtimes are excluded from both the skills and local export.
 
 ## What would leave the repository?
@@ -23,6 +25,9 @@ Paths below are relative to the repository root; packaging recipes select differ
 | Other Qwen prompt construction | `examples/genai-direct/Program.cs` encodes the MAPLE request with an empty thinking prefix; `examples/larger-model/run.ps1` uses a user turn without the system message for Qwen3-4B. Compare these literals with each actual conversion's template, not just the base card. Check published responses such as the Garden and Orbit excerpts in the cached trial separately from the synthetic prompts. |
 | `site/office-guide.png` and `site/explorer.png` | Unmodified app captures from `winui-local-ai` Release `guide.png` (fictional parking notice; layout crop only) and `local-ai-explorer` Release `home.png` (synthetic starter). Confirm capture authority, visible OS controls, icons, font and brand use, and absence of private data before reuse. These are not skill assets. |
 | `templates/dotnet/Program.cs` | The inline `image` is described as a generated solid-red test PNG, not a gallery capture. The starter copies it into generated code. Retain a reproducible generator or creation record; the encoded bytes alone cannot establish authorship. |
+| `templates/inputs.json` and `tools/project-entry.ps1` | Compare the .NET, Electron and WinUI starter inputs and shared launcher with generated files. Trace UI code and copied assets, including Electron scripts; review the WinUI feed and lock separately from what a build installs. |
+| `models/catalog/catalog.json` | Compare descriptions, aliases, license summaries and recorded observations with the original sources. Check rights to reuse metadata separately from permission to acquire or distribute a model. |
+| `site/mark.svg` and guide sources | Confirm the mark's origin, brand use and attribution for reused page content. Check the two PNG captures separately. |
 
 For each unresolved snippet or template, retain a dated comparison with the exact upstream file, revision, applicable code or content license, modifications and required credit. If that cannot be established, remove or independently replace it and repeat the review. Put required notices inside **every** affected standalone folder as well as any enclosing distribution; a link to this page outside the archive is not sufficient.
 

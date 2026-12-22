@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.69.0-preview.1
+
+- Try the [offline demo](README.md#try-offline-search-without-a-model), then preview a .NET search project. Search starters now require all terms in a single notice, including short terms.
+- Choose [managed or manual installation](docs/install.md). Managed editor routes share the Copilot project folder. Review older starter files before upgrading.
+- Copy the [source libraries](docs/components.md) with their declared dependencies. JavaScript keyword search now matches both lowercase forms of Greek sigma. Undo still recognizes the previous unmodified adapter.
+- Check [model evidence](docs/catalog.md) separately from runtime readiness. A cached model alone cannot establish zero-network startup.
+- Review the [WinUI prerequisites](examples/winui-local-ai/README.md) before building and check [distribution restrictions](docs/distribution.md) before sharing.
+
 ## 0.59.0-preview.1
 
 - Start with a model-free keyword search and compare the actual output with the [quick start](README.md#try-offline-search-without-a-model).

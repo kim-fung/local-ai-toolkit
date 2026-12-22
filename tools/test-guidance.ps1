@@ -19,6 +19,8 @@ $assertions = @{
     '../windows-local-ai-migrate/SKILL.md' = @('stop before loading recipes')
     '../windows-local-ai-verify/references/verification.md' = @('1.27','38 assigned','missing exporter','stop only that capture','opaque')
 }
+$assertions['references/foundry-local.md'] += @('Stop before manager creation','ProcessInfo','CatalogUrls.{0,20}defaults to Azure','pre-initialization guarantee')
+$assertions['references/windows-ai-apis.md'] += @('line-item arithmetic','human confirmation','cancellable asynchronous recognition')
 $assertions['references/integration.md'] += @('stalled open','Dispose late handles','resource cap','old failure evict')
 $assertions['SKILL.md'] += @('rollback trigger.{0,60}one new wrong quantity','prompts, embeddings, history and diagnostics','Project scaffolding')
 $assertions['references/integration.md'] += @('empty directory without implicit restore','deterministic fake','outside source control')
