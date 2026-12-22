@@ -2,6 +2,10 @@
 
 A desktop app proposes bundling a fictional text reader for a mixed x64 and Arm64 fleet. Compare two workloads and check both packages before scheduling target tests. Run from the repository root with PowerShell 7. The scripts read synthetic manifests only. They need no additional modules, inventory, downloads, model files or elevation.
 
+**Memory budgets:** 2,048 MiB on x64 and 1,536 MiB on Arm64. A model's file size cannot predict peak memory. Measure the largest supported input and intended concurrency on each approved target before shipping. A blocked scenario is an expected result in this exercise.
+
+Read `$LASTEXITCODE` in the same PowerShell session immediately after each `pwsh` call. A terminal wrapper may report a generic failure code instead. Exit 2 with `BLOCKED: memory` is a policy decision. A missing script, unexpected output or any other failure is a reason to stop and investigate.
+
 ```powershell
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1 -Scenario long-context
