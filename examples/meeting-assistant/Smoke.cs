@@ -33,11 +33,29 @@ public sealed partial class MeetingWindow
             Editor.SelectedText = "Thursday";
             await Task.Delay(150);
             Check(bodies[3].Text.Contains("Thursday"));
+            stage = "cancel import";
+            Import();
+            Check(pending == Pending.Import && Dirty && Editor.IsReadOnly);
+            await Capture("unsaved");
+            CancelPending();
+            Check(Editor.Text.Contains("Thursday") && Dirty && !Editor.IsReadOnly);
+            stage = "cancel native close";
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            Check(process.CloseMainWindow());
+            await Task.Delay(350);
+            Check(pending == Pending.Close && Dirty);
+            CancelPending();
+            Check(Dirty && Editor.Text.Contains("Thursday"));
+            stage = "failed import after discard";
             Filename.Text = "../sample.txt";
             Import();
-            Check(Status.Text.StartsWith("Not imported") && Editor.Text.Contains("Thursday"));
-            stage = "export";
-            var path = Path.Combine(Cache(), Export()!);
+            ContinuePending(false);
+            Check(Status.Text.StartsWith("Not imported") && Editor.Text.Contains("Thursday") && Dirty);
+            stage = "export then import";
+            Filename.Text = "sample.txt";
+            Import();
+            var path = Path.Combine(Cache(), ContinuePending(true)!);
+            Check(!Dirty && Editor.Text.Contains("Friday"));
             var md = File.ReadAllText(path);
             Check(md.Contains("## Transcript") && md.Contains("Thursday") && md.Contains("[00:00:46]"));
             File.Delete(path);
@@ -46,6 +64,14 @@ public sealed partial class MeetingWindow
             await Task.Delay(150);
             Check(!Save.IsEnabled && bodies.All(b => b.Text == ""));
             await Capture("invalid");
+            stage = "failed export blocks close and import";
+            var invalid = Editor.Text;
+            foreach (var action in new[] { Pending.Close, Pending.Import })
+            {
+                Check(NeedsConfirmation(action));
+                Check(ContinuePending(true) == null && Status.Text.StartsWith("Not saved"));
+                Check(Dirty && Editor.Text == invalid && !Editor.IsReadOnly && pending == Pending.None);
+            }
             Editor.Text = "";
             await Task.Delay(150);
             Check(!Save.IsEnabled);
@@ -53,11 +79,15 @@ public sealed partial class MeetingWindow
             Query.Text = "";
             Filename.Text = "sample.txt";
             Import();
-            Check(Save.IsEnabled && bodies[3].Text.Contains("Friday"));
-            if (Environment.GetCommandLineArgs().Contains("--actual"))
+            Check(pending == Pending.Import);
+            ContinuePending(false);
+            Check(!Dirty && Save.IsEnabled && bodies[3].Text.Contains("Friday"));
+            var command = Environment.GetCommandLineArgs();
+            var actual = Array.IndexOf(command, "--actual");
+            if (actual >= 0)
             {
                 stage = "speech";
-                Filename.Text = "speech.txt";
+                Filename.Text = command[actual + 1];
                 Import();
                 Check(Editor.Text.Contains("library", StringComparison.OrdinalIgnoreCase) &&
                     bodies[3].Text.Contains("Friday") && bodies[2].Text.Contains("books"));
@@ -66,14 +96,20 @@ public sealed partial class MeetingWindow
             AppWindow.Resize(new Windows.Graphics.SizeInt32(560, 740));
             await Capture("narrow");
             Check(Microsoft.UI.Xaml.Controls.Grid.GetRow(Draft) == 1);
+            stage = "discard and close";
+            Editor.Text += " unsaved";
+            Check(NeedsConfirmation(Pending.Close));
             Environment.ExitCode = 0;
+            ContinuePending(false);
         }
         catch (Exception ex)
         {
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "failure.txt"), $"{stage}: {ex.GetType().Name}");
             Environment.ExitCode = 1;
+            baseline = Editor.Text;
+            pending = Pending.None;
+            Close();
         }
-        finally { Close(); }
     }
 
     async Task Capture(string name)

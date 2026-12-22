@@ -15,7 +15,7 @@
                         <TextBox x:Name="Filename" Text="sample.txt" AutomationProperties.Name="Transcript filename" />
                         <Button Grid.Column="1" x:Name="Open" Content="Import" />
                     </Grid>
-                    <TextBlock Text="Use sample.txt or a .txt file in .local (speech.txt after the Whisper test). Import replaces edits." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="Use sample.txt or enter a .txt filename from .local, including the name printed by Whisper." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <TextBox x:Name="Query" PlaceholderText="Find in transcript" AutomationProperties.Name="Find in transcript" />
@@ -24,6 +24,14 @@
                     <TextBox x:Name="Editor" AutomationProperties.Name="Timestamped transcript" AcceptsReturn="True" Height="270" Padding="12" FontSize="16" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto" IsSpellCheckEnabled="False" />
                     <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     <Button x:Name="Save" Content="Export Markdown" Style="{ThemeResource AccentButtonStyle}" />
+                    <StackPanel x:Name="Confirm" Visibility="Collapsed" Spacing="8">
+                        <TextBlock x:Name="Prompt" TextWrapping="Wrap" Style="{ThemeResource BodyStrongTextBlockStyle}" AutomationProperties.LiveSetting="Assertive" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button x:Name="Cancel" Content="Cancel" />
+                            <Button x:Name="Keep" Content="Export" Style="{ThemeResource AccentButtonStyle}" />
+                            <Button x:Name="Discard" Content="Discard" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" x:Name="Draft" Spacing="10">
                     <TextBlock Text="Draft notes" Style="{ThemeResource SubtitleTextBlockStyle}" />

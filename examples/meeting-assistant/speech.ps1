@@ -45,7 +45,8 @@ try {
         }
         if (!$lines) { throw 'Missing timestamped output' }
         [IO.File]::WriteAllLines("$run\speech.txt", [string[]]$lines)
-        [IO.File]::Move("$run\speech.txt", "$cache\speech.txt", $true)
-        'Import speech.txt in Meeting notes.'
+        $destination = Join-Path $cache ("speech-{0}.txt" -f [guid]::NewGuid().ToString('N'))
+        [IO.File]::Move("$run\speech.txt", $destination, $false)
+        $destination
     } finally { $p.Dispose() }
 } finally { Remove-Item -LiteralPath $run -Recurse -Force }

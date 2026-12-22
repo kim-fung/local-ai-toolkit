@@ -22,6 +22,11 @@ public sealed partial class MeetingWindow : Window
     readonly string cache = Path.GetFullPath("../../../.local", AppContext.BaseDirectory);
     readonly TextBlock[] bodies;
     int offset;
+    string baseline = "";
+    bool Dirty => Editor.Text != baseline;
+    enum Pending { None, Import, Close }
+    Pending pending;
+    bool closed;
 
     public MeetingWindow()
     {
@@ -48,6 +53,11 @@ public sealed partial class MeetingWindow : Window
         Open.Click += (_, _) => Import();
         Save.Click += (_, _) => Export();
         Find.Click += (_, _) => Search();
+        Cancel.Click += (_, _) => CancelPending();
+        Keep.Click += (_, _) => ContinuePending(true);
+        Discard.Click += (_, _) => ContinuePending(false);
+        AppWindow.Closing += (_, e) => e.Cancel = NeedsConfirmation(Pending.Close);
+        Closed += (_, _) => closed = true;
         Import();
         if (Environment.GetCommandLineArgs().Contains("--smoke"))
         {
@@ -58,13 +68,16 @@ public sealed partial class MeetingWindow : Window
 
     void Refresh()
     {
+        // TextChanged can still be queued when the native window is destroyed.
+        if (closed) return;
+        Title = Dirty ? "Meeting notes — Unsaved edits" : "Meeting notes";
         offset = 0;
         try
         {
             var notes = Minutes.Extract(Editor.Text);
             for (int i = 0; i < bodies.Length; i++) bodies[i].Text = notes[i];
             Save.IsEnabled = true;
-            Status.Text = "Export to .local to keep your changes.";
+            Status.Text = Dirty ? "Unsaved edits. Export to .local to keep your changes." : "Markdown exports go to .local.";
         }
         catch (InvalidDataException ex)
         {
@@ -76,9 +89,66 @@ public sealed partial class MeetingWindow : Window
 
     void Import()
     {
+        if (!NeedsConfirmation(Pending.Import)) LoadTranscript();
+    }
+
+    bool NeedsConfirmation(Pending action)
+    {
+        if (pending != Pending.None) return true;
+        if (!Dirty) return false;
+        pending = action;
+        Prompt.Text = action == Pending.Close ? "Export edits before closing?" : "Export edits before importing?";
+        Editor.IsReadOnly = true;
+        Filename.IsEnabled = Open.IsEnabled = Query.IsEnabled = Find.IsEnabled = false;
+        Save.Visibility = Visibility.Collapsed;
+        Confirm.Visibility = Visibility.Visible;
+        Cancel.Focus(FocusState.Programmatic);
+        return true;
+    }
+
+    void CancelPending()
+    {
+        pending = Pending.None;
+        Confirm.Visibility = Visibility.Collapsed;
+        Save.Visibility = Visibility.Visible;
+        Editor.IsReadOnly = false;
+        Filename.IsEnabled = Open.IsEnabled = Query.IsEnabled = Find.IsEnabled = true;
+        Editor.Focus(FocusState.Programmatic);
+        Refresh();
+    }
+
+    string? ContinuePending(bool export)
+    {
+        var action = pending;
+        if (action == Pending.None) return null;
+        var saved = export ? Export() : null;
+        if (export && saved == null)
+        {
+            var error = Status.Text;
+            CancelPending();
+            Status.Text = error;
+            return null;
+        }
+        if (action == Pending.Import)
+        {
+            CancelPending();
+            LoadTranscript();
+        }
+        else
+        {
+            pending = Pending.None;
+            baseline = Editor.Text;
+            Close();
+        }
+        return saved;
+    }
+
+    void LoadTranscript()
+    {
         try
         {
             Editor.Text = Minutes.Import(Filename.Text == "sample.txt" ? AppContext.BaseDirectory : Cache(), Filename.Text);
+            baseline = Editor.Text;
             Refresh();
         }
         catch (InvalidDataException ex) { Status.Text = "Not imported. " + ex.Message; }
@@ -96,6 +166,8 @@ public sealed partial class MeetingWindow : Window
         try
         {
             var name = Minutes.Export(Cache(), Editor.Text);
+            baseline = Editor.Text;
+            Title = "Meeting notes";
             Status.Text = "Saved .local/" + name;
             return name;
         }
