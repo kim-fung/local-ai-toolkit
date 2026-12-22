@@ -1,22 +1,24 @@
-# Optional PowerShell CLI
+# winai · project-local PowerShell CLI
 
-Run [wlai.ps1](../wlai.ps1) from a trusted checkout with PowerShell 7. The CLI stays in the checkout; installing a skill does not install a command. Use a fresh process as shown. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
+Open PowerShell 7 on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./winai` to [winai.ps1](../winai.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. Existing scripts using [wlai.ps1](../wlai.ps1) forward their arguments and exit codes to the same implementation.
+
+For automation or another shell with PowerShell 7 installed, use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 help
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models list
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples list
+./winai help
+./winai models list
+./winai examples list
 ```
 
-Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. No download, service, custom input or arbitrary script option is exposed. `pwsh -NoProfile -File ./wlai.ps1 guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `install`, `vision`, `chat`, `performance`, `release`.
+Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. No download, service, custom input or arbitrary script option is exposed. `./winai guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `vision`, `chat`, `performance`, `release`.
 
 ## Start with an existing project
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 guide -Goal existing
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 init -Goal ocr -Provider LocalOCR -HostName Codex
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 analyze -Project 'C:\work\sample'
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 diagnose -Issue quality
+./winai guide -Goal existing
+./winai init -Goal ocr -Provider LocalOCR -HostName Codex
+./winai analyze -Project 'C:\work\sample'
+./winai diagnose -Issue quality
 ```
 
 `init` prints an integration plan, not a scaffold. All options are optional. Choose a `recommend` goal below, name your current provider with that goal, and optionally select a host for a skill preview. Nothing is installed. For a receipt app, for example, first test recognition on synthetic receipts and keep manual correction available.
@@ -26,8 +28,8 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 diagnose -Issue quality
 ## Match a model to a task
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models compatibility -Model compact -Goal search
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models compatibility -Model Medium -Goal knowledge
+./winai models compatibility -Model compact -Goal search
+./winai models compatibility -Model Medium -Goal knowledge
 ```
 
 This compares **example roles**, not installed files or hardware. `vision` is for fixed labels; `search` and `compact` are retrieval packs. `Small`, `Medium` and `Hybrid` are Qwen generation choices for `chat`. The `knowledge` runner needs both `search` (FP32) and one Qwen choice; Compact is not interchangeable there. A partial fit or unsupported pairing is still a completed advisory lookup (exit 0), not a readiness signal. Verify assets separately below.
@@ -35,14 +37,14 @@ This compares **example roles**, not installed files or hardware. `vision` is fo
 ## Choose a route and check prerequisites
 
 ```powershell
-pwsh -NoProfile -File ./wlai.ps1 recommend
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 recommend -Goal knowledge
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 recommend -Goal chat -Provider Ollama
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 readiness
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 report
+./winai recommend
+./winai recommend -Goal knowledge
+./winai recommend -Goal chat -Provider Ollama
+./winai readiness
+./winai report
 ```
 
-`readiness` prints a checklist. **Only after approving both checks**, run `pwsh -NoProfile -NonInteractive -File ./wlai.ps1 readiness -Inspect`. This runs [Windows inventory](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
+`readiness` prints a checklist. **Only after approving both checks**, run `./winai readiness -Inspect`. This runs [Windows inventory](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
 
 `report` prints instructions for a manual summary. It reads no previous output and writes no report file. Share only reviewed aggregate results; omit prompts, documents, paths, identifiers and raw logs.
 
@@ -51,11 +53,11 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 report
 Use an existing local Windows project. Choose `OpenCode`, `Copilot`, `Claude` or `Codex`. `-Skill` defaults to `windows-local-ai`; use the same exact skill ID throughout the lifecycle. Replace the sample paths before running these commands.
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 install -Project 'C:\work\sample' -HostName Codex
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 doctor -Project 'C:\work\sample' -HostName Codex
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 update -Project 'C:\work\sample' -HostName Codex
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 rollback -Project 'C:\work\sample' -HostName Codex
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 uninstall -Project 'C:\work\sample' -HostName Codex
+./winai install -Project 'C:\work\sample' -HostName Codex
+./winai doctor -Project 'C:\work\sample' -HostName Codex
+./winai update -Project 'C:\work\sample' -HostName Codex
+./winai rollback -Project 'C:\work\sample' -HostName Codex
+./winai uninstall -Project 'C:\work\sample' -HostName Codex
 ```
 
 Review paths, hashes and changes. Append **`-Apply`** only to the specific change you approve. `doctor` checks a managed copy against the checkout and rejects `-Apply`. It fails before the first installation. Rollback can remove a first installation or restore an older copy. Uninstall retains project history. See [project manager](project-manager.md) for backups, recovery and host discovery limits.
@@ -65,10 +67,10 @@ Review paths, hashes and changes. Append **`-Apply`** only to the specific chang
 `models list` describes the reviewed manifest. To check local filenames, lengths and SHA-256 digests, choose `vision`, `search`, `compact` or `all`. Use a trusted, unlinked directory outside the checkout. Verification reads only the selected files; it does not certify licenses or runtime compatibility.
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models verify vision -Directory 'C:\fixtures\models'
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models verify search -Directory 'C:\fixtures\models'
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run vision -Directory 'C:\fixtures\models'
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run search -Directory 'C:\fixtures\models'
+./winai models verify vision -Directory 'C:\fixtures\models'
+./winai models verify search -Directory 'C:\fixtures\models'
+./winai examples run vision -Directory 'C:\fixtures\models'
+./winai examples run search -Directory 'C:\fixtures\models'
 ```
 
 Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the FP32 Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. `compact` is a `models verify` selection; for Compact inference choose `examples run documents -Model Compact` or `benchmark local`.
@@ -78,9 +80,9 @@ Append **`-RunLocal`** to one `examples run` command to authorize temporary copi
 All three workflows require Windows x64, the pinned .NET SDK 11.0.101, .NET 11.0.1 and [cached runtime DLLs](../examples/ort-runtime.ps1), including the lexical document evaluation. Compact and `benchmark local` also require AVX2. Only the explicit grants below enable these workloads.
 
 ```powershell
-pwsh -NoProfile -File ./wlai.ps1 examples run documents -Model Compact
-pwsh -NoProfile -File ./wlai.ps1 examples run qwen -Model Medium
-pwsh -NoProfile -File ./wlai.ps1 benchmark local -Directory 'C:\fixtures\models'
+./winai examples run documents -Model Compact
+./winai examples run qwen -Model Medium
+./winai benchmark local -Directory 'C:\fixtures\models'
 ```
 
 These commands preview by default. Append `-RunLocal` only for the selected approved workload. [Document search](../examples/document-search/README.md) accepts `Lexical`, `FP32` or `Compact` and evaluates a synthetic corpus using a temporary store. Neural modes expect the existing pack at the documented temporary path. [Qwen](../examples/cached-qwen/README.md) accepts `Small`, `Medium` or `Hybrid` and uses the matching cached files for three fixed synthetic requests. A failed exact-copy check returns 1, even when both other generations complete. The [local benchmark](../examples/inference-bench/README.md) runs eight fresh CPU workers sequentially using both MiniLM exports. It is separate from the synthetic benchmark below.
@@ -90,14 +92,14 @@ These commands preview by default. Append `-RunLocal` only for the selected appr
 Preview each workload separately:
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run knowledge
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 evaluate retrieval
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 evaluate generation
+./winai examples run knowledge
+./winai evaluate retrieval
+./winai evaluate generation
 ```
 
 Use **`-RunLocal`** only for an approved workload. The commands below permit local execution, including temporary compilation and use of cached assets. Review the indicated runner first. If prerequisites are missing, stop and review the requirements; these commands do not fetch missing files.
 
-| Approved command after `pwsh -NoProfile -NonInteractive -File ./wlai.ps1` | Runner and scope |
+| Approved command after `./winai` | Runner and scope |
 | --- | --- |
 | `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
 | `evaluate retrieval -RunLocal` | [Retrieval quality](../examples/retrieval-quality/README.md) runs both exports. Exit 0 means the experiment completed. Read the separate qualification results. |
@@ -106,9 +108,9 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 ## Benchmark, test and package
 
 ```powershell
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 benchmark
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 test
-pwsh -NoProfile -NonInteractive -File ./wlai.ps1 package -Destination 'C:\builds\new-release'
+./winai benchmark
+./winai test
+./winai package -Destination 'C:\builds\new-release'
 ```
 
 | Append to the matching command | Effect |

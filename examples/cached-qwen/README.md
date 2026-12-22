@@ -18,11 +18,11 @@ Requests two and three mirror the [notes example](../foundry-local-notes/README.
 # Offline tests with fake missing and altered cache files. No actual cache access.
 pwsh -NoProfile -File examples/cached-qwen/test.ps1
 # Preview the fixed example, without probing or loading the cache.
-pwsh -NoProfile -File wlai.ps1 examples run qwen -Model Medium
+./winai examples run qwen -Model Medium
 # With approval for local execution: load the graph and show only its port metadata.
 pwsh -NoProfile -File examples/cached-qwen/run.ps1 -Model Medium -Mode Inspect -RunLocal
 # With approval for generation on synthetic inputs:
-pwsh -NoProfile -File wlai.ps1 examples run qwen -Model Medium -RunLocal
+./winai examples run qwen -Model Medium -RunLocal
 ```
 
 The loader reads only the listed files under the current profile's standard `.foundry/cache/models/Microsoft/` tree. It refuses links, missing files and changed SHA-256 values. It rechecks staged copies, then compiles with the existing [.NET and ORT launcher](../ort-runtime.ps1). The three copied DLLs are pinned. The installed compiler, .NET runtime and local storage are trusted. No catalog lookup, native Foundry SDK, template execution, download, external service or user input is needed. The runner removes its work directory on normal or handled exit. A hard interruption can leave a `qwen-<guid>` directory under the local temporary `windows-local-ai` folder. Verify ownership before removing anything; never clean up the original model cache.

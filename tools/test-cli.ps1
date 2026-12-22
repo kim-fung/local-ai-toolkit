@@ -5,7 +5,7 @@ $scratch=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/cli test $([guid
 $copy=Join-Path $scratch 'checkout'
 $data=Join-Path $scratch 'fixtures'
 $out=Join-Path $scratch 'packages'
-$cli=Join-Path $repo 'wlai.ps1'
+$cli=Join-Path $repo 'winai.ps1'
 $cases=0
 function Check([int]$Status,[string]$Pattern,[string[]]$Tokens) {
     $lines=& pwsh -NoProfile -NonInteractive -File $cli @Tokens 2>&1
@@ -19,7 +19,15 @@ New-Item -ItemType Directory -Path $data | Out-Null
 Push-Location -LiteralPath $scratch
 try {
     Check 0 'No downloads' @()
-    Check 0 'RunBenchmark' @('help')
+    Check 0 '(?s)^\./winai .*RunBenchmark' @('help')
+    if ($IsWindows) {
+        Push-Location -LiteralPath $repo
+        try {
+            $message = ./winai guide -Goal existing
+            if ($LASTEXITCODE -ne 0 -or $message -notmatch '\./winai init') { throw 'Short command failed' }
+            $cases++
+        } finally { Pop-Location }
+    }
     Check 0 'minilm-avx2.onnx' @('models','list')
     Check 0 'search: MiniLM' @('examples','list')
     Check 0 'No service' @('guide','-Goal','chat')
@@ -68,8 +76,8 @@ try {
     # Isolate every execution grant. Never recurse into test-all or load a runtime.
     $assets=Join-Path $copy 'examples/pretrained'
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
-    Copy-Item -LiteralPath $cli -Destination $copy
-    $cli=Join-Path $copy 'wlai.ps1'
+    Copy-Item -LiteralPath $cli,"$repo/wlai.ps1" -Destination $copy
+    $cli=Join-Path $copy 'winai.ps1'
     Copy-Item -LiteralPath "$repo/tools/advise.ps1","$repo/tools/guide-project.ps1" -Destination "$copy/tools"
     $probe=New-Item -ItemType Directory -Path "$copy/plugins/windows-local-ai/skills/windows-local-ai/scripts"
     @'
@@ -194,6 +202,12 @@ exit 0
         @('examples','run','search','-Directory',$data,'-RunLocal','-Ask'),
         @('benchmark','-RunBenchmark','-runbenchmark'), @('package','-Destination',$out,'-Apply')
     )) { Check 2 'USAGE:' $bad }
+    $cli=Join-Path $copy 'wlai.ps1'
+    Check 0 '^\./winai ' @('help')
+    Check 0 'Dry run:.*-RunTests' @('test')
+    Check 1 'fixture skip=True' @('test','-RunTests')
+    Check 2 'USAGE:' @('install','-Project',$data,'-HostName','Codex','-App')
+    Check 0 ([regex]::Escape("fixture destination=$out")) @('package','-Destination',$out,'-WritePackages')
     "PASS: $cases CLI checks; synthetic files and isolated dispatch only."
 } finally {
     Pop-Location

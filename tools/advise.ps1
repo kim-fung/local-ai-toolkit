@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Loaded by wlai.ps1 only after literal command and option parsing.
+# Loaded by winai.ps1 only after literal command and option parsing.
 function Show-Recommendation([string]$Goal, [string]$Provider) {
     $routes=[ordered]@{
         chat='Try Foundry Local if a cached catalog model meets the language, memory and offline requirements. For pinned GGUF weights compare llama.cpp. If neither works, offer saved replies.'
@@ -25,7 +25,7 @@ function Show-Recommendation([string]$Goal, [string]$Provider) {
         'Keep an existing implementation if it meets the requirements. Otherwise:'
     }
     $routes[$Goal]
-    'Next: ./wlai.ps1 readiness. Confirm model rights, quality and latency on each target. No checks performed.'
+    'Next: ./winai readiness. Confirm model rights, quality and latency on each target. No checks performed.'
 }
 
 function Show-Readiness([switch]$Inspect) {

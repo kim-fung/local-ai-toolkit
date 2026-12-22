@@ -22,7 +22,7 @@ The agent can help you decide whether search alone is enough, choose a model if 
 Alternatively, from this trusted checkout on Windows with PowerShell 7, preview a managed installation. Replace the path and choose `OpenCode`, `Copilot`, `Claude` or `Codex`.
 
 ```powershell
-pwsh -NoProfile -File ./wlai.ps1 install -HostName OpenCode -Project 'C:\work\MyApp'
+./winai install -HostName OpenCode -Project 'C:\work\MyApp'
 ```
 
 Review the planned changes, then repeat with `-Apply` to install. Remove `-Apply` before replacing `install` with `doctor` to verify a managed copy or `uninstall` to preview removal. Add `-Apply` only when ready to remove it. The [manager](docs/project-manager.md) retains private rollback history in `.windows-local-ai/`. Keep that folder out of source control. Avoid mixing manual, managed and plugin copies.
@@ -67,10 +67,12 @@ node examples/local-search/semantic.cjs guest auto maintenance
 For a project-specific plan, use the [optional CLI](docs/cli.md) from this checkout. These commands print guidance without loading a model or inspecting project files:
 
 ```powershell
-./wlai.ps1 init -Goal knowledge -HostName OpenCode
-./wlai.ps1 diagnose -Issue quality
-./wlai.ps1 models compatibility -Model compact -Goal search
+./winai init -Goal knowledge -HostName OpenCode
+./winai diagnose -Issue quality
+./winai models compatibility -Model compact -Goal search
 ```
+
+`./winai` runs [winai.ps1](winai.ps1) from the checkout in PowerShell 7 on Windows. For automation, use `pwsh -NoProfile -File ./winai.ps1 help`. Existing `wlai.ps1` commands still work.
 
 ## Explore the applications
 
