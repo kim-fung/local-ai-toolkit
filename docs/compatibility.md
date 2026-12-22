@@ -7,12 +7,14 @@ Two small Windows x64 CPU checks inform this preview:
 - [Node search](../examples/node-semantic/README.md): MiniLM alone matched 5 of 10 synthetic labels. Exact identifier constraints plus MiniLM matched 9. Both returned a location for a price question. Ask for a specific supported field or show the source for review.
 - [Meeting Notes](../examples/meeting-assistant/README.md): Whisper tiny.en made 5 word errors across 63 reference words from one synthetic voice. Four involved number formatting; one changed a name. Verify names, dates and quantities before acting on a transcript. This sample gives no accuracy estimate for real meetings.
 
-**Target: `0.49.0-preview.1` · Local preview only.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./winai --version` before comparing results.
+**Target: `0.59.0-preview.1` · Local preview only.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./winai --version` before comparing results.
 
 | Route | Preview scope | Evidence limit |
 |---|---|---|
 | [Checkout CLI](cli.md) | Windows, PowerShell 7, trusted checkout. Use `winai.ps1`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
 | [Existing app search](integration.md) | .NET and Node adapter preview, reviewed write and undo | Disposable consumers ran before, during and after integration. Your caller, access controls and corpus still need tests. |
+| [Runtime and model status](catalog.md) | Catalog routes plus explicit local checks of five pinned files | Passing hashes do not establish runtime availability, execution, accuracy or accelerator placement. |
+| [Reusable readers and caption previews](components.md) | .NET 11 and Node source examples with synthetic failure and recovery checks | The application owns current access, cancellation and display. No installed library, automatic provider or live caption server is required. |
 | [New projects](starters.md) | WinUI, .NET and Electron starter paths | Windows x64 WinUI and console samples ran. Electron logic ran in Node; the packaged window and live service remain unverified. |
 | [Agent skills](install.md) | Project-local folders or the documented plugin route | Two CLI hosts exercised parts of discovery. A listing does not prove activation, complete files or correct advice. See host rows below. |
 | [App examples](../examples/local-ai-explorer/README.md) | Selected Windows x64 development runs with local inputs | No blanket installed, disconnected, Arm64, GPU or NPU qualification. Verify each model and device separately. |

@@ -1,0 +1,85 @@
+#Requires -Version 7.4
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/collection.ps1"
+$repo = Split-Path $PSScriptRoot
+$check = "$PSScriptRoot/check-preview.ps1"
+$fixture = Join-Path ([IO.Path]::GetTempPath()) "preview test $([guid]::NewGuid())"
+$version = (Read-Manifest $repo "$PluginRoot/plugin.json").version
+$other = '99.98.97-preview.6'
+
+function Write-Fixture($file, $text) {
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName("$fixture/$file"))
+    [IO.File]::WriteAllText("$fixture/$file", $text)
+}
+
+function Expect-Rejection($file, $before, $after, $reason) {
+    $original = [IO.File]::ReadAllText("$fixture/$file")
+    $changed = $original.Replace($before, $after)
+    if ($changed -ceq $original) { throw "Mutation did not apply: $file" }
+    try {
+        Write-Fixture $file $changed
+        $null = & $check -FixtureRoot $fixture
+    } catch {
+        if (!$_.Exception.Message.Contains($reason)) { throw }
+        return
+    } finally { Write-Fixture $file $original }
+    throw "Missed mutation: $file ($reason)"
+}
+
+try {
+    foreach ($file in $CatalogPayload) {
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName("$fixture/$file"))
+        [IO.File]::Copy("$repo/$file", "$fixture/$file")
+    }
+    foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/product-map.md','docs/compatibility.md') {
+        Write-Fixture $file $version
+    }
+    Write-Fixture 'docs/install.md' "dist/$version/plugin-$version.zip"
+    Write-Fixture 'CHANGELOG.md' "## $version`n## $other"
+    Write-Fixture 'models/catalog/catalog.json' ('{"version":"' + $version.Split('-')[0] + '"}')
+    foreach ($file in 'winai.ps1','tools/project-entry.ps1') {
+        $prefix = if ($file -eq 'winai.ps1') { 'winai' } else { 'winai starter' }
+        Write-Fixture $file "throw 'Must not run'`nif (`$args[0] -eq '--version') { '$prefix $version'; exit 0 }`n# '$prefix $version'"
+    }
+    $page = 'site/index.html'
+    Write-Fixture $page @"
+<link href='data:,'><link href='guide.css'><script src="guide.js"></script>
+<a id='Start' href="#%53tart">$version</a><a href='../README.md?view=1'>read</a>
+<img src='one%20two.png'><a href='index.html#Start'>return</a>
+"@
+    Write-Fixture 'site/guide.js' "throw new Error('Must not run')"
+    Write-Fixture 'site/guide.css' 'body {background:url("one%20two.png")}'
+    Write-Fixture 'site/one two.png' 'file presence only'
+    $null = & $check -FixtureRoot $fixture -ExpectedVersion $version
+    try {
+        $null = & $check -FixtureRoot $fixture -ExpectedVersion $other
+        throw 'Missed mismatched release target'
+    } catch { if (!$_.Exception.Message.StartsWith("Expected $other;")) { throw } }
+    foreach ($file in 'winai.ps1','tools/project-entry.ps1') {
+        Expect-Rejection $file " $version';" " $other';" 'expected static'
+    }
+    Expect-Rejection 'models/catalog/catalog.json' $version.Split('-')[0] '1.2.3' 'numeric version'
+    Expect-Rejection "$PluginRoot/.claude-plugin/plugin.json" $version $other 'Plugin mismatch'
+    foreach ($file in $CatalogFiles) {
+        Expect-Rejection $file "./$PluginRoot" './other' 'Catalog source mismatch'
+        if (!$file.StartsWith('.agents/')) { Expect-Rejection $file $version $other 'Catalog source mismatch' }
+    }
+    foreach ($file in "$PluginRoot/LICENSE","$PluginRoot/skills/$PluginId/NOTICE.md") {
+        $text = [IO.File]::ReadAllText("$fixture/$file")
+        Expect-Rejection $file $text "$text!" 'Legal file mismatch'
+    }
+    Expect-Rejection 'CHANGELOG.md' $version $other 'current preview'
+    Expect-Rejection 'docs/install.md' "-$version.zip" "-$other.zip" 'current preview'
+    Expect-Rejection 'README.md' $version 'omitted' 'current preview'
+    Expect-Rejection $page $version $other 'current preview'
+    Expect-Rejection $page '#%53tart' '#start' 'fragment'
+    Expect-Rejection $page 'id=''Start''' 'id=''Start'' id=''Start''' 'duplicate id'
+    Expect-Rejection $page 'guide.js' 'Guide.js' 'mis-cased'
+    Expect-Rejection $page 'one%20two.png' 'missing.png' 'missing'
+    Expect-Rejection $page '../README.md' '../../README.md' 'outside checkout'
+    Expect-Rejection $page 'guide.js' 'https://example.invalid/guide.js' 'local relative link'
+    Expect-Rejection 'site/guide.css' 'one%20two.png' 'gone.png' 'missing'
+    'Preview consistency mutation tests passed.'
+} finally {
+    if ([IO.Directory]::Exists($fixture)) { [IO.Directory]::Delete($fixture, $true) }
+}

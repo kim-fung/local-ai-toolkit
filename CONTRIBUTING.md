@@ -1,6 +1,6 @@
 # Contributing
 
-Windows Local AI is a preview (`0.49.0-preview.1`). It is not currently accepting issues, pull requests or other submissions. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
+Windows Local AI is a preview (`0.59.0-preview.1`). It is not currently accepting issues, pull requests or other submissions. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
 
 ## Where to make a change
 
@@ -18,6 +18,7 @@ Use PowerShell 7.4 or later on Windows, from the root of a Git checkout you trus
 
 ```powershell
 ./tools/check-source-tree.ps1
+./tools/check-preview.ps1
 ./tools/check-skill.ps1
 ./tools/test-all.ps1
 ```
@@ -25,6 +26,8 @@ Use PowerShell 7.4 or later on Windows, from the root of a Git checkout you trus
 Run the source check after staging changes, including any intended `.gitignore` edits. It checks indexed paths against repository ignore rules and common model, cache and build filenames. It stops if a local ignore file affecting the check is unstaged. It does not examine file contents, scan history or certify that a change is safe to share. Review `git diff --cached` yourself. If a local file was staged accidentally, use `git restore --staged -- PATH` to keep the file on disk and remove the staged change.
 
 Commit your work before the full run, because the packaging checks compare committed contents with working files. If you lack the required .NET SDK or Node.js, run `./tools/test-all.ps1 -SkipExamples` and note what was skipped. Some examples have their own `test.ps1`; read the example's README first for prerequisites.
+
+The [preview checks](docs/preview-checks.md) validate versions, license copies and static guide links. To run the source-library examples and tests together, use `pwsh -NoProfile -File src/test.ps1 -WithNode` with the .NET 11 SDK and Node available locally.
 
 Passing checks do not show that a model, device, packaged app or coding agent behaves correctly. Test those on your target.
 

@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.59.0-preview.1
 
 - Start with a model-free keyword search and compare the actual output with the [quick start](README.md#try-offline-search-without-a-model).
 - Try the [.NET and JavaScript readers](docs/components.md) for bounded search that rechecks access and returns the whole matching passage. These are source-level preview APIs. Existing single-file adapters remain available.
+- Check local model packs and review runtime options before starting an inference workload. File integrity and runtime execution are separate checks.
+- Compare activity in Local AI Explorer and use the offline guide to choose a working example.
+- Keep caption suggestions separate from saved text. The manual fallback requires an explicit unavailable result and current permission.
 
 ## 0.49.0-preview.1
 

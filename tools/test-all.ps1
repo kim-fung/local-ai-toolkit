@@ -23,6 +23,8 @@ Push-Location -LiteralPath $repo
 try {
     Run-Script 'tools/check-source-tree.ps1'
     Run-Script 'tools/test-source-tree.ps1'
+    Run-Script 'tools/check-preview.ps1'
+    Run-Script 'tools/test-preview.ps1'
     if ($CheckInventory) { Run-Script 'tools/check-skill.ps1' @('-CheckInventory') }
     else { Run-Script 'tools/check-skill.ps1' }
     Run-Script 'tools/test-guidance.ps1'

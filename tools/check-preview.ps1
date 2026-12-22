@@ -1,0 +1,101 @@
+#Requires -Version 7.4
+using namespace System.Management.Automation.Language
+param([string]$ExpectedVersion, [string]$FixtureRoot)
+$ErrorActionPreference = 'Stop'
+# Only load the adjacent trusted helper, never scripts from a fixture.
+. "$PSScriptRoot/collection.ps1"
+$root = if ($FixtureRoot) { [IO.Path]::GetFullPath($FixtureRoot) } else { Split-Path $PSScriptRoot }
+Assert-Collection $root
+$version = (Read-Manifest $root "$PluginRoot/plugin.json").version
+if ($ExpectedVersion -and $version -cne $ExpectedVersion) { throw "Expected $ExpectedVersion; plugin declares $version" }
+$catalog = Read-Manifest $root 'models/catalog/catalog.json'
+if ($catalog.version -isnot [string] -or $catalog.version -cne $version.Split('-')[0]) {
+    throw "models/catalog/catalog.json: expected numeric version for $version"
+}
+
+function Check-Launcher($file, $prefix) {
+    $errors = $null
+    $ast = [Parser]::ParseInput([IO.File]::ReadAllText("$root/$file"), [ref]$null, [ref]$errors)
+    if ($errors.Count) { throw "${file}: launcher parse error" }
+    # Match a literal output statement in the version branch, not comments or help text.
+    $outputs = @(foreach ($statement in $ast.FindAll({param($node) $node -is [IfStatementAst]}, $true)) {
+        foreach ($clause in $statement.Clauses) {
+            if ($clause.Item1.Extent.Text -cnotmatch '[''"]--version[''"]') { continue }
+            $line = $clause.Item2.Statements[0]
+            if ($line -is [PipelineAst] -and $line.PipelineElements.Count -eq 1 -and
+                $line.PipelineElements[0] -is [CommandExpressionAst] -and
+                $line.PipelineElements[0].Expression -is [StringConstantExpressionAst]) {
+                $line.PipelineElements[0].Expression.Value
+            }
+        }
+    })
+    if ($outputs.Count -ne 1 -or $outputs[0] -cne "$prefix $version") { throw "${file}: expected static '$prefix $version'" }
+}
+Check-Launcher 'winai.ps1' 'winai'
+Check-Launcher 'tools/project-entry.ps1' 'winai starter'
+
+$preview = '\b[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+\b'
+foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','site/index.html','CHANGELOG.md') {
+    $text = [IO.File]::ReadAllText("$root/$file")
+    if ($file -eq 'CHANGELOG.md') {
+        $text = [regex]::Match($text, '(?m)^## [0-9][^\r\n]*').Value
+    }
+    $refs = [regex]::Matches($text, $preview)
+    if (!$refs.Count -or @($refs | Where-Object { $_.Value -cne $version }).Count -or
+        ($file -eq 'docs/install.md' -and (!$text.Contains("dist/$version/") -or !$text.Contains("-$version.zip")))) {
+        throw "${file}: expected current preview $version"
+    }
+}
+
+# Resolve only simple relative file URLs. Check spelling even on case-insensitive disks.
+function Resolve-GuideFile($source, $relative) {
+    if (!$relative) { return $source }
+    if ($relative -match '^/|[:\\\x00-\x1f]') { throw "${source}: expected local relative link" }
+    $base = [IO.Path]::GetDirectoryName("$root/$source")
+    $target = [IO.Path]::GetRelativePath($root, [IO.Path]::GetFullPath($relative, $base)).Replace('\','/')
+    if ($target -match '^\.\.(?:/|$)') { throw "${source}: link outside checkout" }
+    $path = $root
+    foreach ($part in $target.Split('/')) {
+        $item = @(Get-ChildItem -LiteralPath $path -Force).Where({ $_.Name -ceq $part }, 'First')
+        if (!$item.Count -or ($item[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "${source}: missing, mis-cased or linked target $target"
+        }
+        $path = $item[0].FullName
+    }
+    if ($item[0].PSIsContainer) { throw "${source}: expected a file at $target" }
+    $target
+}
+
+$page = 'site/index.html'
+$html = [IO.File]::ReadAllText("$root/$page") -replace '(?s)<!--.*?-->',''
+$ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$links = [Collections.Generic.List[object]]::new()
+foreach ($tag in [regex]::Matches($html, '<[a-zA-Z][^>]*>')) {
+    if ($tag.Value -match '^<base\b') { throw 'Unsupported guide base URL' }
+    foreach ($attr in [regex]::Matches($tag.Value, '(?i)\s(id|href|src)\s*=\s*(?:"([^"]*)"|''([^'']*)''|([^\s>]+))')) {
+        $value = [Net.WebUtility]::HtmlDecode($attr.Groups[2].Value + $attr.Groups[3].Value + $attr.Groups[4].Value)
+        if ($attr.Groups[1].Value -eq 'id') {
+            if (!$value -or !$ids.Add($value)) { throw "${page}: empty or duplicate id $value" }
+        } elseif ($value -cne 'data:,') { $links.Add(@{source=$page; url=$value}) }
+    }
+}
+$styles = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+for ($i = 0; $i -lt $links.Count; $i++) {
+    $source = $links[$i].source
+    $url = $links[$i].url.Trim()
+    if (!$url) { throw "${source}: empty link" }
+    $path, $fragment = $url -split '#',2
+    $target = Resolve-GuideFile $source ([uri]::UnescapeDataString(($path -split '\?',2)[0]))
+    if ($fragment -and ($target -cne $page -or !$ids.Contains([uri]::UnescapeDataString($fragment)))) {
+        throw "${source}: missing or unsupported fragment $url"
+    }
+    if ($target.EndsWith('.css') -and $styles.Add($target)) {
+        $css = [IO.File]::ReadAllText("$root/$target") -replace '(?s)/\*.*?\*/',''
+        if ($css -match '@import\b') { throw "${target}: unsupported CSS import" }
+        foreach ($ref in [regex]::Matches($css, '(?i)url\(\s*[''"]?([^''")]+)[''"]?\s*\)')) {
+            $links.Add(@{source=$target; url=$ref.Groups[1].Value})
+        }
+    }
+}
+if (!$links.Count -or !$ids.Count) { throw 'Missing guide links or IDs' }
+"Checked preview $version, collection, legal copies and $($links.Count) static guide links offline."
