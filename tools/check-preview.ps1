@@ -34,7 +34,7 @@ function Check-Launcher($file, $prefix) {
 Check-Launcher 'winai.ps1' 'winai'
 Check-Launcher 'tools/project-entry.ps1' 'winai starter'
 
-$preview = '\b[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+\b'
+$preview = '\b[0-9]+\.[0-9]+\.[0-9]+-(?:preview|beta)\.[0-9]+\b'
 foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/preview-checks.md','site/index.html','CHANGELOG.md') {
     $text = [IO.File]::ReadAllText("$root/$file")
     if ($file -eq 'CHANGELOG.md') {

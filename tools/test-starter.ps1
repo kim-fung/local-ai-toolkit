@@ -96,6 +96,8 @@ try {
     Check 1 'version drift: launcher 0\.79.*new folder' @('validate','--project',$legacy)
     [IO.File]::WriteAllText("$legacy/winai.ps1",$launcher.Replace($old,'0.89.0-preview.1'))
     Check 1 'version drift: launcher 0\.89.*new folder' @('validate','--project',$legacy)
+    [IO.File]::WriteAllText("$legacy/winai.ps1",$launcher.Replace($old,'0.99.0-preview.1'))
+    Check 1 'version drift: launcher 0\.99.*new folder' @('validate','--project',$legacy)
     Add-Content -LiteralPath "$legacy/Program.cs" -Value '// different template'
     foreach ($action in 'build','run') {
         $grant=if ($action -eq 'build') { '--apply' } else { '--run-local' }

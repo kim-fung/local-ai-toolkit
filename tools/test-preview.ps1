@@ -64,6 +64,9 @@ try {
     }
     Expect-Rejection 'models/catalog/catalog.json' $version.Split('-')[0] '1.2.3' 'numeric version'
     Expect-Rejection "$PluginRoot/.claude-plugin/plugin.json" $version $other 'Plugin mismatch'
+    foreach ($invalid in '1.0.0','1.0.0-beta.0','1.0.0-beta.01','1.0.0-unknown.1') {
+        Expect-Rejection "$PluginRoot/plugin.json" $version $invalid 'Invalid plugin identity'
+    }
     foreach ($file in $CatalogFiles) {
         Expect-Rejection $file "./$PluginRoot" './other' 'Catalog source mismatch'
         if (!$file.StartsWith('.agents/')) { Expect-Rejection $file $version $other 'Catalog source mismatch' }
@@ -76,6 +79,7 @@ try {
     Expect-Rejection 'docs/install.md' "-$version.zip" "-$other.zip" 'current preview'
     Expect-Rejection 'docs/preview-checks.md' $version $other 'current preview'
     Expect-Rejection 'README.md' $version 'omitted' 'current preview'
+    Expect-Rejection 'README.md' $version "$version 0.99.0-preview.1" 'current preview'
     Expect-Rejection 'README.md' 'site/mark.svg' 'https://example.invalid/mark.svg' 'local project mark'
     Expect-Rejection 'README.md' '![Home]' '![]' 'labeled Explorer'
     Expect-Rejection $page $version $other 'current preview'

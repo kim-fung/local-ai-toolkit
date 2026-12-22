@@ -90,7 +90,7 @@ function Assert-Collection([string]$Base) {
     # PowerShell array comparisons filter instead of returning a boolean. Require scalar types first.
     if ($root.'$schema' -isnot [string] -or $root.'$schema' -cne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
         $root.name -isnot [string] -or $root.name -cne $PluginId -or $root.version -isnot [string] -or
-        $root.version -cnotmatch '\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-preview\.[1-9]\d*\z' -or
+        $root.version -cnotmatch '\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-(?:preview|beta)\.[1-9]\d*\z' -or
         $root.author.name -isnot [string] -or $root.author.name -cne 'windows-local-ai contributors' -or $root.description -isnot [string] -or
         !$root.description.Trim() -or $root.keywords -isnot [array] -or !$root.keywords.Count -or
         @($root.keywords | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) { throw 'Invalid plugin identity' }

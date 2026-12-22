@@ -53,7 +53,7 @@ function Get-StarterFiles([string]$Framework) {
 function Get-StarterVersion {
     # Read only the checkout launcher, never run the project's --version.
     $source=[IO.File]::ReadAllText("$PSScriptRoot/project-entry.ps1")
-    if ($source -cnotmatch "'winai starter (\d+\.\d+\.\d+(?:-preview\.\d+)?)'; exit 0") { throw 'Missing checkout starter version.' }
+    if ($source -cnotmatch "'winai starter (\d+\.\d+\.\d+(?:-(?:preview|beta)\.\d+)?)'; exit 0") { throw 'Missing checkout starter version.' }
     $Matches[1]
 }
 
@@ -84,6 +84,7 @@ function Assert-Starter([string]$Project) {
             if ($name -eq 'winai.ps1') {
                 # Historical project-entry.ps1 bytes identify drift only, never an execution exception.
                 $legacy=@{
+                    '1D0CDADC6BA3C51F8156164F7EC91A97D442C4BABC48139DADBCD88BE59EDEB9'='0.99.0-preview.1'
                     'CE73A1ED37F3370BD2265708D598CA12B200C9264EE6805F783410D731FD62E9'='0.89.0-preview.1'
                     'E5853A39964BF2F5647082AA992B0C07F2FBFA556FF16077FED90232819296B4'='0.79.0-preview.1'
                     'F366B76419D632B8AF95699928F6642E02E90D81C24DA8B84A49B9F773D8353F'='0.69.0-preview.1'
