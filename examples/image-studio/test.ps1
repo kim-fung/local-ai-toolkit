@@ -33,7 +33,7 @@ try {
     $process=Start-Process "$dir/Studio.exe" -ArgumentList $arguments -PassThru
     if (!$process.WaitForExit(120000)) {throw 'UI smoke exceeded deadline. Check the running window.'}
     if ($process.ExitCode -ne 0) {throw "UI smoke failed ($($process.ExitCode)). Check failure.txt in the build folder."}
-    foreach ($name in 'studio.png','narrow.png') {
+    foreach ($name in 'studio.png','narrow.png','close.png') {
         if ((Get-Item -LiteralPath "$dir/$name").LastWriteTimeUtc -lt $start) {throw 'Stale capture'}
     }
     $rows=Get-Content -LiteralPath "$root/alt-text.json" -Raw | ConvertFrom-Json
@@ -52,7 +52,10 @@ try {
         Copy-Item -LiteralPath "$folder/green.jpg" -Destination "$folder/dial.png" -Force
         $payload=@{Folder=$folder;Reviews=@(@{Id=$rows[0].sha256;Alt='clock';Tags=@()})} | ConvertTo-Json -Depth 5 -Compress
         $reason=$payload | & "$PSHOME/pwsh.exe" -NoProfile -NonInteractive -File "$PSScriptRoot/batch.ps1" Export $id 2>&1 | Out-String
-        if (!$LASTEXITCODE -or $reason -notmatch 'Source changed' -or (Test-Path -LiteralPath "$folder/alt-text.json")) {throw 'Changed source was not rejected'}
+        if ($LASTEXITCODE -ne 10 -or $reason.Trim() -cne 'dial.png' -or (Test-Path -LiteralPath "$folder/alt-text.json")) {throw 'Changed source was not identified'}
+        Remove-Item -LiteralPath "$folder/dial.png"
+        $reason=$payload | & "$PSHOME/pwsh.exe" -NoProfile -NonInteractive -File "$PSScriptRoot/batch.ps1" Export $id 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 11 -or $reason.Trim() -cne 'dial.png') {throw 'Missing source was not identified'}
     } finally {Remove-Item -LiteralPath $library -Recurse -Force}
-    "PASS: native import, cancellation, retry, preview, exact copies, search, correction, review, export, no overwrite and changed-source checks. MobileNet + ViT-GPT2: $RunLocal"
+    "PASS: import, preview, copies, search, correction, review, close protection, failed marker, hung worker tree termination, retry, export, destination errors, changed and missing file names. MobileNet + ViT-GPT2: $RunLocal"
 } finally {Remove-Item -LiteralPath $root -Recurse -Force}

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -63,6 +64,22 @@ public sealed partial class StudioWindow
             Search.Text = "WORKSHOP";
             await Task.Delay(100);
             Check(Files.Items.Count == 1 && Alt.Text.StartsWith("An ivory"));
+            stage = "cancel close with draft";
+            Check(!MayClose() && ClosePanel.Visibility == Visibility.Visible && !SaveBeforeClose.IsEnabled);
+            Prompt(false);
+            Check(current!.Dirty && Alt.Text.StartsWith("An ivory") && ownsLibrary);
+            stage = "hung worker and failed marker";
+            string marker = Path.Combine(Library,"stop"), childFile = Path.Combine(Library,"images.lock");
+            Directory.CreateDirectory(marker);
+            var hung = Run("SmokeHang", new {}, () => throw new InvalidOperationException(), "unexpected completion");
+            for (int i=0; i<100 && !File.Exists(childFile); i++) await Task.Delay(50);
+            using (var child = Process.GetProcessById(int.Parse(File.ReadAllText(childFile)))) {
+                Check(!child.HasExited && !MayClose() && stopping && markerFailed);
+                Directory.Delete(marker);
+                await hung.WaitAsync(TimeSpan.FromSeconds(7));
+                Check(child.WaitForExit(1500) && Status.Text.Contains("Worker tree stopped") && !File.Exists(childFile));
+            }
+            Check(!busy && current.Dirty && Alt.Text.StartsWith("An ivory") && Tags.Text.Contains("workshop"));
             if (live) {
                 stage = "models";
                 Check(Labels.Text.Contains("clock",StringComparison.OrdinalIgnoreCase));
@@ -73,24 +90,47 @@ public sealed partial class StudioWindow
             Reviewed.IsChecked = true;
             Approve();
             Search.Text = "";
-            Destination.Text = root;
             await Task.Delay(100);
-            await Save();
-            Check(Status.Text.StartsWith("Saved"));
+            stage = "failed export on close";
+            Destination.Text = Path.Combine(root,"absent");
+            Check(!MayClose() && SaveBeforeClose.IsEnabled && !await ExportBeforeClose());
+            Check(Status.Text.Contains("writable") && current!.Dirty && current.Approved && ownsLibrary);
+            stage = "mixed draft and approved";
+            var clock = current!;
+            Files.SelectedItem = photos.Single(p => p.Paths.Length == 1);
+            Tags.Text = "draft";
+            var draft = current!;
+            Files.SelectedItem = clock;
+            Destination.Text = root;
+            Check(!MayClose() && !await ExportBeforeClose());
+            Check(Status.Text.StartsWith("Saved") && !clock.Dirty && draft.Dirty && ownsLibrary);
             Destination.Text = "";
             await Capture("studio.png");
             stage = "no overwrite";
             Destination.Text = root;
             await Save();
-            Check(Status.Text.StartsWith("Cannot export"));
+            Check(Status.Text.Contains("already exists"));
             Destination.Text = "";
             AppWindow.Resize(new Windows.Graphics.SizeInt32(620,850));
             await Capture("narrow.png");
-            Check(Clean());
+            stage = "discard or close after export";
+            Check(!MayClose());
+            await Capture("close.png");
+            if (live) {
+                Prompt(false);
+                Files.SelectedItem = draft;
+                Alt.Text = "Green rectangle.";
+                Reviewed.IsChecked = true;
+                Approve();
+                Destination.Text = Directory.CreateDirectory(Path.Combine(root,"final")).FullName;
+                Check(!MayClose() && await ExportBeforeClose() && !ownsLibrary && closing);
+            } else {
+                Check(DiscardChanges() && !ownsLibrary && closing);
+            }
             Environment.ExitCode = 0;
         } catch (Exception ex) {
             File.WriteAllText(Path.Combine(dir,"failure.txt"),$"{stage}: {ex.GetType().Name}");
-        } finally { Clean(); Close(); }
+        } finally { Clean(); closing = true; Close(); }
     }
 
     async Task Capture(string name)

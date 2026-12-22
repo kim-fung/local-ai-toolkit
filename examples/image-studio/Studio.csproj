@@ -20,6 +20,7 @@
     <RestoreSources>$(MSBuildProjectDirectory)/../winui-local-ai/.local/feed</RestoreSources>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../knowledge-explorer/WorkerJob.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
   </ItemGroup>
