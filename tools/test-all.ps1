@@ -26,7 +26,10 @@ try {
     Run-Script 'tools/test-guidance.ps1'
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
-    if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/platform-qualification/test.ps1' }
+    if ($PSVersionTable.PSVersion -ge [version]'7.4') {
+        Run-Script 'examples/platform-qualification/test.ps1'
+        Run-Script 'examples/platform-qualification/test-device.ps1'
+    }
     Run-Script 'examples/windows-runtime-compare/test.ps1'
     if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/runtime-lab/test.ps1' }
     Run-Script 'tools/test-cli.ps1'
