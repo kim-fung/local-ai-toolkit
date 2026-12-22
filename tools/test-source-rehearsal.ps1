@@ -19,6 +19,28 @@ function Invoke-ExtractedCli {
     $output[0]
 }
 
+function Test-ExtractedStarter([string]$Framework) {
+    $app = Join-Path $work "$Framework search app"
+    $create = @('new','search','--framework',$Framework,'--destination',$app)
+    $null = Invoke-ExtractedCli @create
+    if (Test-Path -LiteralPath $app) { throw "Preview wrote a $Framework starter." }
+    $null = Invoke-ExtractedCli @create --apply
+    $validation = Invoke-ExtractedCli validate --project $app
+    if (!$validation.StartsWith("Matched $Framework search starter inputs.")) { throw "Unexpected $Framework validation." }
+    foreach ($name in 'LICENSE','NOTICE.md') {
+        if ((Get-FileHash -LiteralPath "$app/$name").Hash -cne (Get-FileHash -LiteralPath "$snapshot/$name").Hash) {
+            throw "Extracted $Framework starter notice mismatch."
+        }
+    }
+    $file = Join-Path $app 'README.md'
+    [IO.File]::AppendAllText($file,"`nLocal change")
+    $edited = (Get-FileHash -LiteralPath $file).Hash
+    $failure = pwsh -NoProfile -NonInteractive -File "$snapshot/winai.ps1" validate --project $app 2>&1
+    if ($LASTEXITCODE -ne 1 -or ($failure -join ' ') -notmatch 'Starter changed: README\.md' -or
+        (Get-FileHash -LiteralPath $file).Hash -cne $edited) { throw "Edited $Framework starter was accepted or changed." }
+    "PASS: extracted $Framework starter preview, creation, notices, validation and preserved edit."
+}
+
 $first = $second = $work = $null
 try {
     Expect-Rejection { & $builder -Name $name } 'specify -LocalOnly'
@@ -35,6 +57,7 @@ try {
     Push-Location -LiteralPath $snapshot
     try {
         if (Test-Path -LiteralPath '.git') { throw 'Unexpected Git metadata.' }
+        foreach ($framework in 'dotnet','electron','winui') { Test-ExtractedStarter $framework }
         & './tools/check-preview.ps1' -ExpectedVersion $ExpectedVersion
         $version = (Get-Content -Raw -LiteralPath './plugins/windows-local-ai/plugin.json' | ConvertFrom-Json).version
         if ((Invoke-ExtractedCli --version) -cne "winai $version") { throw 'Version mismatch.' }
