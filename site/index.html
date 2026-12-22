@@ -56,7 +56,7 @@
       <p>Keep the references and scripts together. Check the active path, avoid duplicate copies and open a fresh conversation. To uninstall a manual copy, preserve any edits and remove only that folder.</p>
       <details><summary>Prefer a managed install on Windows?</summary><p>Preview in PowerShell 7 from the checkout. Change the example path first.</p>
         <pre id="command">pwsh -NoProfile -File ./wlai.ps1 install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
-        <p>Review the destination, then repeat with <code>-Apply</code> to install. Replace <code>install</code> with <code>doctor</code> to verify. Use <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
+        <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
       </details>
     </div>
   </section>

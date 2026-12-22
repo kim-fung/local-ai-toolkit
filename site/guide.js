@@ -10,10 +10,12 @@ const goals = [
 ];
 const answer = field('answer');
 const statusLine = field('status');
-function update() {
+function updateHost() {
   const [folder,host] = hosts[field('host').selectedIndex];
   field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
   field('command').textContent = `pwsh -NoProfile -File ./wlai.ps1 install -HostName ${host} -Project 'C:\\work\\MyApp'`;
+}
+function updatePrompt() {
   const provider = field('runtime').value;
   answer.textContent = [
     'Use windows-local-ai for my Windows app.', goals[field('goal').selectedIndex],
@@ -23,7 +25,8 @@ function update() {
   ].join(' ');
   statusLine.textContent = '';
 }
-document.addEventListener('change', update);
+field('host').addEventListener('change', updateHost);
+for (const id of ['runtime','goal','cold']) field(id).addEventListener('change', updatePrompt);
 field('copy').addEventListener('click', async () => {
   const text = answer.textContent;
   try {
@@ -31,7 +34,11 @@ field('copy').addEventListener('click', async () => {
     if (text === answer.textContent) statusLine.textContent = 'Prompt copied.';
   } catch {
     answer.focus();
-    statusLine.textContent = 'Select the prompt above and copy it manually.';
+    const selection = window.getSelection();
+    selection?.selectAllChildren(answer);
+    statusLine.textContent = selection?.toString() === answer.textContent
+      ? 'Prompt selected. Use your device’s Copy command.' : 'Select the prompt above and copy it manually.';
   }
 });
-update();
+updateHost();
+updatePrompt();
