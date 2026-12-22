@@ -104,7 +104,11 @@ function Invoke-Integration {
     }
     $id=Get-ChangeId (ConvertTo-Json -Compress -InputObject @("winai-$Capability-1",$operation,$info.Root,$info.ManifestName,$info.Digest,$leaf,$hash,$archive))
     "Plan ID: $id"
-    if (!$Apply) { 'Review the source and plan. No writes. Apply only with --integrate --apply --expected-plan ID.'; return }
+    if (!$Apply) {
+        $flags=if ($Undo) { '--integrate --undo' } else { '--integrate' }
+        "Review the source and plan. No writes. Apply only with $flags --apply --expected-plan ID."
+        return
+    }
     if ($ExpectedPlan -cne $id) { throw 'Stale or incorrect plan. Recreate and review the plan.' }
     if ($Undo) {
         [IO.Directory]::Move($folder,$archive)

@@ -17,11 +17,14 @@ Build offline search, chat, OCR, image descriptions and transcription into Windo
 For a first result in **PowerShell 7.4+ on Windows**, run this in the trusted checkout:
 
 ```powershell
+./winai setup
 ./winai readiness --demo
+./winai demo
+# After reviewing the source and approving execution:
 ./winai demo --run-local
 ```
 
-The first command checks that the demo source is present. The second runs the C# keyword adapter on three fictional notices. Expect a garage charging notice with a citation, then no match for a swimming pool. It needs no model, network, project access or setup. Add `--json` to either command for automation. Only the executed demo can report `verified: true`. Run `./winai` for the guided menu.
+`setup` prints the steps, `readiness --demo` checks for the source, and `demo` previews the test. The last command runs the C# keyword adapter on three fictional notices. Expect a garage charging notice with a citation, then no match for a swimming pool. It needs no model, network or project access. Add `--json` to the readiness or demo commands for automation. Only the executed demo can report `verified: true`. Run `./winai` for the guided menu.
 
 **Next:** `./winai new search --framework electron` previews an Electron app without writing files. For a real local encoder, see [MiniLM search](examples/node-semantic/README.md) and its separate asset requirements. A relevant passage can still miss the answer; check the evidence before displaying a claim.
 

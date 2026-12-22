@@ -1,5 +1,7 @@
 # Library desk · Electron or plain Node
 
+The toolkit's `validate` command compares generated inputs with the original starter. Intentional edits will fail that comparison. Review the differences and run this project's scripts below to test your customized copy.
+
 Use PowerShell 7 and Node 22+ on Windows. No install or package manager is needed. From this folder:
 
 ```powershell

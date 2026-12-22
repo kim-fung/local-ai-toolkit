@@ -23,8 +23,6 @@ garage charging: Charging is available in the garage. [notice 2]
 swimming pool: No matching notice.
 ```
 
-The miss is intentional. This verifies keyword search, not inference. For a fresh compilation after changing source, start a new session; an already loaded adapter type can be reused.
-
 ### Automation and recovery
 
 Use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `winai-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.

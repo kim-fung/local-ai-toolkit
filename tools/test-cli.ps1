@@ -157,6 +157,22 @@ exit 2
     Copy-Item -LiteralPath "$repo/src/SearchAdapter/LocalSearch.cs" -Destination $source -Force
     Check-Demo 0 source_present @('readiness','-Demo')
     Check-Demo 0 verified @('demo','--run-local')
+    # A second invocation in the same PowerShell session must check changed source.
+    $reuse=@'
+param($cli,$source)
+$ErrorActionPreference='Stop'
+$first=& $cli demo --run-local --json | ConvertFrom-Json
+if ($LASTEXITCODE -or !$first.verified) { throw 'First session lookup failed' }
+[IO.File]::WriteAllText($source,'privateSentinel invalid source after load')
+$second=& $cli demo --run-local --json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 1 -or $second.verified -or $second.status -cne 'execution_failed') { throw 'Stale assembly accepted' }
+'Changed source rejected'
+'@
+    [IO.File]::WriteAllText("$scratch/reuse.ps1",$reuse)
+    $result=& pwsh -NoProfile -NonInteractive -File "$scratch/reuse.ps1" $cli $source 2>&1
+    if ($LASTEXITCODE -or ($result -join '') -cne 'Changed source rejected') { throw 'Session reuse regression' }
+    Copy-Item -LiteralPath "$repo/src/SearchAdapter/LocalSearch.cs" -Destination $source -Force
+    $script:cases++
     Check 0 'Redacted report template' @('report')
     Check 0 'image descriptions.*electron-image-service.*fixed labels only' @('guide','-Goal','vision')
     Check 2 'recommend -Goal' @('recommend')

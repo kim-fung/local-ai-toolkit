@@ -4,7 +4,7 @@ function Get-StarterPath([string]$Path, [switch]$AllowMissing) {
     if ($PWD.Provider.Name -ne 'FileSystem' -or !$Path.Trim() -or
         $Path -match '[\x00-\x1f*?<>"|~]|(^|[\\/])\.\.([\\/]|$)|^[\\/]{2}|^[a-z]:(?![\\/])' -or
         ($Path -replace '^[a-z]:','') -match ':' -or ($IsWindows -and $Path -match '^[\\/]')) {
-        throw 'Use a plain local path without traversal or aliases.'
+        throw 'Use a plain local path without traversal or aliases. For an existing sibling, use its full path, for example C:\work\Reader.'
     }
     $path=[IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Path,$PWD.ProviderPath))
     $root=[IO.Path]::GetPathRoot($path)

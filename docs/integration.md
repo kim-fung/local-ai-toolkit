@@ -4,6 +4,8 @@ Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private pro
 
 ## 1. Inspect only what you approve
 
+For an existing sibling you can use `$app = (Resolve-Path -LiteralPath '..\Reader').Path`. Supply that full path to the CLI. A preview without inspection can describe a project without resolving it, but inspection and edits refuse literal `..` segments.
+
 ```powershell
 $app = 'C:\work\Reader'
 ./winai analyze --project $app
@@ -28,6 +30,8 @@ Choose one capability. Replace `search` consistently in all plan, apply and remo
 | `classification`, `caption`, `transcription`, `embeddings` | [Media and vector adapters](../src/MediaAdapters/README.md). Provide a local implementation and verify the model contract. Missing capability must stay visible. |
 
 ## 2. Review and apply one source addition
+
+`plan search --inspect-project` explains the route. `add search --integrate --plan` previews the specific file change. Both can report the same create ID for an unchanged eligible app. Neither applies it. Removal has its own ID and requires `--undo` on both commands.
 
 For Node and Electron choose a non-workspace package root. In a monorepo select one leaf package first and review inherited workspace scripts. If its manifest declares workspaces, copy the reviewed module into a disposable project and wire it manually. For C#, choose an SDK-style .NET 8+ project with ordinary default compilation and a single supported target. Custom imports, compile items and exclusions require manual review, except the starter's `.local` exclusion. Use C# 12 or newer for the additional adapters. Review inherited build properties separately. The CLI cannot attest that a new source file will be included in the evaluated build.
 
@@ -58,6 +62,14 @@ int? hit = WinAi.Integration.LocalSearch.Find("stairs east", allowed);
 import { find } from './WinAiSearch/local-search.mjs';
 const allowed = ['West wing', 'East stairs'];
 const hit = await find('stairs east', allowed); // 1
+const controller = new AbortController();
+controller.abort();
+try {
+  await find('stairs east', allowed, { signal: controller.signal });
+  throw new Error('Expected cancellation');
+} catch (error) {
+  if (error.name !== 'AbortError') throw error;
+}
 ```
 
 CommonJS callers can use `const { find } = await import('./WinAiSearch/local-search.mjs')` inside an async function. In Electron the main process should verify the sending frame and authorize passages before submitting a bounded request to an isolated worker. Keep raw document access, model paths and generic IPC out of the renderer. See the [Node semantic bridge](../examples/node-semantic/README.md) for a separate MiniLM exercise. Start with keyword lookup and compare the additional worker's accuracy, memory and latency before turning it on.

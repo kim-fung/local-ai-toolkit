@@ -73,7 +73,8 @@ function Check($code,$pattern,[string[]]$tokens) {
     if ($pattern -eq 'Plan ID: ([A-F0-9]{64})') {
         if ($tokens -contains '--undo') {
             $name=$tokens[1].Substring(0,1).ToUpperInvariant()+$tokens[1].Substring(1)
-            if ($output -match 'Import find|Call WinAi' -or !$output.Contains("Move WinAi$name/ to:")) { throw 'Wrong undo instructions' }
+            if ($output -match 'Import find|Call WinAi' -or !$output.Contains("Move WinAi$name/ to:") -or
+                !$output.Contains('--integrate --undo --apply --expected-plan ID')) { throw 'Wrong undo instructions' }
         }
         return [regex]::Match($output,$pattern).Groups[1].Value
     }

@@ -2,6 +2,20 @@
 
 Use a trusted checkout, PowerShell 7 and a short, private path on a fixed local drive. The destination's parent must exist. Use a new directory or an empty one, outside this checkout and away from synced folders, inherited build customizations and other writers. No administrator privileges, service, model or global installer are required for the default samples.
 
+Generation stages files in a temporary `.winai-stage-…` folder **beside** your destination. The parent must permit that temporary write. In a restricted workspace, pick a new child of an approved private directory. Stop if you only have permission to write inside the destination itself.
+
+## Generate Electron search
+
+```powershell
+$app = 'C:\work\ElectronDemo'
+./winai new search --framework electron --destination $app
+# Only after reviewing the preview and approving the write:
+./winai new search --framework electron --destination $app --apply
+./winai validate --project $app
+```
+
+Creation and validation do not launch Electron. Repeating creation against the populated folder is refused. For intentional edits use the generated project's own reviewed build and test scripts. Keep your changes if checkout validation reports a difference.
+
 ## Generate a WinUI 3 library desk
 
 Run the following from the checkout root. Replace the paths first. The first command previews; the second writes source without restoring packages.

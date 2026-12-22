@@ -68,7 +68,7 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
     if ($Command -eq 'readiness' -or $RunLocal) {
         $status='source_unavailable'
         $next='./winai readiness --demo'
-        $detail='Restore src/SearchAdapter/LocalSearch.cs from the same trusted revision in an unlinked local checkout, then retry.'
+        $detail='Restore src/SearchAdapter/LocalSearch.cs from the same trusted revision in a local checkout without symbolic links or junctions, then retry.'
         try {
             $path=$PSScriptRoot
             foreach ($part in 'src','SearchAdapter','LocalSearch.cs') {
@@ -89,7 +89,8 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
         $detail='Check the trusted source and local compilation policy in a fresh PowerShell 7 session. Do not bypass policy. See docs/cli.md.'
         $next='./winai readiness --demo'
         try {
-            if (!('WinAi.Integration.LocalSearch' -as [type])) { Add-Type -LiteralPath $path -WarningAction SilentlyContinue }
+            # Check the selected source even when another checkout loaded the same type.
+            Add-Type -LiteralPath $path -WarningAction SilentlyContinue -ErrorAction Stop
             $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
             $hit=[WinAi.Integration.LocalSearch]::Find('garage charging',$rows)
             $miss=[WinAi.Integration.LocalSearch]::Find('swimming pool',$rows)
