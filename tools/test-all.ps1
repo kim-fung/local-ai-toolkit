@@ -45,6 +45,7 @@ try {
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Check 'Local chat adapters' 'node' @('--test','examples/local-chat/chat.test.mjs')
+        Run-Check 'Worker startup and disposal' 'node' @('--test','examples/worker-lifecycle/session.test.mjs')
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')
         Run-Check 'Local search index' 'node' @('examples/local-search/search.test.cjs')
         Run-Check 'Local association model' 'node' @('examples/local-search/semantic.test.cjs')
