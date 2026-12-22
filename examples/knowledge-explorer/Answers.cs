@@ -36,9 +36,11 @@ public partial class Explorer
         var match = where.Success ? where : Regex.Match(question, @"\AWhen does ([a-z0-9][a-z0-9 -]*) start\?\z", flags);
         if (!match.Success) return false;
         var prefix = match.Groups[1].Value + (where.Success ? " is " : " starts ");
+        // Prepositions alone cannot distinguish a venue from a date or time.
+        const string venue = @"\Ain ([a-z]+ Hall|Room [1-9][0-9]{0,3})\.\z";
+        const string time = @"\Aat (noon|midnight|([01][0-9]|2[0-3]):[0-5][0-9])\.\z";
         return p.Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
-            Regex.IsMatch(p.Text[prefix.Length..], where.Success ? @"\A(in|at|on) [a-z0-9][a-z0-9 -]*\.\z"
-                : @"\A(at|on) [a-z0-9][a-z0-9 :,-]*\.\z", flags);
+            Regex.IsMatch(p.Text[prefix.Length..], where.Success ? venue : time, flags);
     }
 
     async void AskClick(object sender, RoutedEventArgs e) => await AskSelected();

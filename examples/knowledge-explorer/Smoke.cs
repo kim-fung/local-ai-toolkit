@@ -123,6 +123,9 @@ public partial class Explorer
             Check(Results.Items.Count == 2 && Preview.SelectedText == charging && TitleLine.Text.EndsWith("line 2"), "ranking, citation and exact selection");
             Results.SelectedIndex = 1;
             Check(Location.Text == other && Preview.SelectedText.Contains("printer"), "inspect second source");
+            Sources.SelectedIndex = 0;
+            Check(Results.SelectedIndex == -1 && Location.Text == file && TitleLine.Text == "Travel.md" &&
+                Preview.SelectionLength == 0 && Preview.Text.Contains(charging) && !Ask.IsEnabled, "browse clears passage but keeps new source");
             Query.Text = "absent";
             Click(Find);
             Check(Results.Items.Count == 0 && Hint.Text.Contains("No matches"), "no match recovery");
@@ -133,10 +136,44 @@ public partial class Explorer
             Click(NewBase);
             const string fact = "The garden workshop is in Maple Hall.";
             string notice = Path.Combine(dir, "Notice.txt");
+            var real = generate;
+            const string where = "Where is the workshop?", when = "When does the workshop start?";
+            var failures = new System.Collections.Generic.List<string>();
+            foreach (var (question, statement, expected) in new[] {
+                (where, "The workshop is on Monday.", false),
+                (when, "The workshop starts at Maple Hall.", false),
+                (where, "The workshop is in June.", false),
+                (where, "The workshop is at noon.", false),
+                (where, "The workshop is in Maple Hall or Cedar Hall.", false),
+                (when, "The workshop starts at 25:61.", false),
+                (when, "The workshop starts at noon or midnight.", false),
+                (when, "The workshop starts at noon.", true),
+                (when, "The workshop starts at 09:30.", true),
+                (where, "The workshop is in Room 12.", true)
+            })
+            {
+                File.WriteAllText(notice, statement);
+                ImportFiles(notice);
+                Query.Text = question;
+                Click(Find);
+                int invoked = 0;
+                generate = (_, _) => { invoked++; return Task.FromResult(System.Text.Json.JsonSerializer.Serialize(statement)); };
+                await AskSelected();
+                if (Preview.SelectedText != statement || invoked != (expected ? 1 : 0) ||
+                    (expected ? !Answer.Text.EndsWith(statement) : Answer.Text != "" || !Status.Text.StartsWith("No answer")))
+                    failures.Add(statement);
+            }
+            Results.SelectedIndex = -1;
+            if (Answer.Text != "" || Ask.IsEnabled || TitleLine.Text != "Notice.txt" || Preview.SelectionLength != 0 ||
+                !Status.Text.StartsWith("Select a passage") || Location.Text != notice || Preview.Text == "")
+                failures.Add("deselection");
+            if (failures.Count != 0) throw new InvalidOperationException(string.Join("; ", failures));
+            Console.WriteLine("PASS 10 location/time cases and deselection");
+            Results.SelectedIndex = 0;
+            Check(Ask.IsEnabled && Preview.SelectedText == "The workshop is in Room 12." && TitleLine.Text.EndsWith("line 1"), "reselect restores citation and highlight");
             File.WriteAllText(notice, "Events.\r\n" + fact);
             ImportFiles(notice);
             Query.Text = "Where is the garden workshop?";
-            var real = generate;
             int calls = 0;
             generate = (_, _) => { calls++; return Task.FromResult("\"Invented [1]\""); };
             Click(Find);

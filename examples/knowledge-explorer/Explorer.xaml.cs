@@ -139,7 +139,6 @@ public partial class Explorer : Window
     void Browse(object sender, SelectionChangedEventArgs e)
     {
         if (syncing) return;
-        if (Results.SelectedItem != null) Status.Text = "Select a passage to ask local Qwen.";
         Results.SelectedIndex = -1;
         ShowSource(Sources.SelectedItem as Source);
     }
@@ -147,7 +146,13 @@ public partial class Explorer : Window
     void Inspect(object sender, SelectionChangedEventArgs e)
     {
         ClearAnswer();
-        if (Results.SelectedItem is not Passage p) return;
+        if (Results.SelectedItem is not Passage p)
+        {
+            TitleLine.Text = (Sources.SelectedItem as Source)?.Name ?? "Source preview";
+            Preview.Select(0, 0);
+            Status.Text = "Select a passage to ask local Qwen.";
+            return;
+        }
         Ask.IsEnabled = true;
         Status.Text = "Selected passage ready. Ask local Qwen with a question like ‘Where is the garden workshop?’";
         syncing = true;
