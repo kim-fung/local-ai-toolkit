@@ -5,7 +5,11 @@ $usage=@'
 pwsh -NoProfile -File ./wlai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
   help
-  guide                                    [-Goal install|search|vision|chat|performance|release]
+  guide                                    [-Goal existing|install|search|vision|chat|performance|release]
+  init                                     [-Goal NAME] [-Provider NAME] [-HostName HOST]
+  analyze                                  -Project PATH [-InspectMarkers]
+  diagnose                                 [-Issue setup|assets|quality|speed|skill]
+  models compatibility                     -Model vision|search|compact|Small|Medium|Hybrid -Goal vision|search|chat|knowledge
   recommend                                [-Goal chat|search|knowledge|vision|ocr|speech|onnx] [-Provider NAME]
   readiness                                [-Inspect] (inventory and temporary SDK compilation)
   report                                   (instructions for a redacted summary)
@@ -56,6 +60,10 @@ try {
             if ($_ -ne 'doctor') { $grant='Apply' }
         }
         'models list' {}
+        'init' { $optional='Goal','Provider','HostName' }
+        'analyze' { $required=@('Project'); $grant='InspectMarkers' }
+        'diagnose' { $optional=@('Issue') }
+        'models compatibility' { $required='Model','Goal' }
         'guide' { $optional=@('Goal') }
         'recommend' { $optional='Goal','Provider' }
         'readiness' { $grant='Inspect' }
@@ -97,6 +105,19 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
+    if ($command -in 'init','analyze','diagnose','models compatibility') {
+        . "$PSScriptRoot/tools/guide-project.ps1"
+        switch ($command) {
+            'init' {
+                . "$PSScriptRoot/tools/advise.ps1"
+                Show-ProjectPlan @options
+            }
+            'analyze' { Show-ProjectMarkers @options }
+            'diagnose' { Show-DiagnosticPlan @options }
+            'models compatibility' { Show-ModelFit @options }
+        }
+        exit 0
+    }
     if ($command -in 'recommend','readiness','report') {
         . "$PSScriptRoot/tools/advise.ps1"
         switch ($command) {
@@ -108,6 +129,7 @@ try {
     }
     if ($command -eq 'guide') {
         $choices=[ordered]@{
+            existing='Start with ./wlai.ps1 init -Goal ocr (replace ocr with your task). Preview ./wlai.ps1 analyze -Project <existing-project> for optional marker checks. Use ./wlai.ps1 diagnose if blocked.'
             install='Preview a managed copy: ./wlai.ps1 install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
             search='Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./wlai.ps1 examples run documents -Model Compact. Review examples/document-search/README.md first.'
             vision='For image descriptions see examples/electron-image-service/README.md (simulated worker) or examples/windows-ai-operations/README.md (check device eligibility). For fixed labels only, review examples/pretrained/README.md and preview: ./wlai.ps1 examples run vision -Directory <verified-pack>.'

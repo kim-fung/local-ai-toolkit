@@ -10,6 +10,28 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples list
 
 Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. No download, service, custom input or arbitrary script option is exposed. `pwsh -NoProfile -File ./wlai.ps1 guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `install`, `vision`, `chat`, `performance`, `release`.
 
+## Start with an existing project
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 guide -Goal existing
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 init -Goal ocr -Provider LocalOCR -HostName Codex
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 analyze -Project 'C:\work\sample'
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 diagnose -Issue quality
+```
+
+`init` prints an integration plan, not a scaffold. All options are optional. Choose a `recommend` goal below, name your current provider with that goal, and optionally select a host for a skill preview. Nothing is installed. For a receipt app, for example, first test recognition on synthetic receipts and keep manual correction available.
+
+`diagnose` suggests the next check without running it. Select `setup` (default), `assets`, `quality`, `speed` or `skill` with `-Issue`. For example, separate a retrieval miss from an incorrect generated answer before changing models.
+
+## Match a model to a task
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models compatibility -Model compact -Goal search
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 models compatibility -Model Medium -Goal knowledge
+```
+
+This compares **example roles**, not installed files or hardware. `vision` is for fixed labels; `search` and `compact` are retrieval packs. `Small`, `Medium` and `Hybrid` are Qwen generation choices for `chat`. The `knowledge` runner needs both `search` (FP32) and one Qwen choice; Compact is not interchangeable there. A partial fit or unsupported pairing is still a completed advisory lookup (exit 0), not a readiness signal. Verify assets separately below.
+
 ## Choose a route and check prerequisites
 
 ```powershell

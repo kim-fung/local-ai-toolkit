@@ -25,6 +25,35 @@ try {
     Check 0 'No service' @('guide','-Goal','chat')
     Check 0 'without weights' @('guide','-Goal','search')
     Check 2 'guide -Goal' @('guide')
+    Check 0 'init -Goal ocr.*analyze.*diagnose' @('guide','-Goal','existing')
+    Check 0 'Dry run: no project inspection' @('init')
+    Check 0 '(?s)Start with LocalOCR.*Tesseract.*install -HostName Codex' @('init','-Goal','ocr','-Provider','LocalOCR','-HostName','Codex')
+    Check 0 'project not accessed.*package.json' @('analyze','-Project',"$data/missing")
+    Check 1 'Missing or linked' @('analyze','-Project',"$data/missing",'-InspectMarkers')
+    Check 1 'absolute local' @('analyze','-Project','relative','-InspectMarkers')
+    Check 0 'No visible root markers' @('analyze','-Project',$data,'-InspectMarkers')
+    $sample=New-Item -ItemType Directory -Path "$scratch/sample app"
+    [IO.File]::WriteAllText("$sample/package.json",'not JSON; private sentinel')
+    $locked=[IO.File]::Open("$sample/package.json",'Open','ReadWrite','None')
+    try {
+        Check 0 '(?s)\A(?!.*private sentinel).*package.json: JavaScript.*No contents read' @('analyze','-Project',$sample.FullName,'-InspectMarkers')
+    } finally { $locked.Dispose() }
+    if ($IsWindows) {
+        Check 1 'plain local' @('analyze','-Project',([IO.Path]::GetPathRoot($data)),'-InspectMarkers')
+        $link=New-Item -ItemType Junction -Path "$scratch/alias" -Target $sample.FullName
+        Check 1 'linked project' @('analyze','-Project',$link.FullName,'-InspectMarkers')
+    }
+    Check 0 'readiness' @('diagnose')
+    Check 0 'models verify' @('diagnose','-Issue','assets')
+    Check 0 'evaluate retrieval.*evaluate generation' @('diagnose','-Issue','quality')
+    Check 0 'benchmark local' @('diagnose','-Issue','speed')
+    Check 0 'doctor' @('diagnose','-Issue','skill')
+    Check 0 'Fixed label' @('models','compatibility','-Model','vision','-Goal','vision')
+    Check 0 '(?s)minilm-avx2.onnx, vocab.txt.*AVX2' @('models','compatibility','-Model','compact','-Goal','search')
+    Check 0 'Unsupported pairing.*FP32' @('models','compatibility','-Model','compact','-Goal','knowledge')
+    Check 0 'Partial fit' @('models','compatibility','-Model','search','-Goal','knowledge')
+    Check 0 'knowledge -Model Medium' @('models','compatibility','-Model','Medium','-Goal','knowledge')
+    Check 0 'Unsupported pairing' @('models','compatibility','-Model','Small','-Goal','vision')
     Check 0 'Dry run:.*-RunLocal' @('examples','run','qwen','-Model','Hybrid')
     Check 0 'Dry run:.*-RunLocal' @('examples','run','documents','-Model','Lexical')
     Check 0 'Dry run:.*-RunLocal' @('benchmark','local','-Directory',$data)
@@ -41,7 +70,7 @@ try {
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
     Copy-Item -LiteralPath $cli -Destination $copy
     $cli=Join-Path $copy 'wlai.ps1'
-    Copy-Item -LiteralPath "$repo/tools/advise.ps1" -Destination "$copy/tools"
+    Copy-Item -LiteralPath "$repo/tools/advise.ps1","$repo/tools/guide-project.ps1" -Destination "$copy/tools"
     $probe=New-Item -ItemType Directory -Path "$copy/plugins/windows-local-ai/skills/windows-local-ai/scripts"
     @'
 [CmdletBinding()]param([switch]$Inspect)
@@ -140,6 +169,12 @@ exit 0
     Check 1 'already exists' @('package','-Destination',$data,'-WritePackages')
 
     foreach ($bad in @(
+        @('init','-Apply'), @('init','-Provider','LocalOCR'), @('init','-HostName','other'),
+        @('analyze','-InspectMarkers'), @('analyze','-Project',$data,'-Inspect'),
+        @('analyze','-Project',$data,'-InspectMarkers','-inspectmarkers'),
+        @('diagnose','-Issue','other'), @('diagnose','-Inspect'),
+        @('models','compatibility','-Model','./file','-Goal','chat'),
+        @('models','compatibility','-Model','Small','-Goal','chat','-RunLocal'),
         @('readiness','-Ins'), @('readiness','-Inspect','-inspect'), @('report','-Inspect'),
         @('recommend','-Goal','chat','-Inspect'), @('recommend','-Goal','other'),
         @('recommend','-Goal','chat','-Provider','./tool.ps1'), @('evaluate','generation','-Run'),
