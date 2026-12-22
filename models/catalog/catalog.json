@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.27.0",
+  "version": "0.33.0",
   "reviewed": "2026-12-22",
   "entries": [
     {
@@ -120,6 +120,15 @@
       "note": "Validate bounding box decoding, labels, thresholds and suppression against reference images.",
       "license": "Unknown; verify graph and dataset rights",
       "source": "https://learn.microsoft.com/dotnet/machine-learning/tutorials/object-detection-onnx"
+    },
+    {
+      "id": "whisper-tiny-en", "task": "speech", "name": "Whisper Tiny English (GGML)",
+      "route": "whisper.cpp", "evidence": "tested", "architecture": "x64",
+      "storageBytes": 77704715, "scope": "ggml-tiny.en.bin only, excludes CPU runtime",
+      "note": "Synthetic English speech smoke only. Real recordings, noisy rooms and speaker accuracy are unverified.",
+      "license": "MIT per model card; review runtime and redistribution rights separately",
+      "source": "https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/README.md",
+      "report": "examples/meeting-assistant/README.md"
     },
     {
       "id": "whisper", "task": "speech", "name": "Whisper transcription (alias)",

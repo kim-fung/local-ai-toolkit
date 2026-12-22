@@ -13,7 +13,12 @@ function Reject([string]$Reason) {
 $catalog = Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.json" -Raw | ConvertFrom-Json
 if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog or unsupported schema.' }
 $rows = $catalog.entries
-if ($Task -eq 'chat') { $Task='text' }
+if ($Task -in 'chat','summarize','extraction') {
+    if ($Task -eq 'extraction') { 'Prefer an exact parser for structured fields. Reject unsupported values and invalid citations.' }
+    $Task='text'
+}
+if ($Task -eq 'transcription') { $Task='speech' }
+if ($Task -eq 'caption') { $Task='captioning' }
 if ($Task -in 'search','knowledge') {
     'Retrieval: compare keywords first. These embedding candidates rank passages; generation requires separate evidence.'
     $Task='embeddings'
@@ -63,7 +68,8 @@ if ($Action -eq 'recommend') {
     'Evaluate these candidates against the incumbent using the same inputs. Check task quality, latency and peak memory before changing anything.'
     # A run is evidence of execution only; preserve any recorded quality failure.
     $rows = $rows | Sort-Object @{Expression={
-        if ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
+        if ($_.id -in 'vit-gpt2-ort','qwen3-4b-gguf') { 3 }
+        elseif ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
         elseif ($_.architecture -and (!$Architecture -or $_.architecture -eq $Architecture)) { 0 }
         else { 1 }
     }}, id
@@ -72,6 +78,8 @@ if ($Action -eq 'compare' -and $rows[0].task -ne $rows[1].task) { 'Different tas
 foreach ($row in $rows) {
     $arch = if ($row.architecture) { $row.architecture } else { 'unverified' }
     $status = "$($row.evidence); architecture: $arch"
+    if ($row.id -in 'vit-gpt2-ort','qwen3-4b-gguf') { $status+='; prior quality gate FAILED' }
+    elseif ($row.evidence -eq 'tested') { $status+='; limited fixture evidence only' }
     if ($Architecture -and $Architecture -ne $arch) { $status += "; untested on $Architecture" }
     "$($row.id) | $($row.task) | $($row.name) | $($row.route) | $status"
     if ($Action -eq 'search' -and !$Memory) { continue }

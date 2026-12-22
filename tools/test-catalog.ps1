@@ -40,6 +40,9 @@ Check @{Action='recommend';Task='text';Memory='8GB';Offline=$true} @('Estimated 
 Check @{Action='recommend';Task='embeddings';Architecture='Arm64'} @('untested on Arm64','multilingual-e5','bge-large')
 Check @{Action='recommend';Provider='Ollama'} @('Requested provider: Ollama','No matching route') 'Foundry Local'
 Check @{Action='providers';Provider='Foundry Local';Task='speech'} @('Foundry Local: whisper') 'phi-4-mini'
+Check @{Action='recommend';Task='transcription';Provider='whisper.cpp'} @('whisper-tiny-en','77704715','Synthetic English') 'Foundry Local'
+Check @{Action='recommend';Task='extraction'} @('exact parser','prior quality gate FAILED')
+Check @{Action='search';Task='caption'} @('prior quality gate FAILED')
 Check @{Action='compare';Model='minilm';Other='mobilenetv2'} @('Different tasks','90405214','13964571')
 Check @{Action='search';Memory='0GB'} -Code 2
 Check @{Action='search';Architecture='other'} -Code 2
