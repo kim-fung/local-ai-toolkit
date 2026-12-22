@@ -50,7 +50,7 @@
   <section class="wrap spread" id="start">
     <div><h2>Where are you starting?</h2>
       <div hidden id="chooser"><label for="journey">Choose a workflow</label>
-        <select id="journey"><option value="existing">Add AI to my app</option><option value="new-app">Create a WinUI project</option><option value="explore">Try an example first</option></select>
+        <select id="journey"><option value="existing">Add AI to my app</option><option value="new-app">Create a WinUI project</option><option value="explore">Try Local AI Explorer</option></select>
       </div>
       <p>Use a trusted checkout. This page only prepares text. Run commands yourself in PowerShell 7 from the checkout root.</p>
       <a href="../docs/tutorials.md">Open the tutorial index</a>
@@ -65,10 +65,11 @@
         <pre id="command">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
         <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
       </details>
+      <p><a href="../docs/host-routes.md">Check skill paths for other hosts</a></p>
       <a href="#prompt">Write your first request</a>
     </section>
     <section id="new-app"><h3>Preview a knowledge app</h3>
-      <p>Planned CLI workflow for this preview. Check the commands against your checkout first. Choose a new, empty destination.</p>
+      <p>Choose a new project folder under an existing private directory. Read the <a href="../docs/starters.md">starter project guide</a> for prerequisites.</p>
       <pre>./winai setup</pre>
       <pre>./winai new knowledge --framework winui --destination 'C:\work\Demo'</pre>
       <p>Review the preview. Only append <code>--apply</code> to the second command if you want to create the project.</p>
@@ -77,10 +78,10 @@
         <pre>./winai validate --project 'C:\work\Demo'</pre>
         <pre>./winai build --project 'C:\work\Demo' --feed 'C:\work\Feed' --apply</pre>
         <pre>./winai run --project 'C:\work\Demo' --run-local</pre>
-        <p>Stop if required packages are missing. Try a fictional question and match the answer to its source before using real data.</p>
+        <p>Stop if required packages are missing. For a native smoke test instead of an interactive session, append <code>--smoke</code> to the run command. A successful launch does not check answer quality.</p>
       </details>
     </section>
-    <section id="explore"><h3>Start without a model</h3><p>Try the <a href="#verify">synthetic search test</a> with Node, then compare the result with the <a href="#gallery">WinUI example</a>. For a larger walkthrough, look for <code>examples/local-ai-explorer</code> in checkouts that include it.</p></section>
+    <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don’t need to import a file.</p><p>No desktop build? Try the <a href="#verify">synthetic search test</a> with Node instead.</p></section>
     </div>
   </section>
 
@@ -113,7 +114,7 @@
         <tr><th scope="row">Qwen3.5 2B Text</th><td>Chat</td><td>Hybrid · CPU v1</td></tr>
       </tbody></table>
       <p>Check the <a href="../examples/pretrained/README.md">vision and retrieval assets</a> or <a href="../examples/cached-qwen/README.md">Qwen prerequisites</a>. For other variants, read the <a href="../models/catalog/catalog.json">model catalog (JSON)</a>. Verify licensing, memory and output on your target device.</p>
-      <details><summary>Plan for an 8 GB memory budget</summary><p>Proposed CLI lookup for chat. A recommendation does not confirm that a model is installed or fits alongside your app.</p><pre>./winai models recommend --task chat --memory 8GB</pre></details>
+      <details><summary>Plan for an 8 GB memory budget</summary><p>Compare chat candidates from the local catalog. A recommendation does not confirm that a model is installed or fits alongside your app.</p><pre>./winai models recommend --task chat --memory 8GB</pre></details>
     </div>
   </section>
   <section class="wrap spread" id="routes"><div><h2>Choose a runtime</h2><p>Keep a working setup when it fits. Each approach changes who owns the model, updates and offline setup.</p>
@@ -142,8 +143,17 @@
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
     <p>For an existing implementation, ask <code>windows-local-ai-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>windows-local-ai-migrate</code> for a reversible plan. Both are optional.</p></div>
   </section>
-  <section class="builder" id="gallery"><div class="wrap spread">
-    <div><h2>Example gallery</h2><p>Ask about charging an electric car. The WinUI office guide finds a parking notice even though the question never mentions a garage.</p>
+  <section class="builder" id="gallery">
+    <div class="wrap spread" id="explorer">
+      <div><h2>Local AI Explorer</h2><p>Try search, chat and vision in one WinUI app. Start with a field log and check the result against the original line.</p>
+        <a href="../examples/local-ai-explorer/README.md">Review build instructions and model requirements</a></div>
+      <div><h3>Run the demo</h3><p>Only launch after an approved local build. This command opens the prebuilt app.</p>
+        <pre>./winai examples run explorer --run-local</pre>
+        <ol><li>On Home, select <strong>Explore the log</strong>.</li><li>Use <strong>Find keywords</strong> to locate the next departure. Check its time in the source.</li><li>If cached inference is approved and MiniLM is available, select <strong>Run MiniLM</strong>. Does it find the same line?</li></ol>
+      </div>
+    </div>
+    <div class="wrap spread">
+    <div><h2>Office guide</h2><p>Ask about charging an electric car. The WinUI office guide finds a parking notice even though the question never mentions a garage.</p>
     <a href="../examples/winui-local-ai/README.md">Explore the WinUI project</a>
     <p>Prefer another stack? <a href="#examples">Browse the full gallery</a> or <a href="#tutorials">follow a tutorial</a>.</p></div>
     <figure class="capture"><img src="office-guide.png" alt="Office guide returns the parking garage notice for a question about recharging an electric car." width="744" height="641"><figcaption>WinUI 3 · Cached MiniLM · Fictional office notices</figcaption></figure>
@@ -211,6 +221,7 @@
         <h3>Example gallery</h3>
         <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
         <ul class="gallery">
+          <li><a href="#explorer">Local AI Explorer</a>Compare keyword and semantic search in a WinUI field log, then explore chat and vision.</li>
           <li><a href="../examples/winui-local-ai/README.md">Local AI in WinUI 3</a>Start a new native Windows app with the Windows App SDK. Check packaging and process identity before testing AI features.</li>
           <li><a href="../examples/knowledge-explorer/README.md">Knowledge explorer</a>Import synthetic text in WPF and check a highlighted passage against its source. Keyword search needs no model. Remove the source to revoke its snapshot in this collection.</li>
           <li><a href="../examples/private-notes/README.md">Private notes</a>Label synthetic decisions and questions with <code>-Manual</code>. Compare suggestions only with approved cached Qwen assets. Terminal history can retain text.</li>
@@ -257,7 +268,7 @@
       </section>
       <section id="help">
         <h3>Troubleshooting</h3>
-        <details><summary>The CLI does not recognize a command</summary><p>Check that you are at the root of the full checkout, not inside the copied skill or a source selection. Compare the local <a href="../docs/cli.md">CLI guide</a> with the preview version. If available, use the planned agent listing to check host names:</p><pre>./winai agents list</pre></details>
+        <details><summary>The CLI does not recognize a command</summary><p>Check that you are at the root of the full checkout, not inside the copied skill or a source selection. Compare <code>./winai help</code> with the local <a href="../docs/cli.md">CLI guide</a>. To check host names without inspecting your machine, run:</p><pre>./winai agents list</pre></details>
         <details><summary>The agent cannot find the skill</summary><p>Compare the active project path with <a href="#start">the selected host’s path</a>. Check for duplicate copies and missing references. Open a fresh conversation and ask which file was used. Discovery alone does not prove activation.</p></details>
         <details><summary>Offline launch fails with a missing model</summary><p>Check the exact model revision and cache access under the installed app’s account. Keep input editable. If approved files are present, correct the configuration with permission and retry disconnected. Otherwise report the missing prerequisite instead of downloading or switching services.</p></details>
         <details><summary>The GPU is listed but inference is slow</summary><p>Time loading and warm inference separately on the same synthetic input. Compare against CPU output. Look for fallback in approved operation traces. Without a trace, report placement as unknown. <a href="../docs/troubleshooting.md">Find the first mismatch</a>.</p></details>

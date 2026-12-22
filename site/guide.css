@@ -57,6 +57,8 @@ nav a:hover { color:#164dbf }
 h1,h2 { text-wrap:balance }
 section[id] { scroll-margin-top:1rem }
 #models { border-bottom:1px solid #bfd1e6 }
+#explorer { border-bottom:1px solid #bfd1e6; scroll-margin-top:1rem }
+#gallery .spread { padding-block:clamp(2.5rem,5vw,4rem) }
 #workflows section+section { margin-top:2rem }
 #workflows [hidden]+section { margin-top:0 }
 .copy-actions { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin:-1rem 0 1.2rem; background:#eef5ff; border-left:4px solid #007965; font-size:.95rem }
