@@ -11,12 +11,14 @@ export function createSession(open, { capacity = 2, startupMs = 5000, inferenceM
   function stop(status) {
     const prior = active;
     active = undefined;
-    state = { status };
+    const stopped = { status };
+    state = stopped;
     if (prior) {
       clearTimeout(prior.timer);
       prior.finish(status);
       prior.controller.abort();
     }
+    return stopped;
   }
 
   async function execute(job, input) {
@@ -54,9 +56,9 @@ export function createSession(open, { capacity = 2, startupMs = 5000, inferenceM
   return {
     request(input) {
       if (closed) return Promise.resolve('closed');
-      stop('superseded');
-      // A synchronous abort listener may have closed the window or submitted work.
-      if (closed || active) return Promise.resolve(closed ? 'closed' : 'superseded');
+      const stopped = stop('superseded');
+      // A synchronous abort listener may have cleared, closed or replaced this intent.
+      if (state !== stopped) return Promise.resolve(closed ? 'closed' : 'superseded');
       if (allocated >= capacity) {
         state = { status: 'busy' };
         return Promise.resolve('busy');

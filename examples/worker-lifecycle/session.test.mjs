@@ -75,6 +75,23 @@ test('failed cleanup reserves capacity; invalid handles cannot run', async () =>
   assert.deepEqual([runs, app.snapshot().failedReleases], [0, 1]);
 });
 
+test('a synchronous clear during replacement cancels both intents', async () => {
+  const pending = gate();
+  let opens = 0;
+  const app = createSession(signal => {
+    signal.addEventListener('abort', () => app.clear());
+    return ++opens === 1 ? pending.promise : worker();
+  });
+  const old = app.request('a');
+  const next = app.request('b');
+  pending.resolve(worker());
+  assert.equal(await old, 'superseded');
+  assert.equal(await next, 'superseded');
+  await tick();
+  assert.equal(opens, 1);
+  assert.deepEqual(app.snapshot(), { status: 'idle', allocated: 0, failedReleases: 0 });
+});
+
 test('a synchronous close on cancellation prevents reopening', async () => {
   const pending = gate();
   const app = createSession(signal => {
