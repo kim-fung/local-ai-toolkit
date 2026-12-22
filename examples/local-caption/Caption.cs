@@ -51,6 +51,7 @@ static partial class Caption
     }
 
     // GPT-2 maps bytes outside printable ranges to consecutive code points from U+0100.
+    // Reference: Software Copyright (c) 2019 OpenAI. Preserve docs/gpt2-license.txt.
     static string Decode(string pieces)
     {
         var inverse = new Dictionary<char,byte>();

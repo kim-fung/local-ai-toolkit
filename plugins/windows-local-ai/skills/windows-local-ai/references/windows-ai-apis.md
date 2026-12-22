@@ -47,7 +47,7 @@ Map adapter errors. Identify missing OCR language components, obtain approval fo
 
 ### Modern: stable TextRecognizer, Copilot+ NPU baseline
 
-Apply modern gates below. Test script support independently of classic languages. [C# binding](https://learn.microsoft.com/windows/ai/apis/text-recognition): import `Microsoft.Windows.AI`, `Microsoft.Windows.AI.Imaging`, `Microsoft.Graphics.Imaging` and `System.Text`.
+Apply modern gates below. Test script support independently of classic languages. Compare the [synchronous walkthrough](https://learn.microsoft.com/windows/ai/apis/text-recognition) with the [async overload](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.imaging.textrecognizer.recognizetextfromimageasync?view=windows-app-sdk-2.0). Import `Microsoft.Windows.AI`, `Microsoft.Windows.AI.Imaging`, `Microsoft.Graphics.Imaging` and `System.Text`.
 
 ```csharp
 if (TextRecognizer.GetReadyState() != AIFeatureReadyState.Ready)

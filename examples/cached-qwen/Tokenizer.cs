@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 
 // Restricted to the built-in ASCII fixtures. No executable templates or user prompts.
+// GPT-2 byte mapping reference: Software Copyright (c) 2019 OpenAI.
+// Preserve docs/gpt2-license.txt with this file. See docs/dependency-notices.md.
 internal sealed class Tokenizer
 {
     private readonly Dictionary<string,int> ids = new(StringComparer.Ordinal);
