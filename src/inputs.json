@@ -1,0 +1,18 @@
+{
+  "shared": ["LICENSE", "NOTICE.md"],
+  "dotnet": [
+    "src/Directory.Build.props",
+    "src/NuGet.Config",
+    "src/LocalPipeline/LocalPipeline.csproj",
+    "src/LocalPipeline/CaptionReview.cs",
+    "src/LocalPipeline/Notices.cs",
+    "src/LocalPipeline/PassageSearch.cs",
+    "src/LocalPipeline/Pipeline.cs",
+    "src/SearchAdapter/LocalSearch.cs"
+  ],
+  "javascript": [
+    "src/javascript/search.mjs",
+    "src/SearchAdapter/local-search.mjs",
+    "src/javascript/captions.mjs"
+  ]
+}

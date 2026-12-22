@@ -2,6 +2,24 @@
 
 Use these source libraries when a search can finish after the reader has switched accounts, changed documents or lost access. Each returns the original passage ID and **full text** or no result. For example, searching for `approved` should preserve the word `not` in `The meeting date is not approved.` A keyword match alone cannot answer whether the meeting was approved.
 
+## Choose what to copy
+
+| Starting point | Compatibility | What travels with your code |
+|---|---|---|
+| [Standalone adapter](integration.md) for an existing app | SDK-style .NET 8+ (C# 12 for additional adapters) or Node 22+ ESM | One feature file in your language. Search returns an index or `null`; your app checks access and resolves the passage. |
+| Source library for search and caption review | .NET 11 SDK or Node 22+ ESM | Copy `shared` plus `dotnet` **or** `javascript` from [inputs.json](../src/inputs.json). Keep repository-relative paths. Search returns a passage or `null`; caption review manages a preview, not a saved edit. |
+| [Generated app](starters.md) for a new project | Console, WinUI or Electron; check the selected template's prerequisites | Keep the generated tree and its README together. The app is not a library reference. WinUI needs its reviewed local feed; a Node check does not launch Electron. |
+
+Keep [LICENSE](../LICENSE) and [NOTICE.md](../NOTICE.md) with copies. Take all inputs from one revision, then repeat the checks when updating. There is no package to install. For JavaScript captions alone, `captions.mjs` has no imports; search needs both search files. For .NET, reference the whole project from a sibling directory so your app does not also compile its sources.
+
+To test the source library handoff from the repository root, use PowerShell 7.4+ with both toolchains installed:
+
+```powershell
+pwsh -NoProfile -File tools/test-sdk-consumers.ps1
+```
+
+The check copies only the listed inputs into separate temporary trees and writes a new caller in each. It restores with cleared feeds, builds .NET without another restore and runs Node directly. Expect two `PASS` lines for search, errors and caption review. The callers use synthetic data and no model. Both trees are removed on exit.
+
 ## Run the two readers
 
 From the repository root, choose either example. No model, server or package download is required. The combined check compares both programs with ten expected outcomes, including a revocation during encoding.
