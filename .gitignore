@@ -4,6 +4,9 @@
 *.onnx.data
 *.safetensors
 *.gguf
+*.whl
+*.nupkg
+.windows-local-ai/
 .partial-*
 /examples/pretrained/vocab.txt
 /examples/pretrained/synset.txt
