@@ -114,7 +114,7 @@ Check each example's prerequisites before execution. For focused experiments:
 
 - [Build a local knowledge assistant](examples/knowledge/README.md) with retrieval, citations and a no-answer path.
 - [Test local chat adapters](examples/local-chat/README.md) with simulated endpoints, or [check a Foundry Local binding](docs/foundry-build.md) against a staged SDK.
-- [Measure unsupported answers](examples/generation-quality/README.md) and [retrieval errors](examples/retrieval-quality/README.md). All three tested generators and both hybrid retrieval variants missed their acceptance criteria.
+- [Measure unsupported answers](examples/generation-quality/README.md) and [retrieval errors](examples/retrieval-quality/README.md). All four note-generation configurations, including the [4B GGUF trial](examples/larger-model/README.md), and both hybrid retrieval variants missed their original acceptance criteria.
 - [Compare lexical, semantic and hybrid search](examples/document-search/README.md) and [switch model and index together](examples/model-lifecycle/README.md).
 - [Run pretrained inference](examples/pretrained/README.md), [test cached text generation](examples/cached-qwen/README.md) or [measure latency and memory](examples/inference-bench/README.md).
 - [Explore the complete gallery](examples/README.md) for OCR, image descriptions, streaming, offline setup and recovery.

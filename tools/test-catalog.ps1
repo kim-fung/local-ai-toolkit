@@ -32,7 +32,9 @@ function Check([hashtable]$Options, [string[]]$Expected, [string]$Absent, [int]$
 }
 Check @{Action='search';Task='text'} @('Phi','Qwen','Gemma','Llama','SmolLM') 'MiniLM'
 Check @{Action='recommend';Task='chat';Provider='llama.cpp';Memory='4GB'} @('Failed strict note quality','Exceeds budget','491400032 bytes') 'Foundry Local'
-Check @{Action='info';Model='vit-gpt2-ort'} @('244535005 bytes','held image pairs','local-caption')
+Check @{Action='info';Model='vit-gpt2-ort'} @('244535005 bytes','1/2 single captions','held image pairs','local-caption')
+foreach ($task in 'search','knowledge') { Check @{Action='recommend';Task=$task} @('compare keywords','minilm','embeddings') }
+Check @{Action='search';Task='vision'} @('Fixed labels only','mobilenetv2')
 Check @{Action='info';Model='minilm'} @('90405214 bytes','Peak memory: unknown','tested; architecture: x64','Apache-2.0','Prior test:')
 Check @{Action='recommend';Task='text';Memory='8GB';Offline=$true} @('Estimated FP16','Exceeds budget','disconnected cold start','Keep a working incumbent')
 Check @{Action='recommend';Task='embeddings';Architecture='Arm64'} @('untested on Arm64','multilingual-e5','bge-large')

@@ -14,6 +14,11 @@ $catalog = Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.jso
 if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog or unsupported schema.' }
 $rows = $catalog.entries
 if ($Task -eq 'chat') { $Task='text' }
+if ($Task -in 'search','knowledge') {
+    'Retrieval: compare keywords first. These embedding candidates rank passages; generation requires separate evidence.'
+    $Task='embeddings'
+}
+if ($Task -eq 'vision') { 'Fixed labels only. For descriptions use --task captioning.'; $Task='classification' }
 if ($Task) {
     $rows = @($rows | Where-Object task -eq $Task)
     if (!$rows.Count) { Reject ('Choose a task: ' + (($catalog.entries.task | Sort-Object -Unique) -join ', ')) }
