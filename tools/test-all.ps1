@@ -27,6 +27,9 @@ try {
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
     Run-Script 'tools/test-cli.ps1'
+    Run-Script 'tools/test-agents.ps1'
+    Run-Script 'tools/test-catalog.ps1'
+    Run-Script 'tools/test-starter.ps1'
     Run-Script 'tools/check-sources.ps1'
     Run-Script 'tools/check-sdk-contracts.ps1'
     Run-Script 'tools/test-sdk-contracts.ps1'
@@ -48,11 +51,22 @@ try {
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Script 'examples/private-notes/test.ps1'
+        Run-Script 'src/test.ps1'
+        Run-Script 'tools/test-generated.ps1'
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
         if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/larger-model/test.ps1' }
-        if ($BuildWinUI) { Run-Script 'examples/winui-local-ai/build.ps1' }
+        if ($BuildWinUI) {
+            Run-Script 'examples/winui-local-ai/build.ps1'
+            Run-Script 'examples/local-ai-explorer/build.ps1'
+        }
         Run-Check 'Recorded performance dashboard' 'node' @('examples/performance-dashboard/test.cjs')
         if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }
+        if ($IsWindows -and $PSVersionTable.PSVersion -ge [version]'7.5') { Run-Script 'examples/image-organizer/test.ps1' }
+        if ($BuildDesktop) {
+            Run-Check 'Knowledge Explorer' 'dotnet' @('build','examples/knowledge-explorer','-c','Release')
+            Run-Check 'Receipt Review offline restore' 'dotnet' @('restore','examples/receipt-review','--configfile','examples/receipt-review/NuGet.Config')
+            Run-Check 'Receipt Review' 'dotnet' @('build','examples/receipt-review','--no-restore')
+        }
         Run-Check 'Local chat adapters' 'node' @('--test','examples/local-chat/chat.test.mjs')
         Run-Check 'Worker startup and disposal' 'node' @('--test','examples/worker-lifecycle/session.test.mjs')
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')

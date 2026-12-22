@@ -6,7 +6,22 @@ Give your coding agent the project context it needs to add local AI to a Windows
 
 The agent can help you decide whether search alone is enough, choose a model if you need one, and test the result against questions with known answers. It also checks what happens when a model is missing, a document is restricted or a device lacks an accelerator.
 
-`0.14.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Searchable guide](site/index.html) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+`0.20.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Searchable guide](site/index.html) · [15 tutorials](docs/tutorials.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+
+## Start a project or explore a working app
+
+From a trusted checkout in PowerShell 7 on Windows:
+
+```powershell
+./winai setup
+./winai new knowledge --framework winui --destination 'C:\work\LibraryDesk'
+./winai models recommend --task chat --memory 8GB
+./winai examples run explorer
+```
+
+These commands preview or print guidance. Follow the [starter walkthrough](docs/starters.md) to create a project with `--apply`, build against a trusted local package feed and run the native smoke test. To try [Local AI Explorer](examples/local-ai-explorer/README.md) after building it, run `./winai examples run explorer --run-local`. Use a sample log to compare keyword and semantic retrieval, then check the cited line. Model use is a separate choice.
+
+Already have an app? `./winai add search --framework dotnet --project 'C:\work\Reader'` previews an independent companion project beside Reader, leaving its source and build inputs alone. [Compare models](docs/catalog.md), [reuse the .NET pipeline](docs/components.md) or [choose your coding agent](docs/host-routes.md).
 
 ## Try it in a project
 
