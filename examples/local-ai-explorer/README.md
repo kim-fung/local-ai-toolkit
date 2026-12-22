@@ -45,7 +45,9 @@ Keyword search ranks whole source lines by distinct matching terms. Each citatio
 
 ## Generate an integration guide
 
-Open **Developer** (Alt+D), choose a framework, task and runtime, then review the Markdown preview. **Copy guide** puts the full preview on the clipboard only when you ask. If copying fails, try again or choose **Save guide**. Clearing the session does not clear the clipboard.
+Open **Developer** (Alt+D), choose a framework, task and runtime, then check the prerequisites. For WinUI, .NET or Electron, **Copy preview command** copies one dry-run line, such as `./winai new search --framework dotnet`. Run it yourself in PowerShell 7 at the trusted checkout root. It previews a default destination without creating files. Use the full guide to preview your own path before approving any write. Python, TypeScript and C++ examples are standalone snippets, not CLI starters.
+
+Tab to a copy button and press Enter or Space. **Copy guide** copies the full Markdown preview, including separate steps that write files. Review it one line at a time. If copying fails, retry, type the preview line or choose **Save guide**. Changing a selection updates the preview, not the clipboard. Copy again after switching examples. Clearing the session does not clear the clipboard.
 
 The build embeds specific source and test files from the trusted [starter templates](../../templates/inputs.json). Rebuild after changing them. Choose **Built-in rules** for offline checks or **Ollama** to include optional local-only integration instructions. Explorer does not contact that service. Unsupported combinations clear the preview and disable copying and saving. The ONNX workers used by Explorer are not CLI starters.
 

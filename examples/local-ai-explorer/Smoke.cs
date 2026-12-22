@@ -14,6 +14,7 @@ public sealed partial class Shell
     async void Smoke(object sender, RoutedEventArgs args)
     {
         Nav.Loaded -= Smoke;
+        copyText=_=>throw new InvalidOperationException("No system clipboard in smoke tests");
         bool local = Environment.GetCommandLineArgs().Contains("--local");
         string stage = "home";
         string fixture = Path.Combine(AppContext.BaseDirectory,$"log-{Guid.NewGuid():N}.txt");
@@ -279,33 +280,49 @@ public sealed partial class Shell
             stage="WinUI rebuild before post-edit smoke";
             var rebuild=Guide.Text.IndexOf("\"$app/build.ps1\" -Feed $feed",StringComparison.Ordinal);
             Check(rebuild>=0 && Guide.Text.IndexOf("\"$app/test.ps1\"",rebuild,StringComparison.Ordinal)>rebuild);
-            await Capture("developer");
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            await Capture("developer-narrow");
-            stage="explicit guide copy denied and retried";
             int writes=0;
             string copied="";
             copyText=text=>{
-                if (++writes==1) throw new UnauthorizedAccessException();
-                if (writes==2) return false;
+                if (++writes is 1 or 4) throw new UnauthorizedAccessException();
+                if (writes is 2 or 5) return false;
                 copied=text;
                 return true;
             };
             GenerateGuide();
-            Check(writes==0 && CopyGuide.IsEnabled && CopyGuide.Focus(FocusState.Keyboard));
+            await Capture("developer");
+            CheckDeveloperBounds(1100);
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            await Capture("developer-narrow");
+            CheckDeveloperBounds(480);
+            stage="explicit preview command denied and retried";
+            Check(writes==0 && NextSteps.Text.Contains("11.0.101") && CopyCommand.Focus(FocusState.Keyboard));
+            await Click(CopyCommand);
+            Check(Status.Text.StartsWith("Could not copy the command") && HasFocus(CopyCommand) && SaveGuide.IsEnabled);
+            await Capture("command-denied");
+            await Click(CopyCommand);
+            Check(Status.Text.StartsWith("Could not copy") && copied=="" && HasFocus(CopyCommand));
+            await Click(CopyCommand);
+            Check(Status.Text.StartsWith("Preview command copied") && copied=="./winai new knowledge --framework winui" && copied==PreviewCommand.Text && writes==3);
+            stage="explicit guide copy denied and retried";
+            Check(CopyGuide.IsEnabled && CopyGuide.Focus(FocusState.Keyboard));
             await Click(CopyGuide);
             Check(Status.Text.StartsWith("Could not copy") && SaveGuide.IsEnabled && HasFocus(CopyGuide));
             await Capture("copy-denied");
             await Click(CopyGuide);
-            Check(Status.Text.StartsWith("Could not copy") && copied=="");
+            Check(Status.Text.StartsWith("Could not copy") && copied==PreviewCommand.Text);
             await Click(CopyGuide);
-            Check(Status.Text.StartsWith("Guide copied") && copied==Guide.Text && writes==3);
+            Check(Status.Text.StartsWith("Guide copied") && copied==Guide.Text && writes==6);
             AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
             Framework.SelectedIndex=2;
             CopyPreview();
-            Check(!CopyGuide.IsEnabled && !SaveGuide.IsEnabled && Guide.Text=="" && writes==3);
+            CopyPreview(commandOnly:true);
+            Check(!CopyGuide.IsEnabled && !SaveGuide.IsEnabled && Guide.Text=="" && writes==6);
+            Check(!CopyCommand.IsEnabled && PreviewCommand.Text=="" && NextSteps.Text=="" && Status.Text.StartsWith("Selection changed"));
             Capability.SelectedIndex=1;
             RuntimeChoice.SelectedIndex=1;
+            Check(writes==6 && NextSteps.Text.Contains("Node 22+") && CopyCommand.IsEnabled);
+            await Click(CopyCommand);
+            Check(writes==7 && copied=="./winai new chat --framework electron" && copied==PreviewCommand.Text);
             Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("WINAI_MODEL"));
             stage="Ollama shell initializes project path";
             var sections=Guide.Text.Split("In a fresh shell:");
@@ -315,13 +332,20 @@ public sealed partial class Shell
             Check(project>=0 && fresh.IndexOf("\"$app/run.ps1\" -RunLocal",StringComparison.Ordinal)>project);
             Framework.SelectedIndex=1;
             Check(Guide.Text.Contains("Program.cs") && Guide.Text.Contains("new chat --framework dotnet"));
+            Check(NextSteps.Text.Contains("SDK 9+") && Status.Text.StartsWith("Selection changed"));
+            await Click(CopyCommand);
+            Check(writes==8 && copied=="./winai new chat --framework dotnet");
             RuntimeChoice.SelectedIndex=2;
-            Check(!SaveGuide.IsEnabled && Guide.Text=="");
+            Check(!SaveGuide.IsEnabled && Guide.Text=="" && !CopyCommand.IsEnabled && PreviewCommand.Text=="");
             RuntimeChoice.SelectedIndex=0;
             Capability.SelectedIndex=2;
+            await Click(CopyCommand);
+            Check(writes==9 && copied=="./winai new search --framework dotnet");
             for (int index=3; index<=5; index++)
             {
                 Framework.SelectedIndex=index;
+                CopyPreview(commandOnly:true);
+                Check(!CopyCommand.IsEnabled && PreviewCommand.Text=="" && writes==9 && NextSteps.Text.Contains(new[]{"Python 3.13","Node 26","MSVC"}[index-3]));
                 Check(Guide.Text.Contains("[A] Ferry at noon") && Guide.Text.Contains("No match") && SaveGuide.IsEnabled);
                 RuntimeChoice.SelectedIndex=1;
                 Check(!SaveGuide.IsEnabled && Guide.Text=="");
@@ -565,6 +589,22 @@ public sealed partial class Shell
                     Directory.Delete(Path.GetDirectoryName(file!)!);
                 }
             }
+        }
+
+        void CheckDeveloperBounds(int width)
+        {
+            double X(FrameworkElement element) => element.TransformToVisual(Nav).TransformPoint(new()).X;
+            var left=X(Scroll);
+            var right=left+Scroll.ViewportWidth;
+            stage=$"Developer {width}: scale={Nav.XamlRoot.RasterizationScale} viewport={left}..{right}";
+            Check(AppWindow.Size.Width==width && Scroll.HorizontalOffset==0 && CommandPanel.Visibility==Visibility.Visible);
+            foreach (var field in new FrameworkElement[] {Framework,Capability,RuntimeChoice,RouteStatus,NextSteps,PreviewCommand,CopyCommand,Guide,CopyGuide,GuidePath,SaveGuide})
+            {
+                var x=X(field);
+                stage+=$" {field.Name}={x}..{x+field.ActualWidth}";
+                Check(field.ActualWidth>0 && x>=left && x+field.ActualWidth<=right);
+            }
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,$"developer-{width}.txt"),stage);
         }
 
         async Task CheckKnowledgeBounds(string step,bool wide)

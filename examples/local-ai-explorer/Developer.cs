@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -16,13 +17,16 @@ public sealed partial class Shell
         });
     };
 
-    void CopyPreview()
+    void CopyPreview(bool commandOnly=false)
     {
-        if (!CopyGuide.IsEnabled || Guide.Text.Length==0) return;
+        var text=commandOnly ? PreviewCommand.Text : Guide.Text;
+        if (!(commandOnly ? CopyCommand : CopyGuide).IsEnabled || text.Length==0) return;
         bool copied;
-        try { copied=copyText(Guide.Text); }
+        try { copied=copyText(text); }
         catch (Exception) { copied=false; }
-        Status.Text=copied ? "Guide copied to the clipboard." : "Could not copy. Try again or save the guide.";
+        Status.Text=commandOnly
+            ? copied ? "Preview command copied. Nothing ran." : "Could not copy the command. Retry or type the preview line in PowerShell 7."
+            : copied ? "Guide copied to the clipboard." : "Could not copy the guide. Try again or save the guide.";
     }
 
     static string Selected(ComboBox box) => (string)((ComboBoxItem)box.SelectedItem).Content;
@@ -32,8 +36,9 @@ public sealed partial class Shell
         var framework = Selected(Framework);
         var goal = Selected(Capability);
         var runtime = Selected(RuntimeChoice);
-        Guide.Text = "";
-        CopyGuide.IsEnabled = SaveGuide.IsEnabled = false;
+        Guide.Text = PreviewCommand.Text = NextSteps.Text = "";
+        CommandPanel.Visibility=Visibility.Collapsed;
+        CopyCommand.IsEnabled = CopyGuide.IsEnabled = SaveGuide.IsEnabled = false;
         if (framework is "Python" or "TypeScript" or "C++")
         {
             if (goal!="search" || runtime!="Built-in rules")
@@ -51,6 +56,7 @@ public sealed partial class Shell
             {
                 Guide.Text=$"# {framework} / search / Built-in rules\n\nSave the code as {file} in an empty scratch directory. {commandLine}.\n\nExpect [A] Ferry at noon. Missing and blank queries must return No match. This is case-sensitive substring search. Preserve the notice ID when replacing the fixture with approved text.\n"+Excerpt(file,"preview");
                 CopyGuide.IsEnabled=SaveGuide.IsEnabled=true;
+                NextSteps.Text=$"Save just the code as {file} in an empty folder. {commandLine}. Expect [A] Ferry at noon.";
             }
             catch (IOException) { RouteStatus.Text="Example missing. Rebuild Explorer from the trusted checkout."; }
             return;
@@ -81,7 +87,13 @@ public sealed partial class Shell
             pwsh -NoProfile -File "$app/test.ps1"
             ```
             """ : "After editing, rerun the generated project's test.ps1 directly.";
-        var command = $"./winai new {goal} --framework {framework} --destination $app";
+        var preview = $"./winai new {goal} --framework {framework}";
+        var command = preview+" --destination $app";
+        var requirements = framework switch {
+            "winui" => "Windows x64, .NET SDK 11.0.101, matching runtime and eight reviewed feed.csv archives. Rebuild before testing changes to Providers.cs.",
+            "dotnet" => "Stable .NET SDK 9+, matching runtime and reference pack. Test the console app before adapting Program.cs.",
+            _ => "Windows and Node 22+ for tests. Adapt desk.cjs in the main process. Set WINAI_ELECTRON to a trusted electron.exe path for a window."
+        };
         var check = (framework,goal) switch {
             ("electron",_) => "The built-in question should return ‘Printing is on level two’. Search for parking and expect no match.",
             ("dotnet","chat") => "The offline greeting should begin with ‘Welcome!’.",
@@ -105,13 +117,15 @@ public sealed partial class Shell
             ```
             Check the model label, not just exit status. A rules fallback is not inference. In WinUI select Ask model.
             """ : "Run the generated run.ps1 without -RunLocal. The optional service code stays inactive. Rules are not predictions.";
-        RouteStatus.Text = live ? "Optional service integration. Explorer won’t start or contact Ollama." : "Offline rules. No service or model needed.";
+        RouteStatus.Text = live ? "Test offline first. For Ollama, verify a local-only service and installed model. Explorer won't contact it." : "Offline rules. No service or model needed.";
         try
         {
             Guide.Text = $"""
                 # {framework} / {goal} / {runtime}
 
-                From a trusted checkout in PowerShell 7, choose a new private local folder outside the checkout. Run one line at a time. Review the preview before --apply. Stop on errors.
+                To build and test: {requirements}
+
+                From a trusted checkout in PowerShell 7, choose a new private local folder outside the checkout with an existing writable parent. Run one line at a time. Review the preview before --apply. Stop on errors.
 
                 ```powershell
                 $app = Read-Host 'New absolute folder path'
@@ -135,6 +149,10 @@ public sealed partial class Shell
 
                 """ + Excerpt(source) + Excerpt("test.ps1") + (test.Length==0 ? "" : Excerpt(test));
             CopyGuide.IsEnabled = SaveGuide.IsEnabled = true;
+            NextSteps.Text=$"To build and test: {requirements}\nReview the dry run, then use the full guide to choose a private folder and validate the starter.";
+            PreviewCommand.Text=preview;
+            CopyCommand.IsEnabled=true;
+            CommandPanel.Visibility=Visibility.Visible;
         }
         catch (IOException) { RouteStatus.Text = "Starter files missing. Rebuild Explorer from the trusted checkout."; }
 

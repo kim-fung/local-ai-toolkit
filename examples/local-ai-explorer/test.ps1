@@ -16,6 +16,7 @@ $pages+='playground','playground-narrow','storage','snippet','recovery','recover
 $pages+='performance-empty','performance-detail','performance-narrow'
 $pages+='performance-save','performance-confirm','performance-inventory'
 $pages+='home-narrow','vision-narrow','models-narrow','settings-narrow','knowledge-narrow','knowledge-confirm','chat-narrow','copy-denied'
+$pages+='command-denied'
 if ($RunLocal) { $pages+='classification' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"

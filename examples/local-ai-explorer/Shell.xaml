@@ -166,7 +166,7 @@
                             <Button x:Name="ClearAll" Content="Clear all session data"/>
                         </StackPanel>
                         <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Review the steps, code and tests. Copy or save the guide when ready. Explorer does not run the commands."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Choose an example to adapt. Explorer never runs the commands."/>
                             <StackPanel x:Name="StarterChoices" Orientation="Horizontal" Spacing="12">
                                 <ComboBox x:Name="Framework" Header="Framework" SelectedIndex="0">
                                     <ComboBoxItem Content="winui"/><ComboBoxItem Content="dotnet"/><ComboBoxItem Content="electron"/><ComboBoxItem Content="Python"/><ComboBoxItem Content="TypeScript"/><ComboBoxItem Content="C++"/>
@@ -179,6 +179,11 @@
                                 </ComboBox>
                             </StackPanel>
                             <TextBlock x:Name="RouteStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="NextSteps" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="CommandPanel" Spacing="8" Visibility="Collapsed">
+                                <TextBox x:Name="PreviewCommand" Header="Preview only · PowerShell 7 at the trusted checkout root" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap"/>
+                                <Button x:Name="CopyCommand" Content="Copy preview command" AutomationProperties.HelpText="Copy just this one line. It previews the starter without creating files."/>
+                            </StackPanel>
                             <TextBox x:Name="Guide" Header="Markdown preview" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                             <Button x:Name="CopyGuide" Content="Copy guide" AutomationProperties.HelpText="Copy the full Markdown preview to the clipboard."/>
                             <TextBox x:Name="GuidePath" Header="New guide in a private, unsynced folder (.md)" PlaceholderText="C:\work\starter.md"/>
