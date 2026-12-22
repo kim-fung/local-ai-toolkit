@@ -157,7 +157,11 @@ function Show-PackStatus([string]$Path,[bool]$Json) {
     try {
         . "$PSScriptRoot/examples/pretrained/assets.ps1"
         $items=@(Read-AssetPlan)
-        $groups=[ordered]@{vision=@(Select-Assets Vision);search=@(Select-Assets Retrieval);compact=@(Select-Assets Compact)}
+        $groups=[ordered]@{
+            vision=@($items | Where-Object task -eq Vision)
+            search=@($items | Where-Object task -eq Retrieval)
+            compact=@($items | Where-Object { $_.task -eq 'Compact' -or $_.name -eq 'vocab.txt' })
+        }
         $expected='mobilenetv2-12.onnx','synset.txt','minilm.onnx','minilm-avx2.onnx','vocab.txt'
         if ($items.Count -ne 5 -or @($expected | Where-Object { $_ -cnotin $items.name }).Count) { throw 'Invalid pins' }
 
@@ -166,14 +170,7 @@ function Show-PackStatus([string]$Path,[bool]$Json) {
         if (![IO.Path]::IsPathFullyQualified($Path) -or $Path -match '^[\\/]{2}|[\\/]\.\.?([\\/]|$)' -or
             ($IsWindows -and ($Path -notmatch '^[a-z]:[\\/]' -or $Path.Substring(2) -match '[:~*?]|[. ]([\\/]|$)|[\\/](con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\.|[\\/]|$)'))) { throw 'Unsafe path' }
         $folder=Resolve-AssetRoot $Path
-        # Walk top down so an offline ancestor stops inspection of its children.
-        $part=[IO.Path]::GetPathRoot($folder)
-        foreach ($segment in ($folder.Substring($part.Length) -split '[\\/]')) {
-            if (!$segment) { continue }
-            $part=[IO.Path]::Combine($part,$segment)
-            $entry=Get-Item -LiteralPath $part -Force -ErrorAction Stop
-            if (!$entry.PSIsContainer -or !(Test-LocalEntry $entry)) { throw 'Unsafe folder' }
-        }
+        if (![IO.Directory]::Exists($folder)) { throw 'Missing folder' }
         $result.status='incomplete'
         $result.next='Do not run affected packs. Check names and permissions, use fully local unlinked files and restore mismatches from approved pins in models list --json. Retry status.'
         $result.storageBytes=0L
@@ -201,7 +198,7 @@ function Show-PackStatus([string]$Path,[bool]$Json) {
         foreach ($file in $result.files) { "$($file.name): $($file.status) | expected $($file.bytes) bytes" }
         foreach ($pack in $result.packs) {
             $state=if ($pack.verified) { 'verified' } else { 'check ' + ($pack.gaps -join ', ') }
-            "$($pack.pack): $state | requires $($pack.requires)"
+            "$($pack.pack): $state | requires (not checked): $($pack.requires)"
         }
         if ($result.files.Count) { "Verified $($result.verifiedBytes) of $($result.storageBytes) unique bytes." }
         "$($result.status) | Runtime readiness unknown. $($result.next)"
@@ -402,7 +399,13 @@ try {
     if ($command -eq 'models status') { Show-PackStatus $options.Directory ([bool]$options.Json) }
     if ($command -eq 'runtime list') {
         try { & "$PSScriptRoot/tools/catalog.ps1" -Action runtime @options }
-        catch { [Console]::Error.WriteLine('Restore the reviewed catalog and scripts together.'); exit 1 }
+        catch {
+            $next='Restore the reviewed catalog and scripts together.'
+            if ($options.Json) {
+                [ordered]@{schema='winai-runtime-1';command='runtime list';status='catalog_error';readiness='unknown';routes=@();next=$next} | ConvertTo-Json -Compress
+            } else { [Console]::Error.WriteLine($next) }
+            exit 1
+        }
         exit $LASTEXITCODE
     }
     if ($command -in 'models list','models verify') {

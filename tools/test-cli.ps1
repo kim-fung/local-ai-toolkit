@@ -184,6 +184,19 @@ try {
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
     Copy-Item -LiteralPath $cli,"$repo/wlai.ps1" -Destination $copy
     $cli=Join-Path $copy 'winai.ps1'
+    Copy-Item -LiteralPath "$repo/tools/catalog.ps1" -Destination "$copy/tools"
+    $fixtureCatalog=New-Item -ItemType Directory -Path "$copy/models/catalog"
+    $row='{"id":"privateSentinel","route":"Local","task":"text","evidence":"documented-only"}'
+    $catalogText='{"schemaVersion":1,"version":"1.0.0","reviewed":"2026-12-21","entries":['+$row+']}'
+    foreach ($bad in @('{},','{"schemaVersion":1,"entries":[{"id":"privateSentinel"}]}',
+        $catalogText.Replace('"route":"Local"','"route":" "'), $catalogText.Replace('"task":"text"','"task":null'),
+        $catalogText.Replace('documented-only','tested'), $catalogText.Replace('2026-12-21','2026-02-30'),
+        $catalogText.Replace($row,"$row,$row"))) {
+        [IO.File]::WriteAllText("$fixtureCatalog/catalog.json",$bad)
+        Check 1 '^\{"schema":"winai-runtime-1","command":"runtime list","status":"catalog_error","readiness":"unknown","routes":\[\],"next":"Restore the reviewed catalog and scripts together\."\}$' @('runtime','list','--json')
+    }
+    [IO.File]::WriteAllText("$fixtureCatalog/catalog.json",$catalogText)
+    Check 0 '"route":"Local"' @('runtime','list','--json')
     Copy-Item -LiteralPath "$repo/tools/advise.ps1","$repo/tools/guide-project.ps1" -Destination "$copy/tools"
     $probe=New-Item -ItemType Directory -Path "$copy/plugins/windows-local-ai/skills/windows-local-ai/scripts"
     @'
@@ -320,6 +333,14 @@ exit 0
             $local.Attributes=[IO.FileAttributes]::Offline
             Check-Status $data incomplete 12 vocab.txt unsafe_path vision
         } finally { $local.Attributes=$original }
+        $offline=New-Item -ItemType Directory -Path "$scratch/offline-parent"
+        $child=New-Item -ItemType Directory -Path "$offline/data"
+        $savedAttributes=$offline.Attributes
+        try {
+            $offline.Attributes=$savedAttributes -bor [IO.FileAttributes]::Offline
+            Check-Status $child.FullName unsafe_path
+            Check-Model 1 unsafe_path minilm "$child/minilm.onnx"
+        } finally { $offline.Attributes=$savedAttributes }
         Check-Model 0 verified minilm "$data/minilm.onnx"
     }
     $private=Join-Path $scratch 'privateSentinel.onnx'

@@ -171,6 +171,8 @@ To check **all three packs at once**, authorize reads by supplying a stable priv
 - `incomplete` (1): use `packs[].gaps` to identify affected packs. For `missing` or `unavailable`, check the exact names, permissions and locks. For `unsafe_path`, use an unlinked, fully local copy. For `size_mismatch` or `digest_mismatch`, do not run the file; compare `models list --json` and restore an approved revision. Repeat status.
 - `unsafe_path` or `manifest_error` (1) at the top level: no inventory. Choose an existing safe folder or restore the trusted checkout respectively. Invalid options or an omitted directory give usage (2), not JSON.
 
+**Runtime catalog errors:** If `runtime list --json` cannot read a complete catalog, expect exit 1, `status: catalog_error` and an empty `routes` list. Restore the catalog and scripts together before retrying. This is different from discovering that a runtime is missing: this command does not query the machine.
+
 For **complete packs** checked separately, choose `vision`, `search`, `compact` or `all`. Use a trusted, unlinked directory outside the checkout. These existing text commands check the required filenames, lengths and SHA-256 digests and can display the directory. Verification does not certify licenses or runtime compatibility.
 
 ```powershell

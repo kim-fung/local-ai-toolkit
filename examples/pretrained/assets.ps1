@@ -32,9 +32,11 @@ function Resolve-AssetRoot([string]$Folder) {
     foreach($part in $path.Substring($at.Length).Split([IO.Path]::DirectorySeparatorChar,[StringSplitOptions]::RemoveEmptyEntries)){
         $at=[IO.Path]::Combine($at,$part)
         if ($at -eq $repo) {throw 'Use a directory outside this checkout'}
-        $p=[IO.DirectoryInfo]::new($at)
-        if ($p.LinkTarget -or ($p.Exists -and ($p.Attributes -band [IO.FileAttributes]::ReparsePoint))) {throw 'Linked asset directory'}
-        if ([IO.File]::Exists($at)) {throw 'Expected asset directory'}
+        # Stop before descending through a link, offline folder or recall placeholder.
+        try { $attrs=[IO.File]::GetAttributes($at) }
+        catch [IO.FileNotFoundException],[IO.DirectoryNotFoundException] { break }
+        if ([int]$attrs -band 0x441400) { throw 'Linked asset directory or offline folder' }
+        if (!($attrs -band [IO.FileAttributes]::Directory)) {throw 'Expected asset directory'}
     }
     $path
 }
@@ -42,7 +44,7 @@ function Resolve-AssetRoot([string]$Folder) {
 function Assert-Asset($Item,[string]$Path) {
     $file=Get-Item -Force -LiteralPath $Path -ErrorAction SilentlyContinue
     if (!$file) {throw "Missing: $($Item.name)"}
-    if ($file.PSIsContainer -or $file.LinkType -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $file.Length -ne $Item.bytes) {throw "Wrong type or size: $($Item.name)"}
+    if ($file.PSIsContainer -or ([int]$file.Attributes -band 0x441400) -or $file.LinkType -or $file.Length -ne $Item.bytes) {throw "Wrong type or size: $($Item.name)"}
     if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -cne $Item.sha256) {throw "Wrong digest: $($Item.name)"}
 }
 

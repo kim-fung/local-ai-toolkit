@@ -44,7 +44,7 @@ Each generated app has its own small `winai.ps1` with `build`, `test` and `run`.
 
 Starting with `0.33.0-preview.2`, generation copies the checkout's [LICENSE](../LICENSE) and [NOTICE.md](../NOTICE.md) into every starter. Keep them with the generated source. Preserve the MIT copyright and permission notice when distributing copies or substantial portions, including in packaged apps. Check dependencies and models separately.
 
-**Upgrading a preview.1 starter:** The current checkout checks the launcher and both notice files byte for byte. Adding only the notices won't update the old `winai.ps1`. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Alternatively, keep using the original project's local launcher after reviewing it. Checkout validation does not rewrite older projects.
+**Upgrading an older starter:** The current checkout compares the launcher and both notice files byte for byte. A launcher from another preview can therefore fail validation even if you never edited it. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Alternatively, keep using the original project's local launcher after reviewing it. Checkout validation does not rewrite older projects.
 
 ```powershell
 Set-Location -LiteralPath $app

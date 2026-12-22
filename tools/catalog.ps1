@@ -19,6 +19,19 @@ if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog
 $rows = $catalog.entries
 $failedQuality='vit-gpt2-ort','qwen3-4b-gguf'
 if ($Action -eq 'runtime') {
+    if ($catalog.version -isnot [string] -or $catalog.version -cnotmatch '\A\d+\.\d+\.\d+\z' -or
+        $catalog.reviewed -isnot [string] -or $catalog.entries -isnot [array]) { throw 'Incomplete runtime catalog.' }
+    $null=[datetime]::ParseExact($catalog.reviewed,'yyyy-MM-dd',[cultureinfo]::InvariantCulture)
+    $seen=@{}
+    foreach ($entry in $rows) {
+        foreach ($key in 'id','route','task','evidence') {
+            if ($entry.$key -isnot [string] -or !$entry.$key.Trim()) { throw 'Incomplete runtime entry.' }
+        }
+        if ($seen.ContainsKey($entry.id) -or $entry.evidence -cnotin 'tested','documented-only') { throw 'Invalid runtime entry.' }
+        $seen[$entry.id]=$true
+        if ($entry.evidence -ceq 'tested' -and ($entry.architecture -isnot [string] -or !$entry.architecture.Trim() -or
+            $entry.report -isnot [string] -or !$entry.report.Trim())) { throw 'Missing test evidence.' }
+    }
     $checks=@{
         'Windows ML'='Check target Windows build, provider and exact ONNX operations.'
         'Windows AI APIs'='Check device eligibility and feature availability for this operation.'
