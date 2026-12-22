@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "windows-local-ai",
-  "version": "0.39.0-preview.2",
+  "version": "0.39.0-preview.3",
   "description": "Build and test local AI in Windows and cross-platform apps. Work with Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime, Ollama, llama.cpp and LM Studio.",
   "author": { "name": "windows-local-ai contributors" },
   "keywords": ["windows", "local-ai", "windows-ml", "winml", "foundry-local", "windows-ai-apis", "onnx", "npu", "ocr", "offline-inference", "ollama", "llama-cpp", "lm-studio", "rag"]
