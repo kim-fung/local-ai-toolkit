@@ -4,19 +4,42 @@ Start with a non-sensitive sample repository. Choose **one** route for a host. I
 
 ## Choose an installation method
 
-On Windows with a trusted checkout, use the [CLI](cli.md) or the underlying [project manager](project-manager.md) for previews and rollback history. For a manual copy use the ZIP instructions below. Choose one method for each installation. The manager refuses an existing unmanaged copy, even if its files match. Never move or delete local edits just to pass Doctor.
+Use PowerShell 7.4+ on Windows at the root of a [trusted checkout](../README.md#try-offline-search-without-a-model). The skill supplies instructions, not the CLI or a model. Choose **one** method for `windows-local-ai`:
+
+- **Managed:** Follow the commands below. No manual copying or ZIP is needed. The [project manager](project-manager.md) tracks changes for rollback.
+- **Manual:** Skip the manager. Follow [project-local folders](#project-local-folders) and verify with `tools/verify-installed.ps1`. You maintain your own backup.
+
+The manager refuses an unmanaged folder even when its files match. Preserve existing edits and check for other copies before proceeding. [Plugin trials](#local-plugin-trials) are a separate alternative, not an extra installation step.
+
+### Managed installation
+
+Choose an existing sample project on a local fixed drive. Replace the path below. Use `OpenCode`, `Claude`, `Codex` or `Copilot`. In `./winai agents` commands, `VSCode` and `VisualStudio` are aliases for `Copilot`: all three use the same `.github/skills/` folder and history. Install once.
+
+```powershell
+$project = 'C:\work\Reader'
+./winai agents install --project $project --host-name VSCode
+```
+
+Check the source, destination and history paths. Keep `.windows-local-ai/` private and out of source control. If approved, run:
+
+```powershell
+./winai agents install --project $project --host-name VSCode --apply
+./winai agents verify --project $project --host-name VSCode
+```
+
+Verification compares the installed files with managed history and the checkout. It does not start the editor. Continue to [verify, update or remove](#verify-update-or-remove), **not** the manual instructions.
 
 ## Choose the right ZIP
 
 Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
 ```powershell
-pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.59.0-preview.1 -ConsistencyOnly
+pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.69.0-preview.1 -ConsistencyOnly
 ```
 
 An adjacent checksum detects accidental change. For an independently supplied release, replace `-ConsistencyOnly` with `-ExpectedListHash <trusted SHA-256 of SHA256SUMS>`. Obtain that digest through a separate trusted channel before extracting. This verifies bytes, not publisher rights.
 
-| Filename before `-0.59.0-preview.1.zip` | Contains | Extract to |
+| Filename before `-0.69.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-verify` | Diagnosis workflow, worksheet and optional arithmetic script | Same parent, in its own folder |
@@ -30,14 +53,20 @@ The standalone ZIP already includes the skill ID folder. Check for exactly one f
 
 For a standalone skill, copy the selected complete folder under the appropriate parent. Do not put a nested plugin tree there. Paths below were checked against published documentation on 2026-12-21. In [local lifecycle checks](host-lifecycle.md) both clients listed a skill even when its guide was missing. Confirm the active path and compare the complete folder with the trusted checkout of the matching version. Then start a fresh conversation.
 
-For example, from this checkout in PowerShell, choose an existing project you control. This example installs the main skill for OpenCode. Skip it when using a plugin.
+**Manual only.** For OpenCode, copy the complete [windows-local-ai folder](../plugins/windows-local-ai/skills/windows-local-ai) to an unused `C:\work\Reader\.opencode\skills\windows-local-ai` in your sample project. Keep the scripts, references, license and notices together. Replace the path and check the copy from the matching toolkit checkout:
+
+```powershell
+./tools/verify-installed.ps1 -Folder 'C:\work\Reader\.opencode\skills\windows-local-ai'
+```
+
+**Alternatively**, if using a verified standalone ZIP instead of copying the source folder, extract and verify it as follows. Do not extract over another copy.
 
 ```powershell
 $project = 'C:\Projects\MyApp'   # change this first
 $id = 'windows-local-ai'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/0.59.0-preview.1/$id-0.59.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/0.69.0-preview.1/$id-0.69.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
 pwsh -NoProfile -File tools/verify-installed.ps1 -Folder (Join-Path $parent $id)
 ```
 
@@ -65,7 +94,23 @@ The standalone scripts are optional. Inventory needs separate permission for dev
 
 ## Verify, update or remove
 
+### Managed copies
+
+From the toolkit root, reuse `$project` and the host from [managed installation](#managed-installation). Choose **one** action below. Each command previews only. Review the proposed changes, then repeat just that command with `--apply` to proceed.
+
+```powershell
+./winai agents update --project $project --host-name VSCode
+./winai agents rollback --project $project --host-name VSCode
+./winai agents uninstall --project $project --host-name VSCode
+```
+
+- **Update** uses the current checkout, not a download. Review the revision first. After applying, run `./winai agents verify --project $project --host-name VSCode`.
+- **Rollback** reverses the last applied change, including an install or uninstall. Check the destination fingerprint: `absent` means removal. A second rollback reverses the first. [Verify restored files](project-manager.md#verify-a-rollback) from the matching checkout.
+- **Uninstall** moves the managed copy to history, leaving siblings and backups intact. For example, after approving the uninstall preview, run `./winai agents uninstall --project $project --host-name VSCode --apply`. Expect removal confirmation and a nonzero “not installed” result from `agents verify`.
+
+### Host checks and manual maintenance
+
 1. Ask an advice-only question without naming a skill. For the main entry, try “How could this app describe an image offline?” For Verify, try “Our existing local tagger is slow. How can I tell which device ran it?” For Migrate, try “Should we switch our working offline summarizer from Ollama to Foundry Local?” Check which source was read. Then try an explicit request **in another session**. Check an unrelated request such as sorting filenames; no provider change should appear.
 2. If missing, verify folder depth, file case, selected host mode, project trust, disabled instructions and duplicate names. A blocked script does not prevent manual reasoning. Never disable a safety control to force discovery.
-3. Before updating, compare the new files and version to the installed copy and preserve local edits. Stage a verified copy separately. Replace only the intended folder or update through the same host manager. Restart and repeat the checks. Restore the previous reviewed version on regression.
-4. To remove a standalone install, remove only the specific copy you added after checking for changes. For managed plugins uninstall through the host first, then remove the catalog only if unused. End a `--plugin-dir` trial by exiting that session. Confirm in a fresh session. Library dependencies and model caches of a generated application remain separate.
+3. For a **manual** update, preserve local edits and back up the previous folder outside discovery paths. Replace only the intended folder and repeat [manual verification](#project-local-folders) against the new checkout. Restore your backup on regression. To uninstall manually, remove only your reviewed copy.
+4. For plugins, uninstall through the host first, then remove the catalog only if unused. End a `--plugin-dir` trial by exiting that session. Confirm removal in a fresh session. Library dependencies and model caches of a generated application remain separate.

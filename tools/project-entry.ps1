@@ -8,7 +8,7 @@ if (!$args.Count -or ($args.Count -eq 1 -and $args[0] -in 'help','--help')) {
     'To edit or enable optional models, read README.md. Review scripts before granting execution.'
     exit 0
 }
-if ($args.Count -eq 1 -and $args[0] -eq '--version') { 'winai starter 0.59.0-preview.1'; exit 0 }
+if ($args.Count -eq 1 -and $args[0] -eq '--version') { 'winai starter 0.69.0-preview.1'; exit 0 }
 $command=$args[0]
 if ($command -notin 'build','test','run') { 'Unknown command. See ./winai help.'; exit 2 }
 $grant=if ($command -eq 'run') { '--run-local' } else { '--apply' }

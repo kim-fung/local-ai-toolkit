@@ -1,11 +1,25 @@
 #Requires -Version 7.0
 # Parse literal tokens so abbreviated switches cannot grant permission.
 $ErrorActionPreference='Stop'
+$quickHelp=@'
+./winai <command> [options]
+  setup                 Start here: offline demo and starter checklist
+  menu                  Choose a guided preview interactively
+  readiness --demo      Check bundled search source metadata
+  demo                  Preview the synthetic search; --run-local runs it
+  new search --framework dotnet    Preview a .NET starter
+  agents list           Find the project skill route for your host
+  models list           Show expected files, not installed models
+  benchmark             Preview a synthetic comparison (-RunBenchmark to run)
+  help --all            Show all commands, options and execution grants
+  --version             Show the checkout version
+No downloads or services. See docs/cli.md for prerequisites and examples.
+'@
 $usage=@'
 ./winai <command> [options]
 Automation: pwsh -NoProfile -File ./winai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
-  help | --version                         (-RunLocal and --run-local are equivalent)
+  help [--all] | --version                 (-RunLocal and --run-local are equivalent)
   setup                                    start here: offline demo and starter checklist
   readiness --demo [--json]                check bundled source metadata only
   menu | demo [--run-local] [--json]       guided previews or a synthetic offline search
@@ -21,7 +35,8 @@ For noninteractive use, supply -Goal with guide or recommend.
   devices [--inspect] | explain [--goal NAME] [--provider NAME]
   export                                   --destination NEW.json [--apply] (blank redacted report)
   agents list | agents check [--host-name NAME]
-  agents install | agents verify           --project PATH --host-name NAME [--skill ID] (install accepts --apply)
+  agents install|update|rollback|uninstall --project PATH --host-name NAME [--skill ID] [--apply]
+  agents verify                            --project PATH --host-name NAME [--skill ID] (managed files only)
   models search | models recommend         [--task NAME] [--memory 8GB] [--provider NAME] [--architecture x64] [--offline]
   models info                              --model ID
   providers                                [--task NAME] [--provider NAME]
@@ -52,9 +67,10 @@ For noninteractive use, supply -Goal with guide or recommend.
   evaluate generation                      [-Model Small|Medium|Hybrid] [-RunLocal]
   benchmark local                          -Directory PATH [-RunLocal]
   benchmark                               [-RunBenchmark]
-  test                                    [-RunTests]
+  test                                    [--run-tests] (skips SDK execution and integration builds)
   package                                 -Destination NEW_PATH [-WritePackages]
 HOST: OpenCode, Copilot, Claude or Codex. Default skill: windows-local-ai.
+Project skills: VSCode and VisualStudio share Copilot's .github/skills/ destination.
 Changes and execution default to preview. Built-in fixtures only. No downloads or services.
 See docs/cli.md for prerequisites, grants and exit codes.
 '@
@@ -122,8 +138,8 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
         [Console]::Error.WriteLine("FAILED: $detail Next: $next")
     } else {
         $detail
-        if ($status -eq 'verified') { 'Existing app: ./winai plan search --project PATH (outside the toolkit). New app: ./winai new search --framework electron' }
-        else { "Next: $next" }
+        "Next: $next"
+        if ($status -eq 'verified') { 'Existing app: ./winai plan search --project PATH (outside the toolkit).' }
     }
     if ($failed) { exit 1 }
     exit 0
@@ -276,17 +292,18 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.59.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.69.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
         try { $selection=Read-FirstAction } catch {
             if ($explicitMenu) { Reject-Usage 'The menu needs interactive input' }
-            $usage; exit 0
+            $quickHelp; exit 0
         }
         if (!$selection) { exit 0 }
         $args=@($selection)
     }
+    if ($args.Count -eq 2 -and $args[0] -eq 'help' -and $args[1] -eq '--all') { $usage; exit 0 }
     if ($args.Count -gt 1 -and $args[-1] -eq '--help' -and !($args[0..($args.Count-2)] -notmatch '^[a-z]+$')) { $usage; exit 0 }
     $words=@()
     $i=0
@@ -294,7 +311,10 @@ try {
         $words+=$args[$i++].ToLowerInvariant()
     }
     $command=$words -join ' '
-    $aliases=@{'agents install'='install';'agents verify'='doctor';'explain'='recommend'}
+    $aliases=@{
+        'agents install'='install'; 'agents verify'='doctor'; 'agents update'='update'
+        'agents rollback'='rollback'; 'agents uninstall'='uninstall'; 'explain'='recommend'
+    }
     if ($aliases.ContainsKey($command)) { $command=$aliases[$command] }
     $capability=$null
     if ($words.Count -eq 2 -and $words[0] -in 'new','add','plan') {
@@ -303,7 +323,7 @@ try {
     }
     if (!$args.Count -or $command -eq 'help' -or ($args.Count -eq 1 -and $args[0] -in '--help','-h')) {
         if ($command -eq 'help' -and $i -ne $args.Count) { Reject-Usage 'Unexpected help option' }
-        $usage
+        $quickHelp
         exit 0
     }
     $required=@()
@@ -384,6 +404,9 @@ try {
         if ($i -ge $args.Count -or $args[$i] -match '\A\s*(?:-|\z)|[\r\n]') { Reject-Usage "Missing value for -$key" }
         $options[$key]=$args[$i++]
     }
+    if ($command -eq 'doctor' -and !$options.Count) {
+        Reject-Usage 'After skill installation, verify managed files with ./winai doctor --project PATH --host-name NAME. For environment checks preview ./winai readiness; for bundled source metadata use ./winai readiness --demo'
+    }
     foreach ($key in $required) {
         if (!$options.ContainsKey($key)) { Reject-Usage "Required: -$key" }
     }
@@ -448,7 +471,8 @@ try {
         '2. Preview ./winai demo. Only if approved: ./winai demo --run-local. Expect notice 2 and one no-match. No SDK or model needed.'
         '3. Preview ./winai new search --framework dotnet --destination C:\work\Guide outside the checkout. Review before --apply.'
         '4. After creation: ./winai validate --project C:\work\Guide. See docs/cli.md for prerequisites, smoke test and recovery.'
-        'For project skills see ./winai agents list. For WinUI preview ./winai new knowledge --framework winui.'
+        'For project skills: ./winai agents list, then ./winai agents check --host-name VSCode (replace VSCode with your host).'
+        'For WinUI preview ./winai new knowledge --framework winui.'
         'No installation, device inspection or download performed.'
         exit 0
     }
@@ -493,7 +517,7 @@ try {
             existing='Start with ./winai init -Goal ocr (replace ocr with your task). Preview ./winai analyze -Project <existing-project> for optional marker checks. Use ./winai diagnose if blocked.'
             install='Preview a managed copy: ./winai install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
             winui='For a new Windows desktop app, start with examples/winui-local-ai/README.md. Keep inference behind a service, make cancellation explicit and retain a manual path. Preview the installed checks with ./winai qualify -Target winui. Existing WPF apps can keep their UI.'
-            search='Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./winai examples run documents -Model Compact. Review examples/document-search/README.md first.'
+            search='Preview ./winai new search --framework dotnet. For Electron instead: ./winai new search --framework electron. Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./winai examples run documents -Model Compact. Review examples/document-search/README.md first.'
             vision='For image descriptions see examples/local-caption/README.md (synthetic images), examples/electron-image-service/README.md (simulated worker) or examples/windows-ai-operations/README.md (check device eligibility). For fixed labels only, review examples/pretrained/README.md and preview: ./winai examples run vision -Directory <verified-pack>.'
             chat='Read examples/cached-qwen/README.md. Preview ./winai examples run qwen -Model Medium for three fixed synthetic prompts. Requires exact cached files. No service or download.'
             performance='Use ./winai benchmark for a synthetic comparison. Preview a real encoder benchmark with ./winai benchmark local -Directory <verified-pack>. See examples/inference-bench/README.md.'
@@ -511,7 +535,15 @@ try {
         exit 0
     }
     if ($required -contains 'Project') {
-        if ($options.HostName -notin 'OpenCode','Copilot','Claude','Codex') { Reject-Usage 'Unknown host' }
+        try { $route=& "$PSScriptRoot/tools/agents.ps1" -Action resolve -HostName $options.HostName }
+        catch { Reject-Usage 'Unknown host. Choose a name from ./winai agents list' }
+        if (!$route['Manager']) {
+            Reject-Usage "Manual only: confirm the candidate path with ./winai agents check --host-name $($options.HostName). See docs/host-routes.md"
+        }
+        if ($options.HostName -ne $route.Manager) {
+            "$($options.HostName) uses the shared $($route.Manager) destination $($route.Parent) and management history."
+        }
+        $options.HostName=$route.Manager
         & "$PSScriptRoot/tools/manage-project.ps1" -Action $command @options
         exit $LASTEXITCODE
     }
@@ -632,7 +664,7 @@ try {
         if (Test-Path -LiteralPath $destination) { throw 'Destination already exists' }
         $plan="build committed packages and checksums in $destination"
     } elseif ($command -eq 'test') {
-        $plan='run tools/test-all.ps1 -SkipExamples with temporary fixtures and packages'
+        $plan='run tools/test-all.ps1 -SkipExamples with temporary fixtures, SDK contract checks and packages; skips SDK execution, integration builds and Node/.NET examples'
     } else {
         $plan='compare synthetic performance-lab samples using temporary JSON files'
     }

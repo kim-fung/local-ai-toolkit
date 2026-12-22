@@ -2,7 +2,7 @@
 # Static reference only. Never resolve a host, profile or project path here.
 [CmdletBinding(PositionalBinding=$false)]
 param(
-    [Parameter(Mandatory)][ValidateSet('list','check')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('list','check','resolve')][string]$Action,
     [ValidateNotNullOrEmpty()][string]$HostName
 )
 
@@ -48,6 +48,10 @@ $routes = [ordered]@{
 }
 
 if ($HostName -and !$routes.Contains($HostName)) { throw 'Unknown host. Choose a name from agents list.' }
+if ($Action -eq 'resolve') {
+    if (!$HostName) { throw 'A host name is required.' }
+    return $routes[$HostName]
+}
 'Offline route guidance only. No host or project inspected. Activation untested for this revision.'
 foreach ($name in $routes.Keys) {
     if ($HostName -and $HostName -ne $name) { continue }
@@ -57,6 +61,11 @@ foreach ($name in $routes.Keys) {
     if ($Action -eq 'check') {
         $evidence = $route['Evidence'] ?? 'Untested host'
         "  $evidence. $($route.Check)"
+        if ($route['Manager']) {
+            "  Preview: ./winai agents install --project PATH --host-name $name"
+        } else {
+            '  Manual only: confirm the path, then copy one complete skill folder into an unused destination. No managed rollback.'
+        }
     }
 }
 if ($Action -eq 'check') {

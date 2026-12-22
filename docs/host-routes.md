@@ -10,7 +10,7 @@ Treat `--inspect-project` and `add search --integrate --plan` as project reads r
 
 ## Which folder should I use?
 
-Paths are relative to the project. The **manager name** selects a folder, not an integration with a running editor. All three Copilot surfaces use the same managed folder. Install once, then check each surface separately.
+Paths are relative to the project. The **manager name** selects a folder, not an integration with a running editor. `./winai agents install`, `verify`, `update`, `rollback` and `uninstall` accept `VSCode` and `VisualStudio` as aliases for `Copilot`. All three share one folder and history. Install once, then check each surface separately. When calling `tools/manage-project.ps1` directly, use the manager name.
 
 | Check name and vendor reference | Project parent | Manager name | What to check in an approved session |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Paths are relative to the project. The **manager name** selects a folder, not an
 
 ## Check the copy, then the behavior
 
-1. Use a trusted, non-sensitive sample project. Preview with `./winai agents install --project 'C:\work\sample' --host-name Copilot`. Review the paths before adding `--apply` to authorize the change. After installation run `./winai agents verify --project 'C:\work\sample' --host-name Copilot`. This checks managed files against the checkout. See [project manager](project-manager.md) for recovery.
-2. For an approved manual trial, follow [standalone folder verification](install.md#project-local-folders) instead. Expect `<parent>/windows-local-ai/SKILL.md`, with YAML `name` matching the directory and a `description` explaining when to use it. Preserve relative references and scripts. Do not mix standalone and plugin copies. The format alone does not standardize discovery, permissions or invocation.
+1. Choose **one route** in a trusted sample project: [managed installation](install.md#managed-installation) with `./winai agents verify`, **or** [manual installation](install.md#project-local-folders) with `./tools/verify-installed.ps1 -Folder` pointing at the installed skill. Never install both. Use the [same route for updates and removal](install.md#verify-update-or-remove).
+2. Expect `<parent>/windows-local-ai/SKILL.md`, with YAML `name` matching the directory and a `description` explaining when to use it. Preserve relative references and scripts. Do not mix standalone and plugin copies. The format alone does not standardize discovery, permissions or invocation.
 3. With separate approval for host use, start a fresh conversation. First try “How can my Windows reader summarize synthetic notes offline? Advice only.” Then explicitly request `windows-local-ai` in another conversation. Check the active source and guide read, not just the answer. An unrelated request such as “Alphabetize these three labels” should not activate it. If the host hides the source, record it as unknown.
 4. Record the version, harness, revision, route and observed results separately. Do not send private inputs or grant inventory, script execution, downloads or model access for this check. Local app inference does not guarantee a local coding agent.

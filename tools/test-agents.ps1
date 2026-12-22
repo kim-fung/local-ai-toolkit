@@ -19,12 +19,17 @@ if (@($list -match '^[a-z]+: ').Count -ne $expected.Count) { throw 'Unexpected h
 foreach ($name in $expected.Keys) {
     $row = @($list -match "^${name}: ")
     $detail = & $helper -Action check -HostName $name.ToLowerInvariant()
+    $route = & $helper -Action resolve -HostName $name.ToLowerInvariant()
+    if ($route['Manager']) {
+        if ($expected[$name] -cne "$($route.Parent) | manager -HostName $($route.Manager)" -or
+            !($detail -match "agents install --project PATH --host-name $name$")) { throw "Incorrect preview: $name" }
+    } elseif (!($detail -match 'Manual only:') -or $detail -match 'agents install') { throw "Incorrect manual guidance: $name" }
     if ($row.Count -ne 1 -or !$row[0].Contains($expected[$name]) -or $row[0] -notin $detail -or
         @($detail -match '^[a-z]+: ').Count -ne 1 -or $detail[2] -notin $all) { throw "Incorrect route: $name" }
     $status = if ($name -in 'Copilot','OpenCode') { 'Discovery observed' } else { 'Untested host' }
     if ($detail[2] -notmatch $status -or !($detail -match 'Activation untested')) { throw "Incorrect evidence: $name" }
 }
-foreach ($bad in @(@{Action='install'}, @{Action='list';HostName='*'}, @{Action='check';HostName='../unknown'}, @{Action='check';Apply=$true})) {
+foreach ($bad in @(@{Action='install'}, @{Action='resolve'}, @{Action='resolve';HostName='VS*'}, @{Action='list';HostName='*'}, @{Action='check';HostName='../unknown'}, @{Action='check';Apply=$true})) {
     $rejected = $false
     try { & $helper @bad | Out-Null } catch { $rejected = $true }
     if (!$rejected) { throw 'Unexpected input accepted' }

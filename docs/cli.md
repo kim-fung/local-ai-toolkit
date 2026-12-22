@@ -35,7 +35,7 @@ Use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 readiness --demo --json` 
 | `preview` | 0 | No prerequisite check or execution. Stop here unless approved. |
 | `source_unavailable` | 1 | Missing, empty, inaccessible or linked input. Restore a complete trusted copy of the same revision in a new local folder; repeat `readiness --demo`. |
 | `execution_failed` | 1 | Compilation, execution or expected result failed. Check source revision and compilation policy in a fresh approved session. If still blocked, keep the manual workflow; no service fallback. |
-| `verified` | 0 | Both synthetic checks passed. Optionally preview a starter. |
+| `verified` | 0 | Both synthetic checks passed. Text and JSON suggest the same preview: `./winai new search --framework dotnet`. For Electron instead, see `./winai guide --goal search`. |
 
 These records omit absolute paths, identifiers, compiler errors and machine inventory. Share only reviewed status fields. Invalid combinations (including `readiness --demo --inspect` or `readiness --json` without `--demo`) return usage on stderr and exit 2, not JSON. The separate `readiness --inspect` workflow below is **not** needed here.
 
@@ -61,7 +61,7 @@ Each execution grant applies to one invocation. Without its grant, a change or r
 
 ## Toolkit commands
 
-Use `--version` for the checkout version. Full long options such as `--host-name`, `--run-local` and `--inspect-markers` map to `-HostName`, `-RunLocal` and `-InspectMarkers`. Abbreviations and duplicates are rejected. `--help` displays the command list. Start with `./winai setup` for a no-write checklist.
+Use `--version` for the checkout version. Full long options such as `--host-name`, `--run-local` and `--inspect-markers` map to `-HostName`, `-RunLocal` and `-InspectMarkers`. Abbreviations and duplicates are rejected. `--help` shows common commands; `./winai help --all` shows the full reference. Start with `./winai setup` for a no-write checklist.
 
 | Command after `./winai` | Scope |
 |---|---|
@@ -77,7 +77,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `models search --task chat`, `models info --model minilm`, `models recommend --task chat --memory 8GB`, `providers`, `compare --model qwen2.5-0.5b --other smollm2-135m` | Consult the [local catalog](catalog.md). No scans, remote lookup or acquisition. |
 | `runtime list [--json]` | Show [catalog routes and evidence](catalog.md#which-runtime-should-i-check), not installed software. No probes or inference. |
 | `models status --directory ABSOLUTE_PATH [--json]` | Check the five named files immediately. No folder discovery, cache search, repair or execution. |
-| `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md). `agents install` and `agents verify` use the existing `install` and `doctor` arguments and supported manager names. |
+| `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md) and next steps without inspecting a host or project. For managed files, see [Manage one project skill](#manage-one-project-skill). |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
 | `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). Model requests require separate in-app action. |
 | `examples run assistant`, `examples run studio`, `examples run meeting` | Preview a native example. Only add `--run-local` to launch after reviewing and building it. The assistant can reopen previously saved libraries. |
@@ -130,7 +130,18 @@ This compares **example roles**, not installed files or hardware. `vision` is fo
 
 ## Manage one project skill
 
-Use an existing local Windows project. Choose `OpenCode`, `Copilot`, `Claude` or `Codex`. `-Skill` defaults to `windows-local-ai`; use the same exact skill ID throughout the lifecycle. Replace the sample paths before running these commands.
+Use an existing local Windows project. To preview a VS Code install, replace the sample path and run:
+
+```powershell
+./winai agents check --host-name VSCode
+./winai agents install --project 'C:\work\sample' --host-name VSCode
+```
+
+**VSCode, VisualStudio and Copilot share one managed copy** under `.github/skills/` and one history per project and skill. Install once. Updating, rolling back or uninstalling through any of these names affects all three. Other managed hosts are `OpenCode`, `Claude` and `Codex`. For Cursor, Windsurf or Gemini, use `agents check --host-name NAME` to review the manual route. Confirm support and the folder location before copying a complete skill folder. Don't mix manual and managed copies.
+
+Review the preview before adding `--apply` to that command. After installation, run `./winai agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `windows-local-ai`; use the same exact skill ID throughout.
+
+The direct commands still work. `agents verify` is `doctor`; the other four actions keep their names. **Bare `doctor` returns usage (exit 2)** because it needs a project and host. For environment checks, `./winai readiness` previews what `--inspect` would run. For demo source metadata only, use `./winai readiness --demo`.
 
 ```powershell
 ./winai install -Project 'C:\work\sample' -HostName Codex
@@ -227,7 +238,7 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 | Append to the matching command | Effect |
 | --- | --- |
 | `-RunBenchmark` | Writes temporary JSON and runs the [performance lab](../examples/performance-lab/README.md) on invented observations. The `synthetic-only` result makes no hardware performance claim. |
-| `-RunTests` | Runs [test-all.ps1](../tools/test-all.ps1) with `-SkipExamples`, including temporary fixtures and packaging checks. Skips Node and .NET examples. Requires Git and committed package inputs. |
+| `-RunTests` (`./winai test --run-tests`) | Runs [test-all.ps1](../tools/test-all.ps1) with `-SkipExamples`: temporary fixtures, SDK contract checks and packaging checks. Requires Git and committed package inputs. Skips the SDK execution suite (`src/test.ps1`), generated project and integration builds, feature and media adapter builds, compiled CLI parity and Node and .NET examples. A pass does not qualify those paths. |
 | `-WritePackages` | Runs [package-all.ps1](../tools/package-all.ps1) from committed Git inputs. Creates parent directories, temporary build files, archives and `SHA256SUMS`. Choose a new local directory outside the checkout without links. Nothing is published. |
 
 ## Automation

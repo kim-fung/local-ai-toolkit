@@ -75,6 +75,7 @@ function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
         $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified') -or !$result.detail -or !$result.next) {
         throw "Unexpected diagnostic for $Status"
     }
+    if ($Status -eq 'verified' -and $result.next -cne './winai new search --framework dotnet') { throw 'Wrong demo follow-up' }
     $script:cases++
 }
 
@@ -85,7 +86,7 @@ try {
     Check 0 '(?s)readiness --demo.*demo --run-local.*new search.*validate --project.*No installation' @('setup')
     Check 0 'Demo source present.*No compilation' @('readiness','--demo')
     Check 0 'Dry run:.*synthetic' @('demo')
-    Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice' @('demo','--run-local')
+    Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice.*Next: \./winai new search --framework dotnet' @('demo','--run-local')
     Check 0 '"inspected":false' @('plan','chat','--project',$data,'--json')
     Check 0 '"schema":"winai-preview-1"' @('analyze','--project',$data,'--json')
     Check 1 '"planId":null,"error":"Choose one project' @('plan','chat','--project',$data,'--inspect-project','--json')
@@ -97,6 +98,10 @@ try {
         $cases++
     }
     Check 0 '(?s)^\./winai .*RunBenchmark' @('help')
+    Check 0 '(?s)setup.*help --all.*No downloads' @('--help')
+    Check 0 '(?s)agents install.*agents verify.*RunBenchmark.*WritePackages' @('help','--all')
+    Check 2 'USAGE:' @('help','--all','--apply')
+    Check 2 'USAGE:' @('help','--al')
     if ($IsWindows) {
         Push-Location -LiteralPath $repo
         try {
@@ -106,7 +111,7 @@ try {
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
-    Check 0 '^winai 0\.59\.0-preview\.1$' @('--version')
+    Check 0 '^winai 0\.69\.0-preview\.1$' @('--version')
     Check 0 '(?s)not installed runtimes.*prior quality gate FAILED.*Windows ML' @('runtime','list')
     Check 0 '^\{"schema":"winai-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
     Check-Status $data incomplete 0 '*'
@@ -130,6 +135,10 @@ try {
     Check 0 'smollm2-135m' @('compare','--model','qwen2.5-0.5b','--other','smollm2-135m')
     Check 0 'Gemini' @('agents','list')
     Check 0 'Untested host' @('agents','check','--host-name','VisualStudio')
+    Check 2 'managed files.*--project PATH --host-name NAME.*readiness.*readiness --demo' @('doctor')
+    foreach ($name in 'Cursor','Windsurf','Gemini') {
+        Check 2 "Manual only:.*agents check --host-name $name" @('agents','install','--project',$data,'--host-name',$name)
+    }
     Check 0 'search: MiniLM' @('examples','list')
     Check 0 'No service' @('guide','-Goal','chat')
     Check 0 'without weights' @('guide','-Goal','search')
@@ -175,6 +184,9 @@ try {
     Check 0 'synthetic-only' @('benchmark','-RunBenchmark')
     if ($IsWindows) {
         Check 0 'Dry run:' @('install','-Project',$data,'-HostName','Codex')
+        foreach ($name in 'VSCode','VisualStudio') {
+            Check 0 '(?s)shared Copilot destination.*Dry run:.*\.github[\\/]skills[\\/]windows-local-ai' @('agents','install','--project',$data,'--host-name',$name)
+        }
         Check 1 'not installed' @('doctor','-Project',$data,'-HostName','Codex')
     }
     if (Get-ChildItem -LiteralPath $data -Force) { throw 'Read-only commands wrote project files' }
@@ -184,7 +196,7 @@ try {
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
     Copy-Item -LiteralPath $cli,"$repo/wlai.ps1" -Destination $copy
     $cli=Join-Path $copy 'winai.ps1'
-    Copy-Item -LiteralPath "$repo/tools/catalog.ps1" -Destination "$copy/tools"
+    Copy-Item -LiteralPath "$repo/tools/catalog.ps1","$repo/tools/agents.ps1" -Destination "$copy/tools"
     $fixtureCatalog=New-Item -ItemType Directory -Path "$copy/models/catalog"
     $row='{"id":"privateSentinel","route":"Local","task":"text","evidence":"documented-only"}'
     $catalogText='{"schemaVersion":1,"version":"1.0.0","reviewed":"2026-12-21","entries":['+$row+']}'
@@ -260,6 +272,7 @@ foreach ($changed in 'privateSentinel invalid source after load','public class U
     Copy-Item -LiteralPath "$repo/src/SearchAdapter/LocalSearch.cs" -Destination $source -Force
     $script:cases++
     Check 0 'Redacted report template' @('report')
+    Check 0 'new search --framework dotnet.*new search --framework electron' @('guide','--goal','search')
     Check 0 'image descriptions.*electron-image-service.*fixed labels only' @('guide','-Goal','vision')
     Check 2 'recommend -Goal' @('recommend')
     Check 0 'Foundry Local.*llama.cpp' @('recommend','-Goal','chat')
@@ -401,8 +414,14 @@ exit 0
     }
     Check 0 'fixture install Claude sample True' @('agents','install','--project',$data,'--host-name','Claude','--skill','sample','--apply')
     Check 0 'fixture doctor Claude sample False' @('agents','verify','--project',$data,'--host-name','Claude','--skill','sample')
-    Check 0 'Dry run:.*-RunTests' @('test')
-    Check 1 'fixture skip=True' @('test','-RunTests')
+    foreach ($action in 'update','rollback','uninstall') {
+        Check 0 "fixture $action Copilot sample False" @('agents',$action,'--project',$data,'--host-name','vscode','--skill','sample')
+        Check 0 "fixture $action Copilot sample True" @('agents',$action,'--project',$data,'--host-name','VisualStudio','--skill','sample','--apply')
+    }
+    Check 0 'fixture doctor Copilot sample False' @('agents','verify','--project',$data,'--host-name','VisualStudio','--skill','sample')
+    Check 0 'fixture install Copilot sample False' @('install','-Project',$data,'-HostName','VSCode','-Skill','sample')
+    Check 0 'Dry run:.*SDK contract checks.*skips SDK execution, integration builds.*-RunTests' @('test')
+    Check 1 'fixture skip=True' @('test','--run-tests')
     Check 0 'Dry run:.*-RunBenchmark' @('benchmark')
     Check 0 'Dry run:.*-WritePackages' @('package','-Destination',$out)
     if (Test-Path -LiteralPath $out) { throw 'Package preview created output' }
@@ -432,6 +451,12 @@ exit 0
         @('help','-Apply'), @('test','-RunLocal'), @('install','-Apply'),
         @('install','-Project','-Apply','-HostName','Codex'),
         @('doctor','-Project',$data,'-HostName','Codex','-Apply'),
+        @('agents','verify','--project',$data,'--host-name','VSCode','--apply'),
+        @('agents','update','--project',$data,'--host-name','VSCode','--app'),
+        @('agents','rollback','--project',$data,'--host-name','VSCode','-HostName','Claude'),
+        @('agents','uninstall','--host-name','VisualStudio','--apply'),
+        @('agents','uninstall','--project',$data,'--host-name','VS*','--apply'),
+        @('agents','uninstall','--project',$data,'--host-name','Gemini','--apply'),
         @('install','-Project',$data,'-HostName','Codex','-App'),
         @('models','verify','search','-Directory',$data,'-Download'),
         @('models','status'), @('models','status','--directory',$data,'--run-local'),

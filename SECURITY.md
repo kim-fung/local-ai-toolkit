@@ -1,6 +1,6 @@
 # Security
 
-Windows Local AI `0.59.0-preview.1` is a preview. There is currently no channel for reporting security concerns, and no response or fix timeline is offered. Do not post suspected vulnerabilities, credentials or private data in a public or shared place.
+Windows Local AI `0.69.0-preview.1` is a preview. There is currently no channel for reporting security concerns, and no response or fix timeline is offered. Do not post suspected vulnerabilities, credentials or private data in a public or shared place.
 
 If something behaves unexpectedly, such as an unplanned file write, network access or model download:
 

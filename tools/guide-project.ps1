@@ -6,7 +6,7 @@ Windows Local AI
   1  Try search with sample notices
   2  Choose a coding agent
   3  Extend an existing app
-  4  Start a new Windows project
+  4  Preview a .NET search project
   5  Explore the desktop workbench
   6  Find a model
   7  Check my environment
@@ -20,7 +20,7 @@ Choices show guidance or previews. Press Enter to leave.
         '1' { 'demo' }
         '2' { 'agents','list' }
         '3' { 'guide','--goal','existing' }
-        '4' { 'new','knowledge','--framework','winui' }
+        '4' { 'new','search','--framework','dotnet' }
         '5' { 'examples','run','explorer' }
         '6' { 'models','search' }
         '7' { 'readiness' }
