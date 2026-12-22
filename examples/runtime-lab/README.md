@@ -13,6 +13,8 @@ Read [the preregistered protocol](METHOD.md) before comparing. `routeMs` include
 
 ## Recorded run — 2026-12-22 03:16 UTC (host clock)
 
+The in-process watchdog is best effort. A stalled process can exceed both budgets because the parent waits synchronously. Overlapping requests do not establish parallel native kernels. Cancellation timing measures unwinding from a cooperative callback, not forced interruption of an in-flight native call.
+
 Windows x64, 32 logical processors visible, shared host. **All three attempts noisy** (>10% non-worker CPU). No retries, skips or failures. These are rounded observations, not baselines or performance gates.
 
 | Route | Whole ms | Session ms | First step / total ms | Tokens | Before / loaded / peak MiB | Other CPU |
