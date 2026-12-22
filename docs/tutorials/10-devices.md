@@ -5,9 +5,9 @@ Use one operation and the same synthetic inputs across three targets. For exampl
 **Checked — these commands print plans, not hardware inventory:**
 
 ```powershell
-./winai qualify -Target cpu
-./winai qualify -Target gpu
-./winai qualify -Target npu
+./lait qualify -Target cpu
+./lait qualify -Target gpu
+./lait qualify -Target npu
 ```
 
 1. Set expected labels, numeric tolerance, cold and warm latency budgets and whether CPU fallback is allowed **before** measuring. Start each row as unverified.

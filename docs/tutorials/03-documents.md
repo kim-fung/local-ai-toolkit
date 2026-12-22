@@ -5,7 +5,7 @@ An index that finds a revoked document is worse than a temporary search outage. 
 **Checked — preview:**
 
 ```powershell
-./winai examples run documents -Model Lexical
+./lait examples run documents -Model Lexical
 ```
 
 1. Check the pinned x64 SDK, runtime and cached DLLs, even for Lexical. After approving temporary compilation and evaluation, repeat with `-RunLocal`. This uses a temporary store. Check the update, deletion, revocation and rollback checks before trying persistence.

@@ -22,6 +22,6 @@ Start with the outcome you need. For a first desktop app, try **1**. For a headl
 
 ## Before you start
 
-Use PowerShell 7 on Windows at the root of a trusted checkout. `./winai` resolves to the [project script](../winai.ps1), not a globally installed command. See the [CLI reference](cli.md) for grants and exit codes. Follow each linked example's architecture, cache and version requirements. Stop on missing prerequisites; these tutorials don't require automatic acquisition.
+Use PowerShell 7 on Windows at the root of a trusted checkout. `./lait` resolves to the [project script](../lait.ps1), not a globally installed command. See the [CLI reference](cli.md) for grants and exit codes. Follow each linked example's architecture, cache and version requirements. Stop on missing prerequisites; these tutorials don't require automatic acquisition.
 
 **Checked** identifies commands exercised for these pages without model execution. A preview only checks the request. **Example evidence** comes from the linked project, not a fresh run on your machine. **Exercise** describes what to do and expect, not a verified result. Use synthetic inputs only. Obtain approval separately for inspection, file changes, builds, launches, inference, profiling and retention. Never infer permission to install, download, publish, use a network service or send data to a coding host. If approval is missing, stop at the preview or review the linked source.

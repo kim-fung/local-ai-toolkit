@@ -4,7 +4,7 @@ Documentation snapshot: 2026-12-21. **All rows below are unverified.** Start wit
 
 ## Minimal runbook
 
-Print the appropriate checklist from the checkout in PowerShell 7 on Windows. `./winai qualify -Target winui` covers a new WinUI 3 desktop app. Other targets are `ocr`, `cpu`, `gpu`, `npu` and `foundry`. This command prints instructions only. It does not inspect a device, load an SDK or approve a test.
+Print the appropriate checklist from the checkout in PowerShell 7 on Windows. `./lait qualify -Target winui` covers a new WinUI 3 desktop app. Other targets are `ocr`, `cpu`, `gpu`, `npu` and `foundry`. This command prints instructions only. It does not inspect a device, load an SDK or approve a test.
 
 1. **Agree on scope first.** Name one operation, installed build, target class, synthetic fixture, expected answer or review rubric, error tolerance, latency budget, offline boundary and permitted fallback. Get explicit approval for target inspection and for running that workload. Without approval, stop at the paper plan. Obtain separate authorization for profiling, retention, network access, provisioning, driver or policy changes, installation and deployment. None is implicit in a test. Use existing approved assets only.
 2. **Check prerequisites.** With inspection approval, use [inspect-windows.ps1](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) with `-Inspect` for coarse hints (omitting it returns `not-requested`). Confirm the actual SKU and driver locally against the tables below. Verify process architecture, package identity and loaded dependencies inside the installed worker. Unknown prerequisites block the affected route. Never attach raw inventory, identifiers, paths, inputs or generated content.

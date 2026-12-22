@@ -5,8 +5,8 @@ Use two independent tests. A correct notice can still produce an invented answer
 **Checked — previews only:**
 
 ```powershell
-./winai evaluate retrieval
-./winai evaluate generation -Model Medium
+./lait evaluate retrieval
+./lait evaluate generation -Model Medium
 ```
 
 1. Before looking at scores, decide how to handle missing evidence. For this exercise, reject any unsupported commitment. Read the [retrieval protocol](../../examples/retrieval-quality/README.md) and [generation answer key](../../examples/generation-quality/Corpus.cs). Don't tune on the final cases.

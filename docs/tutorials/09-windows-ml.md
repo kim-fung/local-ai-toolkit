@@ -5,7 +5,7 @@ Start with a tiny classifier whose outputs you can check by hand. The [Windows M
 **Checked — recommendation only:**
 
 ```powershell
-./winai recommend -Goal onnx
+./lait recommend -Goal onnx
 ```
 
 1. Review the project's local prerequisites and [DLL pins](../../examples/ort-runtime.ps1). On a matching Windows x64 setup, obtain approval for temporary compilation and synthetic graph execution. Otherwise read [Trained.cs](../../examples/windows-ml-smoke/Trained.cs) and work through step 3 on paper.

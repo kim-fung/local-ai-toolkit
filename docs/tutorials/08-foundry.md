@@ -5,7 +5,7 @@ The goal is one model load, two independent summaries and no partial batch if th
 **Checked — advisory plus four model-free negative cases using disposable fixtures:**
 
 ```powershell
-./winai qualify -Target foundry
+./lait qualify -Target foundry
 pwsh -NoProfile -NonInteractive -File examples/foundry-local-notes/tests/qualify-offline.ps1
 ```
 

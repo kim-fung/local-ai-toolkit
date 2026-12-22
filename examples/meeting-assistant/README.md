@@ -12,7 +12,7 @@ pwsh -NoProfile -File ./test.ps1
 ./bin/Release/net11.0-windows10.0.26100.0/Meeting.exe
 ```
 
-Keep the build in place. From the checkout root you can also launch it with `./winai examples run meeting --run-local`. Edit `sample.txt` in memory, or put a synthetic UTF-8 file in `.local`, enter its filename and choose **Import**. Use 1–64 ASCII letters, digits, `_` or `-` plus `.txt`, up to 32,000 bytes. One `[hh:mm:ss] text` per line in ascending order; repeated timestamps are OK. Find next wraps; try searching for Friday, changing it to Thursday and checking Actions.
+Keep the build in place. From the checkout root you can also launch it with `./lait examples run meeting --run-local`. Edit `sample.txt` in memory, or put a synthetic UTF-8 file in `.local`, enter its filename and choose **Import**. Use 1–64 ASCII letters, digits, `_` or `-` plus `.txt`, up to 32,000 bytes. One `[hh:mm:ss] text` per line in ascending order; repeated timestamps are OK. Find next wraps; try searching for Friday, changing it to Thursday and checking Actions.
 
 Importing or closing with unsaved edits asks you to **Cancel** (keep editing), **Export** (save before continuing), or **Discard**. Failed exports stop the operation. Failed imports leave the current text intact. Export writes a new `.local/notes-*.md` including the transcript; it never changes the source file. No autosave. Remove exports when finished.
 

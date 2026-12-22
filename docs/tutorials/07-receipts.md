@@ -5,7 +5,7 @@ Build a review workflow that works even when OCR is unavailable. Use only the ge
 **Checked — prints the installed OCR test plan only:**
 
 ```powershell
-./winai qualify -Target ocr
+./lait qualify -Target ocr
 ```
 
 1. **Exercise:** with build and window-launch approval, follow **Run offline** in the example using the required cached Windows Desktop inputs. Stop if the local restore can't resolve them. Start with the practice draft, not **Read with OCR**.

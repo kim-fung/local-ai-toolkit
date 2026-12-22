@@ -2,6 +2,8 @@
 
 ## 1.0.0-beta.1 — unreleased
 
+- Use `./lait` for the Local AI Toolkit CLI. `./local-ai-toolkit` is the long form in the checkout. Existing `./winai` and `./wlai.ps1` checkout commands forward to the same implementation. Help, version output and suggested commands use the new name; JSON schema identifiers remain stable.
+
 - The project is now **Local AI Toolkit**. The repository moved in place to `kim-fung/local-ai-toolkit`. Existing launchers, skill IDs, installation history and model directories stay the same. See the [rename checklist](docs/upgrade.md#existing-checkouts-and-skills).
 
 - Prepare a source-only beta for Windows x64. Start with the [offline demo](README.md#try-offline-search-without-a-model), [edit a .NET search starter](docs/starters.md) or [review a search integration](docs/integration.md).

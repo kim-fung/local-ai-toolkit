@@ -4,6 +4,10 @@ Keep the previous trusted checkout available until the replacement passes your c
 
 ## Existing checkouts and skills
 
+The canonical command is `./lait` (Local AI Toolkit). From the checkout you can also run `./local-ai-toolkit`, `./winai` or `./wlai.ps1`. Keep these scripts beside `lait.ps1`. For automation use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 --version`. All checkout launchers now print `lait 1.0.0-beta.1`. Update scripts that compare the old `winai` prefix or parse suggested commands. Existing JSON schema names such as `winai-demo-1`, environment variables such as `WINAI_MODEL`, .NET namespaces, integration folders and manager history remain unchanged.
+
+Old generated projects have their own launchers. Continue using `./winai` in those folders. New projects use `./lait` and also accept `./winai`. Generate into a separate destination to compare differences. Do not copy a checkout forwarding script into an older generated project.
+
 Windows Local AI was renamed **Local AI Toolkit** in the same GitHub repository. Keep your local folder, history and edits. From an existing Git checkout, inspect `git remote -v`. If `origin` points to the old `kim-fung/windows-local-ai` repository over HTTPS and you approve changing it, run:
 
 ```powershell
@@ -20,19 +24,19 @@ Both checkouts may say `1.0.0-beta.1` during private rehearsal. Compare the full
 At the new checkout root, in PowerShell 7.4+ on Windows x64:
 
 ```powershell
-./winai --version
-./winai readiness --demo
-./winai demo
+./lait --version
+./lait readiness --demo
+./lait demo
 ```
 
-Compare the version with the [README](../README.md). `wlai.ps1` remains a compatibility launcher. After reviewing the adapter and approving execution, run `./winai demo --run-local`. Expect the garage hit and the swimming-pool miss. If anything differs, stop before changing your app. A source ZIP has no Git history; packaging and index checks require a complete Git checkout.
+Compare the version with the [README](../README.md). `wlai.ps1` remains a compatibility launcher. After reviewing the adapter and approving execution, run `./lait demo --run-local`. Expect the garage hit and the swimming-pool miss. If anything differs, stop before changing your app. A source ZIP has no Git history; packaging and index checks require a complete Git checkout.
 
 ## 2. Choose what you actually installed
 
 | Existing surface | Update | Check or undo |
 |---|---|---|
 | Toolkit CLI only | Use the new root. Review automation for assumptions about a `-preview` suffix. | Switch back to the previous root. No PATH change is needed. |
-| Managed skill | Preview `./winai agents update --host-name OpenCode --project 'C:\work\Reader'` with your actual host and project. Review the plan before `--apply --expected-plan ID`. | [Verify, roll back or remove](install.md#verify-update-or-remove). Check a restored version with its matching checkout. |
+| Managed skill | Preview `./lait agents update --host-name OpenCode --project 'C:\work\Reader'` with your actual host and project. Review the plan before `--apply --expected-plan ID`. | [Verify, roll back or remove](install.md#verify-update-or-remove). Check a restored version with its matching checkout. |
 | Manual skill | Verify against the original checkout, preserve edits and move the old copy outside all discovery folders. Copy the whole reviewed replacement. | [Compare the complete folder](install.md#project-local-folders). Restore the saved copy if needed. Never use the manager to overwrite it. |
 | Generated project | Generate the same task and framework in a **new** folder. Compare changes, including the launcher, scripts, license and notices. Port your edits deliberately. | Use the generated project's own build and tests after editing. Checkout validation rejects customized or older inputs by design. Keep the original directory intact. |
 | Copied adapter or SDK | Compare the full [source input list](../src/inputs.json) and [consumer instructions](components.md). Avoid compiling a duplicate search adapter. | Run a hit, a miss, cancellation and revocation through your own caller. Restore its prior source and imports together. [Integration undo](integration.md) applies only to recognized unchanged copies. |

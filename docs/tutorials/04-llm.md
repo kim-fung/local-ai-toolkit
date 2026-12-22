@@ -5,8 +5,8 @@ Use the [cached Qwen trial](../../examples/cached-qwen/README.md) to separate ex
 **Checked — preview:**
 
 ```powershell
-./winai models compatibility -Model Medium -Goal chat
-./winai examples run qwen -Model Medium
+./lait models compatibility -Model Medium -Goal chat
+./lait examples run qwen -Model Medium
 ```
 
 1. Compare the required revision with the [cache pins](../../examples/cached-qwen/pins.psd1) under approved inspection. A role match doesn't mean the model exists. Stop on a missing file or different revision.

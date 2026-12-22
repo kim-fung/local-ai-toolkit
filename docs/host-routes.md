@@ -1,16 +1,16 @@
 # Choose a project skill route
 
-Use `./winai agents list` to find a host and `./winai agents check --host-name VSCode` to see what to verify. Omit the name to compare all hosts. These commands print offline guidance. They do not scan a project or profile, detect versions, launch a host, make network requests or install anything. Success means the route is listed, not that it works on your machine.
+Use `./lait agents list` to find a host and `./lait agents check --host-name VSCode` to see what to verify. Omit the name to compare all hosts. These commands print offline guidance. They do not scan a project or profile, detect versions, launch a host, make network requests or install anything. Success means the route is listed, not that it works on your machine.
 
 ## Do I need a host?
 
-No. In a trusted toolkit checkout, `./winai plan search --project 'C:\work\Reader'` is a [CLI](cli.md) dry run without project access. In an app repository with only a skill, ask for the same plan in prose. Do not assume `./winai` in the current directory belongs to the toolkit. For an optional handoff, confirm the trusted checkout and show the exact command, working directory and expected effect. Ask before running it. If declined or unavailable, continue with written guidance.
+No. In a trusted toolkit checkout, `./lait plan search --project 'C:\work\Reader'` is a [CLI](cli.md) dry run without project access. In an app repository with only a skill, ask for the same plan in prose. Do not assume `./lait` in the current directory belongs to the toolkit. For an optional handoff, confirm the trusted checkout and show the exact command, working directory and expected effect. Ask before running it. If declined or unavailable, continue with written guidance.
 
 Treat `--inspect-project` and `add search --integrate --plan` as project reads requiring permission. The latter previews an adapter for eligible projects; it does not connect the caller. A plan ID is not consent to apply changes, launch the app or run inference.
 
 ## Which folder should I use?
 
-Paths are relative to the project. The **manager name** selects a folder, not an integration with a running editor. `./winai agents install`, `verify`, `update`, `rollback` and `uninstall` accept `VSCode` and `VisualStudio` as aliases for `Copilot`. All three share one folder and history. Install once, then check each surface separately. When calling `tools/manage-project.ps1` directly, use the manager name.
+Paths are relative to the project. The **manager name** selects a folder, not an integration with a running editor. `./lait agents install`, `verify`, `update`, `rollback` and `uninstall` accept `VSCode` and `VisualStudio` as aliases for `Copilot`. All three share one folder and history. Install once, then check each surface separately. When calling `tools/manage-project.ps1` directly, use the manager name.
 
 | Check name and vendor reference | Project parent | Manager name | What to check in an approved session |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Paths are relative to the project. The **manager name** selects a folder, not an
 
 ## Check the copy, then the behavior
 
-1. Choose **one route** in a trusted sample project: [managed installation](install.md#managed-installation) with `./winai agents verify`, **or** [manual installation](install.md#project-local-folders) with `./tools/verify-installed.ps1 -Folder` pointing at the installed skill. Never install both. Use the [same route for updates and removal](install.md#verify-update-or-remove).
+1. Choose **one route** in a trusted sample project: [managed installation](install.md#managed-installation) with `./lait agents verify`, **or** [manual installation](install.md#project-local-folders) with `./tools/verify-installed.ps1 -Folder` pointing at the installed skill. Never install both. Use the [same route for updates and removal](install.md#verify-update-or-remove).
 2. Expect `<parent>/windows-local-ai/SKILL.md`, with YAML `name` matching the directory and a `description` explaining when to use it. Preserve relative references and scripts. Do not mix standalone and plugin copies. The format alone does not standardize discovery, permissions or invocation.
 3. With separate approval for host use, start a fresh conversation. First try “How can my Windows reader summarize synthetic notes offline? Advice only.” Then explicitly request `windows-local-ai` in another conversation. Check the active source and guide read, not just the answer. An unrelated request such as “Alphabetize these three labels” should not activate it. If the host hides the source, record it as unknown.
 4. Record the version, harness, revision, route and observed results separately. Do not send private inputs or grant inventory, script execution, downloads or model access for this check. Local app inference does not guarantee a local coding agent.

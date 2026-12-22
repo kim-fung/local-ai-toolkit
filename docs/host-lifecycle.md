@@ -21,7 +21,7 @@ OpenCode uses the existing service and its normal inherited discovery policy. On
 
 On Windows x64, OpenCode 2.6.6 and Copilot CLI 1.0.114-0 discovered the three project skills, recognized a changed entry, restored the original copy and stopped listing it after managed removal. OpenCode also returned the entry bodies and supporting guides. Copilot listed the temporary plugin and removed it after unmounting. Both hosts still listed a copy with a missing reference, which the local file check rejected.
 
-Use `./winai agents verify` with the project and host for managed installations. For manual copies, follow the [folder verification steps](install.md#project-local-folders). No model prompt was submitted; discovery alone leaves activation and advice quality unverified.
+Use `./lait agents verify` with the project and host for managed installations. For manual copies, follow the [folder verification steps](install.md#project-local-folders). No model prompt was submitted; discovery alone leaves activation and advice quality unverified.
 
 ## 0.27 recheck · 2026-12-22 UTC
 
@@ -33,7 +33,7 @@ The 0.20 entries passed the same temporary lifecycle checks on both clients. The
 
 ## 0.14 recheck · 2026-12-22 UTC
 
-OpenCode 2.6.6 and Copilot CLI 1.0.114-0 repeated the temporary project lifecycle with the new manifests. Copilot also passed temporary plugin mount and removal. Both still listed entries missing a guide. No prompt was submitted. The `./winai` checkout command is separate from host registration.
+OpenCode 2.6.6 and Copilot CLI 1.0.114-0 repeated the temporary project lifecycle with the new manifests. Copilot also passed temporary plugin mount and removal. Both still listed entries missing a guide. No prompt was submitted. The `./lait` checkout command is separate from host registration.
 
 ## 0.13 development recheck · 2026-12-22 UTC
 

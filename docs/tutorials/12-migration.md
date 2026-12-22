@@ -5,9 +5,9 @@ Suppose an app already uses Ollama for note summaries. Compare a cached alternat
 **Checked — planning only:**
 
 ```powershell
-./winai init -Goal chat -Provider Ollama
-./winai recommend -Goal chat -Provider Ollama
-./winai examples run qwen -Model Medium
+./lait init -Goal chat -Provider Ollama
+./lait recommend -Goal chat -Provider Ollama
+./lait examples run qwen -Model Medium
 ```
 
 1. Write down the existing contract: one synthetic note in, one complete sentence or an explicit failure out. Preserve cancellation, data boundaries and the old provider's selection. The name above is a user-supplied starting point, not evidence of a running service.

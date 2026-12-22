@@ -9,11 +9,11 @@ Two small Windows x64 CPU checks inform this preview:
 - [Node search](../examples/node-semantic/README.md): MiniLM alone matched 5 of 10 synthetic labels. Exact identifier constraints plus MiniLM matched 9. Both returned a location for a price question. Ask for a specific supported field or show the source for review.
 - [Meeting Notes](../examples/meeting-assistant/README.md): Whisper tiny.en made 5 word errors across 63 reference words from one synthetic voice. Four involved number formatting; one changed a name. Verify names, dates and quantities before acting on a transcript. This sample gives no accuracy estimate for real meetings.
 
-**Target: `1.0.0-beta.1` · Unreleased source candidate.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./winai --version` before comparing results.
+**Target: `1.0.0-beta.1` · Unreleased source candidate.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./lait --version` before comparing results.
 
 | Route | Preview scope | Evidence limit |
 |---|---|---|
-| [Checkout CLI](cli.md) | Windows, PowerShell 7.4+, trusted checkout. Start with `./winai setup`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
+| [Checkout CLI](cli.md) | Windows, PowerShell 7.4+, trusted checkout. Start with `./lait setup`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
 | [Existing app search](integration.md) | .NET and Node adapter preview, reviewed write and undo | Disposable consumers ran before, during and after integration. Your caller, access controls and corpus still need tests. |
 | [Runtime and model status](catalog.md) | Catalog routes plus explicit local checks of five pinned files | Passing hashes do not establish runtime availability, execution, accuracy or accelerator placement. |
 | [Reusable readers and caption previews](components.md) | .NET 11 and Node source examples with synthetic failure and recovery checks | The application owns current access, cancellation and display. No installed library, automatic provider or live caption server is required. |

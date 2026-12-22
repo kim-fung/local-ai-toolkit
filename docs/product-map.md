@@ -3,9 +3,9 @@
 Start at the root of a [trusted checkout](../README.md#try-offline-search-without-a-model) on Windows in PowerShell 7.4+. No model, provider or separate SDK is needed for these three steps:
 
 ```powershell
-./winai demo
-./winai demo --run-local
-./winai new search --framework dotnet
+./lait demo
+./lait demo --run-local
+./lait new search --framework dotnet
 ```
 
 The first command previews the demo. The second compiles the adapter in memory: expect a garage charging match in notice 2 and no swimming pool match. The third previews a .NET starter without writing it. Building is separate. For [WinUI](../templates/winui/README.md), plan for .NET SDK **11.0.101** and [eight staged archives](../templates/winui/feed.csv).
@@ -15,10 +15,10 @@ The first command previews the demo. The second compiles the adapter in memory: 
 On a new machine, start with a [setup checklist](cli.md). These commands print instructions; you decide which steps to run.
 
 ```powershell
-./winai setup --goal demo
-./winai setup --goal dotnet
-./winai setup --goal electron
-./winai setup --goal explorer
+./lait setup --goal demo
+./lait setup --goal dotnet
+./lait setup --goal electron
+./lait setup --goal explorer
 ```
 
 If you lack a build tool or model, the demo still works from PowerShell with the trusted source. For an offline handoff, take the complete checkout for CLI work or a [standalone archive](install.md) for agent instructions alone.
@@ -49,4 +49,4 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 - **App design:** [Frameworks](frameworks.md) · [Reusable components](components.md) · [Providers](providers.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
 - **Evidence:** [Recorded measurements](../examples/performance-dashboard/README.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
-Preview target: `1.0.0-beta.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.
+Preview target: `1.0.0-beta.1`. Check `./lait --version` for your checkout. This map describes local use, not a published package.

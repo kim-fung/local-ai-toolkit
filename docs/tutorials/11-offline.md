@@ -15,4 +15,4 @@ pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1
 2. Hold the failed update (2) even though x64 passes. For Arm64, restore the reviewed graph and `reader.data`, reserve 768 MiB for staging plus scratch and retain the previous working set for rollback. The last command uses the original good declarations (0), not a repaired installation.
 3. **Exercise for your release:** inventory the graph, weights, tokenizer, config, runtime and notices per architecture. Obtain bundling rights separately from usage rights. On approved offline targets, check first launch, inference, interrupted update and whole-set rollback. Keep manual entry available on load failure.
 
-A candidate is permission to schedule review, not to ship. `./winai package` concerns repository distribution, not bundling an application's model. See [target qualification](../target-qualification.md).
+A candidate is permission to schedule review, not to ship. `./lait package` concerns repository distribution, not bundling an application's model. See [target qualification](../target-qualification.md).

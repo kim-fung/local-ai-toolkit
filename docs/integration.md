@@ -8,15 +8,15 @@ For an existing sibling you can use `$app = (Resolve-Path -LiteralPath '..\Reade
 
 ```powershell
 $app = 'C:\work\Reader'
-./winai analyze --project $app
-./winai plan search --project $app
+./lait analyze --project $app
+./lait plan search --project $app
 ```
 
 Both commands above leave the project untouched and unread. `analyze --inspect-markers` checks just five expected root paths for metadata. The following broader opt-in lists up to 513 root names and reads a single root `package.json` or `.csproj` (UTF-8, at most 512 KiB). Keep output private: the plan identifies the target path. The tool does not traverse source folders, load package scripts, evaluate MSBuild, resolve imports, call a service or upload any data.
 
 ```powershell
-./winai analyze --project $app --inspect-project
-./winai plan search --project $app --inspect-project
+./lait analyze --project $app --inspect-project
+./lait plan search --project $app --inspect-project
 ```
 
 Read the report for framework, target, architecture, packaging, known dependency names and likely entry points. Static manifest hints cannot identify the runtime actually used by a deployed feature. Verify that call separately. Use `--json` with analysis or preview for a `winai-preview-1` record. Treat `messages` and the plan ID as local project information; do not forward them automatically.
@@ -36,14 +36,14 @@ Choose one capability. Replace `search` consistently in all plan, apply and remo
 For Node and Electron choose a non-workspace package root. In a monorepo select one leaf package first and review inherited workspace scripts. If its manifest declares workspaces, copy the reviewed module into a disposable project and wire it manually. For C#, choose an SDK-style .NET 8+ project with ordinary default compilation and a single supported target. Custom imports, compile items and exclusions require manual review, except the starter's `.local` exclusion. Use C# 12 or newer for the additional adapters. Review inherited build properties separately. The CLI cannot attest that a new source file will be included in the evaluated build.
 
 ```powershell
-./winai add search --project $app --integrate --plan
+./lait add search --project $app --integrate --plan
 ```
 
 `--integrate --plan` authorizes the same manifest inspection and a check for an existing `WinAiSearch` directory. Review the exact target, source hash and [C# adapter](../src/SearchAdapter/LocalSearch.cs) or [JavaScript module](../src/SearchAdapter/local-search.mjs). Only after review, paste the displayed ID in a separate invocation:
 
 ```powershell
 $id = Read-Host 'Reviewed create plan ID'
-./winai add search --project $app --integrate --apply --expected-plan $id
+./lait add search --project $app --integrate --apply --expected-plan $id
 ```
 
 The plan binds operation, canonical path, manifest name and digest, adapter name and bytes, and any recovery destination. It is a consistency check, not a signature or an approval service. A changed manifest, existing directory or incorrect ID stops creation. The tool adds one file through a staged directory rename. No package, model, installer change or automatic call-site rewrite. The CLI never executes project build targets just because a manifest was inspected or an edit was approved.
@@ -85,9 +85,9 @@ Build your reviewed app and check the original flow, a known positive, a no-answ
 On a failed gate, disable the new action and remove your caller changes first. Preserve the prior implementation. Review a distinct removal plan and its sibling backup path:
 
 ```powershell
-./winai add search --project $app --integrate --undo --plan
+./lait add search --project $app --integrate --undo --plan
 $undo = Read-Host 'Reviewed removal plan ID'
-./winai add search --project $app --integrate --undo --apply --expected-plan $undo
+./lait add search --project $app --integrate --undo --apply --expected-plan $undo
 ```
 
 Starting with `0.33.0-preview.2`, each copyable C# and JavaScript adapter includes the full [MIT license](../LICENSE) in a leading comment. Preserve that notice with copies or substantial portions. See [NOTICE.md](../NOTICE.md) for scope.

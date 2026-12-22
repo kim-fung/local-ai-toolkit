@@ -24,7 +24,7 @@ Run the second command only after verification succeeds and you approve executio
 
 ```powershell
 $pack = 'C:\Evaluation\search'
-./winai models verify search -Directory $pack
+./lait models verify search -Directory $pack
 pwsh -NoProfile -File examples/node-semantic/test.ps1 -RunLocal -Directory $pack
 ```
 

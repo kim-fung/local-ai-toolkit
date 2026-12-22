@@ -1,21 +1,21 @@
-# winai · project-local PowerShell CLI
+# lait · project-local PowerShell CLI
 
-Run `./winai` in an interactive terminal for nine guided choices. `./winai menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
+Run `./lait` in an interactive terminal for nine guided choices. `./lait menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
 
-Open PowerShell 7.4+ on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./winai` to [winai.ps1](../winai.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. Existing scripts using [wlai.ps1](../wlai.ps1) forward their arguments and exit codes to the same implementation.
+Open PowerShell 7.4+ on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./lait` to [lait.ps1](../lait.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. The long form [local-ai-toolkit.ps1](../local-ai-toolkit.ps1) and compatibility commands [winai.ps1](../winai.ps1) and [wlai.ps1](../wlai.ps1) forward literal arguments and exit codes. See [migration and output compatibility](upgrade.md#existing-checkouts-and-skills).
 
-For automation or another shell with PowerShell 7.4+ installed, use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
+For automation or another shell with PowerShell 7.4+ installed, use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
 
 ## Choose a setup checklist
 
-From the trusted checkout root on Windows with PowerShell 7.4+, run `./winai setup` for the overview or choose one goal. **Setup prints instructions only.** It does not inspect your machine, write files, download packages or run the listed commands. Review and approve each step separately. Stop on a nonzero exit.
+From the trusted checkout root on Windows with PowerShell 7.4+, run `./lait setup` for the overview or choose one goal. **Setup prints instructions only.** It does not inspect your machine, write files, download packages or run the listed commands. Review and approve each step separately. Stop on a nonzero exit.
 
 | Command | What you need and what to expect after following the steps |
 | --- | --- |
-| `./winai setup --goal demo` | No separate SDK or model. Expect notice 2 and one intentional miss. |
-| `./winai setup --goal dotnet` | Stable .NET SDK 9+ with matching runtime and reference pack for build and smoke. Expect `PASS: synthetic provider replies`. |
-| `./winai setup --goal electron` | Node 22+ for build and smoke. Expect `PASS: search example` from [Node checks](../templates/electron/README.md), not a desktop window. |
-| `./winai setup --goal explorer` | Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
+| `./lait setup --goal demo` | No separate SDK or model. Expect notice 2 and one intentional miss. |
+| `./lait setup --goal dotnet` | Stable .NET SDK 9+ with matching runtime and reference pack for build and smoke. Expect `PASS: synthetic provider replies`. |
+| `./lait setup --goal electron` | Node 22+ for build and smoke. Expect `PASS: search example` from [Node checks](../templates/electron/README.md), not a desktop window. |
+| `./lait setup --goal explorer` | Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
 
 For either starter, replace `C:\work\Guide` throughout with a new private path outside the checkout. If tools are missing, stop after validation and try the demo. For Explorer, follow the [offline feed instructions](../examples/winui-local-ai/README.md) before building. Check the staged files from the checkout root:
 
@@ -25,19 +25,19 @@ pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/
 
 Require exit 0 and `8/8` matches. This checks sizes and SHA-256, not signatures or SDK readiness. Request approved replacements for missing or mismatched archives and recheck. The separate build verifies signatures.
 
-For automation, `./winai setup --goal explorer --json` emits one `winai-setup-1` object with `command`, `goal`, `notice`, `prerequisites`, ordered `steps`, `expected`, `recovery`, `inspected: false` and `readiness: "unknown"`. Exit 0 means instructions were printed, not that prerequisites passed. Never execute `steps` automatically. `--json` requires a goal. Invalid goals, duplicates and unsupported flags (including `--inspect`, `--apply` and `--run-local`) return usage on stderr and exit 2.
+For automation, `./lait setup --goal explorer --json` emits one `winai-setup-1` object with `command`, `goal`, `notice`, `prerequisites`, ordered `steps`, `expected`, `recovery`, `inspected: false` and `readiness: "unknown"`. Exit 0 means instructions were printed, not that prerequisites passed. Never execute `steps` automatically. `--json` requires a goal. Invalid goals, duplicates and unsupported flags (including `--inspect`, `--apply` and `--run-local`) return usage on stderr and exit 2.
 
 ## First offline result
 
 Start at the root of a trusted, unlinked local checkout in a fresh PowerShell 7.4+ session on Windows. If `pwsh` is unavailable or scripts are blocked, stop and use an approved environment. Do not bypass policy. You don't need to install a skill, configure a provider, inspect devices or stage a model.
 
 ```powershell
-./winai setup
-./winai readiness --demo
-./winai demo
+./lait setup
+./lait readiness --demo
+./lait demo
 ```
 
-`setup` prints instructions. `readiness --demo` checks metadata for the bundled [C# adapter](../src/SearchAdapter/LocalSearch.cs) and its directories under the checkout, not file contents, integrity or compilation. `demo` previews the test. Only after reviewing the source and approving local execution, run **`./winai demo --run-local`**. It compiles in memory and checks both outcomes against three fictional notices, without a separate SDK, network or personal data:
+`setup` prints instructions. `readiness --demo` checks metadata for the bundled [C# adapter](../src/SearchAdapter/LocalSearch.cs) and its directories under the checkout, not file contents, integrity or compilation. `demo` previews the test. Only after reviewing the source and approving local execution, run **`./lait demo --run-local`**. It compiles in memory and checks both outcomes against three fictional notices, without a separate SDK, network or personal data:
 
 ```text
 garage charging: Charging is available in the garage. [notice 2]
@@ -48,7 +48,7 @@ The miss is intentional. The demo checks keyword search only. Each approved run 
 
 ### Automation and recovery
 
-Use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `winai-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.
+Use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `winai-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.
 
 | Status | Exit | Next step |
 |---|---|---|
@@ -56,37 +56,37 @@ Use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 readiness --demo --json` 
 | `preview` | 0 | No prerequisite check or execution. Stop here unless approved. |
 | `source_unavailable` | 1 | Missing, empty, inaccessible or linked input. Restore a complete trusted copy of the same revision in a new local folder; repeat `readiness --demo`. |
 | `execution_failed` | 1 | Compilation, execution or expected result failed. Check source revision and compilation policy in a fresh approved session. If still blocked, keep the manual workflow; no service fallback. |
-| `verified` | 0 | Both synthetic checks passed. Text and JSON suggest the same preview: `./winai new search --framework dotnet`. For Electron instead, see `./winai guide --goal search`. |
+| `verified` | 0 | Both synthetic checks passed. Text and JSON suggest the same preview: `./lait new search --framework dotnet`. For Electron instead, see `./lait guide --goal search`. |
 
 These records omit absolute paths, identifiers, compiler errors and machine inventory. Share only reviewed status fields. Invalid combinations (including `readiness --demo --inspect` or `readiness --json` without `--demo`) return usage on stderr and exit 2, not JSON. The separate `readiness --inspect` workflow below is **not** needed here.
 
 ### Continue to a .NET search starter
 
-Replace the example with a new private folder outside the checkout on a fixed local drive with an existing parent. Preview `./winai new search --framework dotnet --destination 'C:\work\Guide'`. Review the [template](../templates/dotnet/README.md) and destination before approving creation. Run each step separately and stop on a nonzero `$LASTEXITCODE`:
+Replace the example with a new private folder outside the checkout on a fixed local drive with an existing parent. Preview `./lait new search --framework dotnet --destination 'C:\work\Guide'`. Review the [template](../templates/dotnet/README.md) and destination before approving creation. Run each step separately and stop on a nonzero `$LASTEXITCODE`:
 
 ```powershell
-./winai new search --framework dotnet --destination 'C:\work\Guide' --apply
-./winai validate --project 'C:\work\Guide'
+./lait new search --framework dotnet --destination 'C:\work\Guide' --apply
+./lait validate --project 'C:\work\Guide'
 ```
 
 If validation fails, preserve any edits and compare with a freshly generated copy. Review the generated files before building. Without a stable .NET SDK 9+ and matching runtime and reference pack, stop at validation and use the standalone demo. With those prerequisites and separate approval for each step:
 
 ```powershell
-./winai build --project 'C:\work\Guide' --apply
-./winai run --project 'C:\work\Guide' --run-local --smoke
+./lait build --project 'C:\work\Guide' --apply
+./lait run --project 'C:\work\Guide' --run-local --smoke
 ```
 
 Expect `search: printing`, `PASS: synthetic provider replies` and exit 0. This smoke test uses no inference service. Starter output can include local paths; keep it private. See [other starters](starters.md) for WinUI and Electron.
 
-`./winai run --run-local` authorizes the checkout to run the starter. In contrast, `./run.ps1 -RunLocal` inside the generated project requests model inference. Search starters deliberately refuse that request with exit 2. For search use `./run.ps1` without the switch; results are original notices or a miss.
+`./lait run --run-local` authorizes the checkout to run the starter. In contrast, `./run.ps1 -RunLocal` inside the generated project requests model inference. Search starters deliberately refuse that request with exit 2. For search use `./run.ps1` without the switch; results are original notices or a miss.
 
-Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. `./winai guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `winui`, `vision`, `chat`, `performance`, `release`.
+Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. `./lait guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `winui`, `vision`, `chat`, `performance`, `release`.
 
 ## Toolkit commands
 
-Use `--version` for the checkout version. Full long options such as `--host-name`, `--run-local` and `--inspect-markers` map to `-HostName`, `-RunLocal` and `-InspectMarkers`. Abbreviations and duplicates are rejected. `--help` shows common commands; `./winai help --all` shows the full reference. Start with `./winai setup` for a no-write checklist.
+Use `--version` for the checkout version. Full long options such as `--host-name`, `--run-local` and `--inspect-markers` map to `-HostName`, `-RunLocal` and `-InspectMarkers`. Abbreviations and duplicates are rejected. `--help` shows common commands; `./lait help --all` shows the full reference. Start with `./lait setup` for a no-write checklist.
 
-| Command after `./winai` | Scope |
+| Command after `./lait` | Scope |
 |---|---|
 | `new knowledge --framework winui --destination PATH` | [Preview a starter](starters.md). Only `--apply` creates files. |
 | `add search --framework dotnet --project PATH` | Preview a sibling project to avoid inserting files into the existing app's build. `--apply` creates the sibling. |
@@ -108,17 +108,17 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 ## Start with an existing project
 
 ```powershell
-./winai guide -Goal existing
-./winai init -Goal ocr -Provider LocalOCR -HostName Codex
-./winai analyze -Project 'C:\work\sample'
-./winai diagnose -Issue quality
+./lait guide -Goal existing
+./lait init -Goal ocr -Provider LocalOCR -HostName Codex
+./lait analyze -Project 'C:\work\sample'
+./lait diagnose -Issue quality
 ```
 
-For a new Windows desktop project, use `./winai guide -Goal winui`. To print a [target test plan](target-qualification.md), run `./winai qualify -Target winui` or choose `ocr`, `cpu`, `gpu`, `npu` or `foundry`. The plan is unverified until the approved checks have actually run. This command accepts no execution flags.
+For a new Windows desktop project, use `./lait guide -Goal winui`. To print a [target test plan](target-qualification.md), run `./lait qualify -Target winui` or choose `ocr`, `cpu`, `gpu`, `npu` or `foundry`. The plan is unverified until the approved checks have actually run. This command accepts no execution flags.
 
 `init` prints an integration plan, not a scaffold. All options are optional. Choose a `recommend` goal below, name your current provider with that goal, and optionally select a host for a skill preview. Nothing is installed. For a receipt app, for example, first test recognition on synthetic receipts and keep manual correction available.
 
-`analyze` previews the scope without accessing the path. `--inspect-markers` checks metadata for five known paths only. `--inspect-project` lists root names and reads one supported manifest to identify the stack. Use one scope at a time. `./winai plan search --project 'C:\work\sample' --inspect-project` adds a reviewable integration plan. See [apply and undo](integration.md) for the distinct `add search --integrate` route. It requires an explicit review step and never runs project scripts.
+`analyze` previews the scope without accessing the path. `--inspect-markers` checks metadata for five known paths only. `--inspect-project` lists root names and reads one supported manifest to identify the stack. Use one scope at a time. `./lait plan search --project 'C:\work\sample' --inspect-project` adds a reviewable integration plan. See [apply and undo](integration.md) for the distinct `add search --integrate` route. It requires an explicit review step and never runs project scripts.
 
 `--json` on `analyze`, `plan` and `add ... --integrate --plan` emits a `winai-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages` on success. On an inspection or planning failure (exit 1), read `error` and expect a null `planId`. Syntax errors (exit 2) still go to stderr. A null ID cannot authorize an edit. Keep the record private because it can include paths. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
 
@@ -129,8 +129,8 @@ For an eligible integration plan, read `change.operation` (`create` or `remove`)
 ## Match a model to a task
 
 ```powershell
-./winai models compatibility -Model compact -Goal search
-./winai models compatibility -Model Medium -Goal knowledge
+./lait models compatibility -Model compact -Goal search
+./lait models compatibility -Model Medium -Goal knowledge
 ```
 
 This compares **example roles**, not installed files or hardware. `vision` is for fixed labels; `search` and `compact` are retrieval packs. `Small`, `Medium` and `Hybrid` are Qwen generation choices for `chat`. The `knowledge` runner needs both `search` (FP32) and one Qwen choice; Compact is not interchangeable there. A partial fit or unsupported pairing is still a completed advisory lookup (exit 0), not a readiness signal. Verify assets separately below.
@@ -138,16 +138,16 @@ This compares **example roles**, not installed files or hardware. `vision` is fo
 ## Choose a route and check prerequisites
 
 ```powershell
-./winai recommend
-./winai recommend -Goal knowledge
-./winai recommend -Goal chat -Provider Ollama
-./winai readiness
-./winai report
+./lait recommend
+./lait recommend -Goal knowledge
+./lait recommend -Goal chat -Provider Ollama
+./lait readiness
+./lait report
 ```
 
 `recommend` prompts for a goal. Press Enter to exit or supply `-Goal chat|search|knowledge|vision|ocr|speech|onnx` to skip the prompt. Use `-Provider` for a requested or existing implementation. This short name is echoed as the starting point; the CLI never invokes it. Check the exact task, model, license and deployment constraints before changing providers.
 
-`readiness` prints a checklist. **Only after approving both checks**, run `./winai readiness -Inspect`. This runs [Windows inventory](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
+`readiness` prints a checklist. **Only after approving both checks**, run `./lait readiness -Inspect`. This runs [Windows inventory](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
 
 `report` prints instructions for a manual summary. It reads no previous output and writes no report file. Share only reviewed aggregate results; omit prompts, documents, paths, identifiers and raw logs.
 
@@ -156,24 +156,24 @@ This compares **example roles**, not installed files or hardware. `vision` is fo
 Use an existing local Windows project. To preview a VS Code install, replace the sample path and run:
 
 ```powershell
-./winai agents check --host-name VSCode
-./winai agents install --project 'C:\work\sample' --host-name VSCode
+./lait agents check --host-name VSCode
+./lait agents install --project 'C:\work\sample' --host-name VSCode
 ```
 
 **VSCode, VisualStudio and Copilot share one managed copy** under `.github/skills/` and one history per project and skill. Install once. Updating, rolling back or uninstalling through any of these names affects all three. Other managed hosts are `OpenCode`, `Claude` and `Codex`. For Cursor, Windsurf or Gemini, use `agents check --host-name NAME` to review the manual route. Confirm support and the folder location before copying a complete skill folder. Don't mix manual and managed copies.
 
-Review the preview, then append `--apply --expected-plan ID` to that command, replacing `ID` with the exact `Plan ID:` value. VSCode and VisualStudio resolve to the same Copilot destination and history, so they share a plan for the same change. After installation, run `./winai agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `windows-local-ai`; use the same exact skill ID throughout.
+Review the preview, then append `--apply --expected-plan ID` to that command, replacing `ID` with the exact `Plan ID:` value. VSCode and VisualStudio resolve to the same Copilot destination and history, so they share a plan for the same change. After installation, run `./lait agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `windows-local-ai`; use the same exact skill ID throughout.
 
 For all four managed changes, `--apply` alone still works but does not check a prior preview. If the plan is stale, nothing is written. Omit both `--apply` and `--expected-plan ID`, review the new preview and use its ID only if you approve. Do not pass `--expected-plan` to a preview or verification command.
 
-The direct commands still work. `agents verify` is `doctor`; the other four actions keep their names. **Bare `doctor` returns usage (exit 2)** because it needs a project and host. For environment checks, `./winai readiness` previews what `--inspect` would run. For demo source metadata only, use `./winai readiness --demo`.
+The direct commands still work. `agents verify` is `doctor`; the other four actions keep their names. **Bare `doctor` returns usage (exit 2)** because it needs a project and host. For environment checks, `./lait readiness` previews what `--inspect` would run. For demo source metadata only, use `./lait readiness --demo`.
 
 ```powershell
-./winai install -Project 'C:\work\sample' -HostName Codex
-./winai doctor -Project 'C:\work\sample' -HostName Codex
-./winai update -Project 'C:\work\sample' -HostName Codex
-./winai rollback -Project 'C:\work\sample' -HostName Codex
-./winai uninstall -Project 'C:\work\sample' -HostName Codex
+./lait install -Project 'C:\work\sample' -HostName Codex
+./lait doctor -Project 'C:\work\sample' -HostName Codex
+./lait update -Project 'C:\work\sample' -HostName Codex
+./lait rollback -Project 'C:\work\sample' -HostName Codex
+./lait uninstall -Project 'C:\work\sample' -HostName Codex
 ```
 
 Review paths, hashes and changes. Append **`-Apply`** only to the specific change you approve. `doctor` checks a managed copy against the checkout and rejects `-Apply`. It fails before the first installation. Rollback can remove a first installation or restore an older copy. Uninstall retains project history. See [project manager](project-manager.md) for backups, recovery and host discovery limits.
@@ -183,10 +183,10 @@ Review paths, hashes and changes. Append **`-Apply`** only to the specific chang
 `models list` describes reviewed pins without looking for installed files. To check **one graph**, supply its `model` value from `models list --json` and the absolute path to an approved local file. Use a stable private folder outside the checkout on a fixed local drive. Avoid links (including hard links and junctions), cloud placeholders, aliases and network shares. Do not change the file or its parent folders during verification.
 
 ```powershell
-./winai models list --json
-./winai models verify --model minilm --path 'C:\fixtures\models\minilm.onnx' --json
-./winai models verify --model compact --path 'C:\fixtures\models\minilm-avx2.onnx' --json
-./winai models verify --model mobilenetv2 --path 'C:\fixtures\models\mobilenetv2-12.onnx'
+./lait models list --json
+./lait models verify --model minilm --path 'C:\fixtures\models\minilm.onnx' --json
+./lait models verify --model compact --path 'C:\fixtures\models\minilm-avx2.onnx' --json
+./lait models verify --model mobilenetv2 --path 'C:\fixtures\models\mobilenetv2-12.onnx'
 ```
 
 Both forms accept `--json` for one `winai-models-1` object without local paths. Read `status`, `verified` and `next` alongside the exit code. Listing returns `not_checked` (0); `assets[].model` is null for pack-only files. Only `verified` (0) means the selected graph matches the reviewed length and SHA-256. Runtime `readiness` stays `unknown`. Nothing is installed, fetched, repaired or run.
@@ -198,8 +198,8 @@ Both forms accept `--json` for one `winai-models-1` object without local paths. 
 To check **all three packs at once**, authorize reads by supplying a stable private folder as above. Use fully local files and keep the directory tree unchanged during verification. No separate execution grant is accepted.
 
 ```powershell
-./winai models status --directory 'C:\fixtures\models'
-./winai models status --directory 'C:\fixtures\models' --json
+./lait models status --directory 'C:\fixtures\models'
+./lait models status --directory 'C:\fixtures\models' --json
 ```
 
 `winai-status-1` reports `files[]` by manifest name, expected `bytes`, `status` and boolean `verified`. `packs[]` lists required filenames, `gaps`, `verified` and runner prerequisites (`requires`). Vision needs the graph and labels. Search and Compact each need their own graph and the same `vocab.txt`. Compact also needs AVX2, **not checked**. `storageBytes` sums unique expected files, `verifiedBytes` counts matching files once. Neither measures disk usage. Outputs omit the supplied path.
@@ -213,10 +213,10 @@ To check **all three packs at once**, authorize reads by supplying a stable priv
 For **complete packs** checked separately, choose `vision`, `search`, `compact` or `all`. Use a trusted, unlinked directory outside the checkout. These existing text commands check the required filenames, lengths and SHA-256 digests and can display the directory. Verification does not certify licenses or runtime compatibility.
 
 ```powershell
-./winai models verify vision -Directory 'C:\fixtures\models'
-./winai models verify search -Directory 'C:\fixtures\models'
-./winai examples run vision -Directory 'C:\fixtures\models'
-./winai examples run search -Directory 'C:\fixtures\models'
+./lait models verify vision -Directory 'C:\fixtures\models'
+./lait models verify search -Directory 'C:\fixtures\models'
+./lait examples run vision -Directory 'C:\fixtures\models'
+./lait examples run search -Directory 'C:\fixtures\models'
 ```
 
 Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the FP32 Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. `compact` is a `models verify` selection; for Compact inference choose `examples run documents -Model Compact` or `benchmark local`.
@@ -226,28 +226,28 @@ Append **`-RunLocal`** to one `examples run` command to authorize temporary copi
 All three workflows require Windows x64, the pinned .NET SDK 11.0.101, .NET 11.0.1 and [cached runtime DLLs](../examples/ort-runtime.ps1), including the lexical document evaluation. Compact and `benchmark local` also require AVX2. Only the explicit grants below enable these workloads.
 
 ```powershell
-./winai examples run documents -Model Compact
-./winai examples run qwen -Model Medium
-./winai benchmark local -Directory 'C:\fixtures\models'
+./lait examples run documents -Model Compact
+./lait examples run qwen -Model Medium
+./lait benchmark local -Directory 'C:\fixtures\models'
 ```
 
 These commands preview by default. Append `-RunLocal` only for the selected approved workload. [Document search](../examples/document-search/README.md) accepts `Lexical`, `FP32` or `Compact` and evaluates a synthetic corpus using a temporary store. Neural modes expect the existing pack at the documented temporary path. [Qwen](../examples/cached-qwen/README.md) accepts `Small`, `Medium` or `Hybrid` and uses the matching cached files for three fixed synthetic requests. A failed exact-copy check returns 1, even when both other generations complete. The [local benchmark](../examples/inference-bench/README.md) runs eight fresh CPU workers sequentially using both MiniLM exports. It is separate from the synthetic benchmark below.
 
 ## Knowledge and evaluation
 
-To try the native [WinUI 3 Office guide](../examples/winui-local-ai/README.md), preview `./winai examples run winui`. After building it yourself in the trusted Windows x64 checkout, add `-RunLocal` to open the window. This grants launch only. The command uses the fixed Release output, has no custom path option and does not build or install anything. Exit 0 on launch indicates the process started. Use the separate smoke checks to verify interaction and optional MiniLM ranking.
+To try the native [WinUI 3 Office guide](../examples/winui-local-ai/README.md), preview `./lait examples run winui`. After building it yourself in the trusted Windows x64 checkout, add `-RunLocal` to open the window. This grants launch only. The command uses the fixed Release output, has no custom path option and does not build or install anything. Exit 0 on launch indicates the process started. Use the separate smoke checks to verify interaction and optional MiniLM ranking.
 
 Preview each workload separately:
 
 ```powershell
-./winai examples run knowledge
-./winai evaluate retrieval
-./winai evaluate generation
+./lait examples run knowledge
+./lait evaluate retrieval
+./lait evaluate generation
 ```
 
 Use **`-RunLocal`** only for an approved workload. The commands below permit local execution, including temporary compilation and use of cached assets. Review the indicated runner first. If prerequisites are missing, stop and review the requirements; these commands do not fetch missing files.
 
-| Approved command after `./winai` | Runner and scope |
+| Approved command after `./lait` | Runner and scope |
 | --- | --- |
 | `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
 | `evaluate retrieval -RunLocal` | [Retrieval quality](../examples/retrieval-quality/README.md) runs both exports. Exit 0 means the experiment completed. Read the separate qualification results. |
@@ -256,15 +256,15 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 ## Benchmark, test and package
 
 ```powershell
-./winai benchmark
-./winai test
-./winai package -Destination 'C:\builds\new-release'
+./lait benchmark
+./lait test
+./lait package -Destination 'C:\builds\new-release'
 ```
 
 | Append to the matching command | Effect |
 | --- | --- |
 | `-RunBenchmark` | Writes temporary JSON and runs the [performance lab](../examples/performance-lab/README.md) on invented observations. The `synthetic-only` result makes no hardware performance claim. |
-| `-RunTests` (`./winai test --run-tests`) | Runs [test-all.ps1](../tools/test-all.ps1) with `-SkipExamples`: temporary fixtures, SDK contract checks and packaging checks. Requires Git and committed package inputs. Skips the SDK execution suite (`src/test.ps1`), generated project and integration builds, feature and media adapter builds, compiled CLI parity and Node and .NET examples. A pass does not qualify those paths. |
+| `-RunTests` (`./lait test --run-tests`) | Runs [test-all.ps1](../tools/test-all.ps1) with `-SkipExamples`: temporary fixtures, SDK contract checks and packaging checks. Requires Git and committed package inputs. Skips the SDK execution suite (`src/test.ps1`), generated project and integration builds, feature and media adapter builds, compiled CLI parity and Node and .NET examples. A pass does not qualify those paths. |
 | `-WritePackages` | Runs [package-all.ps1](../tools/package-all.ps1) from committed Git inputs. Creates parent directories, temporary build files, archives and `SHA256SUMS`. Choose a new local directory outside the checkout without links. Nothing is published. |
 
 ## Automation

@@ -17,6 +17,8 @@ Run a search on your PC, inspect the matching notice and try a query with no ans
 
 ## Try offline search without a model
 
+`lait` is short for **L**ocal **AI** **T**oolkit. Run `./lait` from the toolkit root, or spell it out as `./local-ai-toolkit`. Existing `./winai` and `./wlai.ps1` commands still work. See [migration notes](docs/upgrade.md#existing-checkouts-and-skills) for automation and older starters.
+
 You need **Windows, PowerShell 7.4+ and a trusted checkout**. The demo needs no separate SDK, model download, service or coding agent.
 
 <details>
@@ -30,20 +32,20 @@ cd local-ai-toolkit
 git rev-parse HEAD
 ```
 
-Compare the full revision with the one supplied independently by the project owner. If you received a source archive instead, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with your actual filename. Compare the result with the approved digest before extraction. A checksum inside the same download cannot establish its origin. Review [the launcher](winai.ps1) before running it.
+Compare the full revision with the one supplied independently by the project owner. If you received a source archive instead, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with your actual filename. Compare the result with the approved digest before extraction. A checksum inside the same download cannot establish its origin. Review [the launcher](lait.ps1) before running it.
 
 </details>
 
 From the repository root, preview the demo:
 
 ```powershell
-./winai demo
+./lait demo
 ```
 
 After reviewing the [C# search adapter](src/SearchAdapter/LocalSearch.cs), run it in memory against three fictional notices:
 
 ```powershell
-./winai demo --run-local
+./lait demo --run-local
 ```
 
 The first two lines should be:
@@ -57,15 +59,15 @@ swimming pool: No matching notice.
 
 **Next: [edit your first .NET app](docs/starters.md).** Change the printing notice, rebuild and try the old and new search terms. For a model-backed comparison, [run MiniLM](examples/node-semantic/README.md) with a separately approved pack. Compare a paraphrase with an unrelated question and inspect the returned passage before treating it as evidence.
 
-If the demo fails, check the source with `./winai readiness --demo`. For automation, add `--json` to the demo command and check for `"verified":true` and a successful exit.
+If the demo fails, check the source with `./lait readiness --demo`. For automation, add `--json` to the demo command and check for `"verified":true` and a successful exit.
 
 ## Choose a starting point
 
-For a checklist tailored to your project, run `./winai setup --goal dotnet`. Replace `dotnet` with `demo`, `electron` or `explorer` to see that route’s prerequisites and next steps. Setup prints instructions without installing anything.
+For a checklist tailored to your project, run `./lait setup --goal dotnet`. Replace `dotnet` with `demo`, `electron` or `explorer` to see that route’s prerequisites and next steps. Setup prints instructions without installing anything.
 
 | I want to… | Start here |
 |---|---|
-| Build a small search app | Preview `./winai new search --framework dotnet`, then [create and validate a starter](docs/starters.md). In its folder, `./run.ps1 -Query 'blue box'` finds the returns notice. |
+| Build a small search app | Preview `./lait new search --framework dotnet`, then [create and validate a starter](docs/starters.md). In its folder, `./run.ps1 -Query 'blue box'` finds the returns notice. |
 | Work with a coding agent | [Install one project skill](#try-it-in-a-project) and ask for a plan before editing. |
 | Keep my existing app | [Preview a reversible source change](#extend-an-existing-app) or [copy the .NET or JavaScript library](docs/components.md). |
 | Compare local models | [Verify a model pack](#choose-a-runtime-and-verify-a-model-pack) and [run MiniLM on the CPU](examples/node-semantic/README.md). |
@@ -79,7 +81,7 @@ More options: [Developer map](docs/product-map.md) · [All examples](examples/RE
 
 **Local AI Explorer** is the WinUI 3 workbench. Choose **Home → Explore the log → Find keywords** to find the ferry time and check the original line. Open **Developer** to copy a starter preview command, or **Performance** to compare completed runs and inspect failures.
 
-Building requires **Windows x64, .NET SDK 11.0.101 and eight separately staged archives**. [Check your local feed](examples/winui-local-ai/README.md), then [build Explorer](examples/local-ai-explorer/README.md). Launch the reviewed build with `./winai examples run explorer --run-local`. Model actions require separate choices.
+Building requires **Windows x64, .NET SDK 11.0.101 and eight separately staged archives**. [Check your local feed](examples/winui-local-ai/README.md), then [build Explorer](examples/local-ai-explorer/README.md). Launch the reviewed build with `./lait examples run explorer --run-local`. Model actions require separate choices.
 
 No build environment yet? Browse the [tutorials](docs/tutorials.md) or open the [performance dashboard](examples/performance-dashboard/index.html) locally to explore recorded results from another run.
 
@@ -93,14 +95,14 @@ Choose **managed installation or a [manual copy](docs/install.md#project-local-f
 
 ```powershell
 $project = 'C:\work\Reader'
-./winai agents install --host-name OpenCode --project $project
+./lait agents install --host-name OpenCode --project $project
 ```
 
 Review the files and backup paths. If you approve, replace `ID` with the **Plan ID** from that preview. If the plan changes, stop and review a fresh preview.
 
 ```powershell
-./winai agents install --host-name OpenCode --project $project --apply --expected-plan ID
-./winai agents verify --host-name OpenCode --project $project
+./lait agents install --host-name OpenCode --project $project --apply --expected-plan ID
+./lait agents verify --host-name OpenCode --project $project
 ```
 
 Verification checks files. Confirm which copy your host loads, then try this in a fresh conversation with synthetic data:
@@ -114,8 +116,8 @@ See [host folders](docs/host-routes.md) and [update, rollback and removal](docs/
 Keep the app outside this checkout. The first command gives general advice. The second reads one project manifest and root filenames, then shows the proposed adapter, its source hash and an approval ID. Both leave the project unchanged.
 
 ```powershell
-./winai plan search --project 'C:\work\Reader'
-./winai add search --project 'C:\work\Reader' --integrate --plan
+./lait plan search --project 'C:\work\Reader'
+./lait add search --project 'C:\work\Reader' --integrate --plan
 ```
 
 Follow the [integration walkthrough](docs/integration.md) to apply, connect the caller, test and undo. Without `--integrate`, `add` previews a separate companion project. For a new app, choose a [.NET, Electron or WinUI starter](docs/starters.md).
@@ -127,15 +129,15 @@ The [source libraries](docs/components.md) handle changing permissions and cance
 Review the catalog and expected files without probing your device:
 
 ```powershell
-./winai runtime list
-./winai models list --json
+./lait runtime list
+./lait models list --json
 ```
 
 To check files you already have, replace these paths with an approved local folder outside the checkout:
 
 ```powershell
-./winai models status --directory 'C:\work\models' --json
-./winai models verify --model minilm --path 'C:\work\models\minilm.onnx' --json
+./lait models status --directory 'C:\work\models' --json
+./lait models verify --model minilm --path 'C:\work\models\minilm.onnx' --json
 ```
 
 `status` checks five files across three packs. A missing vocabulary affects search and compact; vision can still pass. `verify` checks one graph. Neither downloads files. Matching bytes establish file integrity only. Test runtime availability, placement and output quality separately on your target.
@@ -146,7 +148,7 @@ For an upgrade, [stage and validate a model with its index](examples/model-lifec
 
 ## Get help
 
-Run `./winai help` for common commands or `./winai help --all` for the full list. Use a synthetic example with the [troubleshooting guide](docs/troubleshooting.md). This preview [does not accept submissions](CONTRIBUTING.md). Read [Security](SECURITY.md) before sharing details.
+Run `./lait help` for common commands or `./lait help --all` for the full list. Use a synthetic example with the [troubleshooting guide](docs/troubleshooting.md). This preview [does not accept submissions](CONTRIBUTING.md). Read [Security](SECURITY.md) before sharing details.
 
 ## License
 

@@ -15,18 +15,18 @@ The manager refuses an unmanaged folder even when its files match. Preserve exis
 
 ### Managed installation
 
-Choose an existing sample project on a local fixed drive. Replace the path below. Use `OpenCode`, `Claude`, `Codex` or `Copilot`. In `./winai agents` commands, `VSCode` and `VisualStudio` are aliases for `Copilot`: all three use the same `.github/skills/` folder and history. Install once.
+Choose an existing sample project on a local fixed drive. Replace the path below. Use `OpenCode`, `Claude`, `Codex` or `Copilot`. In `./lait agents` commands, `VSCode` and `VisualStudio` are aliases for `Copilot`: all three use the same `.github/skills/` folder and history. Install once.
 
 ```powershell
 $project = 'C:\work\Reader'
-./winai agents install --project $project --host-name VSCode
+./lait agents install --project $project --host-name VSCode
 ```
 
 Check the source, destination and history paths. Keep `.windows-local-ai/` private and out of source control. If approved, replace `ID` with the 64 characters following `Plan ID:` in that preview. If the plan is stale, preview again and review what changed. Older commands using `--apply` alone still work but skip the comparison with your preview.
 
 ```powershell
-./winai agents install --project $project --host-name VSCode --apply --expected-plan ID
-./winai agents verify --project $project --host-name VSCode
+./lait agents install --project $project --host-name VSCode --apply --expected-plan ID
+./lait agents verify --project $project --host-name VSCode
 ```
 
 Verification compares the installed files with managed history and the checkout. It does not start the editor. Continue to [verify, update or remove](#verify-update-or-remove), **not** the manual instructions.
@@ -108,12 +108,12 @@ The standalone scripts are optional. Inventory needs separate permission for dev
 From the toolkit root, reuse `$project` and the host from [managed installation](#managed-installation). Choose **one** action below. Each command previews only. Review the proposed changes, then repeat just that command with `--apply --expected-plan ID`, replacing `ID` with the Plan ID for that action.
 
 ```powershell
-./winai agents update --project $project --host-name VSCode
-./winai agents rollback --project $project --host-name VSCode
-./winai agents uninstall --project $project --host-name VSCode
+./lait agents update --project $project --host-name VSCode
+./lait agents rollback --project $project --host-name VSCode
+./lait agents uninstall --project $project --host-name VSCode
 ```
 
-- **Update** uses the current checkout, not a download. Review the revision first. After applying, run `./winai agents verify --project $project --host-name VSCode`.
+- **Update** uses the current checkout, not a download. Review the revision first. After applying, run `./lait agents verify --project $project --host-name VSCode`.
 - **Rollback** reverses the last applied change, including an install or uninstall. Check the destination fingerprint: `absent` means removal. A second rollback reverses the first. [Verify restored files](project-manager.md#verify-a-rollback) from the matching checkout.
 - **Uninstall** moves the managed copy to history, leaving siblings and backups intact. Empty parent folders can remain. Expect removal confirmation and a nonzero “not installed” result from `agents verify`.
 

@@ -10,7 +10,7 @@ Use a trusted, writable checkout on fixed Windows x64 storage, without links. Te
 
 **The checkout does not include the eight NuGet archives.** You can use an empty global cache if you have an approved offline bundle. Ask your package administrator for the exact original signed `.nupkg` files in [feed.csv](feed.csv) from an approved internal mirror or offline export. Alternatively, reuse already approved local NuGet cache files under `<package-id>/<version>/<archive>` (lowercase). Review provenance and the listed license locations before use. Extracted folders, repacked files and nearby versions are not substitutes.
 
-If anything is missing or unapproved, stop and request the named archives. Do not add sources, download from arbitrary URLs, change the pins or skip signatures. **Without the feed**, try `./winai demo` then `./winai demo --run-local` from the repository root for [offline keyword search](../../README.md#try-offline-search-without-a-model) in PowerShell 7.4+ without WinUI, a model or a separate SDK.
+If anything is missing or unapproved, stop and request the named archives. Do not add sources, download from arbitrary URLs, change the pins or skip signatures. **Without the feed**, try `./lait demo` then `./lait demo --run-local` from the repository root for [offline keyword search](../../README.md#try-offline-search-without-a-model) in PowerShell 7.4+ without WinUI, a model or a separate SDK.
 
 ### Check before building
 
@@ -38,7 +38,7 @@ Run the build as a separate process so its environment stays private. It verifie
 
 ## Try it
 
-If you already built the app in this trusted checkout, open PowerShell 7 **at the repository root**. `./winai examples run winui` previews the action. `./winai examples run winui -RunLocal` launches the existing Release build. Review the build output before use. The launcher does not install dependencies or authenticate the executable.
+If you already built the app in this trusted checkout, open PowerShell 7 **at the repository root**. `./lait examples run winui` previews the action. `./lait examples run winui -RunLocal` launches the existing Release build. Review the build output before use. The launcher does not install dependencies or authenticate the executable.
 
 1. Select the electric car question and **Find notice**. The keyword `charging` returns **Parking garage**. The pool question has no curated match. Switching questions clears previous results.
 2. Only if already provisioned, select **Use cached MiniLM** and search again. The checkbox does not load anything. On search the worker verifies the files and ranks all three notices by cosine similarity. A top score below 0.30 yields no match. Similarity is not confidence: even an unrelated question can retrieve a notice. Check the text before relying on it.
