@@ -51,7 +51,7 @@ pre,.request { padding:1rem; background:#eef5ff; border-left:4px solid #007965 }
 .evidence .chart { margin:1rem 0 }
 .sample { background:#102f54; color:#fff; padding:clamp(1.35rem,3vw,2.7rem); border-radius:8px }
 .sample h3 { color:#8cecd2 }
-#answer { margin:1.5rem 0; font-size:1.15rem; user-select:all }
+#answer { margin:1.5rem 0; font-size:1.15rem; user-select:text }
 button { background:#d2f7ea; color:#103758 }
 button:hover { background:white }
 button:active,.button:active { box-shadow:inset 0 0 0 2px currentColor }
@@ -80,6 +80,7 @@ input[type=search] { width:100%; height:auto; padding:.68rem; font:inherit; colo
 ::selection { color:#102f54; background:#b3cbff }
 nav { gap:0 1.05rem }
 #menu { display:none; padding:.5rem .75rem; min-height:44px; font-size:1rem; background:#eef5ff }
+#menu:hover,#menu[aria-expanded=true] { color:white; background:#103f9e }
 #menu svg { margin-left:.25rem }
 #menu[aria-expanded=true] svg { transform:rotate(180deg) }
 nav a { display:flex; align-items:center; min-height:44px; color:#18365c; font-size:1rem }
@@ -113,10 +114,13 @@ thead { background:#eef5ff }
 .flow li+li { margin-left:1.5rem }
 .flow li+li::before { content:''; position:absolute; width:1.5rem; border-top:2px solid #007965; right:100%; top:50% }
 .flow li+li::after { content:''; position:absolute; width:.42rem; height:.42rem; border:solid #007965; border-width:2px 2px 0 0; right:calc(100% + 2px); top:calc(50% - .21rem); transform:rotate(45deg) }
-.chart label { display:grid; grid-template-columns:5rem 1fr 3ch; align-items:center; gap:.6rem; font-variant-numeric:tabular-nums }
+.chart label { display:grid; grid-template-columns:5rem minmax(0,1fr) 5ch; align-items:center; gap:.6rem; font-variant-numeric:tabular-nums }
+.chart { --fill:#007965; --track:#dde8f5 }
+.chart.errors { --fill:#b34216 }
 meter { width:100%; height:1.6rem }
-meter::-webkit-meter-optimum-value { background:#007965 }
-meter::-moz-meter-bar { background:#007965 }
+meter::-webkit-meter-bar { background:var(--track) }
+meter::-webkit-meter-optimum-value { background:var(--fill) }
+meter::-moz-meter-bar { background:var(--fill) }
 .capture img { display:block; width:100%; height:auto; aspect-ratio:1.85; object-fit:cover; object-position:top; border:1px solid #bfd1e6; border-radius:8px; box-shadow:0 10px 24px #102f5414 }
 .capture figcaption { margin:1rem 0 0; color:#385476; font-size:.95rem }
 .capture a { display:block }
@@ -131,6 +135,35 @@ meter::-moz-meter-bar { background:#007965 }
 }
 details p { margin-top:0 }
 li { margin-bottom:.8rem }
+@media (prefers-color-scheme:dark) {
+  :root { color-scheme:dark; --panel:#122943; --link:#a2c6ff; --mint:#80e2c7; --line:#38516d }
+  body,.skip { background:#091b2e; color:#deebff }
+  .hero,.builder,footer,pre,.request,.copy-actions,.output,thead,.flow li { background:var(--panel); color:inherit }
+  .brand,nav a,h1,h2,h3,.trials details[open] summary { color:#f1f6ff }
+  a,nav a:hover,summary,h1 span,.copy-actions button { color:var(--link) }
+  small,#hint,.capture figcaption { color:#b8cde6 }
+  #tutorials details[open] summary,.trials small { color:var(--mint) }
+  .hero,.evidence,.rows details,#verify,#library,.gallery li,#samples,#practice,#models,#explorer,th,td,.capture img,header #tasks { border-color:var(--line) }
+  #workflows,pre,.request,.copy-actions,.flow li+li::before,.flow li+li::after { border-color:var(--mint) }
+  .sample { background:#17385b }
+  .button,#menu:hover,#menu[aria-expanded=true] { background:var(--link); color:#092449 }
+  .button:hover { background:#c5dcff }
+  #menu { background:#244770; color:#f1f6ff }
+  select,input[type=search] { background:#091b2e; border-color:#829ec1; caret-color:var(--link) }
+  input { accent-color:var(--link) }
+  :focus-visible { outline-color:#ffca73 }
+  .chart { --fill:var(--mint); --track:#364e69 }
+  .chart.errors { --fill:#ffab81 }
+  .intro svg text { fill:#deebff }
+  #dots circle { fill:#39577a }
+  .intro .wire,.intro figure svg>path { stroke:var(--mint) }
+}
+@media (forced-colors:active) {
+  button,.button { border:1px solid ButtonText }
+  #menu:hover,nav a:hover { text-decoration:underline }
+  .intro svg text { fill:CanvasText }
+  :focus-visible,.sample :focus-visible { outline-color:Highlight }
+}
 @media (prefers-reduced-motion:no-preference) { .wire { stroke-dasharray:10 6; animation:flow 2s linear 2 } @keyframes flow { to { stroke-dashoffset:-64 } } }
 @media (max-width:54rem) {
   #menu:not([hidden]) { display:block }

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A practical guide to building local AI into Windows apps with coding agents. Explore offline search, OCR, chat, ONNX inference and verification.">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#122943">
   <meta name="theme-color" content="#eef5ff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>Windows Local AI — A developer’s field guide</title>
@@ -64,7 +65,7 @@
         <label for="stack">Framework example</label>
         <div class="jump"><select id="stack"></select><a id="recipe" href="#tutorials">View example</a></div>
       </div>
-      <p>This page only prepares text. For CLI tasks, use PowerShell 7.4+ at the root of a trusted full checkout. Replace placeholders like <code>PATH</code> and <code>C:\work\…</code> with your own quoted local paths.</p>
+      <p><strong>Source preview.</strong> This guide prepares text only. For CLI tasks, use PowerShell 7.4+ at the root of a trusted full checkout. Replace placeholders like <code>PATH</code> and <code>C:\work\…</code> with your own quoted local paths.</p>
       <p>No checkout? <a href="#prompt">Build a first prompt</a> here. Ask what happens to search results when a document becomes private.</p>
       <p><a href="#tutorials">Find your framework</a>, <a href="#models">compare models</a> or <a href="#routes">choose a runtime</a>.</p>
       <a href="../docs/tutorials.md">Open the tutorial index</a>
@@ -85,7 +86,7 @@ swimming pool: No matching notice.</code>
       <p>From the checkout root, preview the console starter. Building it requires a stable .NET SDK 9+ with its runtime and reference pack.</p>
       <pre id="starter-command" data-copy="Preview the .NET search starter">./winai new search --framework dotnet</pre>
       <p>Check the proposed folder beside the checkout. To choose a different new folder, preview again with <code>--destination 'C:\work\Search'</code>, replacing the placeholder path. Only add <code>--apply</code> after approving the destination.</p>
-      <p>Review the generated README and scripts before running them. The sample searches fictional library notices without a model.</p>
+      <p>Review the generated README and scripts before running them. The starter uses deterministic keyword search on fictional library notices. No model runs. You can <a href="#compare">compare results with an approved local model</a> separately (optional).</p>
       <a href="../docs/starters.md">Starter instructions</a> or <a href="#sdk">try the JavaScript reader</a>.
     </section>
     <section id="sdk"><h3>Run the search SDK example</h3>
@@ -151,7 +152,7 @@ swimming pool: No matching notice.</code>
     <section id="compare"><h3>Compare results against a baseline</h3>
       <p><a href="../examples/performance-dashboard/index.html">Compare measured retrieval performance</a> at matching input lengths. The recorded timings describe one test machine.</p>
       <ol><li>Start with the <a href="#verify">synthetic search test</a> or the <a href="#gallery">Explorer field log</a>. Write down the expected source and a question with no answer.</li>
-        <li>Keep the input and permissions fixed. Compare keyword results with an approved local model. Record the passage, any unsupported answer and elapsed time.</li>
+        <li>Record the keyword result first. Only if you choose to run an approved local model, repeat with the same input and permissions. Record the passage, any unsupported answer and elapsed time.</li>
         <li>In your own test app, revoke access to a synthetic document and repeat. If restricted text appears, stop and check permissions before tuning the model.</li></ol>
       <p><strong>Local preview:</strong> qualification is still open. A successful demo does not establish answer quality, offline operation or hardware placement in your app.</p>
     </section>
@@ -179,8 +180,8 @@ swimming pool: No matching notice.</code>
         <p><a href="../docs/frameworks.md">Read the Flutter transcription recipe</a> and check that switching clips cancels stale text.</p>
       </div>
     </div>
-    <div class="sample"><h3>Ask your agent</h3>
-      <div id="answer" aria-live="polite" tabindex="0">Use windows-local-ai. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</div>
+    <div class="sample"><h3 id="prompt-title">Your agent prompt</h3>
+      <section id="answer" aria-labelledby="prompt-title" aria-live="polite" tabindex="0">Use windows-local-ai. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</section>
       <button type="button" id="copy" aria-label="Copy prompt: Your configured task" hidden>Copy prompt</button><span role="status" id="status"></span>
       <p>Paste this into a fresh agent conversation. Look for a concrete test, a fallback and a clear statement of what remains unverified.</p>
     </div>
@@ -202,9 +203,9 @@ swimming pool: No matching notice.</code>
       </tbody></table>
       <details class="evidence"><summary>How often did search accept a wrong answer?</summary>
         <p>In the 0.9 preview retrieval test, both hybrid searches ranked the right passage first on 57 of 64 answerable questions. Both failed the acceptance test.</p>
-        <figure class="chart"><figcaption>False accepts on 32 unanswerable questions</figcaption>
-          <label>FP32 <meter min="0" max="32" value="14"></meter>14</label>
-          <label>Compact <meter min="0" max="32" value="13"></meter>13</label>
+        <figure class="chart errors"><figcaption>False accepts on 32 unanswerable questions (lower is better)</figcaption>
+          <label>FP32 <meter aria-label="FP32 false accepts" aria-valuetext="14 of 32, lower is better" min="0" max="32" optimum="0" value="14"></meter>14/32</label>
+          <label>Compact <meter aria-label="Compact false accepts" aria-valuetext="13 of 32, lower is better" min="0" max="32" optimum="0" value="13"></meter>13/32</label>
         </figure>
         <p>FP32 also rejected 18 of 64 answerable questions and compact rejected 20. Try a notice that gives a departure time but no fare. Ask for the fare. Expect “not stated” even when the notice ranks first. For drafts, check the <a href="#verify">chat results</a>.</p>
       </details>
@@ -227,10 +228,10 @@ swimming pool: No matching notice.</code>
     </div>
   </section>
   <section class="wrap spread" id="verify"><div><h2>Check what ran</h2><p>Compilation, correct output, network behavior and device placement need separate evidence.</p>
-    <figure class="chart"><figcaption>Note generation · prompts passed</figcaption>
-      <label>Small <meter value="1" max="8"></meter> 1/8</label>
-      <label>Medium <meter value="4" max="8"></meter> 4/8</label>
-      <label>Hybrid <meter value="5" max="8"></meter> 5/8</label>
+    <figure class="chart"><figcaption>Note generation · prompts passed (higher is better)</figcaption>
+      <label>Small <meter aria-label="Small prompts passed" aria-valuetext="1 of 8, higher is better" value="1" max="8" optimum="8"></meter> 1/8</label>
+      <label>Medium <meter aria-label="Medium prompts passed" aria-valuetext="4 of 8, higher is better" value="4" max="8" optimum="8"></meter> 4/8</label>
+      <label>Hybrid <meter aria-label="Hybrid prompts passed" aria-valuetext="5 of 8, higher is better" value="5" max="8" optimum="8"></meter> 5/8</label>
     </figure>
     <p>All three produced a forbidden response. Keep drafts editable. Compare the <a href="../examples/generation-quality/README.md">eight synthetic prompts per model</a>.</p></div>
     <div><h3>Try a keyword search without a model</h3>
@@ -473,5 +474,5 @@ node examples/local-search/semantic.cjs guest ocean</pre>
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.89.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent source preview · 0.99.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
 </body></html>
