@@ -17,6 +17,10 @@ The last command checks both opt-in gates. Without `-RunLocal`, discovery exits 
 
 OpenCode uses the existing service and its normal inherited discovery policy. Only the OpenCode branch closes its temporary locations between changes, checks for a unique marker and waits for three consistent catalog snapshots on empty controls. Initial indexing exceeded the old 12-second limit; the retry loop now allows 60 seconds per catalog, excluding any overrun by an individual CLI call.
 
+## 0.9 recheck · 2026-12-22 UTC
+
+Both clients below passed the temporary project lifecycle again with the updated entries. The OpenCode CLI required an explicit `-Executable` path on this machine. Copilot also passed temporary plugin mounting and removal. Both still listed copies with missing references. No prompts were submitted; activation remains unverified for this revision.
+
 ## Observed on 2026-12-21
 
 PowerShell 7.6.11. Both commands passed with the 0.6, 0.7 and 0.8 local candidates. On Windows the script applies [the manager](project-manager.md) to disposable projects only, runs Doctor before and after the separate file replacement trials, then uninstalls. The earlier 0.4 and 0.5 checks used direct copies. A failed OpenCode location disposal raises an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.

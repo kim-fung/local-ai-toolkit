@@ -2,6 +2,12 @@
 
 Run commands from the repository root in a trusted checkout. Each example states its own prerequisites. Nothing in the skill ZIPs runs these tests. Use the supplied synthetic inputs, never customer data. See [compatibility](../docs/compatibility.md) for the scope of the evidence.
 
+## Start with an application
+
+- [Knowledge assistant](knowledge/README.md): retrieve an authorized passage, check the answer and citation, then revoke access. Compare with [held-out retrieval results](retrieval-quality/README.md) before generalizing.
+- [Local chat adapters](local-chat/README.md): test an existing Ollama, llama.cpp or LM Studio integration against simulated responses, including cancellation and missing models.
+- [Foundry Local notes](foundry-local-notes/README.md): exercise a synthetic workflow and separately check the managed SDK binding.
+
 ## Want to run pretrained inference?
 
 The [CLI guide](../docs/cli.md) prints a suggested starting point without running a workload. Choose an example based on what you need to prove:

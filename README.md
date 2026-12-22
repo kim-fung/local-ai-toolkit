@@ -1,84 +1,78 @@
-# windows-local-ai
+# Windows Local AI
 
-**0.8.0-preview.1 · Independent project · Local preview**
+Give your coding agent the project context it needs to add local AI to a Windows app, keep an existing integration working, or find out why inference is slow. Start with the feature you want and the constraints your app has to meet.
 
-Ask your coding agent to choose, integrate and verify on-device AI in a Windows or cross-platform app. Start with a feature request, an existing model or a performance problem.
+> Let people search our help articles in their own words. The app has to work on a flight. Show the source for each answer, and say when there isn't enough information.
 
-> Add on-device image understanding to my Electron application, using hardware acceleration wherever available.
+The agent can help you decide whether search alone is enough, choose a model if you need one, and test the result against questions with known answers. It also checks what happens when a model is missing, a document is restricted or a device lacks an accelerator.
 
-The first decision is the output: captions, text, labels or locations. For alt text, a classifier returning “dog” would miss the difference between a dog sleeping on a sofa and one catching a frisbee. If the app already has an unfinished alt-text action, the agent should start from that clue. See the [Electron caption acceptance checklist](examples/electron-image-service/README.md#manual-host-checklist-all-open) for the installed checks still needed.
-
-The skill favors **Microsoft Foundry on Windows — Windows ML (WinML), Foundry Local and Windows AI APIs** when they fit comparably well. It respects explicit provider choices, keeps a working implementation when migration has no clear benefit, and recommends alternatives where warranted. It does not grant tool permissions or install an inference runtime.
-
-## Choose a starting point
-
-| I want to… | Start with | Example |
-|---|---|---|
-| Add a feature or choose an approach | [windows-local-ai](plugins/windows-local-ai/skills/windows-local-ai/SKILL.md) | “Let me search my notes by meaning, even offline.” |
-| Check an existing integration | [windows-local-ai-verify](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) | “Which parts of this model actually ran on the NPU?” |
-| Evaluate, implement or reverse a switch | [windows-local-ai-migrate](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) | “Would replacing Ollama help? Keep Linux working and show how to roll back.” |
-
-**Start with the first folder if unsure.** It works without companions. For all three, use the [plugin or local catalog instructions](docs/install.md). The specialists are separately packaged preview candidates. Their incremental benefit is still being evaluated.
+`0.9.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Local documentation](site/index.html) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
 ## Try it in a project
 
-From a trusted checkout, start `pwsh -NoProfile -File ./wlai.ps1 guide` to choose a goal. It prints instructions without installing a skill or running a model. `pwsh -NoProfile -File ./wlai.ps1 help` lists the commands and their separate permissions. The CLI stays in the checkout; the standalone skills work without it.
+**You can ask for advice without installing an inference runtime or downloading a model.** Choose a non-sensitive project you control. Copy the whole [windows-local-ai folder](plugins/windows-local-ai/skills/windows-local-ai), including `references/` and `scripts/`, to one destination:
 
-**Windows quick start:** From this trusted checkout in PowerShell 7, preview the change for an existing local project you control. Substitute its path and one of `OpenCode`, `Copilot`, `Claude` or `Codex`.
-
-```powershell
-pwsh -NoProfile -File ./wlai.ps1 install -Project 'C:\work\MyApp' -HostName OpenCode
-```
-
-The preview writes nothing. Review the destination and source before repeating with `-Apply`. Replace `install` with `doctor` to check the managed files. [The manager](docs/project-manager.md) retains private history under `.windows-local-ai/` in that project. Keep it out of source control. Use `uninstall` to preview removal, then add `-Apply` to confirm.
-
-**Manual alternative:** Skip this copy step if you used the manager. See [installation options](docs/install.md) for ZIP verification and recovery.
-
-Copy the entire [windows-local-ai folder](plugins/windows-local-ai/skills/windows-local-ai) into **one** project skill directory. Keep `SKILL.md`, `references/` and `scripts/` together. If using a locally built ZIP, extract it into the parent directory in the table; the ZIP already includes `windows-local-ai/`.
-
-| Host | Project skill parent | Resulting entry |
-|---|---|---|
-| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) | `.github/skills/` | `.github/skills/windows-local-ai/SKILL.md` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `.claude/skills/windows-local-ai/SKILL.md` |
-| [Codex](https://developers.openai.com/codex/skills) | `.agents/skills/` | `.agents/skills/windows-local-ai/SKILL.md` |
-| [OpenCode](https://opencode.ai/docs/skills/) | `.opencode/skills/` | `.opencode/skills/windows-local-ai/SKILL.md` |
-
-**Start with advice only:**
-
-> Use windows-local-ai. Inspect this project and recommend how to add local image descriptions. Keep existing platforms working. Explain offline setup and how you would verify acceleration. Don't change files or download anything.
-
-| Product | Another prompt to try |
+| Coding agent | Resulting entry in your project |
 |---|---|
-| [Windows ML](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md) | “Our ONNX classifier runs on CPU. How can we test whether the NPU improves latency at the same accuracy?” |
-| [Foundry Local](plugins/windows-local-ai/skills/windows-local-ai/references/foundry-local.md) | “Can we summarize private notes offline after one approved download? What else must be provisioned?” |
-| [Windows AI APIs](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md) | “Add text copying to my WPF receipt viewer. Keep it usable on laptops without an NPU.” |
+| GitHub Copilot CLI | `.github/skills/windows-local-ai/SKILL.md` |
+| Claude Code | `.claude/skills/windows-local-ai/SKILL.md` |
+| Codex | `.agents/skills/windows-local-ai/SKILL.md` |
+| OpenCode | `.opencode/skills/windows-local-ai/SKILL.md` |
 
-Look for a recommendation with a reason, a relevant alternative, and a clear distinction between measured results and open checks. The skill can guide edits when requested. Its optional PowerShell 7 inventory collects nothing unless explicitly invoked with `-Inspect`. It reports coarse hardware and runtime hints only; it cannot prove execution placement.
-
-## Try a focused example
-
-- [Run three fixed generation requests](examples/cached-qwen/README.md) on a verified, already cached Qwen export. No service or download. Direct ONNX execution leaves the Foundry Local SDK path unverified.
-- [Compare search over 120 unique notices](examples/document-search/README.md), then [switch and roll back the model and index together](examples/model-lifecycle/README.md). Check no-answer cases as well as ranking.
-- [Inspect a verified ONNX pack](examples/artifact-doctor/README.md), [measure encoder performance](examples/inference-bench/README.md) or [stress image classification](examples/vision-robustness/README.md).
-
-**[Run MobileNetV2 or MiniLM locally](examples/pretrained/README.md)** with the pinned runtime on Windows x64. Classify generated drawings, search six fictional notices, or compare two embedding exports. Preview the exact missing files before granting a download. The model files are separate from every ZIP. For a no-download starting point see [the example gallery](examples/README.md).
-
-- [Train a small classifier](examples/windows-ml-smoke/README.md) and run its ONNX graph using approved cached Windows ML libraries. Compare runtime parity with accuracy on a separate 196-point challenge.
-- [Search synthetic documents](examples/local-search/README.md) with lexical and learned association vectors. Revoke access, roll back the index and check that restricted documents stay hidden.
-- [Check an x64 and Arm64 rollout](examples/deployment-preflight/README.md) for incompatible assets, update space, rights and offline rollback using fictional manifests.
-- [Compare two streaming routes](examples/performance-lab/README.md) on quality, failures, first-token delay, throughput and peak memory with synthetic measurements.
-- [Draft an image description or short text](examples/windows-ai-operations/README.md) using Windows AI adapters with simulated readiness, cancellation and moderation tests.
-- [Summarize two synthetic notes](examples/foundry-local-notes/README.md) with an offline test double and a separate, unverified Foundry Local adapter.
-- [Connect desktop OCR](examples/desktop-ocr/README.md) to a WPF view while keeping cancel, retry and copy state consistent.
-- [Handle streaming failure and rollback in .NET](examples/dotnet-local-pipeline/README.md) using synthetic providers.
-- [Cancel obsolete Electron captions](examples/electron-image-service/README.md) with a real child process and a synthetic caption runtime. The optional model adapter still needs target testing.
-- [Follow a framework recipe](docs/frameworks.md) for WPF, WinUI, WinForms, MAUI, Electron, Tauri, Flutter, Python or native C++.
-
-## Preview limits and local checks
-
-From a clean checkout, with PowerShell 7 and Git:
+Alternatively, from this trusted checkout on Windows with PowerShell 7, preview a managed installation. Replace the path and choose `OpenCode`, `Copilot`, `Claude` or `Codex`.
 
 ```powershell
-pwsh -NoProfile -File tools/test-all.ps1 -SkipExamples
-pwsh -NoProfile -File tools/package-all.ps1
+pwsh -NoProfile -File ./wlai.ps1 install -HostName OpenCode -Project 'C:\work\MyApp'
 ```
+
+Review the planned changes, then repeat with `-Apply` to install. Remove `-Apply` before replacing `install` with `doctor` to verify a managed copy or `uninstall` to preview removal. Add `-Apply` only when ready to remove it. The [manager](docs/project-manager.md) retains private rollback history in `.windows-local-ai/`. Keep that folder out of source control. Avoid mixing manual, managed and plugin copies.
+
+Confirm the selected path in the host's skill list and [verify the files](docs/install.md#project-local-folders). Start a fresh conversation and try:
+
+> Use windows-local-ai. Read the project files needed to recommend an offline search approach. Keep our existing platforms working. Explain what to test on the slowest laptop. Don't edit anything or download models.
+
+Look for a reason, a credible alternative and a specific test. If the skill is missing, check folder depth, project trust and duplicate copies. See [installation and recovery](docs/install.md) and [troubleshooting](docs/troubleshooting.md).
+
+## Bring your own stack
+
+Use [Windows ML](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md) to explore hardware acceleration for an ONNX graph, [Foundry Local](plugins/windows-local-ai/skills/windows-local-ai/references/foundry-local.md) for embedded model workflows, or [Windows AI APIs](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md) for supported Windows-managed capabilities.
+
+Already using ONNX Runtime, Ollama, llama.cpp, LM Studio or another local engine? Name it in your request. The agent should work with the runtime you chose, preserve a working implementation and explain any reason to consider switching. The [provider guide](docs/providers.md) and [framework recipes](docs/frameworks.md) cover deployment, local endpoints, offline setup and cross-platform boundaries.
+
+| Ask your agent | What to verify |
+|---|---|
+| “Our WPF receipt viewer needs selectable text on laptops with and without NPUs.” | Language support, package identity, exact totals and a manual fallback. |
+| “Keep Ollama. Make chat work offline without sending notes off this PC.” | The model behind the endpoint, disconnected startup and missing-model behavior. |
+| “Add descriptions to our Electron photo editor. Keep macOS working.” | A sentence describing the scene, cancellation and installed behavior on each platform. A category label alone won't do. |
+| “Did this classifier run entirely on the NPU?” | Execution evidence for the same request, including fallback and any unobserved operations. |
+
+## Choose a starting point
+
+Start with the main skill. The [plugin and catalog](docs/install.md#choose-the-right-zip) include all three. Each folder can also be used alone.
+
+| Skill | Use it for |
+|---|---|
+| [windows-local-ai](plugins/windows-local-ai/skills/windows-local-ai/SKILL.md) | Choosing a route, adding a feature or repairing an integration. |
+| [windows-local-ai-verify](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) | Diagnosing incorrect output, latency, device placement or offline behavior. |
+| [windows-local-ai-migrate](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) | Comparing an incumbent with a replacement, moving one feature or rolling back. |
+
+## Run a local example
+
+From the checkout, try this with Node.js. It uses fictional data and no downloaded model. Compare the results before and after a reader loses access:
+
+```powershell
+node examples/local-search/semantic.cjs guest auto maintenance
+```
+
+For the larger walkthroughs, check prerequisites and permissions first. The [optional CLI](docs/cli.md) is part of the checkout. `pwsh -NoProfile -File ./wlai.ps1 guide` prints a suggested starting point. Run `examples list` for available demonstrations.
+
+- [Build a local knowledge assistant](examples/knowledge/README.md) with retrieval, citations and a no-answer path.
+- [Test local chat adapters](examples/local-chat/README.md) with simulated endpoints, or [check a Foundry Local binding](docs/foundry-build.md) against a staged SDK.
+- [Measure unsupported answers](examples/generation-quality/README.md) and [retrieval errors](examples/retrieval-quality/README.md). All three tested generators and both hybrid retrieval variants missed their acceptance criteria.
+- [Compare lexical, semantic and hybrid search](examples/document-search/README.md) and [switch model and index together](examples/model-lifecycle/README.md).
+- [Run pretrained inference](examples/pretrained/README.md), [test cached text generation](examples/cached-qwen/README.md) or [measure latency and memory](examples/inference-bench/README.md).
+- [Explore the complete gallery](examples/README.md) for OCR, image descriptions, streaming, offline setup and recovery.
+
+## Privacy and verification
+
+The skills are instructions. They grant no permissions. Model files, runtime dependencies, examples and development utilities are separate from the skill archives. On-device inference describes the application you build; check your coding agent's own data handling separately. A localhost address or a successful offline run alone cannot establish that no transfer was attempted.
