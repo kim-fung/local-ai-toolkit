@@ -49,6 +49,8 @@ Generation never replaces a nonempty destination. A new folder is staged then re
 
 ## Add a coding agent separately
 
+For an existing app with a supported root manifest, [review the in-project integration](integration.md). Use this only when you intend to add a search module to that app. The ordinary companion command above stays separate.
+
 Back in the **full checkout**, preview `./winai agents install --host-name OpenCode --project $app`. Only after reviewing the destination add `--apply`. Then use `./winai agents verify --host-name OpenCode --project $app`. Confirm the active host path and use the [host-specific instructions](host-routes.md). The generated launcher does not manage host files. Try this first request:
 
 > Trace the current answer path and its source. Add a no-answer test for a question the fictional notices cannot answer. Keep keyword search available without a model. Do not install packages or send data.

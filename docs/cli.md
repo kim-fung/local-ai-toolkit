@@ -20,6 +20,8 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 |---|---|
 | `new knowledge --framework winui --destination PATH` | [Preview a starter](starters.md). Only `--apply` creates files. |
 | `add search --framework dotnet --project PATH` | Preview a sibling project to avoid inserting files into the existing app's build. `--apply` creates the sibling. |
+| `plan search --project PATH --inspect-project` | Read one supported root manifest, identify framework and provider hints, then print the route and applicable change ID. |
+| `add search --project PATH --integrate --plan` | Preview one in-project search adapter. Use `--apply --expected-plan ID` in place of `--plan` after review. Include `--undo` in both invocations to move aside the unchanged adapter. See the [worked example](integration.md). |
 | `validate --project PATH` | Read the starter marker and compare expected inputs against this checkout. Extra files and runtime readiness are outside the check. |
 | `build --project PATH --feed FEED --apply` | Build a trusted generated WinUI project. Omit `--feed` for .NET and Electron. |
 | `run --project PATH --run-local --smoke` | Exercise a generated starter without inference. Omit `--smoke` to launch its default behavior. Review the destination and its build environment first. |
