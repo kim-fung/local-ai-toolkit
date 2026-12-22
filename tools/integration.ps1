@@ -82,12 +82,17 @@ function Invoke-Integration {
             # Strip only the exact trusted source prefix, never normalize installed bytes.
             $header="/*`n"+[IO.File]::ReadAllText("$repo/LICENSE")+"*/`n`n"
             $current=[Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes($adapter))
-            if (!$current.StartsWith($header,[StringComparison]::Ordinal) -or
-                (Get-ChangeId $current.Substring($header.Length)) -cne $installedHash) {
+            # Node search before sigma folding, with and without the license header.
+            $priorSearch=$leaf -ceq 'local-search.mjs' -and $installedHash -cin @(
+                '97B5B8EBE7CF410CEA7FC26F36C0F627584D983375A128972575DC21684E45C1',
+                'CAD2B19DDC99EB0C3F1D69BA464B0DA281559B6234A296F224432D950FAD36BC'
+            )
+            if (!$priorSearch -and (!$current.StartsWith($header,[StringComparison]::Ordinal) -or
+                (Get-ChangeId $current.Substring($header.Length)) -cne $installedHash)) {
                 throw 'Changed integration. Preserve edits and review manually.'
             }
             $hash=$installedHash
-            'Legacy adapter: exact pre-notice content. Recovery preserves the original bytes.'
+            'Legacy adapter: recognized content. Recovery preserves the original bytes.'
         }
         for ($n=1; $n -le 100; $n++) {
             $candidate="$($info.Root)-winai-removed-$n"

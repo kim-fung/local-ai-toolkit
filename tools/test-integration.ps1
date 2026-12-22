@@ -122,6 +122,8 @@ if (process.argv[2] === 'active') {
   const encode = s => s === pages[0] ? [1,0] : [0,1];
   assert.equal(await find('steps', pages, {encode, minimum: .9}), 1);
   assert.equal(await find('stairs EAST', pages), 1);
+  assert.equal(await find('οσ', ['ΟΣ']), 0);
+  assert.equal(await find('ΟΣ', ['οσ']), 0);
   assert.equal(await find('q', pages, {encode:()=>[1,1], minimum:1}), 0);
   assert.equal(await find('q', pages, {encode:s=>s==='q'?[1,0]:[0,1], minimum:.5}), null);
   await assert.rejects(find('q',pages,{encode:s=>s==='q'?[1]:[1,1],minimum:.1}));
@@ -144,6 +146,7 @@ if (WinAi.Integration.LocalSearch.Find("wing", pages) != 0 || WinAi.Integration.
 double[] Encode(string s) => s == pages[0] ? new double[]{1,0} : new double[]{0,1};
 if (WinAi.Integration.LocalSearch.Find("steps", pages, Encode, .9) != 1) throw new Exception();
 if (WinAi.Integration.LocalSearch.Find("stairs EAST", pages) != 1) throw new Exception();
+if (WinAi.Integration.LocalSearch.Find("οσ", new[]{"ΟΣ"}) != 0 || WinAi.Integration.LocalSearch.Find("ΟΣ", new[]{"οσ"}) != 0) throw new Exception();
 if (WinAi.Integration.LocalSearch.Find("same", pages, s => new double[]{1,1}, 1) != 0) throw new Exception();
 if (WinAi.Integration.LocalSearch.Find("q", pages, s => s=="q" ? new double[]{1,0} : new double[]{0,1}, .5) != null) throw new Exception();
 try { WinAi.Integration.LocalSearch.Find("q", pages, s => s=="q" ? new double[]{1} : new double[]{1,1}, .5); throw new Exception(); } catch (ArgumentException) {}
@@ -214,6 +217,22 @@ Console.WriteLine("reader OK");
         $legacy=Check 0 $plan ($change+'--undo'+'--plan')
         Check 0 'Legacy adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$legacy)
         if ((Get-FileHash -LiteralPath "$dir-winai-removed-3/$leaf").Hash -cne $legacyHash) { throw 'Legacy backup changed' }
+        if ($language -eq 'node') {
+            $beforeFold=@'
+    const terms = text.toLowerCase().split(/\s+/);
+    const hit = passages.findIndex(line => terms.every(t => line.toLowerCase().includes(t)));
+'@
+            $previous=[regex]::Replace($current,'(?s)    const fold = .*?(?=\n    return hit)', $beforeFold.Replace("`r",''))
+            foreach ($variant in $previous,$previous.Substring($prefix.Length)) {
+                $null=New-Item -ItemType Directory -Path "$dir/WinAiSearch"
+                [IO.File]::WriteAllText($file,$variant)
+                $prior=Check 0 $plan ($change+'--undo'+'--plan')
+                [IO.File]::AppendAllText($file,' ')
+                Check 1 'Preserve edits' ($change+'--undo'+'--plan')
+                [IO.File]::WriteAllText($file,$variant)
+                Check 0 'Legacy adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$prior)
+            }
+        }
         Run-App $language $dir $false
         if ([IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents -or (Test-Path -LiteralPath "$dir/WinAiSearch")) { throw 'Incumbent changed' }
         $approved=@{}

@@ -30,8 +30,12 @@ export async function find(query, passages, { encode, minimum, signal } = {}) {
   if (!text || !passages.length) return null;
   if (encode === undefined) {
     if (minimum !== undefined) throw new TypeError('A similarity threshold requires an encoder');
-    const terms = text.toLowerCase().split(/\s+/);
-    const hit = passages.findIndex(line => terms.every(t => line.toLowerCase().includes(t)));
+    const fold = value => value.toLowerCase().replaceAll('ς', 'σ');
+    const terms = fold(text).split(/\s+/);
+    const hit = passages.findIndex(line => {
+      const folded = fold(line);
+      return terms.every(t => folded.includes(t));
+    });
     return hit < 0 ? null : hit;
   }
   if (!Number.isFinite(minimum) || minimum < -1 || minimum > 1) throw new RangeError('Invalid minimum');
