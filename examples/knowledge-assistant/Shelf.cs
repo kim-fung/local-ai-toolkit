@@ -47,16 +47,23 @@ sealed record Shelf(string Name, Document[] Files, string[] History)
         .Select(m => m.Value == "starts" ? "start" : m.Value).Where(t => !Stop.Contains(t)).Distinct().ToArray();
     static readonly HashSet<string> Stop = new("a an the of to in on is are was were for does do where when what how which who can i my at and".Split());
 
+    public void RequireCurrent()
+    {
+        if (Files.Any(d => !d.Current()))
+            throw new Notice("File changed or missing. Update or remove it before searching.");
+    }
+
     public async Task<(Shelf, Hit[])> Search(string question, bool hybrid, CancellationToken ct)
     {
         var terms = Terms(question);
         if (terms.Length == 0) throw new Notice("Include a subject in your question.");
-        int[] live = Enumerable.Range(0, Files.Length).Where(i => Files[i].Current()).ToArray();
+        // Never rank a readable subset: even a temporary omission can hide a conflict.
+        RequireCurrent();
         var docs = Files.ToArray();
         byte[] query = [];
-        if (hybrid && live.Length > 0)
+        if (hybrid && docs.Length > 0)
         {
-            var missing = live.SelectMany(i => docs[i].Entries).Where(e => e.Vector == null)
+            var missing = docs.SelectMany(d => d.Entries).Where(e => e.Vector == null)
                 .Select(e => e.Text).Prepend(question).Distinct().ToArray();
             Dictionary<string, byte[]> vectors = [];
             foreach (var batch in missing.Chunk(28))
@@ -69,16 +76,17 @@ sealed record Shelf(string Name, Document[] Files, string[] History)
             }
             query = vectors[question];
             if (query.Length == 0) throw new Notice("MiniLM needs a short English question. Try keywords instead.");
-            foreach (var i in live)
+            for (int i = 0; i < docs.Length; i++)
                 docs[i] = docs[i] with { Entries = docs[i].Entries.Select(e => e.Vector != null ? e :
                     e with { Vector = vectors[e.Text] }).ToArray() };
         }
-        var hits = (from i in live where docs[i].Current() from row in docs[i].Entries
+        RequireCurrent();
+        var hits = (from doc in docs from row in doc.Entries
                     let words = (double)terms.Intersect(row.Terms).Count() / terms.Length
                     let meaning = query.Zip(row.Vector ?? [], (x,y) => (x-128)*(y-128)).Sum() / (127.0*127)
                     where words > 0 || meaning >= .34
                     orderby words * .55 + meaning * .45 descending
-                    select new Hit(docs[i], row, words, meaning)).ToArray();
+                    select new Hit(doc, row, words, meaning)).ToArray();
         return (this with { Files = docs }, hits);
     }
 }

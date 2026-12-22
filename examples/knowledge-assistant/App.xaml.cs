@@ -47,15 +47,18 @@ public sealed partial class DeskWindow : Window
             Grid.SetColumnSpan(Manage, narrow ? 2 : 1);
         };
         var args = Environment.GetCommandLineArgs();
-        bool smoke = synthetic = args.Contains("--smoke");
-        string id = smoke ? Guid.ParseExact(args[2], "N").ToString("N") : "user";
-        string root = smoke ? Path.Combine(AppContext.BaseDirectory, id) :
+        bool smoke = args.Contains("--smoke");
+        var testId = smoke ? args[2] : Environment.GetEnvironmentVariable("WLAI_ASSISTANT_TEST_ID");
+        synthetic = testId != null;
+        string id = testId == null ? "user" : Guid.ParseExact(testId, "N").ToString("N");
+        string root = synthetic ? Path.Combine(AppContext.BaseDirectory, id) :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowsLocalAI", "KnowledgeAssistant");
         vault = new(root);
-        owner = new Mutex(true, "Local\\WindowsLocalAI.KnowledgeAssistant." + id, out bool first);
-        Closed += (_, _) => { closed = true; request?.Cancel(); timer.Stop(); owner.Dispose(); };
+        // Existence is the lease; a rejected window must not extend its lifetime.
+        owner = new Mutex(false, "Local\\WindowsLocalAI.KnowledgeAssistant." + id, out bool first);
         Manage.IsEnabled = History.IsEnabled = Clear.IsEnabled = false;
-        if (!first) { Status.Text = "Close the other assistant window first."; return; }
+        if (!first) { owner.Dispose(); Status.Text = "Close the other assistant window first. Then launch again."; return; }
+        Closed += (_, _) => { closed = true; request?.Cancel(); timer.Stop(); owner.Dispose(); };
         if (smoke) Environment.ExitCode = 1;
         Layout.Loaded += async (_, _) => {
             try { shelves = await vault.Load(); }
@@ -176,6 +179,7 @@ public sealed partial class DeskWindow : Window
         {
             var (indexed, ranked) = await Task.Run(() => shelf.Search(q, hybrid, op.Token));
             op.Token.ThrowIfCancellationRequested();
+            indexed.RequireCurrent();
             var supported = ranked.Where(h => h.Supports(q)).ToArray();
             string? quote = supported.Length == 1 ? supported[0].Row.Text : null;
             string status = quote == null ? "No single supported answer. Try a more specific question." : "Exact source quote";
@@ -187,6 +191,7 @@ public sealed partial class DeskWindow : Window
                 else status = "Qwen · exact source quote";
             }
             op.Token.ThrowIfCancellationRequested();
+            indexed.RequireCurrent();
             Cancel.IsEnabled = false;
             var next = Changed(indexed.Remember(q));
             await vault.Save(next);
@@ -194,7 +199,7 @@ public sealed partial class DeskWindow : Window
             if (closed) return;
             History.Items.Clear();
             foreach (var item in Current.History) History.Items.Add(item);
-            if (Current.Files.Any(d => !d.Current())) { Reset("File changed or missing. Update or remove it before searching."); return; }
+            Current.RequireCurrent();
             searched = q;
             hits = ranked;
             Status.Text = status + (hybrid ? "  ·  Hybrid search" : "  ·  Keywords");

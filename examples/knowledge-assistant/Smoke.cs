@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -45,6 +46,29 @@ public sealed partial class DeskWindow
             await Edit(Add);
             Check(!Ask.IsEnabled && (await vault.Load()).Length == 2, "independent libraries");
             Libraries.SelectedIndex = 0;
+            // A conflict must not disappear just because one file is briefly locked.
+            var conflict = Path.Combine(root, "Correction.txt");
+            File.WriteAllText(conflict, "The garden workshop is in Cedar Hall.");
+            var disputed = Current.Import(conflict);
+            bool invalidated = false;
+            using (File.Open(conflict, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                try { await disputed.Search(q, false, CancellationToken.None); }
+                catch (Notice n) when (n.Message.StartsWith("File changed or missing")) { invalidated = true; }
+            }
+            var (_, restored) = await disputed.Search(q, false, CancellationToken.None);
+            Check(restored.Count(h => h.Supports(q)) == 2, "conflict after recovery");
+            PathInput.Text = conflict;
+            await Edit(ImportFile);
+            Question.Text = q;
+            using (File.Open(conflict, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                await Search();
+            Check(Status.Text.StartsWith("File changed or missing") && Answer.Text == "" && hits.Length == 0 &&
+                Current.History.Length == 0 && Ask.IsEnabled, "incomplete search discarded");
+            await Search();
+            Check(Status.Text.StartsWith("No single") && Answer.Text == "" && hits.Count(h => h.Supports(q)) == 2,
+                "retry refuses conflicting facts");
+            await Edit(() => Replace(Current.Remove(2), "Removed"));
             Question.Text = "Where is the ocean workshop?";
             await Search();
             Check(Status.Text.StartsWith("No single") && Answer.Text == "", "refusal");
@@ -93,6 +117,17 @@ public sealed partial class DeskWindow
             Check(File.Exists(file) && !File.Exists(Path.Combine(root, "libraries.v1")) && !Ask.IsEnabled, "delete");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(570, 780));
             await Capture("narrow");
+            var rejected = new DeskWindow();
+            rejected.Activate();
+            bool reopened;
+            try
+            {
+                Check(!rejected.Manage.IsEnabled && rejected.Status.Text.StartsWith("Close the other"), "second window rejected");
+                owner.Dispose();
+                using var retry = new Mutex(true, "Local\\WindowsLocalAI.KnowledgeAssistant." + Path.GetFileName(root), out reopened);
+            }
+            finally { rejected.Close(); }
+            Check(invalidated && reopened, $"locked snapshot invalidated={invalidated}; reopen with rejected window alive={reopened}");
             Environment.ExitCode = 0;
         }
         catch (Exception ex)
