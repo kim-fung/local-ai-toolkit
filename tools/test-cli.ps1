@@ -30,6 +30,8 @@ try {
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
     Check 0 'Memory budget: 8GB' @('models','recommend','--task','chat','--memory','8GB')
+    Check 0 'minilm' @('models','recommend','--task','search','--memory','8GB','--offline')
+    Check 0 'no project access' @('plan','search','--project',$data)
     Check 0 'Requested provider: Ollama' @('providers','--task','text','--provider','Ollama')
     Check 0 'minilm' @('models','info','--model','minilm')
     Check 0 'smollm2-135m' @('compare','--model','qwen2.5-0.5b','--other','smollm2-135m')

@@ -43,6 +43,8 @@ For a new Windows desktop project, use `./winai guide -Goal winui`. To print a [
 
 `init` prints an integration plan, not a scaffold. All options are optional. Choose a `recommend` goal below, name your current provider with that goal, and optionally select a host for a skill preview. Nothing is installed. For a receipt app, for example, first test recognition on synthetic receipts and keep manual correction available.
 
+`analyze` previews the scope without accessing the path. `--inspect-markers` checks metadata for five known paths only. `--inspect-project` lists root names and reads one supported manifest to identify the stack. Use one scope at a time. `./winai plan search --project 'C:\work\sample' --inspect-project` adds a reviewable integration plan. See [apply and undo](integration.md) for the distinct `add search --integrate` route. It requires an explicit review step and never runs project scripts.
+
 `diagnose` suggests the next check without running it. Select `setup` (default), `assets`, `quality`, `speed` or `skill` with `-Issue`. For example, separate a retrieval miss from an incorrect generated answer before changing models.
 
 ## Match a model to a task

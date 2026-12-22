@@ -4,9 +4,15 @@ using System.Threading;
 
 namespace WinAi.Integration
 {
-    // Call off the UI thread on a stable, already authorized snapshot. Never cache user text here.
+    /// <summary>Ranks an authorized, stable passage snapshot. Call off the UI thread.</summary>
     public static class LocalSearch
     {
+        /// <summary>Returns the first best zero-based index, or null for no hit.</summary>
+        /// <param name="query">Search text.</param>
+        /// <param name="passages">Only passages the current reader may see.</param>
+        /// <param name="encode">One approved local encoder, or null for all-term keyword search.</param>
+        /// <param name="minimum">Required inclusive cosine threshold for embeddings only.</param>
+        /// <param name="cancellation">Checked between calls and before returning an embedding hit.</param>
         public static int? Find(string query, string[] passages, Func<string, double[]>? encode = null,
                                 double? minimum = null, CancellationToken cancellation = default)
         {
@@ -35,7 +41,8 @@ namespace WinAi.Integration
                 if (q.Length != v.Length) throw new ArgumentException("Embedding widths differ.");
                 double score = 0;
                 for (int j = 0; j < q.Length; j++) score += q[j] * v[j];
-                if (score > floor || (!best.HasValue && score == floor)) { floor = score; best = i; }
+                // Keep the first match for ties within rounding error.
+                if (best.HasValue ? score > floor + 1e-12 : score >= floor - 1e-12) { floor = score; best = i; }
             }
             cancellation.ThrowIfCancellationRequested();
             return best;

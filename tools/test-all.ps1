@@ -26,6 +26,8 @@ try {
     Run-Script 'tools/test-guidance.ps1'
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
+    Run-Script 'examples/windows-runtime-compare/test.ps1'
+    if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/runtime-lab/test.ps1' }
     Run-Script 'tools/test-cli.ps1'
     Run-Script 'tools/test-agents.ps1'
     Run-Script 'tools/test-catalog.ps1'
@@ -53,6 +55,7 @@ try {
         Run-Script 'examples/private-notes/test.ps1'
         Run-Script 'src/test.ps1'
         Run-Script 'tools/test-generated.ps1'
+        Run-Script 'tools/test-integration.ps1' @('-BuildFixtures')
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
         if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/larger-model/test.ps1' }
         if ($BuildWinUI) {

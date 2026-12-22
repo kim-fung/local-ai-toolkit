@@ -1,0 +1,69 @@
+# Add local search to an existing app
+
+Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private project on a fixed local drive. Use a clean branch, pause writers and avoid synced folders, links or remote mounts. The example uses a fictional Reader project. Replace the path before running it.
+
+## 1. Inspect only what you approve
+
+```powershell
+$app = 'C:\work\Reader'
+./winai analyze --project $app
+./winai plan search --project $app
+```
+
+Both commands above leave the project untouched and unread. `analyze --inspect-markers` checks just five expected root paths for metadata. The following broader opt-in lists up to 513 root names and reads a single root `package.json` or `.csproj` (UTF-8, at most 512 KiB). Keep output private: the plan identifies the target path. The tool does not traverse source folders, load package scripts, evaluate MSBuild, resolve imports, call a service or upload any data.
+
+```powershell
+./winai analyze --project $app --inspect-project
+./winai plan search --project $app --inspect-project
+```
+
+Read the report for framework, target, architecture, packaging, known dependency names and likely entry points. Static manifest hints cannot identify the runtime actually used by a deployed feature. Verify that call separately. `plan` accepts `search`, `knowledge`, `chat`, `vision`, `ocr` or `speech`. Only `search` supports the controlled edit below. Without `--integrate`, `add` still creates a [separate companion](starters.md).
+
+## 2. Review and apply one source addition
+
+For Node and Electron choose a non-workspace package root. For C#, choose an SDK-style .NET 8+ project with ordinary default compilation, a single supported target and no custom includes, imports or exclusions in the project file. Review inherited build properties separately. Unsupported or ambiguous inputs require manual integration.
+
+```powershell
+./winai add search --project $app --integrate --plan
+```
+
+`--integrate --plan` authorizes the same manifest inspection and a check for an existing `WinAiSearch` directory. Review the exact target, source hash and [C# adapter](../src/SearchAdapter/LocalSearch.cs) or [JavaScript module](../src/SearchAdapter/local-search.mjs). Only after review, paste the displayed ID in a separate invocation:
+
+```powershell
+$id = Read-Host 'Reviewed create plan ID'
+./winai add search --project $app --integrate --apply --expected-plan $id
+```
+
+The plan binds operation, canonical path, manifest name and digest, adapter name and bytes, and any recovery destination. It is a consistency check, not a signature or an approval service. A changed manifest, existing directory or incorrect ID stops creation. The tool adds one file through a staged directory rename. No package, model, installer change or automatic call-site rewrite. The CLI never executes project build targets just because a manifest was inspected or an edit was approved.
+
+## 3. Connect the existing search action
+
+Use a stable list of passages the current reader may access. The return value is a zero-based index; zero is a valid answer. Null means no match. Show the passage as evidence, check permissions again before display and keep exact lookup available.
+
+```csharp
+string[] allowed = { "West wing", "East stairs" };
+int? hit = WinAi.Integration.LocalSearch.Find("stairs east", allowed);
+// Expected: 1. Bind allowed[hit.Value] only when hit.HasValue.
+```
+
+```js
+import { find } from './WinAiSearch/local-search.mjs';
+const allowed = ['West wing', 'East stairs'];
+const hit = await find('stairs east', allowed); // 1
+```
+
+The default requires every whitespace-separated term as a case-insensitive substring. For semantic matching, pass one approved local encoder for the entire request and a calibrated inclusive cosine threshold. Use `Find(query, allowed, encode, minimum, cancellation)` with a `double[]` encoder or `await find(query, allowed, {encode, minimum, signal})` with an array, Float32Array or Float64Array encoder. Never mix revisions. Invalid vectors and inconsistent widths fail. Scores within `1e-12` tie; the earliest passage wins. Cancel between calls and suppress late UI updates; a token alone cannot stop blocking native code. Run costly work off the UI thread. This small-snapshot adapter re-encodes each passage per request; benchmark before considering it for larger corpora.
+
+Build your reviewed app and check the original flow, a known positive, a no-answer case, cancellation, access revocation, missing assets and a disconnected restart. Require zero newly wrong critical answers, no unapproved transfer, and an agreed latency and memory budget. See [target checks](target-qualification.md). The [disposable rehearsal](../tools/test-integration.ps1) builds before, during and after the change; its callers already contain a gated import. It cannot validate an arbitrary application.
+
+## 4. Restore the previous behavior
+
+On a failed gate, disable the new action and remove your caller changes first. Preserve the prior implementation. Review a distinct removal plan and its sibling backup path:
+
+```powershell
+./winai add search --project $app --integrate --undo --plan
+$undo = Read-Host 'Reviewed removal plan ID'
+./winai add search --project $app --integrate --undo --apply --expected-plan $undo
+```
+
+Only an unchanged, single-file integration from the current template can be moved aside automatically. A customized file or a new toolkit revision may require manual reconciliation. Keep the backup until the original search passes offline after restart. Use a fresh removal plan after each reinstall.

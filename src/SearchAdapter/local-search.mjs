@@ -19,7 +19,7 @@ export async function find(query, passages, { encode, minimum, signal } = {}) {
     signal?.throwIfAborted();
     if (q.length !== v.length) throw new RangeError('Embedding widths differ');
     const score = q.reduce((sum, x, j) => sum + x * v[j], 0);
-    if (score > floor || (best === null && score === floor)) { best = i; floor = score; }
+    if (best === null ? score >= floor - 1e-12 : score > floor + 1e-12) { best = i; floor = score; }
   }
   return best;
 }
