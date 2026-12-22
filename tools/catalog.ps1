@@ -188,8 +188,8 @@ foreach ($row in $rows) {
     "  Source: $($row.source)"
     if ($row.report) { "  Prior test: $($row.report)" }
     if ($Action -eq 'info') {
-        if ($row.id -in 'minilm','mobilenetv2') { "  Graph only: ./winai models verify --model $($row.id) --path FILE. Runtime readiness unknown." }
-        else { '  No single-file verification for this ID. See ./winai models list for supported pins.' }
+        if ($row.id -in 'minilm','mobilenetv2') { "  Graph only: ./lait models verify --model $($row.id) --path FILE. Runtime readiness unknown." }
+        else { '  No single-file verification for this ID. See ./lait models list for supported pins.' }
     }
 }
 exit 0

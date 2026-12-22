@@ -3,7 +3,7 @@ param([switch]$BuildFixtures,[switch]$RunLocal)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$false
 $repo=Split-Path $PSScriptRoot
-$cli=Join-Path $repo 'winai.ps1'
+$cli=Join-Path $repo 'lait.ps1'
 . "$PSScriptRoot/starter.ps1"
 . "$PSScriptRoot/inspect-project.ps1"
 . "$PSScriptRoot/integration.ps1"

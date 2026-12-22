@@ -62,7 +62,7 @@ foreach ($name in $routes.Keys) {
         $evidence = $route['Evidence'] ?? 'Untested host'
         "  $evidence. $($route.Check)"
         if ($route['Manager']) {
-            "  Preview: ./winai agents install --project PATH --host-name $name"
+            "  Preview: ./lait agents install --project PATH --host-name $name"
         } else {
             '  Manual only: confirm the path, then copy one complete skill folder into an unused destination. No managed rollback.'
         }

@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Compatibility for scripts written before the winai rename. Keep argument tokens intact.
+# Compatibility for early preview scripts. Keep argument tokens intact.
 $ErrorActionPreference = 'Stop'
-& "$PSScriptRoot/winai.ps1" @args
+& "$PSScriptRoot/lait.ps1" @args
 exit $LASTEXITCODE

@@ -5,7 +5,7 @@ $scratch=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/cli test $([guid
 $copy=Join-Path $scratch 'checkout'
 $data=Join-Path $scratch 'fixtures'
 $out=Join-Path $scratch 'packages'
-$cli=Join-Path $repo 'winai.ps1'
+$cli=Join-Path $repo 'lait.ps1'
 $cases=0
 function Check([int]$Status,[string]$Pattern,[string[]]$Tokens) {
     $lines=& pwsh -NoProfile -NonInteractive -File $cli @Tokens 2>&1
@@ -24,25 +24,25 @@ function Check-Setup {
         explorer='Writable fixed storage, Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0.'
     }
     $starterChecks=@(
-        "./winai validate --project 'C:\work\Guide'"
-        "./winai build --project 'C:\work\Guide' --apply"
-        "./winai run --project 'C:\work\Guide' --run-local --smoke"
+        "./lait validate --project 'C:\work\Guide'"
+        "./lait build --project 'C:\work\Guide' --apply"
+        "./lait run --project 'C:\work\Guide' --run-local --smoke"
     )
     $commands=@{
-        demo=@('./winai readiness --demo','./winai demo','./winai demo --run-local')
+        demo=@('./lait readiness --demo','./lait demo','./lait demo --run-local')
         dotnet=@(
-            "./winai new search --framework dotnet --destination 'C:\work\Guide'"
-            "./winai new search --framework dotnet --destination 'C:\work\Guide' --apply"
+            "./lait new search --framework dotnet --destination 'C:\work\Guide'"
+            "./lait new search --framework dotnet --destination 'C:\work\Guide' --apply"
         ) + $starterChecks
         electron=@(
-            "./winai new search --framework electron --destination 'C:\work\Guide'"
-            "./winai new search --framework electron --destination 'C:\work\Guide' --apply"
+            "./lait new search --framework electron --destination 'C:\work\Guide'"
+            "./lait new search --framework electron --destination 'C:\work\Guide' --apply"
         ) + $starterChecks
         explorer=@(
             'pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/examples/winui-local-ai/.local/feed"'
             'pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1'
-            './winai examples run explorer'
-            './winai examples run explorer --run-local'
+            './lait examples run explorer'
+            './lait examples run explorer --run-local'
         )
     }
     $results=@{demo='notice 2.*No matching notice';dotnet='synthetic provider replies';electron='Node only';explorer='ferry time'}
@@ -139,7 +139,7 @@ function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
         $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified') -or !$result.detail -or !$result.next) {
         throw "Unexpected diagnostic for $Status"
     }
-    if ($Status -eq 'verified' -and $result.next -cne './winai new search --framework dotnet') { throw 'Wrong demo follow-up' }
+    if ($Status -eq 'verified' -and $result.next -cne './lait new search --framework dotnet') { throw 'Wrong demo follow-up' }
     $script:cases++
 }
 
@@ -150,7 +150,7 @@ try {
     Check 0 '(?s)PowerShell 7\.4\+ on Windows.*readiness --demo.*demo --run-local.*new search.*validate --project.*No installation' @('setup')
     Check 0 'Demo source present.*No compilation' @('readiness','--demo')
     Check 0 'Dry run:.*synthetic' @('demo')
-    Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice.*Next: \./winai new search --framework dotnet' @('demo','--run-local')
+    Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice.*Next: \./lait new search --framework dotnet' @('demo','--run-local')
     Check 0 '"inspected":false' @('plan','chat','--project',$data,'--json')
     Check 0 '"schema":"winai-preview-1"' @('analyze','--project',$data,'--json')
     Check 1 '"planId":null,"error":"Choose one project' @('plan','chat','--project',$data,'--inspect-project','--json')
@@ -161,7 +161,7 @@ try {
         if ($LASTEXITCODE -or $preview -notmatch 'Choices show guidance' -or $preview -match 'FAILED:|USAGE:') { throw "Menu choice $choice failed" }
         $cases++
     }
-    Check 0 '(?s)^\./winai .*RunBenchmark' @('help')
+    Check 0 '(?s)^\./lait .*RunBenchmark' @('help')
     Check 0 '(?s)setup.*help --all.*No downloads' @('--help')
     Check 0 '(?s)agents install.*agents verify.*RunBenchmark.*WritePackages' @('help','--all')
     Check 2 'USAGE:' @('help','--all','--apply')
@@ -169,13 +169,13 @@ try {
     if ($IsWindows) {
         Push-Location -LiteralPath $repo
         try {
-            $message = ./winai guide -Goal existing
-            if ($LASTEXITCODE -ne 0 -or $message -notmatch '\./winai init') { throw 'Short command failed' }
+            $message = ./lait guide -Goal existing
+            if ($LASTEXITCODE -ne 0 -or $message -notmatch '\./lait init') { throw 'Short command failed' }
             $cases++
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
-    Check 0 '^winai 1\.0\.0-beta\.1$' @('--version')
+    Check 0 '^lait 1\.0\.0-beta\.1$' @('--version')
     Check 0 '(?s)not installed runtimes.*prior quality gate FAILED.*Windows ML' @('runtime','list')
     Check 0 '^\{"schema":"winai-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
     Check-Status $data incomplete 0 '*'
@@ -273,8 +273,8 @@ try {
     # Isolate every execution grant. Never recurse into test-all or load a runtime.
     $assets=Join-Path $copy 'examples/pretrained'
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
-    Copy-Item -LiteralPath $cli,"$repo/wlai.ps1" -Destination $copy
-    $cli=Join-Path $copy 'winai.ps1'
+    Copy-Item -LiteralPath $cli,"$repo/wlai.ps1","$repo/winai.ps1","$repo/local-ai-toolkit.ps1" -Destination $copy
+    $cli=Join-Path $copy 'lait.ps1'
     # No adapter, starter scripts, feed or Explorer in this fixture.
     Check-Setup
     Copy-Item -LiteralPath "$repo/tools/catalog.ps1","$repo/tools/agents.ps1" -Destination "$copy/tools"
@@ -559,8 +559,17 @@ exit 0
         @('examples','run','search','-Directory',$data,'-RunLocal','-Ask'),
         @('benchmark','-RunBenchmark','-runbenchmark'), @('package','-Destination',$out,'-Apply')
     )) { Check 2 'USAGE:' $bad }
+    foreach ($name in 'lait','local-ai-toolkit','winai','wlai') {
+        $cli=Join-Path $copy "$name.ps1"
+        Check 0 '^lait 1\.0\.0-beta\.1$' @('--version')
+        Check 0 '^\./lait ' @('help')
+        Check 0 '"schema":"winai-setup-1"' @('setup','--goal','demo','--json')
+        Check 2 'USAGE:' @('demo','--run')
+        Check 1 'fixture skip=True' @('test','-RunTests')
+        Check 0 ([regex]::Escape("fixture destination=$out")) @('package','-Destination',$out,'-WritePackages')
+    }
     $cli=Join-Path $copy 'wlai.ps1'
-    Check 0 '^\./winai ' @('help')
+    Check 0 '^\./lait ' @('help')
     Check 0 'Dry run:.*-RunTests' @('test')
     Check 1 'fixture skip=True' @('test','-RunTests')
     Check 2 'USAGE:' @('install','-Project',$data,'-HostName','Codex','-App')

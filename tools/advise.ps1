@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Loaded by winai.ps1 only after literal command and option parsing.
+# Loaded by lait.ps1 only after literal command and option parsing.
 function Show-Recommendation([string]$Goal, [string]$Provider) {
     $routes=[ordered]@{
         chat='Try Foundry Local if a cached catalog model meets the language, memory and offline requirements. For pinned GGUF weights compare llama.cpp. If neither works, offer saved replies.'
@@ -28,7 +28,7 @@ function Show-Recommendation([string]$Goal, [string]$Provider) {
     if ($routes[$Goal] -match 'Foundry Local' -or $Provider -match 'Foundry') {
         'Zero network attempts required? Stop before Foundry Local 2.5.0 manager creation. Cached files do not qualify startup. See docs/foundry-build.md.'
     }
-    'Next: ./winai readiness. Confirm model rights, quality and latency on each target. No checks performed.'
+    'Next: ./lait readiness. Confirm model rights, quality and latency on each target. No checks performed.'
 }
 
 function Show-Readiness([switch]$Inspect) {
