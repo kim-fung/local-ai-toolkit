@@ -99,13 +99,31 @@
       <div id="filters" hidden>
         <label for="query">Search these guides and examples</label>
         <input type="search" id="query" autocomplete="off" aria-describedby="hint">
-        <p id="hint">Try “WPF”, “missing model” or “latency”.</p>
+        <p id="hint">Try “receipt-review”, “CLI” or “latency”.</p>
         <label for="topic">Show</label>
         <select id="topic"><option value="">All topics</option></select>
         <div class="results"><span id="count" role="status"></span><button type="button" id="reset">Clear filters</button></div>
       </div>
     </div>
     <div class="rows" id="entries">
+      <section>
+        <h3>PowerShell CLI</h3>
+        <details><summary>Plan an integration <small>Start with an existing app</small></summary>
+          <p>Use PowerShell 7 at the root of a trusted checkout. The CLI is separate from the skill. These commands print guidance without creating files or installing anything.</p>
+          <pre>pwsh -NoProfile -File ./wlai.ps1 guide -Goal existing
+pwsh -NoProfile -File ./wlai.ps1 init -Goal ocr -Provider LocalOCR -HostName Codex</pre>
+          <p>For a receipt app, compare a synthetic total with the printed amount before enabling export. Keep manual correction available.</p></details>
+        <details><summary>Preview project analysis <small>Choose what to inspect</small></summary>
+          <p>From the checkout root, preview the scope without accessing the project path:</p>
+          <pre>pwsh -NoProfile -File ./wlai.ps1 analyze -Project 'C:\work\sample'</pre>
+          <p>Only add <code>-InspectMarkers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p></details>
+        <details><summary>Check model compatibility and diagnose quality</summary>
+          <p>Run these advisory checks from the checkout root:</p>
+          <pre>pwsh -NoProfile -File ./wlai.ps1 models compatibility -Model compact -Goal search
+pwsh -NoProfile -File ./wlai.ps1 diagnose -Issue quality</pre>
+          <p>Compact fits the search example. The knowledge runner needs FP32 search plus a generator. Exit zero means the lookup finished, not that the model is present or compatible. For a wrong answer, check the retrieved passage first.</p>
+          <p><a href="../docs/cli.md">Read the CLI commands and permission limits</a></p></details>
+      </section>
       <section>
         <h3>Framework tutorials</h3>
         <details><summary>WPF <small>Read a receipt with OCR</small></summary>
@@ -131,6 +149,14 @@
         <h3>Example gallery</h3>
         <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
         <ul class="gallery">
+          <li><a href="../examples/knowledge-explorer/README.md">Knowledge explorer</a>Import synthetic text in WPF and check a highlighted passage against its source. Keyword search needs no model. Remove the source to revoke its snapshot in this collection.</li>
+          <li><a href="../examples/private-notes/README.md">Private notes</a>Label synthetic decisions and questions with <code>-Manual</code>. Compare suggestions only with approved cached Qwen assets. Terminal history can retain text.</li>
+          <li><a href="../examples/receipt-review/README.md">Receipt review</a>Correct <code>19.9B</code> to <code>19.98</code> and verify every field before exporting JSON. This practice error is simulated. Stay in manual mode without the package identity required for OCR.</li>
+          <li><a href="../examples/image-organizer/README.md">Image organizer</a>Index synthetic PNG or JPEG files with <code>-ManualOnly</code>. Exact duplicates share annotations. Keep the plain-text library of paths and tags private. Model guesses are optional.</li>
+          <li><a href="../examples/chat-console/README.md">Streaming chat console</a>Preview a destination without connecting. Tests use synthetic replies on temporary loopback servers. Before approving live chat, verify the service, installed model and absence of forwarding.</li>
+          <li><a href="../examples/performance-dashboard/README.md">Performance dashboard guide</a>Compare MiniLM throughput at the same input length and concurrency. The dashboard shows recorded worker measurements, not a benchmark of this device.<a href="../examples/performance-dashboard/index.html">Open the offline dashboard</a></li>
+          <li><a href="../examples/local-caption/README.md">Local caption checks</a>Start with model-free controls. Real inference requires verified assets and uses a generated clock and stop sign. Two fixtures cannot establish caption accuracy.</li>
+          <li><a href="../examples/worker-lifecycle/README.md">Worker lifecycle</a>Simulate a slow startup in Node.js without a model. A timeout releases the caller but does not prove the worker stopped. Keep manual operation available.</li>
           <li><a href="../examples/local-search/README.md">Search without a model download</a>Compare keywords with learned matches in synthetic notices.</li>
           <li><a href="../examples/knowledge/README.md">Answer with citations</a>Test a follow-up question after access to a passage changes.</li>
           <li><a href="../examples/document-search/README.md">Update a persistent index</a>Check stale results and questions with no answer.</li>
@@ -161,6 +187,7 @@
       </section>
       <section>
         <h3>Quality evidence</h3>
+        <details><summary>When should my app hide a citation?</summary><p>Recheck the source, account and current permissions before display. Reject stale results and preserve negations. See the <a href="../examples/node-semantic/README.md">Node reader example</a>.</p></details>
         <details><summary>Can I trust a search result?</summary><p>In the 0.9 preview, FP32 and compact hybrid retrieval each ranked the right passage first for 57 of 64 answerable questions. They also accepted 14 and 13 of 32 negative questions respectively. Both failed. Show the supporting passage and allow “no answer”.</p><p><a href="../examples/retrieval-quality/README.md">Read the retrieval checks and limits</a></p></details>
         <details><summary>Can I save a generated note automatically?</summary><p>Keep review and manual editing. In the 0.9 preview note test, Small passed 1 of 8 prompts, Medium 4 and Hybrid 5. Each produced a forbidden response. Passing the separate knowledge checks did not predict safe drafts.</p></details>
       </section>
@@ -179,5 +206,5 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.13.0-preview.1</span><a href="#main">Back to top</a></div></footer>
 </body></html>
