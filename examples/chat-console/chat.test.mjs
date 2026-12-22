@@ -101,11 +101,56 @@ test('cancel and truncated replies discard partial turns; next message works', a
   await send(chat);
 });
 
+test('overlapping sends reject before inventory and cannot replace the first turn', async t => {
+  const requests = [];
+  let checks = 0;
+  const { origin } = await fixture(t, (path, res, body) => {
+    if (!body) {
+      checks++;
+      return res.end(inventory);
+    }
+    requests.push(body.messages);
+    res.end(token('answer', true));
+  });
+  const chat = session('ollama', 'demo', origin, true);
+  const first = send(chat);
+  const second = chat.send('overlap', () => {}, AbortSignal.timeout(4000));
+  await Promise.all([first, assert.rejects(second, /in progress/)]);
+  assert.equal(checks, 1);
+  await send(chat);
+  assert.deepEqual(requests[1].map(m => m.content), ['test', 'answer', 'test']);
+});
+
+test('clear invalidates buffered frames and captured history even during the final write', async t => {
+  const requests = [];
+  const { origin } = await fixture(t, (path, res, body) => {
+    if (!body) return res.end(inventory);
+    requests.push(body.messages);
+    res.end(requests.length === 2 ? token('partial') + token('late', true) : token('answer', true));
+  });
+  const chat = session('ollama', 'demo', origin, true);
+  await send(chat);
+  const chunks = [];
+  const interrupted = send(chat, chunk => {
+    chunks.push(chunk);
+    if (chunk === 'partial') queueMicrotask(() => chat.clear());
+  });
+  const result = await Promise.allSettled([interrupted]);
+  await send(chat);
+  assert.deepEqual(requests.map(messages => messages.length), [1, 3, 1]);
+  assert.deepEqual(chunks, ['partial']);
+  assert.match(result[0].reason.message, /cleared/);
+  await assert.rejects(send(chat, () => chat.clear()), /cleared/);
+  await send(chat);
+  assert.equal(requests.at(-1).length, 1);
+});
+
 test('terminal: cancel in flight, recover, clear and quit', { timeout: 6000 }, async t => {
   let attempt = 0;
   const { origin } = await fixture(t, (path, res, body) => {
     if (!body) return res.end(inventory);
     if (++attempt === 1) return res.write(token('first'));
+    if (attempt === 2) return res.write(token('partial'));
     res.end(token('second', true));
   });
   const child = spawn(process.execPath, [fileURLToPath(new URL('console.mjs', import.meta.url)), 'ollama', 'demo', origin, '--approve-local']);
@@ -113,7 +158,10 @@ test('terminal: cancel in flight, recover, clear and quit', { timeout: 6000 }, a
   let output = '';
   let errors = '';
   child.stderr.on('data', data => { errors += data; });
-  const commands = [['You > ', 'one'], ['first', '/cancel'], ['You > ', 'two'], ['second\nYou > ', '/clear'], ['Context cleared.', '/quit']];
+  const commands = [
+    ['You > ', 'one'], ['first', '/cancel'], ['You > ', 'two'], ['partial', '/clear'],
+    ['You > ', 'three'], ['second\nYou > ', '/clear'], ['Context cleared.', '/quit'],
+  ];
   child.stdout.on('data', data => {
     output += data;
     if (commands.length && output.includes(commands[0][0])) {
@@ -121,7 +169,8 @@ test('terminal: cancel in flight, recover, clear and quit', { timeout: 6000 }, a
       output = '';
     }
   });
-  assert.deepEqual(await once(child, 'exit'), [0, null]);
+  assert.deepEqual(await once(child, 'close'), [0, null]);
   assert.match(errors, /Cancelled/);
+  assert.match(errors, /Context cleared/);
   assert.equal(commands.length, 0);
 });

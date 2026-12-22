@@ -38,7 +38,10 @@ function run(args) {
     }
     if (active) {
       if (text === '/cancel') active.abort();
-      else console.error('\nStill replying. Line not sent. Use /cancel to stop.');
+      else if (text === '/clear') {
+        chat.clear();
+        active.abort();
+      } else console.error('\nStill replying. Line not sent. Use /cancel to stop.');
       return;
     }
     if (text === '/clear') {

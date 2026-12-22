@@ -85,16 +85,25 @@ export function session(provider, model, origin, approved) {
   if (approved !== true) throw new ChatError(`No request sent. Verify local-only execution for ${target} before adding --approve-local.`);
 
   let history = [];
+  // Hold the single turn slot through cleanup, including after clear().
+  let active;
   return {
     target,
-    clear() { history = []; },
+    clear() {
+      history = [];
+      active?.abort();
+    },
     async send(content, write, cancel) {
+      if (active) throw new ChatError('Turn in progress. Wait for it to settle before sending again.');
       if (content.length > 8192) throw new ChatError('Shorten the message to 8192 characters.');
-      const signal = AbortSignal.any([cancel, AbortSignal.timeout(120_000)]);
+      const turn = new AbortController();
+      const signal = AbortSignal.any([turn.signal, cancel, AbortSignal.timeout(120_000)]);
+      active = turn;
       try {
         signal.throwIfAborted();
         let inventory = '';
         for await (const line of lines(origin + api.list, signal)) inventory += line + '\n';
+        signal.throwIfAborted();
         const models = api.models(JSON.parse(inventory));
         if (!Array.isArray(models)) throw invalid();
         const matches = models.filter(entry => entry?.[api.key] === model);
@@ -106,6 +115,8 @@ export function session(provider, model, origin, approved) {
         const messages = [...history, { role: 'user', content }];
         let reply = '';
         for await (const line of lines(origin + api.chat, signal, { model, messages, stream: true })) {
+          // Aborting the socket does not remove frames already decoded in lines().
+          signal.throwIfAborted();
           const frame = api.decode(line);
           if (!frame) continue;
           const message = frame.message;
@@ -127,11 +138,14 @@ export function session(provider, model, origin, approved) {
         }
         throw invalid();
       } catch (error) {
+        if (turn.signal.aborted) throw new ChatError('Context cleared. Turn discarded.');
         if (cancel.aborted) throw new ChatError('Cancelled. Turn discarded.');
         if (signal.aborted) throw new ChatError('Timed out. Check the server and retry.');
         if (error instanceof ChatError) throw error;
         if (error instanceof SyntaxError || error instanceof TypeError) throw invalid();
         throw new ChatError('Service unavailable or disconnected. Check the local server and port.');
+      } finally {
+        active = undefined;
       }
     },
   };
