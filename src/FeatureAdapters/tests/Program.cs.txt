@@ -1,0 +1,72 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using WinAi.Integration;
+
+static void Check(bool ok)
+{
+    if (!ok) throw new Exception("Unexpected adapter result");
+}
+
+static async Task Reject<T>(Func<Task> run) where T : Exception
+{
+    try { await run(); }
+    catch (T) { return; }
+    throw new Exception($"Expected {typeof(T).Name}");
+}
+
+static async Task Exercise<T>(Func<Func<CancellationToken, Task<T>>, CancellationToken, Task> call, T valid, T invalid)
+{
+    using var stop = new CancellationTokenSource();
+    await Reject<OperationCanceledException>(() => call(_ => throw new Exception("Unexpected dispatch"), new(true)));
+    await Reject<InvalidOperationException>(() => call(_ => Task.FromResult(invalid), default));
+    await Reject<NotSupportedException>(() => call(_ => Task.FromException<T>(new NotSupportedException()), default));
+    await Reject<OperationCanceledException>(() => call(async token => {
+        Check(token == stop.Token);
+        await Task.Yield();
+        stop.Cancel();
+        return valid;
+    }, stop.Token));
+}
+
+#if Chat
+Check(await LocalChat.ReplyAsync("Hi", manual: " OK ") == " OK ");
+Check(await LocalChat.ReplyAsync("Hi", provider: (p, _) => Task.FromResult(p + "!")) == "Hi!");
+await Reject<ArgumentException>(() => LocalChat.ReplyAsync("Hi"));
+await Reject<ArgumentException>(() => LocalChat.ReplyAsync("Hi", "Both", (_, _) => throw new Exception()));
+await Exercise<string>((f, t) => LocalChat.ReplyAsync("Hi", provider: (_, c) => f(c), cancellation: t), "OK", " ");
+#endif
+#if Ocr
+byte[] bytes = { 42 };
+Check(await LocalOcr.ReadAsync(bytes, manual: "A\nB") == "A\nB");
+Check(await LocalOcr.ReadAsync(bytes, provider: (b, _) => Task.FromResult(b.Span[0].ToString())) == "42");
+await Reject<ArgumentException>(() => LocalOcr.ReadAsync(default, "A"));
+await Reject<ArgumentException>(() => LocalOcr.ReadAsync(bytes));
+await Exercise<string>((f, t) => LocalOcr.ReadAsync(bytes, provider: (_, c) => f(c), cancellation: t), "A", "");
+#endif
+#if Summarize
+Check(await LocalSummarize.SummarizeAsync(" A \r\n\n B\rC", 2) == "A\nB");
+Check(await LocalSummarize.SummarizeAsync("A", 1, (s, n, _) => Task.FromResult(s + n)) == "A1");
+await Reject<ArgumentException>(() => LocalSummarize.SummarizeAsync("A", 0));
+await Exercise<string>((f, t) => LocalSummarize.SummarizeAsync("A", 1, (_, _, c) => f(c), t), "A", "A\nB");
+#endif
+#if Knowledge
+string[] rows = { "Blue", "Blue sky" };
+Check(await LocalKnowledge.CiteAsync("SKY blue", rows) == (1, "Blue sky"));
+Check(await LocalKnowledge.CiteAsync("rain", rows) is null);
+Check(await LocalKnowledge.CiteAsync("sky", rows, (q, p, _) => {
+    rows[1] = "Changed";
+    Check(q == "sky" && p[1] == "Blue sky");
+    return Task.FromResult<int?>(1);
+}) == (1, "Blue sky"));
+await Reject<ArgumentException>(() => LocalKnowledge.CiteAsync("x", new[] { " " }));
+await Exercise<int?>((f, t) => LocalKnowledge.CiteAsync("x", rows, (_, _, c) => f(c), t), 0, 2);
+#endif
+#if Extraction
+Check(await LocalExtraction.ExtractAsync("Other: 0\r\nTime: 10:20", "Time") == "10:20");
+Check(await LocalExtraction.ExtractAsync("A: 1\nA: 2", "A") is null);
+Check(await LocalExtraction.ExtractAsync("A: 1", "a") is null);
+Check(await LocalExtraction.ExtractAsync("ID 07", "ID", (s, k, _) => Task.FromResult<string?>(s[(k.Length + 1)..])) == "07");
+await Reject<ArgumentException>(() => LocalExtraction.ExtractAsync("ID 07", "ID:"));
+await Exercise<string?>((f, t) => LocalExtraction.ExtractAsync("ID 07", "ID", (_, _, c) => f(c), t), "07", "08");
+#endif
