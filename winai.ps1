@@ -3,7 +3,7 @@
 $ErrorActionPreference='Stop'
 $quickHelp=@'
 ./winai <command> [options]
-  setup                 Start here: offline demo and starter checklist
+  setup                 Start here; try setup --goal demo
   menu                  Choose a guided preview interactively
   readiness --demo      Check bundled search source metadata
   demo                  Preview the synthetic search; --run-local runs it
@@ -20,7 +20,7 @@ $usage=@'
 Automation: pwsh -NoProfile -File ./winai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
   help [--all] | --version                 (-RunLocal and --run-local are equivalent)
-  setup                                    start here: offline demo and starter checklist
+  setup [--goal demo|dotnet|electron|explorer [--json]]   instructions only
   readiness --demo [--json]                check bundled source metadata only
   menu | demo [--run-local] [--json]       guided previews or a synthetic offline search
   new [CAPABILITY]                         [--framework winui|dotnet|electron] [--destination PATH] [--apply]
@@ -105,7 +105,7 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
     }
     if ($RunLocal -and $status -eq 'source_present') {
         $status='execution_failed'
-        $detail='Check the trusted source and local compilation policy in a fresh PowerShell 7 session. Do not bypass policy. See docs/cli.md.'
+        $detail='Check the trusted source and local compilation policy in a fresh PowerShell 7.4+ session. Do not bypass policy. See docs/cli.md.'
         $next='./winai readiness --demo'
         try {
             # A persistent shell can retain an earlier checkout's compiled type or
@@ -291,8 +291,69 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
     exit $code
 }
 
+function Show-SetupGoal([string]$Goal,[bool]$Json) {
+    $prerequisites='Windows, PowerShell 7.4+, trusted local checkout root without links. '
+    switch ($Goal) {
+        'demo' {
+            $prerequisites+='No separate SDK or model needed.'
+            $steps=@(
+                './winai readiness --demo'
+                './winai demo'
+                'Review src/SearchAdapter/LocalSearch.cs before approving in-memory compilation.'
+                './winai demo --run-local'
+            )
+            $expected='garage charging: notice 2; swimming pool: No matching notice.'
+            $recovery='Restore the trusted adapter and retry readiness. If compilation is blocked, use an approved session; do not bypass policy.'
+        }
+        { $_ -in 'dotnet','electron' } {
+            if ($Goal -eq 'dotnet') {
+                $prerequisites+='For build and smoke: stable .NET SDK 9+ with matching runtime and reference pack.'
+                $expected='search: printing and PASS: synthetic provider replies.'
+            } else {
+                $prerequisites+='For build and smoke: Node 22+. No Electron executable or package install needed.'
+                $expected='PASS: search example, chat, search, input checks and simulated adapter recovery (Node only).'
+            }
+            $create="./winai new search --framework $Goal --destination 'C:\work\Guide'"
+            $steps=@(
+                "Replace C:\work\Guide throughout with a new private path outside the checkout under an existing fixed local folder. Review templates/$Goal."
+                $create
+                "$create --apply"
+                "./winai validate --project 'C:\work\Guide'"
+                'Review generated files before build and smoke.'
+                "./winai build --project 'C:\work\Guide' --apply"
+                "./winai run --project 'C:\work\Guide' --run-local --smoke"
+            )
+            $recovery='Keep any edits and compare against a fresh destination if validation fails. Missing build tools? Stop after validation and try ./winai setup --goal demo.'
+        }
+        'explorer' {
+            $prerequisites+='Writable fixed storage, Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0.'
+            $steps=@(
+                'Request the eight original signed archives in examples/winui-local-ai/feed.csv from your package administrator. Review licenses and stage only those files directly in examples/winui-local-ai/.local/feed without overwriting.'
+                'pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/examples/winui-local-ai/.local/feed"'
+                'Require 8/8 size and SHA-256 matches before building. The build separately checks signatures.'
+                'pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1'
+                './winai examples run explorer'
+                './winai examples run explorer --run-local'
+            )
+            $expected='Explorer opens. Choose Home > Explore the log > Find keywords to locate the ferry time without a model.'
+            $recovery='Check the fixed local feed path, request approved replacements and recheck. Never bypass pins or signatures. Without the feed try ./winai setup --goal demo.'
+        }
+        default { Reject-Usage 'Use setup --goal demo|dotnet|electron|explorer [--json]' }
+    }
+    $notice='Instructions only; nothing inspected or run. Review and approve each step separately. Stop on nonzero exit.'
+    if ($Json) {
+        [ordered]@{schema='winai-setup-1';command='setup';goal=$Goal;inspected=$false;readiness='unknown';notice=$notice;prerequisites=$prerequisites;steps=$steps;expected=$expected;recovery=$recovery} | ConvertTo-Json -Compress
+        return
+    }
+    $notice
+    "Prerequisites: $prerequisites"
+    for ($n=0; $n -lt $steps.Count; $n++) { "$($n+1). $($steps[$n])" }
+    "Expected: $expected"
+    "Recovery: $recovery"
+}
+
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.79.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.89.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -338,7 +399,7 @@ try {
         'build' { $required=@('Project'); $optional=@('Feed'); $grant='Apply' }
         'run' { $required=@('Project'); $grant='RunLocal'; $flags=@('Smoke') }
         'validate' { $required=@('Project') }
-        'setup' {}
+        'setup' { $optional=@('Goal'); $flags=@('Json') }
         'demo' { $grant='RunLocal'; $flags=@('Json') }
         'devices' { $grant='Inspect' }
         'export' { $required=@('Destination'); $grant='Apply' }
@@ -434,6 +495,11 @@ try {
     if ($command -in 'models list','models verify') {
         Show-ModelAssets $command $options.Model $options.Path ([bool]$options.Json)
     }
+    if ($command -eq 'setup' -and $options.Count) {
+        if (!$options.Goal) { Reject-Usage 'Use setup --goal demo|dotnet|electron|explorer [--json]' }
+        Show-SetupGoal $options.Goal.ToLowerInvariant() ([bool]$options.Json)
+        exit 0
+    }
     if ($options.Json) {
         if ($options.Apply -or ($command -eq 'add' -and !($options.Integrate -and $options.Plan))) { Reject-Usage 'JSON is for analysis and read-only plans' }
         $options.Remove('Json')
@@ -466,13 +532,14 @@ try {
         exit $LASTEXITCODE
     }
     if ($command -eq 'setup') {
-        'Use PowerShell 7 in this trusted checkout. Choose a local, private destination with an existing parent.'
+        'Use PowerShell 7.4+ on Windows in this trusted checkout. Choose a local, private destination with an existing parent.'
         '1. ./winai readiness --demo checks source metadata only. If missing, restore the trusted checkout and retry.'
         '2. Preview ./winai demo. Only if approved: ./winai demo --run-local. Expect notice 2 and one no-match. No SDK or model needed.'
         '3. Preview ./winai new search --framework dotnet --destination C:\work\Guide outside the checkout. Review before --apply.'
         '4. After creation: ./winai validate --project C:\work\Guide. See docs/cli.md for prerequisites, smoke test and recovery.'
         'For project skills: ./winai agents list, then ./winai agents check --host-name VSCode (replace VSCode with your host).'
         'For WinUI preview ./winai new knowledge --framework winui.'
+        'For exact steps: ./winai setup --goal demo|dotnet|electron|explorer [--json]'
         'No installation, device inspection or download performed.'
         exit 0
     }

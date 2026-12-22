@@ -7,7 +7,7 @@
 <p align="center"><strong>Build local AI into Windows apps.</strong><br>
 Coding-agent skills, a PowerShell CLI and reusable .NET and JavaScript code.</p>
 
-**0.79.0-preview.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
+**0.89.0-preview.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
 
 Start with a search that works offline. Add it to an existing app, then compare keyword matches with a local model using the same passages. You choose when to read project files, apply changes or run inference.
 
@@ -55,6 +55,8 @@ If the demo fails, check the source with `./winai readiness --demo`. For automat
 
 ## Choose a starting point
 
+For a checklist tailored to your project, run `./winai setup --goal dotnet`. Replace `dotnet` with `demo`, `electron` or `explorer` to see that route’s prerequisites and next steps. Setup prints instructions without installing anything.
+
 | I want to… | Start here |
 |---|---|
 | Build a small search app | Preview `./winai new search --framework dotnet`, then [create and validate a starter](docs/starters.md). In its folder, `./run.ps1 -Query 'blue box'` finds the returns notice. |
@@ -69,7 +71,7 @@ More options: [Developer map](docs/product-map.md) · [All examples](examples/RE
 
 ![Local AI Explorer Home with Explore the log, Playground, Chat and Vision before the first run](site/explorer.png)
 
-**Local AI Explorer** is the WinUI 3 workbench. Choose **Home → Explore the log → Find keywords** to find the ferry time and check the original line. Open **Developer** to preview starter code, or **Performance** to compare completed runs and inspect failures.
+**Local AI Explorer** is the WinUI 3 workbench. Choose **Home → Explore the log → Find keywords** to find the ferry time and check the original line. Open **Developer** to copy a starter preview command, or **Performance** to compare completed runs and inspect failures.
 
 Building requires **Windows x64, .NET SDK 11.0.101 and eight separately staged archives**. [Check your local feed](examples/winui-local-ai/README.md), then [build Explorer](examples/local-ai-explorer/README.md). Launch the reviewed build with `./winai examples run explorer --run-local`. Model actions require separate choices.
 

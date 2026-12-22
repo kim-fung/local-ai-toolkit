@@ -12,6 +12,17 @@ The first command previews the demo. The second compiles the adapter in memory: 
 
 ## What runs locally?
 
+On a new machine, start with a [setup checklist](cli.md). These commands print instructions; you decide which steps to run.
+
+```powershell
+./winai setup --goal demo
+./winai setup --goal dotnet
+./winai setup --goal electron
+./winai setup --goal explorer
+```
+
+If you lack a build tool or model, the demo still works from PowerShell with the trusted source. For an offline handoff, take the complete checkout for CLI work or a [standalone archive](install.md) for agent instructions alone.
+
 | Path | What you need | What the result tells you |
 |---|---|---|
 | Model-free | The demo above, or the keyword mode in a built [Explorer](../examples/local-ai-explorer/README.md). | A matching line shows keyword retrieval, not inference. |
@@ -38,4 +49,4 @@ The first command previews the demo. The second compiles the adapter in memory: 
 - **App design:** [Frameworks](frameworks.md) · [Reusable components](components.md) · [Providers](providers.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
 - **Evidence:** [Recorded measurements](../examples/performance-dashboard/README.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
-Preview target: `0.79.0-preview.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.
+Preview target: `0.89.0-preview.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.

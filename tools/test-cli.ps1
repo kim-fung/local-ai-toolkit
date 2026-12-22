@@ -15,6 +15,69 @@ function Check([int]$Status,[string]$Pattern,[string[]]$Tokens) {
     $script:cases++
 }
 
+function Check-Setup {
+    $base='Windows, PowerShell 7.4+, trusted local checkout root without links. '
+    $requirements=@{
+        demo='No separate SDK or model needed.'
+        dotnet='For build and smoke: stable .NET SDK 9+ with matching runtime and reference pack.'
+        electron='For build and smoke: Node 22+. No Electron executable or package install needed.'
+        explorer='Writable fixed storage, Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0.'
+    }
+    $starterChecks=@(
+        "./winai validate --project 'C:\work\Guide'"
+        "./winai build --project 'C:\work\Guide' --apply"
+        "./winai run --project 'C:\work\Guide' --run-local --smoke"
+    )
+    $commands=@{
+        demo=@('./winai readiness --demo','./winai demo','./winai demo --run-local')
+        dotnet=@(
+            "./winai new search --framework dotnet --destination 'C:\work\Guide'"
+            "./winai new search --framework dotnet --destination 'C:\work\Guide' --apply"
+        ) + $starterChecks
+        electron=@(
+            "./winai new search --framework electron --destination 'C:\work\Guide'"
+            "./winai new search --framework electron --destination 'C:\work\Guide' --apply"
+        ) + $starterChecks
+        explorer=@(
+            'pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/examples/winui-local-ai/.local/feed"'
+            'pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1'
+            './winai examples run explorer'
+            './winai examples run explorer --run-local'
+        )
+    }
+    $results=@{demo='notice 2.*No matching notice';dotnet='synthetic provider replies';electron='Node only';explorer='ferry time'}
+    foreach ($goal in $commands.Keys) {
+        $text=& pwsh -NoProfile -NonInteractive -File $cli setup --goal $goal 2>&1
+        if ($LASTEXITCODE) { throw "Setup failed: $goal" }
+        $lines=@(& pwsh -NoProfile -NonInteractive -File $cli setup --json -Goal $goal.ToUpperInvariant() 2>&1)
+        if ($LASTEXITCODE -or $lines.Count -ne 1) { throw "Expected one setup record: $goal" }
+        $r=$lines[0] | ConvertFrom-Json
+        if ($r.schema -cne 'winai-setup-1' -or $r.command -cne 'setup' -or $r.goal -cne $goal -or
+            $r.inspected -isnot [bool] -or $r.inspected -or $r.readiness -cne 'unknown' -or
+            $r.prerequisites -cne ($base+$requirements[$goal]) -or $r.expected -notmatch $results[$goal] -or !$r.recovery -or !$r.steps.Count -or
+            $text[0] -cne $r.notice -or $text[1] -cne "Prerequisites: $($r.prerequisites)" -or
+            $text[-2] -cne "Expected: $($r.expected)" -or $text[-1] -cne "Recovery: $($r.recovery)" -or
+            $text.Count -ne $r.steps.Count+4) { throw "Invalid setup guidance: $goal" }
+        if ($goal -eq 'explorer' -and ($r.steps[0] -notmatch 'eight original signed archives.*feed\.csv' -or
+            $r.steps[2] -notmatch '8/8.*SHA-256.*signatures')) { throw 'Missing Explorer feed guidance' }
+        # Exclude only the explanatory lines; unexpected commands must fail too.
+        $actual=@($r.steps -cnotmatch '^(Review |Replace |Request |Require )')
+        if ($actual.Count -ne $commands[$goal].Count) { throw "Wrong setup command count: $goal" }
+        for ($i=0; $i -lt $actual.Count; $i++) {
+            if ($actual[$i] -cne $commands[$goal][$i]) { throw "Wrong $goal command at index ${i}: $($actual[$i])" }
+        }
+        for ($i=0; $i -lt $r.steps.Count; $i++) {
+            if ($text[$i+2] -cne "$($i+1). $($r.steps[$i])") { throw "Setup step mismatch: $goal" }
+        }
+        $script:cases+=2
+    }
+    foreach ($bad in @(
+        @('--json'), @('--goal'), @('--goal','--json'), @('--goal','other','--json'), @('--go','demo'),
+        @('--goal','demo','-Goal','dotnet'), @('--goal','demo','--json','-Json'), @('--goal','demo','--inspect'),
+        @('--goal','electron','--apply'), @('--goal','explorer','--run-local'), @('--goal','demo','--download')
+    )) { Check 2 'USAGE:' (@('setup')+$bad) }
+}
+
 function Check-Model([int]$Code,[string]$Status,[string]$Id,[string]$File) {
     [string[]]$tokens=if ($Id) { 'verify','--model',$Id,'--path',$File } else { 'list' }
     $lines=@(& pwsh -NoProfile -NonInteractive -File $cli models @tokens --json 2>&1)
@@ -83,7 +146,7 @@ New-Item -ItemType Directory -Path $data | Out-Null
 Push-Location -LiteralPath $scratch
 try {
     Check 0 'No downloads' @()
-    Check 0 '(?s)readiness --demo.*demo --run-local.*new search.*validate --project.*No installation' @('setup')
+    Check 0 '(?s)PowerShell 7\.4\+ on Windows.*readiness --demo.*demo --run-local.*new search.*validate --project.*No installation' @('setup')
     Check 0 'Demo source present.*No compilation' @('readiness','--demo')
     Check 0 'Dry run:.*synthetic' @('demo')
     Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice.*Next: \./winai new search --framework dotnet' @('demo','--run-local')
@@ -111,7 +174,7 @@ try {
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
-    Check 0 '^winai 0\.79\.0-preview\.1$' @('--version')
+    Check 0 '^winai 0\.89\.0-preview\.1$' @('--version')
     Check 0 '(?s)not installed runtimes.*prior quality gate FAILED.*Windows ML' @('runtime','list')
     Check 0 '^\{"schema":"winai-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
     Check-Status $data incomplete 0 '*'
@@ -208,6 +271,8 @@ try {
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
     Copy-Item -LiteralPath $cli,"$repo/wlai.ps1" -Destination $copy
     $cli=Join-Path $copy 'winai.ps1'
+    # No adapter, starter scripts, feed or Explorer in this fixture.
+    Check-Setup
     Copy-Item -LiteralPath "$repo/tools/catalog.ps1","$repo/tools/agents.ps1" -Destination "$copy/tools"
     $fixtureCatalog=New-Item -ItemType Directory -Path "$copy/models/catalog"
     $row='{"id":"privateSentinel","route":"Local","task":"text","evidence":"documented-only"}'

@@ -2,9 +2,30 @@
 
 Run `./winai` in an interactive terminal for nine guided choices. `./winai menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
 
-Open PowerShell 7 on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./winai` to [winai.ps1](../winai.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. Existing scripts using [wlai.ps1](../wlai.ps1) forward their arguments and exit codes to the same implementation.
+Open PowerShell 7.4+ on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./winai` to [winai.ps1](../winai.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. Existing scripts using [wlai.ps1](../wlai.ps1) forward their arguments and exit codes to the same implementation.
 
-For automation or another shell with PowerShell 7 installed, use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
+For automation or another shell with PowerShell 7.4+ installed, use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
+
+## Choose a setup checklist
+
+From the trusted checkout root on Windows with PowerShell 7.4+, run `./winai setup` for the overview or choose one goal. **Setup prints instructions only.** It does not inspect your machine, write files, download packages or run the listed commands. Review and approve each step separately. Stop on a nonzero exit.
+
+| Command | What you need and what to expect after following the steps |
+| --- | --- |
+| `./winai setup --goal demo` | No separate SDK or model. Expect notice 2 and one intentional miss. |
+| `./winai setup --goal dotnet` | Stable .NET SDK 9+ with matching runtime and reference pack for build and smoke. Expect `PASS: synthetic provider replies`. |
+| `./winai setup --goal electron` | Node 22+ for build and smoke. Expect `PASS: search example` from [Node checks](../templates/electron/README.md), not a desktop window. |
+| `./winai setup --goal explorer` | Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
+
+For either starter, replace `C:\work\Guide` throughout with a new private path outside the checkout. If tools are missing, stop after validation and try the demo. For Explorer, follow the [offline feed instructions](../examples/winui-local-ai/README.md) before building. Check the staged files from the checkout root:
+
+```powershell
+pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/examples/winui-local-ai/.local/feed"
+```
+
+Require exit 0 and `8/8` matches. This checks sizes and SHA-256, not signatures or SDK readiness. Request approved replacements for missing or mismatched archives and recheck. The separate build verifies signatures.
+
+For automation, `./winai setup --goal explorer --json` emits one `winai-setup-1` object with `command`, `goal`, `notice`, `prerequisites`, ordered `steps`, `expected`, `recovery`, `inspected: false` and `readiness: "unknown"`. Exit 0 means instructions were printed, not that prerequisites passed. Never execute `steps` automatically. `--json` requires a goal. Invalid goals, duplicates and unsupported flags (including `--inspect`, `--apply` and `--run-local`) return usage on stderr and exit 2.
 
 ## First offline result
 
