@@ -15,10 +15,25 @@ function Check([int]$Status,[string]$Pattern,[string[]]$Tokens) {
     $script:cases++
 }
 
+function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
+    $lines=@(& pwsh -NoProfile -NonInteractive -File $cli @Tokens --json 2>&1)
+    if ($LASTEXITCODE -ne $Code -or $lines.Count -ne 1 -or $lines[0] -match 'cli test|privateSentinel|fixture inventory|fixture SDK') {
+        throw "Unexpected exit, extra output or private data for $Status"
+    }
+    $result=$lines[0] | ConvertFrom-Json
+    if ($result.schema -cne 'winai-demo-1' -or $result.command -cne $Tokens[0] -or $result.status -cne $Status -or
+        $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified') -or !$result.detail -or !$result.next) {
+        throw "Unexpected diagnostic for $Status"
+    }
+    $script:cases++
+}
+
 New-Item -ItemType Directory -Path $data | Out-Null
 Push-Location -LiteralPath $scratch
 try {
     Check 0 'No downloads' @()
+    Check 0 '(?s)readiness --demo.*demo --run-local.*new search.*validate --project.*No installation' @('setup')
+    Check 0 'Demo source present.*No compilation' @('readiness','--demo')
     Check 0 'Dry run:.*synthetic' @('demo')
     Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice' @('demo','--run-local')
     Check 0 '"inspected":false' @('plan','chat','--project',$data,'--json')
@@ -118,6 +133,30 @@ exit 2
 '@ | Set-Content -LiteralPath "$copy/tools/test-windows-bindings.ps1"
     Check 0 'NOT CHECKED:.*-Inspect' @('readiness')
     Check 2 '(?s)fixture inventory.*fixture SDK' @('readiness','-Inspect')
+    Check-Demo 0 preview @('demo')
+    Check-Demo 1 source_unavailable @('readiness','--demo')
+    Check-Demo 1 source_unavailable @('demo','--run-local')
+    Check 1 '(?s)\A(?!.*cli test).*Restore src/SearchAdapter/LocalSearch.cs.*readiness --demo' @('demo','--run-local')
+    if (Test-Path -LiteralPath "$copy/src") { throw 'Demo created missing inputs' }
+    if ($IsWindows) {
+        New-Item -ItemType Directory -Path "$scratch/linked/SearchAdapter" | Out-Null
+        Copy-Item -LiteralPath "$repo/src/SearchAdapter/LocalSearch.cs" -Destination "$scratch/linked/SearchAdapter"
+        New-Item -ItemType Junction -Path "$copy/src" -Target "$scratch/linked" | Out-Null
+        try { Check-Demo 1 source_unavailable @('readiness','--demo') }
+        finally { Remove-Item -LiteralPath "$copy/src" }
+    }
+    New-Item -ItemType Directory -Path "$copy/src/SearchAdapter" | Out-Null
+    $source="$copy/src/SearchAdapter/LocalSearch.cs"
+    [IO.File]::WriteAllText($source,'privateSentinel invalid source')
+    $locked=[IO.File]::Open($source,'Open','ReadWrite','None')
+    try { Check-Demo 0 source_present @('readiness','--demo') } finally { $locked.Dispose() }
+    Check-Demo 1 execution_failed @('demo','--run-local')
+    Check 1 '(?s)\A(?!.*(?:cli test|privateSentinel)).*Do not bypass policy' @('demo','--run-local')
+    [IO.File]::WriteAllText($source,'namespace WinAi.Integration { public static class LocalSearch { public static int Find(string q,string[] rows) => 1; } }')
+    Check-Demo 1 execution_failed @('demo','--run-local')
+    Copy-Item -LiteralPath "$repo/src/SearchAdapter/LocalSearch.cs" -Destination $source -Force
+    Check-Demo 0 source_present @('readiness','-Demo')
+    Check-Demo 0 verified @('demo','--run-local')
     Check 0 'Redacted report template' @('report')
     Check 0 'image descriptions.*electron-image-service.*fixed labels only' @('guide','-Goal','vision')
     Check 2 'recommend -Goal' @('recommend')
@@ -222,6 +261,9 @@ exit 0
         @('models','compatibility','-Model','./file','-Goal','chat'),
         @('models','compatibility','-Model','Small','-Goal','chat','-RunLocal'),
         @('readiness','-Ins'), @('readiness','-Inspect','-inspect'), @('report','-Inspect'),
+        @('readiness','--json'), @('readiness','--inspect','--json'), @('readiness','--demo','--inspect'),
+        @('readiness','--demo','--run-local'), @('readiness','--demo','-Demo'), @('readiness','--demo','--project',$data),
+        @('demo','--json','-Json'), @('demo','--json','--apply'), @('demo','--json','--inspect'),
         @('recommend','-Goal','chat','-Inspect'), @('recommend','-Goal','other'),
         @('recommend','-Goal','chat','-Provider','./tool.ps1'), @('evaluate','generation','-Run'),
         @('evaluate','generation','-Model','Other'), @('evaluate','retrieval','-Model','Medium'),

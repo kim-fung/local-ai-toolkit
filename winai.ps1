@@ -6,7 +6,9 @@ $usage=@'
 Automation: pwsh -NoProfile -File ./winai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
   help | --version                         (-RunLocal and --run-local are equivalent)
-  menu | demo [--run-local]                guided previews or a synthetic offline search
+  setup                                    start here: offline demo and starter checklist
+  readiness --demo [--json]                check bundled source metadata only
+  menu | demo [--run-local] [--json]       guided previews or a synthetic offline search
   new [CAPABILITY]                         [--framework winui|dotnet|electron] [--destination PATH] [--apply]
   add CAPABILITY                           --project PATH [--framework NAME] [--apply] (separate sibling project)
   plan CAPABILITY                          --project PATH [--inspect-project]
@@ -16,7 +18,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   build                                    --project PATH [--feed PATH] [--apply]
   run                                      --project PATH [--run-local] [--smoke]
   validate                                 --project PATH
-  setup | devices [--inspect] | explain [--goal NAME] [--provider NAME]
+  devices [--inspect] | explain [--goal NAME] [--provider NAME]
   export                                   --destination NEW.json [--apply] (blank redacted report)
   agents list | agents check [--host-name NAME]
   agents install | agents verify           --project PATH --host-name NAME [--skill ID] (install accepts --apply)
@@ -58,8 +60,62 @@ function Reject-Usage([string]$Reason) {
     exit 2
 }
 
+function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
+    # Only fixed messages cross the diagnostic boundary, never compiler output or local paths.
+    $status='preview'
+    $next='./winai demo --run-local'
+    $detail='Dry run: ./winai demo --run-local exercises the C# search adapter with three synthetic notices. No model or network.'
+    if ($Command -eq 'readiness' -or $RunLocal) {
+        $status='source_unavailable'
+        $next='./winai readiness --demo'
+        $detail='Restore src/SearchAdapter/LocalSearch.cs from the same trusted revision in an unlinked local checkout, then retry.'
+        try {
+            $path=$PSScriptRoot
+            foreach ($part in 'src','SearchAdapter','LocalSearch.cs') {
+                $path=Join-Path $path $part
+                $item=Get-Item -LiteralPath $path -Force
+                if ($item.LinkType -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                    $item.PSIsContainer -ne ($part -ne 'LocalSearch.cs')) { throw 'Invalid demo input' }
+            }
+            if (!$item.Length) { throw 'Empty demo input' }
+            $status='source_present'
+            $detail='Demo source present. No compilation or execution checked. Review ./winai demo before granting --run-local.'
+            $next='./winai demo'
+        } catch { # Keep the redacted source_unavailable result.
+        }
+    }
+    if ($RunLocal -and $status -eq 'source_present') {
+        $status='execution_failed'
+        $detail='Check the trusted source and local compilation policy in a fresh PowerShell 7 session. Do not bypass policy. See docs/cli.md.'
+        $next='./winai readiness --demo'
+        try {
+            if (!('WinAi.Integration.LocalSearch' -as [type])) { Add-Type -LiteralPath $path -WarningAction SilentlyContinue }
+            $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
+            $hit=[WinAi.Integration.LocalSearch]::Find('garage charging',$rows)
+            $miss=[WinAi.Integration.LocalSearch]::Find('swimming pool',$rows)
+            if ($hit -ne 1 -or $null -ne $miss) { throw 'Unexpected demo result' }
+            $status='verified'
+            $detail="garage charging: $($rows[$hit]) [notice 2]`nswimming pool: No matching notice.`nKeyword lookup only. No model, user files or network."
+            $next='./winai new search --framework dotnet'
+        } catch { # Never return exception text, even for malformed source.
+        }
+    }
+    $failed=$status -in 'source_unavailable','execution_failed'
+    if ($Json) {
+        [ordered]@{schema='winai-demo-1';command=$Command;status=$status;verified=($status -eq 'verified');detail=$detail;next=$next} | ConvertTo-Json -Compress
+    } elseif ($failed) {
+        [Console]::Error.WriteLine("FAILED: $detail Next: $next")
+    } else {
+        $detail
+        if ($status -eq 'verified') { 'Existing app: ./winai plan search --project PATH (outside the toolkit). New app: ./winai new search --framework electron' }
+        else { "Next: $next" }
+    }
+    if ($failed) { exit 1 }
+    exit 0
+}
+
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.33.0-preview.2'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.39.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -102,7 +158,7 @@ try {
         'run' { $required=@('Project'); $grant='RunLocal'; $flags=@('Smoke') }
         'validate' { $required=@('Project') }
         'setup' {}
-        'demo' { $grant='RunLocal' }
+        'demo' { $grant='RunLocal'; $flags=@('Json') }
         'devices' { $grant='Inspect' }
         'export' { $required=@('Destination'); $grant='Apply' }
         'agents list' {}
@@ -124,7 +180,7 @@ try {
         'models compatibility' { $required='Model','Goal' }
         'guide' { $optional=@('Goal') }
         'recommend' { $optional='Goal','Provider' }
-        'readiness' { $grant='Inspect' }
+        'readiness' { $grant='Inspect'; $flags='Demo','Json' }
         'qualify' { $required=@('Target') }
         'report' {}
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
@@ -170,17 +226,11 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
-    if ($command -eq 'demo') {
-        if (!$options.RunLocal) { 'Dry run: ./winai demo --run-local exercises the C# search adapter with three synthetic notices. No model or network.'; exit 0 }
-        if (!('WinAi.Integration.LocalSearch' -as [type])) { Add-Type -LiteralPath "$PSScriptRoot/src/SearchAdapter/LocalSearch.cs" }
-        $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
-        foreach ($q in 'garage charging','swimming pool') {
-            $hit=[WinAi.Integration.LocalSearch]::Find($q,$rows)
-            if ($null -eq $hit) { "${q}: No matching notice." } else { "${q}: $($rows[$hit]) [notice $($hit+1)]" }
-        }
-        'Keyword lookup only. No model, user files or network.'
-        'Existing app: ./winai plan search --project PATH (outside the toolkit). New app: ./winai new search --framework electron'
-        exit 0
+    if ($command -eq 'readiness' -and (($options.Json -and !$options.Demo) -or ($options.Demo -and $options.Inspect))) {
+        Reject-Usage 'Use readiness --demo [--json] separately from --inspect'
+    }
+    if ($command -eq 'demo' -or $options.Demo) {
+        Invoke-OfflineDemo $command ([bool]$options.RunLocal) ([bool]$options.Json)
     }
     if ($options.Json) {
         if ($options.Apply -or ($command -eq 'add' -and !($options.Integrate -and $options.Plan))) { Reject-Usage 'JSON is for analysis and read-only plans' }
@@ -216,9 +266,11 @@ try {
     }
     if ($command -eq 'setup') {
         'Use PowerShell 7 in this trusted checkout. Choose a local, private destination with an existing parent.'
-        '1. Try ./winai demo --run-local for a synthetic keyword search. See ./winai agents list for project skills.'
-        '2. ./winai new knowledge --framework winui --destination C:\work\Guide'
-        '3. Review the plan before --apply. Follow the generated README for build prerequisites.'
+        '1. ./winai readiness --demo checks source metadata only. If missing, restore the trusted checkout and retry.'
+        '2. Preview ./winai demo. Only if approved: ./winai demo --run-local. Expect notice 2 and one no-match. No SDK or model needed.'
+        '3. Preview ./winai new search --framework dotnet --destination C:\work\Guide outside the checkout. Review before --apply.'
+        '4. After creation: ./winai validate --project C:\work\Guide. See docs/cli.md for prerequisites, smoke test and recovery.'
+        'For project skills see ./winai agents list. For WinUI preview ./winai new knowledge --framework winui.'
         'No installation, device inspection or download performed.'
         exit 0
     }
@@ -250,7 +302,10 @@ try {
         . "$PSScriptRoot/tools/advise.ps1"
         switch ($command) {
             'recommend' { Show-Recommendation @options }
-            'readiness' { Show-Readiness @options }
+            'readiness' {
+                if (!$options.Inspect) { 'For the offline keyword demo only: ./winai readiness --demo [--json]. No inventory needed.' }
+                Show-Readiness @options
+            }
             'report' { Show-ReportInstructions }
         }
         exit $LASTEXITCODE

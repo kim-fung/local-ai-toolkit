@@ -1,16 +1,61 @@
 # winai · project-local PowerShell CLI
 
-Run `./winai` in an interactive terminal for nine guided choices. `./winai menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. For the first offline result, `./winai demo --run-local` compiles the bundled C# search adapter in memory and searches three fictional notices without model or network access. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
+Run `./winai` in an interactive terminal for nine guided choices. `./winai menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
 
 Open PowerShell 7 on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./winai` to [winai.ps1](../winai.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. Existing scripts using [wlai.ps1](../wlai.ps1) forward their arguments and exit codes to the same implementation.
 
 For automation or another shell with PowerShell 7 installed, use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
 
+## First offline result
+
+Start at the root of a trusted, unlinked local checkout in a fresh PowerShell 7.4+ session on Windows. If `pwsh` is unavailable or scripts are blocked, stop and use an approved environment. Do not bypass policy. You don't need to install a skill, configure a provider, inspect devices or stage a model.
+
 ```powershell
-./winai help
-./winai models list
-./winai examples list
+./winai setup
+./winai readiness --demo
+./winai demo
 ```
+
+`setup` prints instructions. `readiness --demo` checks metadata for the bundled [C# adapter](../src/SearchAdapter/LocalSearch.cs) and its directories under the checkout, not file contents, integrity or compilation. `demo` previews the test. Only after reviewing the source and approving local execution, run **`./winai demo --run-local`**. It compiles in memory and checks both outcomes against three fictional notices, without a separate SDK, network or personal data:
+
+```text
+garage charging: Charging is available in the garage. [notice 2]
+swimming pool: No matching notice.
+```
+
+The miss is intentional. This verifies keyword search, not inference. For a fresh compilation after changing source, start a new session; an already loaded adapter type can be reused.
+
+### Automation and recovery
+
+Use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `winai-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.
+
+| Status | Exit | Next step |
+|---|---|---|
+| `source_present` | 0 | Review the source and preview. Nothing was compiled. |
+| `preview` | 0 | No prerequisite check or execution. Stop here unless approved. |
+| `source_unavailable` | 1 | Missing, empty, inaccessible or linked input. Restore a complete trusted copy of the same revision in a new local folder; repeat `readiness --demo`. |
+| `execution_failed` | 1 | Compilation, execution or expected result failed. Check source revision and compilation policy in a fresh approved session. If still blocked, keep the manual workflow; no service fallback. |
+| `verified` | 0 | Both synthetic checks passed. Optionally preview a starter. |
+
+These records omit absolute paths, identifiers, compiler errors and machine inventory. Share only reviewed status fields. Invalid combinations (including `readiness --demo --inspect` or `readiness --json` without `--demo`) return usage on stderr and exit 2, not JSON. The separate `readiness --inspect` workflow below is **not** needed here.
+
+### Continue to a .NET search starter
+
+Replace the example with a new private folder outside the checkout on a fixed local drive with an existing parent. Preview `./winai new search --framework dotnet --destination 'C:\work\Guide'`. Review the [template](../templates/dotnet/README.md) and destination before approving creation. Run each step separately and stop on a nonzero `$LASTEXITCODE`:
+
+```powershell
+./winai new search --framework dotnet --destination 'C:\work\Guide' --apply
+./winai validate --project 'C:\work\Guide'
+```
+
+If validation fails, preserve any edits and compare with a freshly generated copy. Review the generated files before building. Without a stable .NET SDK 9+ and matching runtime and reference pack, stop at validation and use the standalone demo. With those prerequisites and separate approval for each step:
+
+```powershell
+./winai build --project 'C:\work\Guide' --apply
+./winai run --project 'C:\work\Guide' --run-local --smoke
+```
+
+Expect `search: printing`, `PASS: synthetic provider replies` and exit 0. This smoke test uses no inference service. Starter output can include local paths; keep it private. See [other starters](starters.md) for WinUI and Electron.
 
 Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. `./winai guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `winui`, `vision`, `chat`, `performance`, `release`.
 
