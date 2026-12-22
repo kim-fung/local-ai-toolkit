@@ -28,7 +28,8 @@ try {
         'Provider failed'
         'Invalid input'
     ) -join "`n"
-    foreach ($name in 'LocalPipeline','Rank','Verify','Reader','Checks') {
+    $expected.CaptionDesk = "Stale preview suppressed`nManual: Red sign`nPreview cleared"
+    foreach ($name in 'LocalPipeline','Rank','Verify','Reader','CaptionDesk','Checks') {
         dotnet build "$name/$name.csproj" -c Release --nologo -warnaserror --disable-build-servers
         if ($LASTEXITCODE) { throw "$name build failed" }
         if ($name -eq 'LocalPipeline') { continue }
@@ -45,6 +46,10 @@ try {
         'PASS: .NET and JavaScript matched all ten expected reader outcomes.'
         node --test javascript/search.test.mjs
         if ($LASTEXITCODE) { throw 'JavaScript search checks failed' }
+        node --test javascript/captions.test.mjs
+        if ($LASTEXITCODE) { throw 'JavaScript caption checks failed' }
+        node ../examples/electron-image-service/review.mjs
+        if ($LASTEXITCODE) { throw 'Caption review example failed' }
     }
 } finally {
     foreach ($key in $prior.Keys) { [Environment]::SetEnvironmentVariable($key, $prior[$key]) }

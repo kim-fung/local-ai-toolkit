@@ -69,9 +69,24 @@ Return a consistent snapshot on every read. In .NET, publish a new record and a 
 
 The [.NET reader](../src/Reader/Program.cs) and [Node reader](../src/Reader/reader.mjs) show how to pass a local encoder. For a real encoder with separately staged assets, see [the MiniLM worker](../examples/node-semantic/README.md). Keep one encoder revision for the query and all passages. The snapshots are intended for small lists; repeated permission checks and per-request encoding are not a persistent index.
 
+## Review a caption without saving it
+
+Run `pwsh -NoProfile -File src/test.ps1 -WithNode` to exercise both caption callers along with the readers. The [.NET desk](../src/CaptionDesk/Program.cs) demonstrates a delayed reply, manual preview and revoked access. Run `node examples/electron-image-service/review.mjs` for the [two-window JavaScript example](../examples/electron-image-service/review.mjs) with in-memory IPC. Neither needs an image or a live model.
+
+| Host | How to connect it |
+|---|---|
+| [.NET](../src/LocalPipeline/CaptionReview.cs) | Assign a unique `CaptionRequest` to each selection, even for the same photo. Call `CaptionReview.SuggestAsync` with a thread-safe state accessor and an approved local provider. Clear the previous preview and cancel its token when the user switches. Check `CanDisplay` on the UI thread immediately before showing the result. Ignore `null` and stale callbacks without clearing a newer preview. |
+| [JavaScript](../src/javascript/captions.mjs) | Create a session per window with `createCaptionSession({ current, describe, publish })`. Keep state reads and preview updates synchronous. Use `request(selection)` for fresh intent, `cancel()` on invalidation and `dispose()` on close. The host owns the grant and resolves the item ID. |
+
+Both hosts accept at most 500 UTF-16 units before trimming edge whitespace, including U+0085 and U+FEFF. Blank text is rejected. The .NET provider receives the full immutable request. Resolve its exact account, photo and revision, never a mutable current selection. Pass a per-request cancellation token so `CanDisplay` can reject a queued preview even after the call finishes.
+
+A suggestion is never a saved edit. Map only **known absence** to `CaptionStatus.Unavailable` (no text) or `{ status: 'unavailable' }`. A refused, malformed, failed or partial response leaves the preview blank. Never infer absence from a thrown exception. For a manual suggestion, use the currently permitted text and label it as manual. Clear any existing display when access changes. See the [fallback table](tutorials/06-captions.md#decide-what-to-show-when-a-suggestion-fails).
+
+The .NET call waits for provider settlement and reports cancellation with `OperationCanceledException`. A JavaScript request can settle before its aborted worker exits. In both cases the host must bound concurrent work, enforce deadlines, and manage native resources separately. A cancellation request does not prove worker termination.
+
 ## Ranking and evidence checks
 
-The .NET check builds the library, three console apps and a check runner separately in Release mode. Restore sources are cleared. Build output stays under `src/`.
+The .NET check builds the library, four console apps and a check runner separately in Release mode. Restore sources are cleared. Build output stays under `src/`.
 
 - [Rank](../src/Rank/Program.cs) searches synthetic notices for `Lake fee`. Expect `managed-lexical: A,C,B`: both terms, subject alone, then field alone.
 - [Verify](../src/Verify/Program.cs) retrieves a citation for `Lake access`. It prints `Abstain` for `Allowed`, then `A: Not allowed` for the exact supported answer. A retrieved ID alone does not establish support.

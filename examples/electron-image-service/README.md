@@ -1,5 +1,29 @@
 # Local image captions: Electron service boundary
 
+## Run a suggestion review without Electron
+
+From this folder, with Node and no install:
+
+```sh
+node review.mjs
+node --test ../../src/javascript/captions.test.mjs
+```
+
+[review.mjs](review.mjs) connects two synthetic editors to the real `service.cjs` handlers through an in-memory IPC registry. The worker deliberately ignores abort. The example checks replacement, a late reply, a private worker failure, an explicit retry, an edited manual suggestion and closing a window. Expect `Synthetic caption review passed.` Nothing opens a window, reads photos, starts inference, contacts a provider or saves an edit.
+
+Use one [caption session](../../src/javascript/captions.mjs) per window **instead of** the basic selector below for the [review policy](../../docs/tutorials/06-captions.md). Keep the session in trusted application code. Supply plain data records and these callbacks to `createCaptionSession({ current, describe, publish })`:
+
+- `session.request({ account, item, revision })` snapshots the selection and clears the preview synchronously. Account and immutable asset revision are exact, nonblank strings of at most 256 UTF-16 units each. Item is a granted opaque ID (1-64 ASCII letters, digits, `_` or `-`). The promise resolves to `shown`, `blank` or `cancelled`, never caption text. Don't render from promise completion.
+- `current()` synchronously returns `{ account, item, revision, allowed, manual }` from the live editor. Only exact identity and `allowed === true` authorize dispatch and display. Keep manual edits separate from the image revision. Main must still bind the item to that immutable version and enforce access independently.
+- `describe(frozenSelection, { token, signal })` invokes one local adapter. The fresh Symbol is local to this request; don't serialize it. Forward abort promptly to that window's ordered cancellation channel. Only an exact `{ status: 'ok', caption }` means **complete**. Only `{ status: 'unavailable' }` permits reading the latest authorized manual text. Both texts must be nonblank and at most 500 UTF-16 units before trimming. Refusal, busy, partial, extra fields, malformed output, cancellation and errors leave the preview blank. Do not retry or change providers automatically.
+- `publish(null)` clears; `publish({ token, source, caption })` replaces the preview. Apply this synchronously, before triggering any other selection, with a reliable clear operation. Label `manual` versus `generated`, render as plain text, and leave saving to a separate human action. Don't log text, identities or errors.
+
+Call `session.cancel()` immediately on deselection, account or access changes, even when idle. Call `session.dispose()` before detaching the preview; this also blocks further requests. Revoke main grants on scope changes and close. The session cannot observe changes between callbacks on its own. Cancellation settles the caller without waiting for inference; it does not free a worker slot or replace a host deadline.
+
+**Important:** this service and the basic selector collapse several failures into `unavailable`. Never feed those ambiguous replies directly to the review session. The example uses an explicit trusted capability snapshot for absence only, after checking access. Unknown capability or a service `unavailable` is a failure. Never treat opt-out, denied access or transport failure as evidence of absence.
+
+## Run service and worker tests
+
 Run from this folder with installed Node (checked with v26.15.1):
 
 ```sh
