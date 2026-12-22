@@ -15,6 +15,22 @@ function Check([int]$Status,[string]$Pattern,[string[]]$Tokens) {
     $script:cases++
 }
 
+function Check-Model([int]$Code,[string]$Status,[string]$Id,[string]$File) {
+    [string[]]$tokens=if ($Id) { 'verify','--model',$Id,'--path',$File } else { 'list' }
+    $lines=@(& pwsh -NoProfile -NonInteractive -File $cli models @tokens --json 2>&1)
+    if ($LASTEXITCODE -ne $Code -or $lines.Count -ne 1 -or $lines[0] -match 'cli test|privateSentinel|[\\/]|[a-z]:\\') {
+        throw "Unexpected exit, extra output or private data for $Status"
+    }
+    $result=$lines[0] | ConvertFrom-Json
+    if ($result.schema -cne 'winai-models-1' -or $result.status -cne $Status -or !$result.next -or
+        $result.readiness -cne 'unknown' -or $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified')) {
+        throw "Unexpected model diagnostic for $Status"
+    }
+    if (!$Id -and ($result.assets.Count -ne 5 -or ($result.assets | Where-Object model -eq minilm).bytes -ne 90405214 -or
+        ($result.assets | Where-Object model -eq mobilenetv2).bytes -ne 13964571)) { throw 'Missing manifest pins' }
+    $script:cases++
+}
+
 function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
     $lines=@(& pwsh -NoProfile -NonInteractive -File $cli @Tokens --json 2>&1)
     if ($LASTEXITCODE -ne $Code -or $lines.Count -ne 1 -or $lines[0] -match 'cli test|privateSentinel|fixture inventory|fixture SDK') {
@@ -56,6 +72,14 @@ try {
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
+    Check-Model 0 not_checked
+    Check-Model 2 unsupported_model privateSentinel "$data/privateSentinel"
+    Check-Model 2 unsupported_model whisper-tiny-en "$data/privateSentinel"
+    Check-Model 1 unavailable minilm "$data/privateSentinel"
+    Check-Model 1 unsafe_path minilm $data
+    Check-Model 1 unsafe_path minilm '\\privateSentinel\share\model.onnx'
+    Check-Model 1 unsafe_path minilm 'privateSentinel.onnx'
+    Check-Model 1 unsafe_path minilm "$data/../fixtures/privateSentinel"
     Check 0 'Memory budget: 8GB' @('models','recommend','--task','chat','--memory','8GB')
     Check 0 'minilm' @('models','recommend','--task','search','--memory','8GB','--offline')
     Check 0 'no project access' @('plan','search','--project',$data)
@@ -224,6 +248,21 @@ exit 0
     '[CmdletBinding()]param($Destination); "fixture destination=$Destination"' | Set-Content -LiteralPath "$copy/tools/package-all.ps1"
 
     Check 0 'verified 5 files' @('models','verify','all','-Directory',$data)
+    Check-Model 0 verified minilm "$data/minilm.onnx"
+    Check-Model 0 verified mobilenetv2 "$data/mobilenetv2-12.onnx"
+    $private=Join-Path $scratch 'privateSentinel.onnx'
+    [IO.File]::WriteAllText($private,'bad')
+    Check-Model 1 digest_mismatch minilm $private
+    [IO.File]::WriteAllText($private,'short')
+    Check-Model 1 size_mismatch mobilenetv2 $private
+    Remove-Item -LiteralPath $private
+    New-Item -ItemType HardLink -Path $private -Target "$data/minilm.onnx" | Out-Null
+    Check-Model 1 unsafe_path minilm $private
+    Remove-Item -LiteralPath $private
+    $linkType=if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+    New-Item -ItemType $linkType -Path $private -Target $data | Out-Null
+    Check-Model 1 unsafe_path minilm "$private/minilm.onnx"
+    Remove-Item -LiteralPath $private
     [IO.File]::WriteAllText("$data/vocab.txt",'bad')
     Check 1 'Wrong digest' @('models','verify','compact','-Directory',$data)
     Check 0 'verified 2 files' @('models','verify','vision','-Directory',$data)
@@ -299,6 +338,10 @@ exit 0
         @('doctor','-Project',$data,'-HostName','Codex','-Apply'),
         @('install','-Project',$data,'-HostName','Codex','-App'),
         @('models','verify','search','-Directory',$data,'-Download'),
+        @('models','verify','--model','minilm'),
+        @('models','verify','--model','minilm','--path',$data,'--run-local'),
+        @('models','verify','--model','minilm','--path',$data,'--download'),
+        @('models','verify','--model','minilm','--path',$data,'-Path',$data),
         @('models','list','-Directory',$data), @('examples','run','compact','-RunLocal'),
         @('examples','run','vision','-Directory',$data,'-RunLocal','-ImageFile','input.ppm'),
         @('examples','run','search','-Directory',$data,'-RunLocal','-Ask'),

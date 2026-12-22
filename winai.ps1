@@ -37,7 +37,8 @@ For noninteractive use, supply -Goal with guide or recommend.
   report                                   (instructions for a redacted summary)
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
-  models list
+  models list                              [--json] (pins, not installed files)
+  models verify                            --model minilm|mobilenetv2 --path FILE [--json]
   models verify vision|search|compact|all  -Directory PATH
   examples list
   examples run winui|explorer|assistant|studio|meeting  [--run-local] (open prebuilt WinUI 3 app)
@@ -126,8 +127,77 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
     exit 0
 }
 
+function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$Json) {
+    $pins=[ordered]@{minilm='minilm.onnx';mobilenetv2='mobilenetv2-12.onnx'}
+    $result=[ordered]@{schema='winai-models-1';command=$Command;status='manifest_error';verified=$false;readiness='unknown';next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
+    $code=1
+    try {
+        . "$PSScriptRoot/examples/pretrained/assets.ps1"
+        $items=@(Read-AssetPlan)
+        if ($Command -eq 'models list') {
+            $result.assets=@(foreach ($item in $items) {
+                $pack=if ($item.task -eq 'Retrieval') { 'search' } else { $item.task.ToLowerInvariant() }
+                $id=foreach ($key in $pins.Keys) { if ($pins[$key] -ceq $item.name) { $key } }
+                [ordered]@{model=$id;pack=$pack;name=$item.name;bytes=$item.bytes;sha256=$item.sha256}
+            })
+            $result.status='not_checked'
+            $result.next='For one graph use models verify --model ID --path FILE. Compact also requires vocab.txt from search.'
+            $code=0
+        } elseif ($Model -cnotmatch '\A[a-zA-Z0-9]+\z' -or !$pins.Contains($Model)) {
+            $result.status='unsupported_model'
+            $result.next='Choose minilm or mobilenetv2 from models list. Other catalog IDs have no single-file check.'
+            $code=2
+        } else {
+            $result.model=$Model.ToLowerInvariant()
+            $asset=$items | Where-Object name -CEQ $pins[$Model]
+            $result.status='unsafe_path'
+            $result.next='Choose an absolute path to a regular, fully local file outside the checkout. Avoid links, aliases and network drives.'
+            if (![IO.Path]::IsPathFullyQualified($Path) -or $Path -match '^[\\/]{2}|[\\/]\.\.?([\\/]|$)|[\\/]$' -or
+                ($IsWindows -and ($Path -notmatch '^[a-z]:[\\/]' -or $Path.Substring(2) -match '[:~*?]|[. ]([\\/]|$)|[\\/](con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\.|[\\/]|$)'))) { throw 'Unsafe path' }
+            $parent=Resolve-AssetRoot ([IO.Path]::GetDirectoryName($Path))
+            $file=[IO.Path]::Combine($parent,[IO.Path]::GetFileName($Path))
+            $entry=Get-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+            if (!$entry) {
+                $result.status='unavailable'
+                $result.next='Check the file path and read permissions for your approved local copy.'
+            } elseif (!$entry.PSIsContainer -and !($entry.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Offline)) -and !$entry.LinkType) {
+                if ($entry.Length -ne $asset.bytes) {
+                    $result.status='size_mismatch'
+                    $result.next="Expected $($asset.bytes) bytes. Check the export and restore a complete approved copy before retrying."
+                } else {
+                    $result.status='unavailable'
+                    $result.next='Ensure the file is readable and stable, then retry.'
+                    try {
+                        Assert-Asset $asset $file
+                        $result.status='verified'
+                        $result.verified=$true
+                        $result.next='Graph bytes match. Verify companion files separately and review terms before use.'
+                        $code=0
+                    } catch {
+                        if ($_.Exception.Message -like 'Wrong digest:*') {
+                            $result.status='digest_mismatch'
+                            $result.next='Do not run this file. Restore the approved pinned revision and verify again.'
+                        }
+                    }
+                }
+            }
+        }
+    } catch { # Return only the fixed diagnostic for the current step.
+    }
+    if ($Json) { $result | ConvertTo-Json -Depth 4 -Compress }
+    else {
+        foreach ($row in $result.assets) {
+            $terms=($items | Where-Object name -CEQ $row.name).terms
+            $hint=if ($row.model) { " | --model $($row.model)" }
+            "$($row.pack) | $($row.name) | $($row.bytes) bytes | SHA256 $($row.sha256) | $terms$hint"
+        }
+        "$($result.status) | Runtime readiness unknown. $($result.next)"
+    }
+    exit $code
+}
+
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.39.0-preview.3'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.49.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -185,7 +255,8 @@ try {
             $optional=@('Skill')
             if ($_ -ne 'doctor') { $grant='Apply' }
         }
-        'models list' {}
+        'models list' { $flags=@('Json') }
+        'models verify' { $required='Model','Path'; $flags=@('Json') }
         'init' { $optional='Goal','Provider','HostName' }
         'analyze' { $required=@('Project'); $grant='InspectMarkers'; $flags='InspectProject','Json' }
         'diagnose' { $optional=@('Issue') }
@@ -243,6 +314,9 @@ try {
     }
     if ($command -eq 'demo' -or $options.Demo) {
         Invoke-OfflineDemo $command ([bool]$options.RunLocal) ([bool]$options.Json)
+    }
+    if ($command -in 'models list','models verify') {
+        Show-ModelAssets $command $options.Model $options.Path ([bool]$options.Json)
     }
     if ($options.Json) {
         if ($options.Apply -or ($command -eq 'add' -and !($options.Integrate -and $options.Plan))) { Reject-Usage 'JSON is for analysis and read-only plans' }
@@ -401,14 +475,6 @@ try {
     }
     if ($words[0] -eq 'models' -or $options.Directory -or $options.Destination) {
         . "$PSScriptRoot/examples/pretrained/assets.ps1"
-    }
-    if ($command -eq 'models list') {
-        foreach ($item in Read-AssetPlan) {
-            $label=if ($item.task -eq 'Retrieval') { 'search' } else { $item.task.ToLowerInvariant() }
-            "$label | $($item.name) | $($item.bytes) bytes | SHA256 $($item.sha256) | $($item.terms)"
-        }
-        'Compact also requires vocab.txt from search.'
-        exit 0
     }
     if ($command -eq 'examples run knowledge') {
         $model=if ($options.Model) { $options.Model } else { 'Medium' }

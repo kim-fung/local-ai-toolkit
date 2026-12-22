@@ -21,6 +21,17 @@ pwsh -NoProfile -File tools/catalog.ps1 -Action recommend -Task text -Provider '
 
 `-Provider` restricts results to the named review route, not a verified compatibility matrix. No match means no recorded route, not a reason to switch. See [provider checks](providers.md) for other engines. `-Offline` adds a disconnected first-use check to the decision, not a claim that an entry works offline. Stage approved assets, native dependencies, language packs and licenses first. Disable remote fallback and test under the deployed account.
 
+## Check an existing graph offline
+
+`./winai models list --json` lists the five [manifest pins](../examples/pretrained/assets.json), **not** installed models. Only rows with a non-null `model` accept a single-file check. `minilm` means the FP32 export, not Compact. `mobilenetv2` means the version 12 graph, not the label file. Catalog entries without these pins remain unverified, even when they have prior test results.
+
+```powershell
+./winai models verify --model minilm --path 'C:\fixtures\models\minilm.onnx' --json
+./winai models verify --model mobilenetv2 --path 'C:\fixtures\models\mobilenetv2-12.onnx'
+```
+
+Supply only a file you are authorized to read. The check compares length and SHA-256, not the filename. It never searches caches, downloads or executes a graph. For recovery and multi-file checks including vocabulary or labels, see the [CLI guide](cli.md).
+
 ## Read the evidence
 
 `--task search` and `--task knowledge` select embeddings for retrieval. A composed answer needs its own quality check. `--task vision` selects image classification; choose `captioning` for descriptions. `--task summarize` and `--task extraction` select text candidates; prefer deterministic extraction when fields are structured. `--task transcription` selects speech candidates. `./winai models info --model whisper-tiny-en` describes a synthetic CPU speech check, not a general transcription benchmark.
