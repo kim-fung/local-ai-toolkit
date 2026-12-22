@@ -16,6 +16,9 @@ Both [Windows CLI trials](host-lifecycle.md) used PowerShell 7.6.11. Both client
 
 | Platform and example | Strongest evidence per operation | Still to verify |
 |---|---|---|
+| Windows x64 · [Direct GenAI](../examples/genai-direct/README.md) | **Observed** Qwen3 1.7B exact copy through GenAI 0.20.0 and ORT 1.32.0 | Manager activation, task quality and device placement |
+| Windows x64 · [Captioning](../examples/local-caption/README.md) | **Observed** quantized ViT-GPT2 described two synthetic images and added an unsupported detail | Caption accuracy and installed delivery |
+| Windows x64 · [Chat console](../examples/chat-console/README.md) | **Observed** llama.cpp b9000 streaming Qwen2.5; **simulated** other adapters | Live LM Studio and Ollama, service trust and disconnected behavior |
 | Windows x64 · [cached Qwen](../examples/cached-qwen/README.md) | **Observed** direct C# execution of three pinned CPU exports via ORT 1.28.3 on synthetic strings, with a case-sensitive copy miss on Small. | Product SDK integration, full tokenizer/template parity, quality, network behavior and device traces |
 | Windows x64 · [document search](../examples/document-search/README.md) | **Observed** two MiniLM exports, incremental rebuild, search from the active pair and rollback against synthetic current permissions. | Independent calibration and corpus quality, authenticated multi-user access and power-loss recovery |
 | Windows x64 · [pretrained models](../examples/pretrained/README.md) | **Observed** MobileNetV2 and FP32/AVX2 MiniLM, using ORT 1.28.3 from Windows ML 2.5.96. Synthetic images, notices and queries. | Real-world quality, disconnected deployment, provider/device traces and wider architecture support |

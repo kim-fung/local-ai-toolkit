@@ -6,7 +6,7 @@ Give your coding agent the project context it needs to add local AI to a Windows
 
 The agent can help you decide whether search alone is enough, choose a model if you need one, and test the result against questions with known answers. It also checks what happens when a model is missing, a document is restricted or a device lacks an accelerator.
 
-`0.9.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Local documentation](site/index.html) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+`0.13.0-preview.1` · Independent local preview · [Getting started](#try-it-in-a-project) · [Searchable guide](site/index.html) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
 ## Try it in a project
 
@@ -64,7 +64,26 @@ From the checkout, try this with Node.js. It uses fictional data and no download
 node examples/local-search/semantic.cjs guest auto maintenance
 ```
 
-For the larger walkthroughs, check prerequisites and permissions first. The [optional CLI](docs/cli.md) is part of the checkout. `pwsh -NoProfile -File ./wlai.ps1 guide` prints a suggested starting point. Run `examples list` for available demonstrations.
+For a project-specific plan, use the [optional CLI](docs/cli.md) from this checkout. These commands print guidance without loading a model or inspecting project files:
+
+```powershell
+./wlai.ps1 init -Goal knowledge -HostName OpenCode
+./wlai.ps1 diagnose -Issue quality
+./wlai.ps1 models compatibility -Model compact -Goal search
+```
+
+## Explore the applications
+
+| Try this | What to look for |
+|---|---|
+| [Knowledge Explorer](examples/knowledge-explorer/README.md) | Compare keyword and semantic search, inspect the original line and remove the source. |
+| [Receipt Review](examples/receipt-review/README.md) | Correct a misread total in a practice draft and export the reviewed fields. |
+| [Private notes](examples/private-notes/README.md) | Extract decisions and open questions, then compare the drafts with their source lines. |
+| [Image organizer](examples/image-organizer/README.md) | Find duplicates and compare provisional model captions with your own descriptions. |
+| [Local chat](examples/chat-console/README.md) | Stream an answer from a verified local endpoint and cancel a turn. |
+| [Performance lab](examples/performance-dashboard/index.html) | Explore recorded cold starts, warm latency, memory and throughput directly in a browser. |
+
+Check each example's prerequisites before execution. For focused experiments:
 
 - [Build a local knowledge assistant](examples/knowledge/README.md) with retrieval, citations and a no-answer path.
 - [Test local chat adapters](examples/local-chat/README.md) with simulated endpoints, or [check a Foundry Local binding](docs/foundry-build.md) against a staged SDK.
