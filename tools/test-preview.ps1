@@ -44,14 +44,15 @@ try {
     }
     $page = 'site/index.html'
     Write-Fixture $page @"
-<link href='data:,'><link href='guide.css'><script src="guide.js"></script>
+<title>Local AI Toolkit</title><link href='data:,'><link href='guide.css'><script src="guide.js"></script>
 <a id='Start' href="#%53tart">$version</a><a href='../README.md?view=1'>read</a>
 <img src='one%20two.png'><a href='index.html#Start'>return</a>
 "@
     Write-Fixture 'site/guide.js' "throw new Error('Must not run')"
     Write-Fixture 'site/guide.css' 'body {background:url("one%20two.png")}'
     Write-Fixture 'site/one two.png' 'file presence only'
-    Write-Fixture 'README.md' (@($version,'<img src="site/mark.svg" alt="">','![Home](site/explorer.png)') -join "`n")
+    Write-Fixture 'README.md' (@($version,'<img src="site/mark.svg" alt="">','![Home](site/explorer.png)',
+        '<h1 align="center">Local AI Toolkit</h1>','git clone https://github.com/kim-fung/local-ai-toolkit.git','cd local-ai-toolkit') -join "`n")
     Write-Fixture 'site/mark.svg' 'file presence only'
     Write-Fixture 'site/explorer.png' 'file presence only'
     $null = & $check -FixtureRoot $fixture -ExpectedVersion $version
@@ -82,6 +83,11 @@ try {
     Expect-Rejection 'README.md' $version "$version 0.99.0-preview.1" 'current preview'
     Expect-Rejection 'README.md' 'site/mark.svg' 'https://example.invalid/mark.svg' 'local project mark'
     Expect-Rejection 'README.md' '![Home]' '![]' 'labeled Explorer'
+    Expect-Rejection 'README.md' 'Local AI Toolkit' 'Other product' 'current product name'
+    Expect-Rejection 'README.md' 'local-ai-toolkit.git' 'wrong.git' 'repository instructions'
+    Expect-Rejection 'README.md' 'cd local-ai-toolkit' 'cd other' 'repository instructions'
+    Expect-Rejection $page 'Local AI Toolkit' 'Other product' 'current product title'
+    Expect-Rejection '.agents/plugins/marketplace.json' 'Local AI Toolkit Preview' 'Old Preview' 'Invalid catalog display'
     Expect-Rejection $page $version $other 'current preview'
     Expect-Rejection $page '#%53tart' '#start' 'fragment'
     Expect-Rejection $page 'id=''Start''' 'id=''Start'' id=''Start''' 'duplicate id'

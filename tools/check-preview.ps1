@@ -69,6 +69,11 @@ function Resolve-GuideFile($source, $relative) {
 # Check the two README image forms used by this project. The Markdown link
 # checker does not resolve raw HTML image attributes.
 $readme = [IO.File]::ReadAllText("$root/README.md") -replace '(?s)<!--.*?-->',''
+if (!$readme.Contains('<h1 align="center">Local AI Toolkit</h1>') -or
+    !$readme.Contains('git clone https://github.com/kim-fung/local-ai-toolkit.git') -or
+    $readme -cnotmatch '(?m)^cd local-ai-toolkit\r?$') {
+    throw 'README.md: expected current product name and repository instructions'
+}
 if ($readme -cnotmatch '<img\s+[^>]*src="site/mark\.svg"' -or
     $readme -cnotmatch '!\[[^\]\r\n]+\]\(site/explorer\.png\)') {
     throw 'README.md: expected the local project mark and labeled Explorer capture'
@@ -77,6 +82,7 @@ foreach ($asset in 'site/mark.svg','site/explorer.png') { $null = Resolve-GuideF
 
 $page = 'site/index.html'
 $html = [IO.File]::ReadAllText("$root/$page") -replace '(?s)<!--.*?-->',''
+if (!$html.Contains('<title>Local AI Toolkit')) { throw 'site/index.html: expected current product title' }
 $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $links = [Collections.Generic.List[object]]::new()
 foreach ($tag in [regex]::Matches($html, '<[a-zA-Z][^>]*>')) {

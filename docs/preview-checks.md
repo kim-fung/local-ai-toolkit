@@ -13,7 +13,7 @@ The second command changes one item at a time in a temporary fixture and expects
 
 ## What must agree
 
-- The README uses the local project mark and includes a description for the Explorer screenshot. The check verifies paths and presence; review the rendered images separately.
+- The README names Local AI Toolkit, gives the canonical clone URL and directory, uses the local project mark and describes the Explorer screenshot. The guide title and catalog display name must also match. Check rendered images separately.
 
 - The CLI and starter print the same candidate in their literal `--version` branches. A `preview.N` or `beta.N` suffix is required, with a positive integer and no leading zero. The [model catalog](../models/catalog/catalog.json) uses only the three numeric components before the suffix.
 - Both plugin manifests and the two versioned marketplaces agree. The third marketplace has a local source and policy instead of a version. The [collection checks](../tools/collection.ps1) also enforce the plugin file list and byte-for-byte copies of `LICENSE` and `NOTICE.md` in the plugin and each skill.
