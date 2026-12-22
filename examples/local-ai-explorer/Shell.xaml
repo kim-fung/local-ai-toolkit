@@ -55,20 +55,21 @@
                             <TextBlock x:Name="Latest" Style="{StaticResource Note}"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Each prompt stands alone. Qwen runs on your CPU and may be wrong. Use short English prompts (printable ASCII, 360 characters, 64 output tokens)."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Compare the first sentence with a CPU-generated reply. Qwen may be wrong. Use short English prompts (printable ASCII, 360 characters, 64 output tokens)."/>
+                            <CheckBox x:Name="UseContext" Content="Include recent Qwen exchanges"/>
+                            <TextBlock x:Name="ContextInfo" Style="{StaticResource Note}"/>
                             <TextBox x:Name="Prompt" Header="Message" MaxLength="360" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100"/>
                             <StackPanel x:Name="ChatActions" Orientation="Horizontal" Spacing="10">
                                 <Button x:Name="Send" Content="Send to Qwen" Style="{ThemeResource AccentButtonStyle}"/>
                                 <Button x:Name="Extract" Content="First sentence only"/>
                             </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="First sentence copies text without using a model."/>
+                            <Button x:Name="ClearChat" Content="Clear conversation"/>
                             <TextBlock Style="{StaticResource Section}" Text="Conversation"/>
                             <TextBlock x:Name="PartialReply" Visibility="Collapsed" TextWrapping="Wrap" FontSize="16"/>
                             <TextBlock x:Name="Transcript" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                            <Button x:Name="ClearChat" Content="Clear conversation"/>
                         </StackPanel>
                         <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Paste text or enter a fixed-drive path to a UTF-8 .txt or .md file (256 KiB max). Import replaces the session copy. Your original stays untouched."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Add up to four sources. Paste text or enter a fixed-drive path to a UTF-8 .txt or .md file (256 KiB max). Originals stay untouched."/>
                             <TextBox x:Name="Draft" Header="Text or local file path" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80" MaxHeight="145" MaxLength="8192"/>
                             <StackPanel x:Name="SourceActions" Orientation="Horizontal" Spacing="8">
                                 <Button x:Name="Paste" Content="Use text"/>
@@ -76,13 +77,13 @@
                                 <Button x:Name="Sample" Content="Load sample"/>
                             </StackPanel>
                             <TextBlock x:Name="SourceName" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                            <TextBox x:Name="Query" Header="Search within this source" MaxLength="160"/>
+                            <Button x:Name="Delete" Content="Clear collection"/>
+                            <TextBox x:Name="Query" Header="Search all sources" MaxLength="160"/>
                             <StackPanel x:Name="SearchActions" Orientation="Horizontal" Spacing="8">
                                 <Button x:Name="Find" Content="Find keywords" Style="{ThemeResource AccentButtonStyle}"/>
                                 <Button x:Name="Rank" Content="Run MiniLM"/>
                             </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="MiniLM compares up to 128 short English passages locally. For other text, use keywords."/>
-                            <Button x:Name="Delete" Content="Delete session copy"/>
+                            <TextBlock Style="{StaticResource Note}" Text="MiniLM compares up to 128 short English passages against the same keyword search."/>
                             <TextBlock x:Name="Citations" IsTextSelectionEnabled="True" TextWrapping="Wrap" FontSize="16" Margin="0,8,0,0"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
@@ -98,7 +99,7 @@
                             <TextBlock x:Name="VisionResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16" Margin="0,6,0,0"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Verify the four sets of model files on this PC. This reads local files without downloading or running models. Only a task run tests the CPU runtime."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Choose a model to open its task without starting it. Check local files to verify assets without downloading or running models. Only a task run tests the CPU runtime."/>
                             <Button x:Name="VerifyFiles" Content="Check local files" Style="{ThemeResource AccentButtonStyle}"/>
                             <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}"/>
                             <StackPanel x:Name="Models" Spacing="10"/>

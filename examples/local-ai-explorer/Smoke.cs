@@ -42,7 +42,7 @@ public sealed partial class Shell
             Go(2);
             Draft.Text = "not-a-file";
             await ImportFile();
-            Check(source==null && Status.Text.StartsWith("Could not"));
+            Check(sources.Count==0 && Status.Text.StartsWith("Could not"));
             File.WriteAllText(fixture,Log);
             Draft.Text = fixture;
             await ImportFile();
@@ -50,7 +50,7 @@ public sealed partial class Shell
             await Search(false);
             Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
             RemoveSource();
-            Check(source==null && Citations.Text=="" && File.ReadAllText(fixture)==Log);
+            Check(sources.Count==0 && Citations.Text=="" && File.ReadAllText(fixture)==Log);
             stage="keyword across passage split";
             var row = new string('x',217) + "FerryDock" + new string('y',260);
             File.WriteAllText(fixture,"Header\r\n" + row + "\r\nNext");
@@ -70,6 +70,10 @@ public sealed partial class Shell
             await Search(false);
             Check(Citations.Text.StartsWith("No match"));
             LoadSample();
+            Query.Text="rain departure";
+            await Search(false);
+            Check(Citations.Text.Contains("[1] Pasted text") && Citations.Text.Contains("[2] Field log.txt"));
+            Query.Text="departure";
             stage = local ? "MiniLM" : "keywords";
             if (local)
             {
@@ -82,6 +86,7 @@ public sealed partial class Shell
                 Check(outcomes["MiniLM"]=="Cancelled" && Citations.Text=="");
             }
             await Search(local);
+            if (local) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Contains("Keywords"));
             Check(Citations.Text.Contains("08:30"));
             await Capture("knowledge");
             Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
@@ -112,6 +117,14 @@ public sealed partial class Shell
                 Check(Transcript.Text.Contains("Qwen    MAPLE") && history[0].Contains("tokens") && PartialReply.Text=="");
                 stage="Qwen streaming";
                 Check(frames>=2);
+                stage="bounded follow-up";
+                UseContext.IsChecked=true;
+                Prompt.Text="Repeat the previous word only.";
+                Check(WithContext(Prompt.Text,out var count).Contains("Assistant: MAPLE") && count==1);
+                await Respond(true);
+                Check(turns.Count==2 && history[0].Contains("Prior turns: 1") && history[0].Contains("First sentence"));
+                Check(turns[0].Contains("Assistant: MAPLE"));
+                Check(WithContext(new string('x',360),out count).Length==360 && count==0);
             }
             await Capture("chat");
             Go(3);
@@ -146,8 +159,11 @@ public sealed partial class Shell
             Check(outcomes.Count==(local ? 4 : 0) && Metrics.Text.Contains("Cancelled"));
             stage="starter previews and exports";
             Go(7);
-            Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs"));
+            Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs") && Guide.Text.Contains("cites Notice 1"));
             await Capture("developer");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            await Capture("developer-narrow");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
             Framework.SelectedIndex=2;
             Check(!SaveGuide.IsEnabled && Guide.Text=="");
             Capability.SelectedIndex=1;
@@ -182,7 +198,7 @@ public sealed partial class Shell
             await Capture("settings");
             ClearSession();
             Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
-            Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && source==null && Prompt.Text=="" && VisionResult.Text=="");
+            Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
             stage="residual scratch warning";
             await CheckLockedScratch();
             Environment.ExitCode=0;

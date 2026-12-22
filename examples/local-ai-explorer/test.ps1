@@ -11,10 +11,10 @@ if (!$process.WaitForExit($(if ($RunLocal) {390000} else {45000}))) {
     throw 'Explorer smoke timed out'
 }
 if ($process.ExitCode -ne 0) { throw "Explorer smoke failed ($($process.ExitCode)). See failure.txt if present." }
-$pages=@('home','knowledge','chat','vision','models','performance','settings','developer')
+$pages=@('home','knowledge','chat','vision','models','performance','settings','developer','developer-narrow')
 if ($RunLocal) { $pages+='classification' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"
     if ($image.LastWriteTimeUtc -lt $start -or $image.Length -lt 1024) { throw "Missing capture: $page" }
 }
-"PASS: seven WinUI pages, synthetic import, cross-boundary citations, deletion, cancellation, navigation and clear during drafts, recovery, worker cleanup and residual warning, history and manual mode. File checks, Qwen streaming, MiniLM, MobileNet and ViT-GPT-2 requested: $RunLocal"
+"PASS: eight WinUI pages, starter previews and exports, synthetic collection, cross-boundary citations, deletion, cancellation, navigation and clear during drafts, recovery, worker cleanup and residual warning, history and manual mode. File checks, Qwen streaming and follow-up, MiniLM, MobileNet and ViT-GPT-2 requested: $RunLocal"

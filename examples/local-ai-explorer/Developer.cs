@@ -32,6 +32,18 @@ public sealed partial class Shell
         };
         var build = framework == "winui" ? "./winai build --project $app --feed (Resolve-Path ./examples/winui-local-ai/.local/feed).Path --apply\n" : "";
         var command = $"./winai new {goal} --framework {framework} --destination $app";
+        var check = (framework,goal) switch {
+            ("electron",_) => "The built-in question should return ‘Printing is on level two’. Search for parking and expect no match.",
+            ("dotnet","chat") => "The offline greeting should begin with ‘Welcome!’.",
+            ("dotnet","knowledge") => "The returns answer should start with ‘Source: [A] Returns’.",
+            ("dotnet","vision") => "The known fixture label should begin with ‘Red’. This is not a prediction.",
+            ("dotnet",_) => "The printing query should return ‘[B] Printing’.",
+            (_,"knowledge") => "Ask about hours. Verify that the answer cites Notice 1.",
+            (_,"vision") => "Switch to Back door and check for a red label.",
+            (_,"ocr") => "Switch to Back door and expect EXIT. This uses fixed masks, not general OCR.",
+            (_,"chat") => "Ask about returns and check for the blue box.",
+            _ => "Search for printing returns and expect two notices. Search for potato and expect no match."
+        };
         var live = runtime == "Ollama";
         var launch = live ? """
             Optional after offline tests: independently verify a local-only, non-forwarding service on 127.0.0.1:11434 and an installed model (image-capable for vision or OCR). Review logging. Use synthetic data only. In a fresh shell:
@@ -61,6 +73,8 @@ public sealed partial class Shell
                 {integration}
 
                 The CLI sets capability.txt to {goal}. Test the unchanged starter first, then rerun tests after edits. Smoke checks offline behavior, not model quality.
+
+                Offline acceptance check: {check}
 
                 {launch}
 
@@ -95,7 +109,7 @@ public sealed partial class Shell
                 if ((File.GetAttributes(parent) & (FileAttributes.ReparsePoint | FileAttributes.Offline))!=0) throw new InvalidDataException();
             }
             var stem = parts[^1].Split('.')[0].TrimEnd().ToUpperInvariant();
-            if (stem is "CON" or "AUX" or "PRN" or "NUL" or "CONIN$" or "CONOUT$" ||
+            if (stem is "" or "CON" or "AUX" or "PRN" or "NUL" or "CONIN$" or "CONOUT$" ||
                 (stem.Length==4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")))) throw new InvalidDataException();
             using var writer = new StreamWriter(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None));
             writer.Write(content);

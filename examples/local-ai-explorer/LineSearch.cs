@@ -4,11 +4,13 @@ using System.Linq;
 
 static class LineSearch
 {
-    public static Passage[] Find(Source source, string query)
+    public static Passage[] Find(Source source, string query) => Find(new[] {source},query);
+
+    public static Passage[] Find(IEnumerable<Source> sources, string query)
     {
         var terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        return Matches(source, terms).OrderByDescending(hit => hit.Score)
+        return sources.SelectMany(source => Matches(source, terms)).OrderByDescending(hit => hit.Score)
             .Take(10).Select(hit => hit.Quote).ToArray();
     }
 

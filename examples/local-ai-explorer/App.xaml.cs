@@ -35,7 +35,9 @@ public sealed partial class Shell : Window
     const string Inventory = "Model file check";
     bool discardActivity;
     CancellationTokenSource? active;
-    Source? source;
+    readonly List<Source> sources = [];
+    readonly List<string> turns = [];
+    string selectedModel = "";
     bool closing, closeAfterCleanup;
 
     public Shell()
@@ -61,6 +63,8 @@ public sealed partial class Shell : Window
             Refresh();
         };
         Pages.SizeChanged += (_,e) => {
+            // In minimal navigation the pane toggle overlays the top-left of the content.
+            Heading.Margin = new Thickness(0,e.NewSize.Width < 600 ? 24 : 0,0,0);
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
             StarterChoices.Orientation = e.NewSize.Width < 470 ? Orientation.Vertical : Orientation.Horizontal;
             foreach (var row in new[] {ChatActions,SourceActions,SearchActions})
@@ -70,13 +74,15 @@ public sealed partial class Shell : Window
         Route(Routes,3,"Vision", "Compare labels and captions for a synthetic drawing.");
         OpenSample.Click += (_,_) => {
             Go(2);
-            if (source==null && Draft.Text.Length==0) LoadSample();
-            else Status.Text = "Your source and draft are unchanged. Choose Load sample to replace them.";
+            if (sources.Count==0 && Draft.Text.Length==0) LoadSample();
+            else Status.Text = "Your collection and draft are unchanged. Choose Load sample to add the log.";
         };
         Prompt.Text = "Summarize in one sentence: The morning ferry is delayed. The next crossing leaves at noon.";
         Send.Click += async (_,_) => await Respond(true);
         Extract.Click += async (_,_) => await Respond(false);
         ClearChat.Click += (_,_) => ClearConversation();
+        UseContext.Click += (_,_) => ShowContext();
+        Prompt.TextChanged += (_,_) => ShowContext();
         Sample.Click += (_,_) => LoadSample();
         Paste.Click += (_,_) => UseText();
         Import.Click += async (_,_) => await ImportFile();
@@ -114,9 +120,9 @@ public sealed partial class Shell : Window
 
     void Go(int index) => Nav.SelectedItem = index==6 ? Settings : index==7 ? Developer : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
 
-    void Route(StackPanel host, int index, string title, string detail)
+    void Route(StackPanel host, int index, string title, string detail, string key="")
     {
-        var item = (NavigationViewItem)Nav.MenuItems[index];
+        var item = Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
         var row = new Grid { ColumnSpacing=18 };
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new() { Width = new GridLength(1,GridUnitType.Star) });
@@ -133,7 +139,15 @@ public sealed partial class Shell : Window
         var button = new Button { Content=row, HorizontalAlignment=HorizontalAlignment.Stretch,
             HorizontalContentAlignment=HorizontalAlignment.Stretch, Padding=new Thickness(18,14,18,14) };
         AutomationProperties.SetName(button,$"{title}. {detail}");
-        button.Click += (_,_) => Go(index);
+        button.Click += (_,_) => {
+            selectedModel=key;
+            Go(index);
+            if (key.Length==0) return;
+            var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, "MobileNet"=>Classify, _=>Describe };
+            Status.Text = Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
+                : $"{key} selected. {readiness.GetValueOrDefault(key,"Unchecked")}. Choose {action.Content} when ready.";
+            if (action.IsEnabled) action.Focus(FocusState.Programmatic);
+        };
         host.Children.Add(button);
     }
 
@@ -142,10 +156,11 @@ public sealed partial class Shell : Window
         Latest.Text = history.FirstOrDefault() ?? "No runs yet. Try a task to see its elapsed time here.";
         Metrics.Text = history.Count==0 ? Latest.Text : string.Join("\n\n",history);
         SaveReport.IsEnabled = history.Count>0;
+        ShowContext();
         Transcript.Text = chat.Count==0 ? "Your last ten exchanges will appear here, newest first." : string.Join("\n\n",chat);
         Models.Children.Clear();
         void Model(int index,string key,string label) => Route(Models,index,
-            $"{key}   ·   {readiness.GetValueOrDefault(key,"Unchecked")}   ·   {outcomes.GetValueOrDefault(key,"Not run")}",label);
+            $"{key}{(selectedModel==key ? " (selected)" : "")}   ·   {readiness.GetValueOrDefault(key,"Unchecked")}   ·   {outcomes.GetValueOrDefault(key,"Not run")}",label,key);
         Model(1,"Qwen","Qwen3 1.7B • Short text generation • Foundry cache");
         Model(2,"MiniLM","Sentence embeddings • Local evaluation folder");
         Model(3,"MobileNet","MobileNetV2 • ImageNet classification • Local evaluation folder");
@@ -192,6 +207,7 @@ public sealed partial class Shell : Window
     async Task Run(string name, bool model, Func<CancellationToken,Task<Action>> execute)
     {
         if (active != null || (model && Manual.IsOn)) return;
+        if (model && name!=Inventory) selectedModel=name;
         using var request = new CancellationTokenSource();
         active = request;
         discardActivity = false;
@@ -260,6 +276,26 @@ public sealed partial class Shell : Window
         PartialReply.Visibility = Visibility.Visible;
     }
     record Reply(string Text,int Count,double FirstMs,double TotalMs);
+    string WithContext(string text, out int count)
+    {
+        count=0;
+        if (UseContext.IsChecked!=true) return text;
+        string prefix="";
+        foreach (var turn in turns)
+        {
+            if (turn.Length+prefix.Length+text.Length+6>360 || turn.Length+prefix.Length>200) break;
+            prefix=turn+prefix;
+            count++;
+        }
+        return count==0 ? text : prefix+"User: "+text;
+    }
+
+    void ShowContext()
+    {
+        WithContext(Prompt.Text.ReplaceLineEndings("\n").Trim(),out var count);
+        ContextInfo.Text = UseContext.IsChecked==true ? $"{count} of 2 prior exchanges fit. Only whole turns are included, up to 200 characters." : "Each message stands alone.";
+    }
+
     Task Respond(bool model)
     {
         string text = Prompt.Text.ReplaceLineEndings("\n").Trim();
@@ -269,65 +305,101 @@ public sealed partial class Shell : Window
             return Task.CompletedTask;
         }
         string name = model ? "Qwen" : "First sentence";
+        var input=WithContext(text,out var count);
         return Run(name,model,async token => {
+            var timer=Stopwatch.StartNew();
             int end = text.IndexOfAny(['.','?','!']);
             string answer = end<0 ? text : text[..(end+1)];
+            string comparison="";
             if (model)
             {
+                var baseline=timer.Elapsed.TotalMilliseconds;
+                timer.Restart();
                 var dispatcher = DispatcherQueue;
-                var raw = await Semantic.Run("answer.ps1",JsonSerializer.Serialize(text),TimeSpan.FromSeconds(120),token,
+                var raw = await Semantic.Run("answer.ps1",JsonSerializer.Serialize(input),TimeSpan.FromSeconds(120),token,
                     draft => dispatcher.TryEnqueue(()=>ShowPreview(token,draft)));
                 var reply = JsonSerializer.Deserialize<Reply>(raw) ?? throw new InvalidDataException();
                 if (string.IsNullOrWhiteSpace(reply.Text)) throw new InvalidDataException();
+                timing = $"\nFirst sentence {baseline:N3} ms   ·   Qwen {timer.Elapsed.TotalMilliseconds:N0} ms   ·   Prior turns: {count}";
+                comparison=$"First sentence    {answer}{timing}\n";
                 answer = reply.Text;
-                timing = $"\n{reply.Count} tokens   ·   {reply.FirstMs:N0} ms to first token   ·   {reply.TotalMs:N0} ms generation";
+                timing += $"\n{reply.Count} tokens   ·   {reply.FirstMs:N0} ms to first token   ·   {reply.TotalMs:N0} ms generation";
             }
             return () => {
-                chat.Insert(0,$"You    {text}\n{name}    {answer}");
+                if (model)
+                {
+                    turns.Insert(0,$"User: {text}\nAssistant: {answer}\n");
+                    if (turns.Count>2) turns.RemoveAt(2);
+                }
+                chat.Insert(0,$"You    {text}\n{comparison}{name}    {answer}");
                 if (chat.Count>10) chat.RemoveAt(10);
             };
         });
     }
 
-    void SetSource(Source? value)
+    bool CanAdd()
     {
-        source = value;
-        SourceName.Text = source==null ? "No source selected" : $"{source.Name}   ·   {source.Text.Length:N0} characters";
-        Draft.Text = Query.Text = Citations.Text = "";
+        if (sources.Count<4) return true;
+        Status.Text="Four sources loaded. Clear the collection before adding more.";
+        return false;
+    }
+    void AddSource(Source value)
+    {
+        sources.Add(value with {Path=$"[{sources.Count+1}] {value.Name}"});
+        SourceName.Text = string.Join("\n",sources.Select(s=>$"{s.Name}   ·   {s.Text.Length:N0} characters"));
+        Draft.Text = Citations.Text = "";
     }
     void LoadSample()
     {
-        SetSource(new("Field log.txt",Log));
-        Draft.Text = Log;
+        if (!CanAdd()) return;
+        AddSource(new("Field log.txt",Log));
         Query.Text = "departure";
         Status.Text = "Sample loaded. Find keywords or run MiniLM.";
     }
     void UseText()
     {
         if (string.IsNullOrWhiteSpace(Draft.Text)) { Status.Text = "Paste text first."; return; }
-        SetSource(new("Pasted text",Draft.Text.ReplaceLineEndings("\n")));
+        if (!CanAdd()) return;
+        AddSource(new("Pasted text",Draft.Text.ReplaceLineEndings("\n")));
         Status.Text = "Text loaded for this session.";
     }
     Task ImportFile()
     {
         var path = Draft.Text.Trim();
+        if (!CanAdd()) return Task.CompletedTask;
         return Run("File import",false,async token => {
             var file = await Task.Run(()=>Source.Read(path),token);
-            return () => SetSource(file);
+            return () => AddSource(file);
         });
     }
-    void RemoveSource() { SetSource(null); Status.Text = "Session copy, draft and citations cleared."; }
+    void RemoveSource()
+    {
+        sources.Clear();
+        SourceName.Text="No sources added yet.";
+        Draft.Text = Query.Text = Citations.Text = "";
+        Status.Text = "Collection, draft and citations cleared.";
+    }
     Task Search(bool model)
     {
         Citations.Text = "";
         var query = Query.Text.Trim();
-        if (source==null || query.Length==0) { Status.Text = "Load a source and enter a search term."; return Task.CompletedTask; }
-        var passages = model ? source.Passages().Take(129).ToArray() : Array.Empty<Passage>();
+        if (sources.Count==0 || query.Length==0) { Status.Text = "Load a source and enter a search term."; return Task.CompletedTask; }
+        var snapshot=sources.ToArray();
+        var passages = model ? snapshot.SelectMany(s=>s.Passages()).Take(129).ToArray() : Array.Empty<Passage>();
         if (model && passages.Length>128) { Status.Text = "More than 128 passages. Use keywords or import a shorter selection."; return Task.CompletedTask; }
         return Run(model ? "MiniLM" : "Keywords",model,async token => {
-            var matches = model ? await Semantic.Rank(passages,query,token) : LineSearch.Find(source,query);
-            return () => Citations.Text = matches.Length==0 ? "No match. Try another word." :
+            static string Quotes(Passage[] matches) => matches.Length==0 ? "No match. Try another word." :
                 string.Join("\n\n",matches.Select(p=>$"{p.Citation}\n{p.Text}"));
+            var timer=Stopwatch.StartNew();
+            var keywords=await Task.Run(()=>LineSearch.Find(snapshot,query),token);
+            token.ThrowIfCancellationRequested();
+            if (!model) return () => Citations.Text=Quotes(keywords);
+            var manualMs=timer.Elapsed.TotalMilliseconds;
+            timer.Restart();
+            var ranked=await Semantic.Rank(passages,query,token);
+            var workerMs=timer.Elapsed.TotalMilliseconds;
+            timing=$"\nKeywords {manualMs:N2} ms   ·   MiniLM {workerMs:N0} ms";
+            return () => Citations.Text=$"MiniLM   ·   {workerMs:N0} ms\n{Quotes(ranked)}\n\nKeywords   ·   {manualMs:N2} ms\n{Quotes(keywords)}";
         });
     }
 
@@ -335,6 +407,7 @@ public sealed partial class Shell : Window
     {
         VisionResult.Text = "";
         bool clock = Choice.SelectedIndex==0;
+        var timer=Stopwatch.StartNew();
         var rgb = Drawing.Pixels(clock);
         var bitmap = new WriteableBitmap(224,224);
         var bgra = new byte[224*224*4];
@@ -344,12 +417,15 @@ public sealed partial class Shell : Window
             bgra[j]=rgb[i+2]; bgra[j+1]=rgb[i+1]; bgra[j+2]=rgb[i]; bgra[j+3]=255;
             if (rgb[i]>rgb[i+1]*2 && rgb[i]>rgb[i+2]*2) red++;
         }
+        pixelMs=timer.Elapsed.TotalMilliseconds;
         using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(bgra);
         bitmap.Invalidate();
         Preview.Source = bitmap;
         AutomationProperties.SetName(Preview,clock ? "Black and white clock showing three o’clock" : "Red stop sign against a blue sky");
-        Pixels.Text = $"Pixel check   ·   {red/(224.0*224):P1} predominantly red   ·   No model";
+        Pixels.Text = $"Pixel check   ·   {red/(224.0*224):P1} predominantly red   ·   {pixelMs:N2} ms without a model";
     }
+
+    double pixelMs;
 
     Task Analyze(bool caption)
     {
@@ -357,18 +433,23 @@ public sealed partial class Shell : Window
         VisionResult.Text = "";
         string name = caption ? "ViT–GPT-2" : "MobileNet";
         return Run(name,true,async token => {
+            var timer=Stopwatch.StartNew();
             var raw = (await Semantic.Run(caption ? "caption.ps1" : "vision.ps1",input,TimeSpan.FromSeconds(60),token)).Trim();
             var output = caption ? JsonSerializer.Deserialize<string>(raw.Split('\n').Last()) : raw;
             if (string.IsNullOrWhiteSpace(output)) throw new InvalidDataException();
-            return () => VisionResult.Text = $"{name}\n{output}";
+            var workerMs=timer.Elapsed.TotalMilliseconds;
+            timing=$"\nPixel check {pixelMs:N2} ms   ·   {name} {workerMs:N0} ms";
+            return () => VisionResult.Text = $"{name}   ·   {workerMs:N0} ms\n{output}";
         });
     }
 
-    void ClearConversation() { Stop(); HidePreview(); chat.Clear(); Prompt.Text = ""; Refresh(); Status.Text = "Conversation cleared."; }
+    void ClearConversation() { Stop(); HidePreview(); chat.Clear(); turns.Clear(); Prompt.Text = ""; Refresh(); Status.Text = "Conversation cleared."; }
     void ClearActivity() { history.Clear(); outcomes.Clear(); Refresh(); Status.Text = "Activity cleared."; }
     void ClearSession()
     {
         discardActivity = true;
+        selectedModel="";
+        UseContext.IsChecked=false;
         ReportPath.Text = GuidePath.Text = "";
         readiness.Clear(); CheckedAt.Text = "";
         ClearConversation(); ClearActivity(); RemoveSource(); Choice.SelectedIndex=0; Draw();
