@@ -4,6 +4,10 @@ Use the fewest routes that satisfy the whole application. For each task × targe
 
 ## Eliminate first
 
+"Use only X" fixes the provider through fallback and recovery. "Prefer X" leaves alternatives open. "No service" excludes a required daemon even on loopback. If the required route fails, report why and offer manual operation or unavailable, not another engine. Parity doesn't veto a mandated switch.
+
+Implement a deterministic rule without a model. Match approved totals by record, currency and revision. Flag missing, conflicting or proposed values. If a model is also required, separate candidate extraction from authoritative validation; resolve contradictions before editing.
+
 | Hard condition | Decisive check |
 |---|---|
 | Output, fidelity, language or model | Verify task support in the exact binding and variant. Include geometry, templates, context windows, streaming and tool semantics if required. A chat endpoint alone proves none of these. |

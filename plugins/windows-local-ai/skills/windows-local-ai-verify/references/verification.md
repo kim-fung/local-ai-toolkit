@@ -8,9 +8,17 @@ Use only approved evidence. A missing diagnostic is an unknown, not a reason to 
 4. **Challenge locality.** In an approved sandbox compare empty start, provisioned start and cached restart with external networking denied. Separately review authorized connected observations for attempted traffic, destinations and deferred uploads after reconnect. Include service processes, remote sessions, redirected capture, catalog requests and synced exports. Offline success alone cannot exclude attempted egress. Without suitable observations leave the privacy claim open.
 5. **Check recovery.** Use prearranged fixtures, never damage a working cache. Check missing or incompatible assets, memory pressure and unavailable devices. Expect an actionable error, no retry loop, and at most one approved readiness recheck for transient loss. Only previously qualified, policy-compatible local fallback counts; measure its slowest target. Verify no silent truncation, no retries after cancellation and no repeated tool effects. Mark partial output incomplete. Retest a fresh request after authorized restoration of the known-good revision and current permissions.
 
+## Isolate the failure before tuning
+
+- **Development only:** check installed flags, native payload, unpacked sidecars, account permissions and readiness. Identify the connecting process and stage on first launch.
+- **Second request hangs:** trace admission, open, inference and release. After timeout check descendants, scratch files and reserved slots. Don't kill processes or clear caches.
+- **Plausible but wrong:** compare template, tokens, cutoff, stop reason and displayed text. Pair scenes differing in action; count invented objects separately.
+
 ## Grounded answers
 
 Freeze paired questions and passages. A proposed date is not an approved date: require explicit no-answer, not a guess or an unrelated citation. Change the passage to confirm approval; require the correct date and exact authorized revision and span. Revoke access and repeat, including cached history. Check retrieval, evidence sufficiency and final output separately. Count unsupported answers and missed positives; don't credit timeouts or incomplete generations as abstentions. Report new critical errors even if totals tie.
+
+Compare the full authorized line with the clipped preview. Check chunking, transforms, cutoff and evidence reaching generation. Report conflicting revisions with provenance.
 
 ## Worked example: a Windows ML classifier
 

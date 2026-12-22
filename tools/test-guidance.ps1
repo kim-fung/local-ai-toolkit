@@ -27,6 +27,13 @@ $assertions['references/proof.md'] += @('disconnected first launch','total error
 $assertions['../windows-local-ai-migrate/SKILL.md'] += @('one new critical error stops rollout','staging scratch')
 $assertions['../windows-local-ai-migrate/references/migration.md'] += @('20 MB short','unpacked digests','disconnected first launch, restart')
 $assertions['../windows-local-ai-verify/references/verification.md'] += @('explicit no-answer','authorized revision and span','unsupported answers and missed positives')
+$assertions['SKILL.md'] += @('(?m)^description: .*by meaning.*scanned text.*describe photos','Honor no-model requests','file-level changes','excluded provider on failure or rollback')
+$assertions['references/selection.md'] += @('Use only X.{0,80}fallback and recovery','deterministic rule without a model','candidate extraction from authoritative validation')
+$assertions['references/integration.md'] += @('project integration plan.{0,50}actual files and symbols','test and undo step','Stop before edits for planning only')
+$assertions['references/proof.md'] += @('per-architecture manifest','intended account','descendants exit','scratch files are removed')
+$assertions['../windows-local-ai-migrate/SKILL.md'] += @('explicit migration is a requirement','named change even at parity','don.t substitute or restore an excluded provider')
+$assertions['../windows-local-ai-verify/SKILL.md'] += @('(?m)^description: .*first use slow.*connect offline','earliest decisive mismatch per claim')
+$assertions['../windows-local-ai-verify/references/verification.md'] += @('Second request hangs','reserved slots','invented objects','clipped preview','conflicting revisions with provenance')
 $missing = foreach ($name in $assertions.Keys) {
     $s = Get-Content -LiteralPath (Join-Path $root $name) -Raw
     foreach ($pattern in $assertions[$name]) {

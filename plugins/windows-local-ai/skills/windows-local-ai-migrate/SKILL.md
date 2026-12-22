@@ -1,17 +1,17 @@
 ---
 name: windows-local-ai-migrate
-description: Use for deciding whether to keep or replace an existing Windows local AI provider, implementing a switch, adding a second backend, changing encoders or rolling back. Standalone; no main skill needed. Not for new features, placement diagnosis alone or unrelated edits.
+description: Use for Windows local AI migration. Should we keep Ollama? Replace a provider, remove a service, add a second backend, change encoders, rebuild an index or roll back a switch. Standalone. Not for new features, placement diagnosis alone or unrelated edits.
 ---
 
 # Change providers without losing a working feature
 
-Own comparison, implementation evidence and rollback. "Should we switch?" ends with advice. If no gap exists, recommend retention and stop before loading recipes. A plan ends with acceptance criteria. For requested edits, explain the reason and test, then make only the authorized reversible change. A successful trial never authorizes shipping, removing the incumbent or changing defaults.
+"Should we switch?" ends with advice. If no gap exists, recommend retention and stop before loading recipes. An explicit migration is a requirement, not a comparison. Plan the named change even at parity. For requested edits explain the test and implement reversibly. A trial never authorizes shipping, removal or default changes.
 
 ## Decide what may change
 
 1. Trace the feature call through registration, deployed flags, target build, lockfiles and installer within permitted project access. Identify the active provider **per operation**, not by package presence. Unknown deployed flag? Keep both possibilities. Separate the observed machine from each supported target and clean, cached and disconnected operation.
 2. Name the gap, user-visible result, unacceptable errors, quality and latency floors and what must stay fixed. Respect the requested destination and exclusions. If decisive, ask one question such as “Can the model change after updates, or must every install reproduce this revision?” Don't ask the user to pick an SDK.
-3. Compare keeping or tuning the incumbent with replacing it or adding one capability. For an open Windows choice consider relevant Microsoft options first and prefer one on comparable fit. Explain the actual trade-offs and any uncertainty. Retain a suitable incumbent absent a concrete gain. A second backend must justify its installation, memory, servicing and support costs. Never substitute another provider silently.
+3. For open choices compare keeping or tuning the incumbent with replacement or one added capability. Prefer an applicable Microsoft option on comparable fit. Explain trade-offs and uncertainty. Retain a suitable incumbent absent a concrete gain. Account for installation, memory, servicing and support costs of a second backend. Never substitute another provider silently.
 4. For each target, qualify output and semantics, binding and native dependencies, OS, architecture, identity, device, region, release channel, model and processor revision, rights, provisioning, offline behavior and fallback. Mark each satisfied, violated, conditional or unknown with evidence and a retest condition. Exclude conflicts. Unknown hard requirements block release. No experimental path in production; even a development trial requires explicit approval, eligible test devices and test data only.
 
 ## Preserve boundaries

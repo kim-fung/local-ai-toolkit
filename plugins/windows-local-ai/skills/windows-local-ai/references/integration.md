@@ -1,16 +1,16 @@
 # Integrate into the application
 
-Read the relevant path only. Sources checked 2026-12-21. Verify the selected release, binding, region, target and installed artifacts before promising support. With no network, use installed metadata and these scoped checks. If a signature remains uncertain, state what to inspect and stop before guessing the call.
+Sources checked 2026-12-21. Verify release, binding, region, target and installed artifacts. Offline use installed metadata; flag uncertain signatures rather than guessing.
 
 ## Establish a safe change
 
-Trace the feature through registration, flags, workers and tests. Check locks, SDK pins, OS targets, builds and packaging. Capture baseline behavior.
+For a project integration plan cite actual files and symbols from action through registration, flags, worker and output. For each edit give its purpose, dependency, test and undo step. Include lock, installer and asset changes, target assumptions and the project's build and test commands. Separate proposals from observed code. Stop before edits for planning only.
 
 **New project:** confirm stack and destination. Scaffold in an empty directory without implicit restore. Start with one runnable action, a provider interface, a deterministic fake and tests for success, cancellation and missing assets. Document build and run steps. Keep models and private inputs outside source control. Add real inference separately.
 
-1. Keep the existing service boundary. Pin only the required SDK, native payload, model, processor and labels. Use the project's existing dependency manager and lockfile conventions. Review the resulting dependency diff and native files in a **packaged** build on each architecture. Avoid mixing runtime generations.
-2. Record source, revision, integrity, storage, license, update and rollback policy. Ask before downloading; disclose size and whether setup requires connectivity. Stage into temporary storage, verify before activation, retain a valid previous revision where permitted. Support progress, interrupted transfer and explicit repair. Never accept terms for the user.
-3. Load asynchronously outside the UI path; reuse initialized sessions within supported concurrency. Bind output to the active request. On cancel, switch or close, invalidate late results, cancel supported operations and drain outstanding work before releasing buffers and sessions. Bound memory and retry counts. Preserve input on recoverable failure.
+1. Capture baseline behavior. Keep the service boundary. Pin SDK, native payload, model, processor and labels with existing dependency and lock conventions. Check dependency changes and packaged files per architecture. Avoid mixed runtime generations.
+2. Record source, revision, integrity, storage, license, update and rollback policy. Explain setup connectivity, progress and explicit repair. Never accept terms for the user.
+3. Load asynchronously off the UI thread. Reuse sessions within supported concurrency. On cancel, switch or close, invalidate results, cancel supported operations and drain before releasing buffers and sessions. Bound memory and retries. Preserve input on recoverable failure.
 
 ## Choose the boundary already present in the app
 

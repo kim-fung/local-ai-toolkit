@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai-verify
-description: Use for diagnosing existing local AI on Windows, including Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime, Ollama, llama.cpp and LM Studio. Check quality, offline readiness, latency, placement or fallback. Not for implementation, switching or repairs.
+description: Use for diagnosing existing local AI on Windows. Why is first use slow, CPU busy, output wrong or the installed app trying to connect offline? Check placement or fallback in Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime, Ollama, llama.cpp and LM Studio. Not for switching or repairs.
 ---
 
 # Verify an existing inference path (opt-in preview)
@@ -16,8 +16,7 @@ Own the diagnosis. “Does our classifier use the NPU?” calls for evidence. �
 
 ## Test only the authorized scope
 
-Choose the checks below by claim. Stop at the earliest decisive mismatch. Check the active platform and flag. Hand explicit repairs to implementation.
-
+1. **Wrong output:** check artifact identity, raw inputs, inference, decoding and final behavior in order. Pair a failing example with a near match that should pass. Test malformed and held-out inputs. A CLI demo does not qualify the app.
 2. Trace the same request from requested device through selection and assignment to actual execution. Distinguish CPU preprocessing from CPU graph partitions. Report mixed execution, fallback reason and opaque partitions explicitly. Inventory, activity graphs, successful session creation and faster timings cannot establish placement.
 4. Distinguish first use from cached restart. Check attempted egress as well as disconnected operation. Use authorized isolated failure cases only. On cancellation or denial stop; after partial output reconcile side effects before any explicit restart. Require bounded recovery, no duplicate actions, no silent cloud transfer and a usable rest of the app. If a required accelerator is lost, expect unavailable rather than hidden CPU fallback.
 
