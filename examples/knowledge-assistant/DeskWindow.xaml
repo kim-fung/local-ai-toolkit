@@ -1,0 +1,62 @@
+<Window x:Class="Desk.DeskWindow" Title="Knowledge assistant"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <ScrollViewer Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+  <Grid x:Name="Layout" MaxWidth="1210" Padding="26,20" RowSpacing="20" ColumnSpacing="32">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="Rail" Width="310"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <ContentControl x:Name="Manage" HorizontalContentAlignment="Stretch"><StackPanel Spacing="10">
+    <TextBlock Text="Libraries" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+    <TextBlock Text="Creating a library saves copies, paths, indexes and your last 10 questions on this PC, protected by your Windows account." TextWrapping="Wrap"/>
+    <Grid ColumnSpacing="6">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBox x:Name="NameInput" PlaceholderText="New library name" AutomationProperties.Name="New library name" MaxLength="36"/>
+     <Button x:Name="Create" Grid.Column="1" Content="Create"/>
+    </Grid>
+    <StackPanel x:Name="FilesPanel" Spacing="9" Visibility="Collapsed">
+     <ComboBox x:Name="Libraries" Header="Active library" HorizontalAlignment="Stretch"/>
+     <TextBox x:Name="PathInput" Header="Local file path" PlaceholderText="C:\work\events.md" MaxLength="512"/>
+     <TextBlock Text="UTF-8 .txt or .md, up to 256 KB. Import the same path again to update it." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <Button x:Name="Import" Content="Import or update"/>
+     <ComboBox x:Name="Sources" Header="Files" HorizontalAlignment="Stretch"/>
+     <TextBlock x:Name="Location" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+     <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button x:Name="Remove" Content="Remove file"/>
+      <Button x:Name="DeleteMenu" Content="Delete library">
+       <Button.Flyout><Flyout><StackPanel Spacing="10">
+        <TextBlock Text="Delete this library, its copies and questions? Original files stay on disk." MaxWidth="240" TextWrapping="Wrap"/>
+        <Button x:Name="Delete" Content="Confirm deletion"/>
+       </StackPanel></Flyout></Button.Flyout>
+      </Button>
+     </StackPanel>
+     <TextBlock Text="Changing files clears recent questions. Originals are never deleted." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </StackPanel>
+   </StackPanel></ContentControl>
+   <StackPanel x:Name="Reading" Grid.Column="1" Spacing="12">
+    <TextBlock Text="Ask your documents" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
+    <TextBlock Text="Search by topic, or ask “Where is …?”, “When does … start?” or “What is …?” for a direct quote." TextWrapping="Wrap"/>
+    <ContentControl x:Name="Inputs" IsEnabled="False" HorizontalContentAlignment="Stretch"><StackPanel Spacing="8">
+     <TextBox x:Name="Question" MaxLength="200" AutomationProperties.Name="Question or keywords" PlaceholderText="Where is the garden workshop?"/>
+     <CheckBox x:Name="Hybrid" Content="Combine MiniLM with keywords"/>
+     <CheckBox x:Name="Generate" Content="Ask local Qwen to copy the answer"/>
+    </StackPanel></ContentControl>
+    <StackPanel Orientation="Horizontal" Spacing="10">
+     <Button x:Name="Ask" Content="Search and answer" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False"/>
+     <Button x:Name="Cancel" Content="Cancel" IsEnabled="False"/>
+    </StackPanel>
+    <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+    <TextBlock x:Name="Answer" FontSize="21" TextWrapping="Wrap" IsTextSelectionEnabled="True" Visibility="Collapsed"/>
+    <StackPanel x:Name="Evidence" Spacing="8" Visibility="Collapsed">
+     <ComboBox x:Name="Results" Header="Inspect evidence" HorizontalAlignment="Stretch"/>
+     <TextBlock x:Name="Citation" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+     <TextBox x:Name="Preview" AutomationProperties.Name="Source context" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="102" MaxHeight="185"/>
+    </StackPanel>
+    <Grid ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <ComboBox x:Name="History" AutomationProperties.Name="Recent questions" PlaceholderText="Recent questions" HorizontalAlignment="Stretch"/>
+     <Button Grid.Column="1" x:Name="Clear" Content="Clear history"/>
+    </Grid>
+   </StackPanel>
+  </Grid>
+ </ScrollViewer>
+</Window>
