@@ -144,6 +144,34 @@ public sealed partial class Shell
             await Capture("models");
             Go(5); await Capture("performance");
             Check(outcomes.Count==(local ? 4 : 0) && Metrics.Text.Contains("Cancelled"));
+            stage="starter previews and exports";
+            Go(7);
+            Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs"));
+            await Capture("developer");
+            Framework.SelectedIndex=2;
+            Check(!SaveGuide.IsEnabled && Guide.Text=="");
+            Capability.SelectedIndex=1;
+            RuntimeChoice.SelectedIndex=1;
+            Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("WINAI_MODEL"));
+            Framework.SelectedIndex=1;
+            Check(Guide.Text.Contains("Program.cs") && Guide.Text.Contains("new chat --framework dotnet"));
+            RuntimeChoice.SelectedIndex=2;
+            Check(!SaveGuide.IsEnabled && Guide.Text=="");
+            RuntimeChoice.SelectedIndex=0;
+            var export=Path.ChangeExtension(fixture,".md");
+            GuidePath.Text=ReportPath.Text=export;
+            try
+            {
+                Export(GuidePath,Guide.Text,Status);
+                Check(File.ReadAllText(export)==Guide.Text);
+                Export(ReportPath,Metrics.Text,Status);
+                Check(Status.Text.StartsWith("Could not") && File.ReadAllText(export)==Guide.Text);
+                ReportPath.Text=export+".md";
+                Export(ReportPath,Metrics.Text,Status);
+                var report=File.ReadAllText(ReportPath.Text);
+                Check(report.Contains("Cancelled") && !report.Contains("MAPLE") && !report.Contains("dock") && !report.Contains(fixture));
+            }
+            finally { File.Delete(export); File.Delete(export+".md"); }
             stage="privacy";
             Go(6);
             Manual.IsOn=true;
@@ -153,6 +181,7 @@ public sealed partial class Shell
             Check(history.Count==before);
             await Capture("settings");
             ClearSession();
+            Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && source==null && Prompt.Text=="" && VisionResult.Text=="");
             stage="residual scratch warning";
             await CheckLockedScratch();

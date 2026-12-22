@@ -52,7 +52,7 @@ public sealed partial class Shell : Window
         Nav.SelectionChanged += (_,e) => {
             Stop();
             var item = (NavigationViewItem)e.SelectedItem;
-            var index = item == Settings ? 6 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
+            var index = item == Settings ? 6 : item == Developer ? 7 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
             for (int i=0; i<Pages.Children.Count; i++)
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
             Heading.Text = index==0 ? Title : item.Content.ToString();
@@ -62,6 +62,7 @@ public sealed partial class Shell : Window
         };
         Pages.SizeChanged += (_,e) => {
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
+            StarterChoices.Orientation = e.NewSize.Width < 470 ? Orientation.Vertical : Orientation.Horizontal;
             foreach (var row in new[] {ChatActions,SourceActions,SearchActions})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
         };
@@ -90,6 +91,10 @@ public sealed partial class Shell : Window
         StopAndClear.Click += (_,_) => ClearSession();
         VerifyFiles.Click += async (_,_) => await CheckModels();
         ClearRuns.Click += (_,_) => ClearActivity();
+        foreach (var option in new[]{Framework,Capability,RuntimeChoice}) option.SelectionChanged += (_,_) => GenerateGuide();
+        GenerateGuide();
+        SaveGuide.Click += (_,_) => Export(GuidePath,Guide.Text,Status);
+        SaveReport.Click += (_,_) => Export(ReportPath,Metrics.Text,Status);
         ClearAll.Click += (_,_) => ClearSession();
         Manual.Toggled += (_,_) => {
             EnableModels();
@@ -107,7 +112,7 @@ public sealed partial class Shell : Window
         }
     }
 
-    void Go(int index) => Nav.SelectedItem = index==6 ? Settings : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
+    void Go(int index) => Nav.SelectedItem = index==6 ? Settings : index==7 ? Developer : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
 
     void Route(StackPanel host, int index, string title, string detail)
     {
@@ -136,6 +141,7 @@ public sealed partial class Shell : Window
     {
         Latest.Text = history.FirstOrDefault() ?? "No runs yet. Try a task to see its elapsed time here.";
         Metrics.Text = history.Count==0 ? Latest.Text : string.Join("\n\n",history);
+        SaveReport.IsEnabled = history.Count>0;
         Transcript.Text = chat.Count==0 ? "Your last ten exchanges will appear here, newest first." : string.Join("\n\n",chat);
         Models.Children.Clear();
         void Model(int index,string key,string label) => Route(Models,index,
@@ -363,6 +369,7 @@ public sealed partial class Shell : Window
     void ClearSession()
     {
         discardActivity = true;
+        ReportPath.Text = GuidePath.Text = "";
         readiness.Clear(); CheckedAt.Text = "";
         ClearConversation(); ClearActivity(); RemoveSource(); Choice.SelectedIndex=0; Draw();
         Status.Text = "Session data cleared. Your manual mode preference is unchanged.";

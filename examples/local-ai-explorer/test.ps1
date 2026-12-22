@@ -11,7 +11,7 @@ if (!$process.WaitForExit($(if ($RunLocal) {390000} else {45000}))) {
     throw 'Explorer smoke timed out'
 }
 if ($process.ExitCode -ne 0) { throw "Explorer smoke failed ($($process.ExitCode)). See failure.txt if present." }
-$pages=@('home','knowledge','chat','vision','models','performance','settings')
+$pages=@('home','knowledge','chat','vision','models','performance','settings','developer')
 if ($RunLocal) { $pages+='classification' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"

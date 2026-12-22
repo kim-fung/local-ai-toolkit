@@ -1,0 +1,109 @@
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Desk;
+
+public sealed partial class Shell
+{
+    static string Selected(ComboBox box) => (string)((ComboBoxItem)box.SelectedItem).Content;
+
+    void GenerateGuide()
+    {
+        var framework = Selected(Framework);
+        var goal = Selected(Capability);
+        var runtime = Selected(RuntimeChoice);
+        Guide.Text = "";
+        SaveGuide.IsEnabled = false;
+        if (runtime == "ONNX Runtime" || (framework != "winui" && goal == "ocr") ||
+            (framework == "electron" && goal is not ("chat" or "search")))
+        {
+            RouteStatus.Text = runtime == "ONNX Runtime"
+                ? "No ONNX Runtime starter. Explorer’s CPU workers are not bundled. Choose built-in rules or Ollama."
+                : $"No {framework} starter for {goal}. Choose winui or switch to chat or search.";
+            return;
+        }
+
+        var (source, test, integration) = framework switch {
+            "winui" => ("Providers.cs", "Smoke.cs", "Implement IProvider.AnswerAsync in Providers.cs and wire the opt-in handler in App.xaml.cs. Keep Rules available and discard cancelled replies. Requires Windows x64, SDK 11.0.101 and the eight reviewed feed.csv archives."),
+            "dotnet" => ("Program.cs", "", "Move the goal switch and request in Program.cs behind your console command. Pass the question explicitly and preserve the labeled fallback. Requires .NET SDK 9+ with matching runtime and reference pack."),
+            _ => ("desk.cjs", "test.cjs", "Call answer from main.cjs only. Preserve sender checks and the isolated preload. Run tests with Node 22+; they simulate responses without starting Electron.")
+        };
+        var build = framework == "winui" ? "./winai build --project $app --feed (Resolve-Path ./examples/winui-local-ai/.local/feed).Path --apply\n" : "";
+        var command = $"./winai new {goal} --framework {framework} --destination $app";
+        var live = runtime == "Ollama";
+        var launch = live ? """
+            Optional after offline tests: independently verify a local-only, non-forwarding service on 127.0.0.1:11434 and an installed model (image-capable for vision or OCR). Review logging. Use synthetic data only. In a fresh shell:
+
+            ```powershell
+            $env:WINAI_MODEL = Read-Host 'Installed name:tag'
+            pwsh -NoProfile -File "$app/run.ps1" -RunLocal
+            ```
+            Check the model label, not just exit status. A rules fallback is not inference. In WinUI select Ask model.
+            """ : "Run the generated run.ps1 without -RunLocal. The optional service code stays inactive. Rules are not predictions.";
+        RouteStatus.Text = live ? "Optional service integration. Explorer won’t start or contact Ollama." : "Offline rules. No service or model needed.";
+        try
+        {
+            Guide.Text = $"""
+                # {framework} / {goal} / {runtime}
+
+                From a trusted checkout in PowerShell 7, choose a new private local folder outside the checkout. Run one line at a time. Review the preview before --apply. Stop on errors.
+
+                ```powershell
+                $app = Read-Host 'New absolute folder path'
+                {command}
+                {command} --apply
+                ./winai validate --project $app
+                {build}pwsh -NoProfile -File "$app/test.ps1"
+                ```
+
+                {integration}
+
+                The CLI sets capability.txt to {goal}. Test the unchanged starter first, then rerun tests after edits. Smoke checks offline behavior, not model quality.
+
+                {launch}
+
+                ## Starter excerpts (build-time snapshot; generate the complete project with the CLI)
+
+                """ + Excerpt(source) + Excerpt("test.ps1") + (test.Length==0 ? "" : Excerpt(test));
+            SaveGuide.IsEnabled = true;
+        }
+        catch (IOException) { RouteStatus.Text = "Starter files missing. Rebuild Explorer from the trusted checkout."; }
+
+        string Excerpt(string file)
+        {
+            using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream(framework+"/"+file) ?? throw new FileNotFoundException());
+            return $"\n## {file}\n\n```\n{reader.ReadToEnd()}\n```\n";
+        }
+    }
+
+    static void Export(TextBox destination, string content, TextBlock status)
+    {
+        try
+        {
+            var path = destination.Text;
+            if (content.Length==0 || path.Length<6 || !char.IsAsciiLetter(path[0]) || path[1..3]!=":\\" ||
+                path[3..].Contains(':') || path.Contains('/') || !path.EndsWith(".md",StringComparison.OrdinalIgnoreCase) ||
+                new DriveInfo(path[..3]).DriveType!=DriveType.Fixed) throw new InvalidDataException();
+            var parts = path[3..].Split('\\');
+            var parent = path[..3];
+            foreach (var part in parts.SkipLast(1))
+            {
+                if (part.Length==0 || part.EndsWith('.') || part.EndsWith(' ')) throw new InvalidDataException();
+                parent = Path.Combine(parent,part);
+                if ((File.GetAttributes(parent) & (FileAttributes.ReparsePoint | FileAttributes.Offline))!=0) throw new InvalidDataException();
+            }
+            var stem = parts[^1].Split('.')[0].TrimEnd().ToUpperInvariant();
+            if (stem is "CON" or "AUX" or "PRN" or "NUL" or "CONIN$" or "CONOUT$" ||
+                (stem.Length==4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")))) throw new InvalidDataException();
+            using var writer = new StreamWriter(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None));
+            writer.Write(content);
+            status.Text = "Saved a new Markdown file.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            status.Text = "Could not save. Choose a new .md name in an existing, writable local folder without links. Check for a partial file before retrying.";
+        }
+    }
+}

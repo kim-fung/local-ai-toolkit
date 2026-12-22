@@ -21,6 +21,7 @@
             <NavigationViewItemSeparator/>
             <NavigationViewItem Content="Models" Icon="AllApps" AccessKey="M"/>
             <NavigationViewItem Content="Performance" Icon="Clock" AccessKey="P"/>
+            <NavigationViewItem x:Name="Developer" Content="Developer" Icon="Edit" AccessKey="D"/>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
             <NavigationViewItem x:Name="Settings" Content="Privacy &amp; settings" Icon="Setting" AccessKey="S"/>
@@ -106,15 +107,36 @@
                         <StackPanel Spacing="12">
                             <TextBlock Style="{StaticResource Note}" Text="Wall time includes verification, startup, model loading and cleanup. Qwen also reports generation timing. Last 20 attempts, newest first."/>
                             <Button x:Name="ClearRuns" Content="Clear activity"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Export only the attempts below. No prompts, paths, replies or sources. Choose a private, unsynced folder. Existing files stay untouched."/>
+                            <TextBox x:Name="ReportPath" Header="New report (.md)" PlaceholderText="C:\work\session.md"/>
+                            <Button x:Name="SaveReport" Content="Save report"/>
                             <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
                             <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>
                             <TextBlock TextWrapping="Wrap" Text="No account, cloud inference or automatic model checks. Model buttons start a separate process for that request only. Text travels through local pipes, not command arguments."/>
-                            <TextBlock TextWrapping="Wrap" Text="Prompts, source text, replies and timings stay in session memory. Closing clears the session. Model files and worker binaries are staged in .local and may remain after a crash."/>
+                            <TextBlock TextWrapping="Wrap" Text="Closing clears session memory. Only Save report writes activity and timings. Save guide writes starter instructions and code, never session inputs. Clearing the session won’t delete exports. Worker assets in .local may remain after a crash."/>
                             <ToggleSwitch x:Name="Manual" Header="Manual tools only"/>
                             <TextBlock Style="{StaticResource Note}" Text="Disable all model buttons for this session. You can still extract a sentence, search text and inspect pixels."/>
                             <Button x:Name="ClearAll" Content="Clear all session data"/>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource Note}" Text="Preview a starter with integration steps, source and tests. Nothing runs or writes until you choose to save the guide or run commands yourself."/>
+                            <StackPanel x:Name="StarterChoices" Orientation="Horizontal" Spacing="12">
+                                <ComboBox x:Name="Framework" Header="Framework" SelectedIndex="0">
+                                    <ComboBoxItem Content="winui"/><ComboBoxItem Content="dotnet"/><ComboBoxItem Content="electron"/>
+                                </ComboBox>
+                                <ComboBox x:Name="Capability" Header="Task" SelectedIndex="0">
+                                    <ComboBoxItem Content="knowledge"/><ComboBoxItem Content="chat"/><ComboBoxItem Content="search"/><ComboBoxItem Content="vision"/><ComboBoxItem Content="ocr"/>
+                                </ComboBox>
+                                <ComboBox x:Name="RuntimeChoice" Header="Runtime" SelectedIndex="0">
+                                    <ComboBoxItem Content="Built-in rules"/><ComboBoxItem Content="Ollama"/><ComboBoxItem Content="ONNX Runtime"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <TextBlock x:Name="RouteStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBox x:Name="Guide" Header="Markdown preview" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                            <TextBox x:Name="GuidePath" Header="New guide in a private, unsynced folder (.md)" PlaceholderText="C:\work\starter.md"/>
+                            <Button x:Name="SaveGuide" Content="Save guide" Style="{ThemeResource AccentButtonStyle}"/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
