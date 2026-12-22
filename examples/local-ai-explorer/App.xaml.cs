@@ -52,6 +52,11 @@ public sealed partial class Shell : Window
             Stop();
         };
         Closed += (_,_) => { closing = true; active?.Cancel(); };
+        // The viewer centers by desired width, but stretches the frame to MaxWidth.
+        // Request the arranged width on Knowledge so short notes cannot shift its inputs.
+        void SizeKnowledge() => PageFrame.Width = Pages.Children[2].Visibility==Visibility.Visible && Scroll.ActualWidth>0
+            ? Math.Min(Scroll.ActualWidth,PageFrame.MaxWidth) : double.NaN;
+        Scroll.SizeChanged += (_,_) => SizeKnowledge();
         Nav.SelectionChanged += (_,e) => {
             Stop();
             dismissClear?.Invoke();
@@ -59,6 +64,7 @@ public sealed partial class Shell : Window
             var index = item == Settings ? 6 : item == Developer ? 7 : item == Lab ? 8 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
             for (int i=0; i<Pages.Children.Count; i++)
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
+            SizeKnowledge();
             Heading.Text = index==0 ? Title : item.Content.ToString();
             Scroll.ChangeView(null,0,null,true);
             if (active==null) Status.Text = Manual.IsOn ? "Manual tools only   •   Models disabled in settings." : Ready;

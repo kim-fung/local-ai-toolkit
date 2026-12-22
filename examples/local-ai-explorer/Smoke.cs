@@ -56,6 +56,7 @@ public sealed partial class Shell
             await CheckStaleDrafts();
             stage = "file";
             Go(2);
+            await CheckKnowledgeBounds("first entry",true);
             Draft.Text = "Pending draft";
             await ImportFile();
             Check(sources.Count==0 && Status.Text.StartsWith("Enter a local"));
@@ -126,11 +127,14 @@ public sealed partial class Shell
             if (local) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Detail.Contains("Keywords"));
             Check(Citations.Text.Contains("08:30"));
             await Capture("knowledge");
+            await CheckKnowledgeBounds("populated",true);
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
             await Capture("knowledge-narrow");
+            await CheckKnowledgeBounds("resize narrow",false);
             await Click(Delete);
             Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
             await Capture("knowledge-confirm");
+            await CheckKnowledgeBounds("confirm narrow",false);
             await Click(KeepCollection);
             foreach (var (index,page) in new[] { (0,"home"),(3,"vision"),(4,"models"),(6,"settings") })
             {
@@ -138,7 +142,13 @@ public sealed partial class Shell
                 await Capture(page+"-narrow");
             }
             Go(2);
+            await CheckKnowledgeBounds("reenter narrow",false);
             AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
+            await CheckKnowledgeBounds("resize wide",true);
+            Go(0);
+            await Task.Delay(400);
+            Go(2);
+            await CheckKnowledgeBounds("reenter wide",true);
             Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
             stage="cancel late response";
             bool stale=false;
@@ -554,6 +564,22 @@ public sealed partial class Shell
                     File.Delete(file!);
                     Directory.Delete(Path.GetDirectoryName(file!)!);
                 }
+            }
+        }
+
+        async Task CheckKnowledgeBounds(string step,bool wide)
+        {
+            await Task.Delay(400);
+            double X(FrameworkElement element) => element.TransformToVisual(Nav).TransformPoint(new()).X;
+            var left=X(Scroll);
+            var right=left+Scroll.ViewportWidth;
+            stage=$"Knowledge {step}: scale={Nav.XamlRoot.RasterizationScale} viewport={left}..{right}";
+            Check(AppWindow.Size.Width==(wide ? 1100 : 480) && Scroll.HorizontalOffset==0);
+            foreach (var field in new[] { Draft,SourcePath,Query })
+            {
+                var x=X(field);
+                stage+=$" {field.Name}={x}..{x+field.ActualWidth}";
+                Check(field.ActualWidth>0 && x>=left && x+field.ActualWidth<=right);
             }
         }
 

@@ -29,7 +29,7 @@
         </NavigationView.FooterMenuItems>
         <Grid RowDefinitions="*,Auto">
             <ScrollViewer x:Name="Scroll" HorizontalContentAlignment="Stretch">
-                <Grid MaxWidth="850">
+                <Grid x:Name="PageFrame" MaxWidth="850">
                 <StackPanel Padding="36,30,36,32" Spacing="16">
                     <TextBlock x:Name="Heading" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
                     <Grid x:Name="Pages">
