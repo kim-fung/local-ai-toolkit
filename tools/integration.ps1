@@ -6,7 +6,7 @@ function Get-ChangeId([string]$Text) {
 
 function Invoke-Integration {
     param([string]$Action,[string]$Capability,[string]$Project,[switch]$InspectProject,
-          [switch]$Integrate,[switch]$Plan,[switch]$Apply,[string]$ExpectedPlan,[switch]$Undo)
+          [switch]$Integrate,[switch]$Plan,[switch]$Apply,[string]$ExpectedPlan,[switch]$Undo,[ref]$Change)
     if ($Action -eq 'analyze') {
         Show-ProjectSummary (Read-ProjectSummary $Project)
         return
@@ -43,10 +43,14 @@ function Invoke-Integration {
     }
     $info=Read-ProjectSummary $Project
     Show-ProjectSummary $info
-    $goals[$Capability]
-    if ($info.Providers.Count) { 'Trace the existing provider and retain it when suitable. Do not assume a cloud or local endpoint from a package name.' }
-    'Keep the app service boundary. Test a known answer, no answer, interrupted request and missing assets on a clean disconnected launch and restart.'
-    'Reject a new critical error, unexpected network use or a missed resource budget. Restore the previous route and verify known output offline.'
+    if ($Undo) {
+        'Restore the previous caller first. After removal, verify its original behavior offline and keep the backup.'
+    } else {
+        $goals[$Capability]
+        if ($info.Providers.Count) { 'Trace the existing provider and retain it when suitable. Do not assume a cloud or local endpoint from a package name.' }
+        'Keep the app service boundary. Test a known answer, no answer, interrupted request and missing assets on a clean disconnected launch and restart.'
+        'Reject a new critical error, unexpected network use or a missed resource budget. Restore the previous route and verify known output offline.'
+    }
     if (!$source -or ((!$info.CanAdd -or ($Capability -ne 'search' -and !$info.ModernSyntax)) -and !$Undo)) {
         'Advice only: no supported automatic edit. Review the host entry point and use a separate companion if needed.'
         if ($Action -eq 'add') { throw 'This manifest is not eligible for automatic integration.' }
@@ -103,6 +107,13 @@ function Invoke-Integration {
         else { 'Import find from ./WinAiSearch/local-search.mjs in your existing search action. Await find(query, passages).' }
     }
     $id=Get-ChangeId (ConvertTo-Json -Compress -InputObject @("winai-$Capability-1",$operation,$info.Root,$info.ManifestName,$info.Digest,$leaf,$hash,$archive))
+    if ($PSBoundParameters.ContainsKey('Change')) {
+        $Change.Value=[ordered]@{
+            planId=$id;operation=$operation;manifestPath=(Join-Path $info.Root $info.ManifestName)
+            manifestSha256=$info.Digest;adapterPath=(Join-Path $folder $leaf);adapterSha256=$hash
+            backupPath=$(if ($Undo) { $archive } else { $null })
+        }
+    }
     "Plan ID: $id"
     if (!$Apply) {
         $flags=if ($Undo) { '--integrate --undo' } else { '--integrate' }

@@ -97,6 +97,8 @@ For a new Windows desktop project, use `./winai guide -Goal winui`. To print a [
 
 `--json` on `analyze`, `plan` and `add ... --integrate --plan` emits a `winai-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages` on success. On an inspection or planning failure (exit 1), read `error` and expect a null `planId`. Syntax errors (exit 2) still go to stderr. A null ID cannot authorize an edit. Keep the record private because it can include paths. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
 
+For an eligible integration plan, read `change.operation` (`create` or `remove`), `change.manifestPath`, `change.manifestSha256`, `change.adapterPath`, `change.adapterSha256` and `change.backupPath` directly. The backup path is null on creation. `change.planId` matches the top-level ID. Advice without an edit has no change object. Do not parse display messages or turn a successful preview into an automatic write.
+
 `diagnose` suggests the next check without running it. Select `setup` (default), `assets`, `quality`, `speed` or `skill` with `-Issue`. For example, separate a retrieval miss from an incorrect generated answer before changing models.
 
 ## Match a model to a task

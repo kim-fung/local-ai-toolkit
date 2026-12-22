@@ -50,6 +50,8 @@ The plan binds operation, canonical path, manifest name and digest, adapter name
 
 ## 3. Connect the existing search action
 
+**Using chat instead?** Replace `search` with `chat` throughout, including undo. From an ES module in the Node project root, `import { reply } from './WinAiChat/local-chat.mjs'` and try `await reply('Status?', { manual: 'Check the queue.' })`. This uses an explicit manual response. For server sessions and cancellation see the [local queue example](../examples/local-chat/README.md).
+
 Use a stable list of passages the current reader may access. The return value is a zero-based index; zero is a valid answer. Null means no match. Show the passage as evidence, check permissions again before display and keep exact lookup available.
 
 ```csharp

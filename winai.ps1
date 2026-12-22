@@ -163,7 +163,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
             } elseif (!$entry.PSIsContainer -and !($entry.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Offline)) -and !$entry.LinkType) {
                 if ($entry.Length -ne $asset.bytes) {
                     $result.status='size_mismatch'
-                    $result.next="Expected $($asset.bytes) bytes. Check the export and restore a complete approved copy before retrying."
+                    $result.next="Do not run this file. Expected $($asset.bytes) bytes. Compare the $($asset.name) pin in models list --json and restore the approved revision."
                 } else {
                     $result.status='unavailable'
                     $result.next='Ensure the file is readable and stable, then retry.'
@@ -171,7 +171,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
                         Assert-Asset $asset $file
                         $result.status='verified'
                         $result.verified=$true
-                        $result.next='Graph bytes match. Verify companion files separately and review terms before use.'
+                        $result.next='Graph bytes match. Runtime and target compatibility are unchecked. Verify companion files and review terms before use.'
                         $code=0
                     } catch {
                         if ($_.Exception.Message -like 'Wrong digest:*') {
@@ -329,11 +329,10 @@ try {
         . "$PSScriptRoot/tools/starter.ps1"
         . "$PSScriptRoot/tools/inspect-project.ps1"
         . "$PSScriptRoot/tools/integration.ps1"
-        $lines=@(Invoke-Integration -Action $command -Capability $capability @options)
+        $change=$null
+        $lines=@(Invoke-Integration -Action $command -Capability $capability -Change ([ref]$change) @options)
         if ($jsonOutput) {
-            $id=$null
-            foreach ($line in $lines) { if ($line -cmatch '^Plan ID: ([A-F0-9]{64})$') { $id=$Matches[1] } }
-            [ordered]@{schema='winai-preview-1';command=$command;capability=$capability;inspected=[bool]($options.InspectProject -or $options.Integrate);planId=$id;messages=$lines} | ConvertTo-Json -Compress
+            [ordered]@{schema='winai-preview-1';command=$command;capability=$capability;inspected=[bool]($options.InspectProject -or $options.Integrate);planId=$change.planId;messages=$lines;change=$change} | ConvertTo-Json -Compress
         } else { $lines }
         exit 0
     }

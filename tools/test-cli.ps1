@@ -26,6 +26,10 @@ function Check-Model([int]$Code,[string]$Status,[string]$Id,[string]$File) {
         $result.readiness -cne 'unknown' -or $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified')) {
         throw "Unexpected model diagnostic for $Status"
     }
+    if (($Status -eq 'size_mismatch' -and $result.next -notmatch 'Do not run.*models list --json') -or
+        ($Status -eq 'verified' -and $result.next -notmatch 'Runtime and target compatibility are unchecked')) {
+        throw "Missing model recovery boundary for $Status"
+    }
     if (!$Id -and ($result.assets.Count -ne 5 -or ($result.assets | Where-Object model -eq minilm).bytes -ne 90405214 -or
         ($result.assets | Where-Object model -eq mobilenetv2).bytes -ne 13964571)) { throw 'Missing manifest pins' }
     $script:cases++

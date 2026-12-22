@@ -166,6 +166,12 @@ Console.WriteLine("reader OK");
         Check 2 'USAGE' ($analyze+'--inspect-markers')
         $id=Check 0 $plan ($change+'--plan')
         if (!$id -or (Test-Path -LiteralPath "$dir/WinAiSearch")) { throw 'Unexpected preview' }
+        $json=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --plan --json | ConvertFrom-Json
+        if ($LASTEXITCODE -or $json.planId -cne $id -or $json.change.planId -cne $id -or $json.change.operation -cne 'create' -or
+            $null -ne $json.change.backupPath -or $json.change.adapterPath -cne [IO.Path]::GetFullPath("$dir/WinAiSearch/$leaf") -or
+            $json.change.manifestPath -cne [IO.Path]::GetFullPath($manifest) -or $json.change.manifestSha256 -cne (Get-FileHash -LiteralPath $manifest).Hash -or
+            $json.change.adapterSha256 -cne (Get-FileHash -LiteralPath "$repo/src/SearchAdapter/$leaf").Hash) { throw 'Wrong structured creation plan' }
+        $count++
         $apply=$change+'--apply'+'--expected-plan'+$id
         [IO.File]::AppendAllText($manifest,"`n")
         Check 1 'Stale' $apply
@@ -176,8 +182,14 @@ Console.WriteLine("reader OK");
         Run-App $language $dir $true
         if ($RunLocal -and $language -eq 'dotnet') { Test-RealEncoder "$dir/WinAiSearch/$leaf" }
         $undo=Check 0 $plan ($change+'--undo'+'--plan')
-        Check 1 'Stale' ($apply+'--undo')
         $file="$dir/WinAiSearch/$leaf"
+        $json=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --undo --plan --json | ConvertFrom-Json
+        if ($LASTEXITCODE -or $json.planId -cne $undo -or $json.change.operation -cne 'remove' -or
+            $json.change.backupPath -cne [IO.Path]::GetFullPath("$dir-winai-removed-1") -or
+            $json.change.adapterSha256 -cne (Get-FileHash -LiteralPath $file).Hash -or
+            $json.messages -match 'Compare a pinned|Trace the existing provider') { throw 'Wrong structured removal plan' }
+        $count++
+        Check 1 'Stale' ($apply+'--undo')
         $old=[IO.File]::ReadAllBytes($file)
         [IO.File]::AppendAllText($file,'// personal change')
         $rollback=$change+'--undo'+'--apply'+'--expected-plan'+$undo
