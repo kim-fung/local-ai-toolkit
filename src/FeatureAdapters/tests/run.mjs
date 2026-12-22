@@ -39,6 +39,16 @@ const tests = {
     const rows = ['Blue', 'Blue sky'];
     const hit = { index: 1, quote: 'Blue sky' };
     assert.deepEqual(await cite('SKY blue', rows), hit);
+    for (const term of ['ΟΣ', 'ος', 'οσ']) {
+      assert.deepEqual(await cite(term, ['ΟΣΑ']), { index: 0, quote: 'ΟΣΑ' });
+    }
+    const stop = new AbortController();
+    const duringCopy = ['x'];
+    Object.defineProperty(duringCopy, 0, { get() { stop.abort(); return 'x'; } });
+    await assert.rejects(cite('x', duringCopy, { signal: stop.signal, provider: assert.fail }), { name: 'AbortError' });
+    const queued = new AbortController();
+    setImmediate(() => queued.abort());
+    await assert.rejects(cite('x', Array(4096).fill('x'), { signal: queued.signal, provider: assert.fail }), { name: 'AbortError' });
     assert.equal(await cite('rain', rows), null);
     assert.deepEqual(await cite('sky', rows, { provider: async (q, p) => {
       rows[1] = 'Changed';

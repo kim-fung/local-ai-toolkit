@@ -16,12 +16,21 @@ public static class LocalKnowledge
         cancellation.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         ArgumentNullException.ThrowIfNull(passages);
-        var snapshot = (string[])passages.Clone();
-        foreach (string passage in snapshot) ArgumentException.ThrowIfNullOrWhiteSpace(passage);
+        var snapshot = new string[passages.Length];
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            string passage = passages[i];
+            ArgumentException.ThrowIfNullOrWhiteSpace(passage);
+            snapshot[i] = passage;
+        }
+        cancellation.ThrowIfCancellationRequested();
         if (snapshot.Length == 0) return null;
         if (provider is not null)
         {
-            int? index = await provider(query, Array.AsReadOnly(snapshot), cancellation).ConfigureAwait(false);
+            var view = Array.AsReadOnly(snapshot);
+            cancellation.ThrowIfCancellationRequested();
+            int? index = await provider(query, view, cancellation).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested();
             if (index is null) return null;
             if (index < 0 || index >= snapshot.Length) throw new InvalidOperationException("Invalid citation index.");
@@ -30,9 +39,13 @@ public static class LocalKnowledge
         string[] terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         for (int i = 0; i < snapshot.Length; i++)
         {
+            bool matched = Array.TrueForAll(terms, term =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                return snapshot[i].Contains(term, StringComparison.OrdinalIgnoreCase);
+            });
             cancellation.ThrowIfCancellationRequested();
-            if (Array.TrueForAll(terms, term => snapshot[i].Contains(term, StringComparison.OrdinalIgnoreCase)))
-                return (i, snapshot[i]);
+            if (matched) return (i, snapshot[i]);
         }
         return null;
     }

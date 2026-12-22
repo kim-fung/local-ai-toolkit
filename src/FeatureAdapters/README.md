@@ -48,6 +48,10 @@ Each callback receives the inputs below followed by the caller's `CancellationTo
 | `LocalOcr.cs` / `local-ocr.mjs` | Require a nonblank manual transcription. | nonempty `ReadOnlyMemory<byte>` / `Uint8Array` → nonblank transcript. Keep bytes stable. Host validates image format and size. |
 | `LocalExtraction.cs` / `local-extraction.mjs` | Unique case-sensitive `label: value` line, trimmed; missing, blank or duplicate gives null. | source, trimmed single-line label without colon → exact nonblank substring or null. Presence does not prove the field is correct. |
 
+Knowledge matching uses .NET ordinal ignore-case or Node lowercase with both Greek sigma forms mapped to `σ`. Thus `ΟΣ` matches inside `ΟΣΑ` without altering the returned quote. Neither path promises locale-aware search, Unicode normalization or full case folding. Casing and whitespace rules can differ by runtime; use a shared provider if exact multilingual parity is required.
+
+Knowledge snapshots are copied before any asynchronous yield. Both adapters check cancellation during preprocessing and before provider dispatch. With a signal, Node also yields between batches of 256 passages during validation and matching so queued aborts can run. Cancellation cannot interrupt an individual string operation or atomically prevent a race after the last check; providers must check cancellation themselves.
+
 ## Synthetic verification
 
 From the repository root run `pwsh -NoProfile -File tools/test-feature-adapters.ps1 -BuildFixtures` with Node 18+ and an installed SDK, .NET 8 targeting packs and runtime. Omit the switch for Node only. Tests stage each adapter alone and all five together in temporary directories. No model or real image inference is tested.

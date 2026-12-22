@@ -53,6 +53,8 @@ await Exercise<string>((f, t) => LocalSummarize.SummarizeAsync("A", 1, (_, _, c)
 #if Knowledge
 string[] rows = { "Blue", "Blue sky" };
 Check(await LocalKnowledge.CiteAsync("SKY blue", rows) == (1, "Blue sky"));
+foreach (string term in new[] { "ΟΣ", "ος", "οσ" })
+    Check(await LocalKnowledge.CiteAsync(term, new[] { "ΟΣΑ" }) == (0, "ΟΣΑ"));
 Check(await LocalKnowledge.CiteAsync("rain", rows) is null);
 Check(await LocalKnowledge.CiteAsync("sky", rows, (q, p, _) => {
     rows[1] = "Changed";
