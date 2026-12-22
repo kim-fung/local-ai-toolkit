@@ -28,6 +28,14 @@ Console.WriteLine($"{goal}: {question}");
 if (args[1] == "smoke") {
     var expected = goal switch { "chat" => "Welcome!", "vision" => "Red", "search" => "[B] Printing", _ => "Source: [A] Returns" };
     if (!sample.StartsWith(expected, StringComparison.Ordinal) || Convert.FromBase64String(image)[0] != 137) return 1;
+    string[] invalid = ["null", "[]", "42", "\"text\"", "false", "{}", "{\"response\":null}",
+        "{\"response\":42}", "{\"response\":[]}", "{\"response\":{}}", "{\"response\":false}",
+        "{\"response\":\"  \"}", "{\"response\":\"\\u001b\"}", "{\"response\":\"\\uD800\"}"];
+    foreach (var json in invalid) {
+        if (ReadReply(JsonSerializer.Deserialize<JsonElement>(json)) is not null) return 1;
+    }
+    if (ReadReply(JsonSerializer.Deserialize<JsonElement>("{\"response\":\"Hello\"}")) != "Hello") return 1;
+    Console.WriteLine("PASS: synthetic provider replies");
     Console.WriteLine("PASS: offline sample");
 }
 if (args[1] == "local") {
@@ -47,8 +55,8 @@ if (args[1] == "local") {
                 new { model, prompt, images, stream = false, options = new { num_predict = 96 } });
             result.EnsureSuccessStatusCode();
             var data = await result.Content.ReadFromJsonAsync<JsonElement>();
-            if (data.TryGetProperty("response", out var field) && field.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(field.GetString())) {
-                Console.WriteLine("Local model (unverified): " + new string(field.GetString()!.Where(c => !char.IsControl(c)).ToArray()));
+            if (ReadReply(data) is string reply) {
+                Console.WriteLine("Local model (unverified): " + reply);
                 return 0;
             }
         } catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or System.IO.IOException) { }
@@ -57,3 +65,15 @@ if (args[1] == "local") {
 }
 Console.WriteLine("Sample (no inference): " + sample);
 return 0;
+
+static string? ReadReply(JsonElement data) {
+    if (data.ValueKind != JsonValueKind.Object) return null;
+    try {
+        if (!data.TryGetProperty("response", out var field) || field.ValueKind != JsonValueKind.String) return null;
+        var text = new string(field.GetString()!.Where(c => !char.IsControl(c)).ToArray());
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    } catch (InvalidOperationException) {
+        // A JSON string can contain an undecodable surrogate escape.
+        return null;
+    }
+}
