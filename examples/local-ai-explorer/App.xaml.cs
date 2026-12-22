@@ -31,6 +31,9 @@ public sealed partial class Shell : Window
     const string Ready = "On device   •   Models run only when you choose them.";
     readonly List<string> history = [], chat = [];
     readonly Dictionary<string,string> outcomes = new();
+    Dictionary<string,string> readiness = new();
+    const string Inventory = "Model file check";
+    bool discardActivity;
     CancellationTokenSource? active;
     Source? source;
     bool closing;
@@ -41,13 +44,14 @@ public sealed partial class Shell : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
         Closed += (_,_) => { closing = true; active?.Cancel(); };
         Nav.SelectionChanged += (_,e) => {
+            Stop();
             var item = (NavigationViewItem)e.SelectedItem;
             var index = item == Settings ? 6 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
             for (int i=0; i<Pages.Children.Count; i++)
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
             Heading.Text = index==0 ? Title : item.Content.ToString();
             Scroll.ChangeView(null,0,null,true);
-            Status.Text = Manual.IsOn ? "Manual tools only   •   Models disabled in settings." : Ready;
+            if (active==null) Status.Text = Manual.IsOn ? "Manual tools only   •   Models disabled in settings." : Ready;
             Refresh();
         };
         Pages.SizeChanged += (_,e) => {
@@ -77,6 +81,8 @@ public sealed partial class Shell : Window
         Classify.Click += async (_,_) => await Analyze(false);
         Describe.Click += async (_,_) => await Analyze(true);
         Cancel.Click += (_,_) => Stop();
+        StopAndClear.Click += (_,_) => ClearSession();
+        VerifyFiles.Click += async (_,_) => await CheckModels();
         ClearRuns.Click += (_,_) => ClearActivity();
         ClearAll.Click += (_,_) => ClearSession();
         Manual.Toggled += (_,_) => {
@@ -126,20 +132,38 @@ public sealed partial class Shell : Window
         Metrics.Text = history.Count==0 ? Latest.Text : string.Join("\n\n",history);
         Transcript.Text = chat.Count==0 ? "Your last ten exchanges will appear here, newest first." : string.Join("\n\n",chat);
         Models.Children.Clear();
-        void Model(int index,string key,string label) => Route(Models,index,key + "   ·   " + outcomes.GetValueOrDefault(key,"Not tested"),label);
+        void Model(int index,string key,string label) => Route(Models,index,
+            $"{key}   ·   {readiness.GetValueOrDefault(key,"Unchecked")}   ·   {outcomes.GetValueOrDefault(key,"Not run")}",label);
         Model(1,"Qwen","Qwen3 1.7B • Short text generation • Foundry cache");
         Model(2,"MiniLM","Sentence embeddings • Local evaluation folder");
         Model(3,"MobileNet","MobileNetV2 • ImageNet classification • Local evaluation folder");
         Model(3,"ViT–GPT-2","Caption generation • Local caption assets");
     }
 
-    void EnableModels() => Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
+    Task CheckModels()
+    {
+        readiness.Clear();
+        CheckedAt.Text = "";
+        Refresh();
+        return Run(Inventory,true,async token => {
+            var raw = await Semantic.Run("readiness.ps1","{}",TimeSpan.FromSeconds(60),token);
+            var files = JsonSerializer.Deserialize<Dictionary<string,string>>(raw) ?? throw new InvalidDataException();
+            files["ViT–GPT-2"] = files["Caption"];
+            files.Remove("Caption");
+            if (files.Count!=4 || !new[]{"Qwen","MiniLM","MobileNet","ViT–GPT-2"}.All(files.ContainsKey)) throw new InvalidDataException();
+            return () => {
+                readiness = files;
+                CheckedAt.Text = $"Checked at {DateTime.Now:T}   ·   {files.Values.Count(v=>v=="Files verified")} of 4 sets verified";
+            };
+        });
+    }
+
+    void EnableModels() => VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
 
     void SetBusy(bool running)
     {
-        foreach (var entry in Nav.MenuItems.OfType<NavigationViewItem>()) entry.IsEnabled = !running;
-        Settings.IsEnabled = Scroll.IsEnabled = !running;
-        Cancel.Visibility = Progress.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        Scroll.IsEnabled = !running;
+        StopAndClear.Visibility = Cancel.Visibility = Progress.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = running;
         if (running) Cancel.Focus(FocusState.Programmatic);
     }
@@ -147,6 +171,7 @@ public sealed partial class Shell : Window
     void Stop()
     {
         if (active == null) return;
+        HidePreview();
         Status.Text = "Stopping local work…";
         active.Cancel();
     }
@@ -157,9 +182,10 @@ public sealed partial class Shell : Window
         if (active != null || (model && Manual.IsOn)) return;
         using var request = new CancellationTokenSource();
         active = request;
+        discardActivity = false;
         var previous = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot) as Control;
         SetBusy(true);
-        Status.Text = model ? $"{name}   •   Checking files and running on CPU…" : $"{name}…";
+        Status.Text = name==Inventory ? "Verifying local model files…" : model ? $"{name}   •   Checking files and running on CPU…" : $"{name}…";
         var watch = Stopwatch.StartNew();
         string result = "Failed";
         timing = "";
@@ -175,7 +201,8 @@ public sealed partial class Shell : Window
         catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or use manual tools."; }
         catch (Exception)
         {
-            Status.Text = model ? $"{name} could not finish. Try a shorter input or check Models for local requirements."
+            Status.Text = name==Inventory ? "File check failed. Check PowerShell 7 and the checkout layout, then retry."
+                : model ? $"{name} could not finish. Try a shorter input or check Models for local requirements."
                 : "Could not import. Use a local, unlinked UTF-8 text file or paste its contents.";
         }
         finally
@@ -183,18 +210,34 @@ public sealed partial class Shell : Window
             active = null;
             if (!closing)
             {
-                if (result=="Cancelled") Status.Text = $"{name} cancelled. You can retry.";
-                if (model) outcomes[name] = result;
-                history.Insert(0,$"{DateTime.Now:HH:mm:ss}    {name}    ·    {result}    ·    {watch.Elapsed.TotalMilliseconds:N0} ms{timing}");
-                if (history.Count>20) history.RemoveAt(20);
+                HidePreview();
+                if (!discardActivity)
+                {
+                    if (result=="Cancelled") Status.Text = $"{name} cancelled. You can retry.";
+                    if (model && name!=Inventory) outcomes[name] = result;
+                    history.Insert(0,$"{DateTime.Now:HH:mm:ss}    {name}    ·    {result}    ·    {watch.Elapsed.TotalMilliseconds:N0} ms{timing}");
+                    if (history.Count>20) history.RemoveAt(20);
+                }
+                else Status.Text = "Session cleared. No pending work.";
                 SetBusy(false);
                 Refresh();
-                previous?.Focus(FocusState.Programmatic);
+                if (!request.IsCancellationRequested) previous?.Focus(FocusState.Programmatic);
             }
         }
     }
 
     string timing = "";
+    void HidePreview()
+    {
+        PartialReply.Text = "";
+        PartialReply.Visibility = Visibility.Collapsed;
+    }
+    void ShowPreview(CancellationToken token,string text)
+    {
+        if (closing || token.IsCancellationRequested || active?.Token!=token) return;
+        PartialReply.Text = "Qwen draft   ·   " + text;
+        PartialReply.Visibility = Visibility.Visible;
+    }
     record Reply(string Text,int Count,double FirstMs,double TotalMs);
     Task Respond(bool model)
     {
@@ -210,7 +253,9 @@ public sealed partial class Shell : Window
             string answer = end<0 ? text : text[..(end+1)];
             if (model)
             {
-                var raw = await Semantic.Run("answer.ps1",JsonSerializer.Serialize(text),TimeSpan.FromSeconds(120),token);
+                var dispatcher = DispatcherQueue;
+                var raw = await Semantic.Run("answer.ps1",JsonSerializer.Serialize(text),TimeSpan.FromSeconds(120),token,
+                    draft => dispatcher.TryEnqueue(()=>ShowPreview(token,draft)));
                 var reply = JsonSerializer.Deserialize<Reply>(raw) ?? throw new InvalidDataException();
                 if (string.IsNullOrWhiteSpace(reply.Text)) throw new InvalidDataException();
                 answer = reply.Text;
@@ -298,10 +343,12 @@ public sealed partial class Shell : Window
         });
     }
 
-    void ClearConversation() { chat.Clear(); Prompt.Text = ""; Refresh(); Status.Text = "Conversation cleared."; }
+    void ClearConversation() { Stop(); HidePreview(); chat.Clear(); Prompt.Text = ""; Refresh(); Status.Text = "Conversation cleared."; }
     void ClearActivity() { history.Clear(); outcomes.Clear(); Refresh(); Status.Text = "Activity cleared."; }
     void ClearSession()
     {
+        discardActivity = true;
+        readiness.Clear(); CheckedAt.Text = "";
         ClearConversation(); ClearActivity(); RemoveSource(); Choice.SelectedIndex=0; Draw();
         Status.Text = "Session data cleared. Your manual mode preference is unchanged.";
     }

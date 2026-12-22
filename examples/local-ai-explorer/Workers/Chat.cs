@@ -21,7 +21,8 @@ try
     using var options = new SessionOptions { IntraOpNumThreads = 4, InterOpNumThreads = 1 };
     options.AppendExecutionProvider_CPU();
     using var session = new InferenceSession(Path.Combine(root, "model.onnx"), options);
-    var result = Generate.Complete(session, tokenizer, model.GetProperty("vocab_size").GetInt32(), prompt);
+    var result = Generate.Complete(session, tokenizer, model.GetProperty("vocab_size").GetInt32(), prompt,
+        partialText => Console.WriteLine(JsonSerializer.Serialize(partialText)));
     Console.WriteLine(JsonSerializer.Serialize(new { result.Text, result.Count, result.FirstMs, result.TotalMs }));
     return 0;
 }

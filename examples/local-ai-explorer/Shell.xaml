@@ -62,6 +62,7 @@
                             </StackPanel>
                             <TextBlock Style="{StaticResource Note}" Text="First sentence copies text without using a model."/>
                             <TextBlock Style="{StaticResource Section}" Text="Conversation"/>
+                            <TextBlock x:Name="PartialReply" Visibility="Collapsed" TextWrapping="Wrap" FontSize="16"/>
                             <TextBlock x:Name="Transcript" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
                             <Button x:Name="ClearChat" Content="Clear conversation"/>
                         </StackPanel>
@@ -96,7 +97,9 @@
                             <TextBlock x:Name="VisionResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16" Margin="0,6,0,0"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Availability is checked only when you run a task. Each worker verifies existing files and uses Windows ML on CPU. No downloads or remote fallback."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Verify the four sets of model files on this PC. This reads local files without downloading or running models. Only a task run tests the CPU runtime."/>
+                            <Button x:Name="VerifyFiles" Content="Check local files" Style="{ThemeResource AccentButtonStyle}"/>
+                            <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}"/>
                             <StackPanel x:Name="Models" Spacing="10"/>
                             <TextBlock Style="{StaticResource Note}" Text="If a run fails, check the pinned assets, local disk space, PowerShell 7 and the cached runtime. You can always use the manual tools."/>
                         </StackPanel>
@@ -117,12 +120,13 @@
                 </StackPanel>
                 </Grid>
             </ScrollViewer>
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <StackPanel Spacing="6" VerticalAlignment="Center">
                     <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
                     <ProgressBar x:Name="Progress" Visibility="Collapsed"/>
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="Cancel" Content="Cancel" AccessKey="X" Visibility="Collapsed"/>
+                <Button Grid.Column="2" x:Name="StopAndClear" Content="Clear session" Visibility="Collapsed"/>
             </Grid>
         </Grid>
     </NavigationView>

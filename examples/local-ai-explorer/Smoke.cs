@@ -22,6 +22,7 @@ public sealed partial class Shell
         {
             Check(history.Count==0 && !Manual.IsOn);
             await Capture(stage);
+            await CheckStaleDrafts();
             stage = "file";
             Go(2);
             Draft.Text = "not-a-file";
@@ -72,8 +73,16 @@ public sealed partial class Shell
             {
                 stage="Qwen";
                 Prompt.Text="Write only the word MAPLE. No punctuation.";
+                int frames=0;
+                var property=Microsoft.UI.Xaml.Controls.TextBlock.TextProperty;
+                var observer=PartialReply.RegisterPropertyChangedCallback(property,(_,_)=>{
+                    if (PartialReply.Text.Length>0 && active!=null) frames++;
+                });
                 await Respond(true);
-                Check(Transcript.Text.Contains("Qwen    MAPLE") && history[0].Contains("tokens"));
+                PartialReply.UnregisterPropertyChangedCallback(property,observer);
+                Check(Transcript.Text.Contains("Qwen    MAPLE") && history[0].Contains("tokens") && PartialReply.Text=="");
+                stage="Qwen streaming";
+                Check(frames>=2);
             }
             await Capture("chat");
             Go(3);
@@ -95,19 +104,27 @@ public sealed partial class Shell
             }
             await Capture("vision");
             stage="history";
-            Go(4); await Capture("models");
+            Go(4);
+            Check(readiness.Count==0);
+            if (local)
+            {
+                stage="file readiness";
+                await CheckModels();
+                Check(readiness.Count==4 && readiness.Values.All(v=>v=="Files verified"));
+            }
+            await Capture("models");
             Go(5); await Capture("performance");
             Check(outcomes.Count==(local ? 4 : 0) && Metrics.Text.Contains("Cancelled"));
             stage="privacy";
             Go(6);
             Manual.IsOn=true;
-            Check(!Send.IsEnabled && !Rank.IsEnabled && !Describe.IsEnabled && !Classify.IsEnabled && Find.IsEnabled);
+            Check(!VerifyFiles.IsEnabled && !Send.IsEnabled && !Rank.IsEnabled && !Describe.IsEnabled && !Classify.IsEnabled && Find.IsEnabled);
             int before=history.Count;
             await Run("Blocked test",true,_=>throw new InvalidOperationException());
             Check(history.Count==before);
             await Capture("settings");
             ClearSession();
-            Check(history.Count==0 && chat.Count==0 && source==null && Prompt.Text=="" && VisionResult.Text=="");
+            Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && source==null && Prompt.Text=="" && VisionResult.Text=="");
             Environment.ExitCode=0;
         }
         catch (Exception ex)
@@ -116,6 +133,35 @@ public sealed partial class Shell
             Environment.ExitCode=1;
         }
         finally { File.Delete(fixture); Close(); }
+
+        async Task CheckStaleDrafts()
+        {
+            Go(1);
+            stage="navigate during draft";
+            bool stale=false;
+            var delayed = new TaskCompletionSource<Action>();
+            var work = Run("Draft test",false,_=>delayed.Task);
+            var old = active!.Token;
+            ShowPreview(old,"Provisional");
+            Check(PartialReply.Text.Contains("Provisional"));
+            Go(0);
+            Check(old.IsCancellationRequested && PartialReply.Text=="");
+            delayed.SetResult(()=>stale=true);
+            await work;
+            Go(1);
+            stage="clear during draft";
+            delayed = new TaskCompletionSource<Action>();
+            work = Run("Clear test",false,_=>delayed.Task);
+            ShowPreview(old,"Obsolete");
+            Check(PartialReply.Text=="");
+            var current=active!.Token;
+            ShowPreview(current,"New draft");
+            ClearSession();
+            ShowPreview(current,"Late draft");
+            delayed.SetResult(()=>stale=true);
+            await work;
+            Check(!stale && history.Count==0 && PartialReply.Text=="" && Prompt.Text=="" && chat.Count==0);
+        }
     }
 
     async Task Capture(string page)

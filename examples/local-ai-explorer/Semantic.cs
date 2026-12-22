@@ -25,30 +25,50 @@ static class Semantic
     }
 
     internal static async Task<string> Run(string script, string json, TimeSpan timeout, CancellationToken lifetime,
-        Action<int, int>? probe = null)
+        Action<string>? preview = null)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         limit.CancelAfter(timeout);
         var token = limit.Token;
         // Await job disposal and scratch cleanup before allowing another request.
-        return await Task.Run(() => Exchange(script, json, probe, token), token).ConfigureAwait(false);
+        return await Task.Run(() => Exchange(script, json, preview, token), token).ConfigureAwait(false);
     }
 
-    static async Task<string> Drain(StreamReader stream, CancellationToken token)
+    static async Task<string> Drain(StreamReader stream, CancellationToken token, Action<string>? preview = null)
     {
         // 128 scores fit well below this cap. Reject excessive output on either pipe.
         var buffer = new char[16385];
-        int used = 0;
+        int used = 0, start = 0, frames = 0;
+        string? final = null;
         while (used < buffer.Length)
         {
             int read = await stream.ReadAsync(buffer.AsMemory(used), token).ConfigureAwait(false);
-            if (read == 0) return new string(buffer, 0, used);
+            if (read == 0)
+            {
+                if (preview == null) return new string(buffer, 0, used);
+                if (start != used || final == null || frames==0) throw new InvalidDataException();
+                return final;
+            }
+            // Only chat uses JSON lines: bounded string snapshots, then one result object.
+            if (preview != null)
+                for (int i=used; i<used+read; i++)
+                {
+                    if (buffer[i]!='\n') continue;
+                    var line = new string(buffer,start,i-start).TrimEnd('\r');
+                    start = i+1;
+                    if (final != null) throw new InvalidDataException();
+                    if (line.StartsWith('{')) { final = line; continue; }
+                    var text = JsonSerializer.Deserialize<string>(line);
+                    if (++frames>64 || string.IsNullOrEmpty(text) || text.Any(c=>c<' ' || c>'~')) throw new InvalidDataException();
+                    token.ThrowIfCancellationRequested();
+                    preview(text);
+                }
             used += read;
         }
         throw new InvalidDataException("Excessive worker output");
     }
 
-    static async Task<string> Exchange(string script, string json, Action<int, int>? probe, CancellationToken token)
+    static async Task<string> Exchange(string script, string json, Action<string>? preview, CancellationToken token)
     {
         script = Path.GetFullPath("../../../" + script, AppContext.BaseDirectory);
         var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell/7/pwsh.exe"))
@@ -59,7 +79,7 @@ static class Semantic
         };
         var work = Path.Combine(Path.GetDirectoryName(script)!, ".local", $"run-{Guid.NewGuid()}");
         info.Environment["EXPLORER_ANSWER_WORK"] = work;
-        try { return await Communicate(info, json, probe, token).ConfigureAwait(false); }
+        try { return await Communicate(info, json, preview, token).ConfigureAwait(false); }
         finally
         {
             // A job kill bypasses PowerShell's finally. Allow time for native handles to close.
@@ -74,20 +94,17 @@ static class Semantic
         }
     }
 
-    static async Task<string> Communicate(ProcessStartInfo info, string json, Action<int, int>? probe, CancellationToken token)
+    static async Task<string> Communicate(ProcessStartInfo info, string json, Action<string>? preview, CancellationToken token)
     {
         using var worker = Process.Start(info) ?? throw new IOException();
         using var job = WorkerJob.Attach(worker);
         using var stop = token.Register(job.Dispose);
         token.ThrowIfCancellationRequested();
         var errors = Drain(worker.StandardError, token);
-        var output = probe == null ? Drain(worker.StandardOutput, token) : null;
+        var output = Drain(worker.StandardOutput, token, preview);
         var stdin = worker.StandardInput.BaseStream;
         await stdin.WriteAsync(Encoding.UTF8.GetBytes("\u0001" + json + "\n"), token).ConfigureAwait(false);
         stdin.Close();
-        if (probe != null)
-            probe(worker.Id, int.Parse(await worker.StandardOutput.ReadLineAsync(token).ConfigureAwait(false) ?? throw new IOException()));
-        output ??= Drain(worker.StandardOutput, token);
         await Task.WhenAll(worker.WaitForExitAsync(token), errors, output).WaitAsync(token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (worker.ExitCode != 0) throw new InvalidDataException();
