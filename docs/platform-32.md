@@ -36,6 +36,21 @@ Local snapshot, 2026-12-21. The last column is a plan for separately authorized 
 | Electron | 0 · host source present, project executable hint absent. 21 Node tests passed, not a packaged window. | On an approved installed build check [sender validation](https://www.electronjs.org/docs/latest/tutorial/security), renderer isolation, navigation cancellation, worker shutdown and native dependency architecture. |
 | Arm64 | 0 · neither OS nor shell native Arm64. | Repeat on [Windows on Arm](https://learn.microsoft.com/windows/arm/faq). Verify actual app, worker and loaded native dependencies separately. Compare identical fixtures and errors; report emulated runs separately. |
 
+## Replay device evidence without inspection (0.44)
+
+```powershell
+pwsh -NoProfile -File examples/platform-qualification/test-device.ps1
+pwsh -NoProfile -File examples/platform-qualification/test-device.ps1 -Report
+```
+
+The [synthetic controls](../examples/platform-qualification/test-device.ps1) exercise a [separate assessment](../examples/platform-qualification/device.ps1). No inventory, inference or tracing. The second command prints the six example rows as JSON. Neither command changes the ten pairs above or qualifies hardware.
+
+Read `target` as **OS / requested device**. Check `worker` separately: an x64 worker on Arm64 cannot fill the native row. `advertised` is a discovery hint. `requestDevice` is an observation about the request, not a record of which operators executed. In the x64/NPU example both requests report NPU. One has no operator observations; the other ran all three synthetic compute partitions on CPU. Neither supports an NPU-only claim.
+
+For each sample read `operators` in encode, compute, decode order. `placement` describes **known slots only**. Require `coverage=complete` before interpreting a single device as exclusive. `partial` fallback means both requested and other devices executed; `full` means all slots observed, none on the requested device. `observed-incomplete` means other compute is known but the rest is unresolved. `unknown` fallback is not evidence of no fallback. The strict example flags any off-target compute. In real reviews, separate transfers from compute, preserve mixed results even if policy allows them, and require independently correlated execution evidence under the [target protocol](target-qualification.md).
+
+Check `gaps` and the three budgets independently. The **fictional** limits are 500 ms maximum cold launch to first result, 50 ms nearest-rank warm p95 (same worker, queue through result), and 256 MiB maximum worker peak working set through each observation. Equality is within budget. Missing peaks prevent a within-budget result; a known excess still counts. These are not product limits, device memory measurements or sufficient sample sizes for performance claims. Even an empty gap list leaves `decision=hold`.
+
 ## Independent checks run outside the score
 
 These are separate approvals, not steps triggered by `-Inspect`. Use only previously reviewed local assets and trusted tools. Do not fetch missing inputs.
