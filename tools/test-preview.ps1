@@ -38,8 +38,8 @@ try {
     Write-Fixture 'docs/preview-checks.md' "-ExpectedVersion $version"
     Write-Fixture 'CHANGELOG.md' "## $version`n## $other"
     Write-Fixture 'models/catalog/catalog.json' ('{"version":"' + $version.Split('-')[0] + '"}')
-    foreach ($file in 'winai.ps1','tools/project-entry.ps1') {
-        $prefix = if ($file -eq 'winai.ps1') { 'winai' } else { 'winai starter' }
+    foreach ($file in 'lait.ps1','tools/project-entry.ps1') {
+        $prefix = if ($file -eq 'lait.ps1') { 'lait' } else { 'lait starter' }
         Write-Fixture $file "throw 'Must not run'`nif (`$args[0] -eq '--version') { '$prefix $version'; exit 0 }`n# '$prefix $version'"
     }
     $page = 'site/index.html'
@@ -60,7 +60,7 @@ try {
         $null = & $check -FixtureRoot $fixture -ExpectedVersion $other
         throw 'Missed mismatched release target'
     } catch { if (!$_.Exception.Message.StartsWith("Expected $other;")) { throw } }
-    foreach ($file in 'winai.ps1','tools/project-entry.ps1') {
+    foreach ($file in 'lait.ps1','tools/project-entry.ps1') {
         Expect-Rejection $file " $version';" " $other';" 'expected static'
     }
     Expect-Rejection 'models/catalog/catalog.json' $version.Split('-')[0] '1.2.3' 'numeric version'

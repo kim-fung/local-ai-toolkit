@@ -31,8 +31,8 @@ function Check-Launcher($file, $prefix) {
     })
     if ($outputs.Count -ne 1 -or $outputs[0] -cne "$prefix $version") { throw "${file}: expected static '$prefix $version'" }
 }
-Check-Launcher 'winai.ps1' 'winai'
-Check-Launcher 'tools/project-entry.ps1' 'winai starter'
+Check-Launcher 'lait.ps1' 'lait'
+Check-Launcher 'tools/project-entry.ps1' 'lait starter'
 
 $preview = '\b[0-9]+\.[0-9]+\.[0-9]+-(?:preview|beta)\.[0-9]+\b'
 foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/preview-checks.md','site/index.html','CHANGELOG.md') {

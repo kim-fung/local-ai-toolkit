@@ -14,7 +14,7 @@ function Expect-Rejection([scriptblock]$Action, $Pattern) {
     throw "Expected rejection: $Pattern"
 }
 function Invoke-ExtractedCli {
-    $output = @(pwsh -NoProfile -NonInteractive -File "$snapshot/winai.ps1" @args)
+    $output = @(pwsh -NoProfile -NonInteractive -File "$snapshot/lait.ps1" @args)
     if ($LASTEXITCODE -or $output.Count -ne 1) { throw 'Extracted CLI failed or emitted unexpected output.' }
     $output[0]
 }
@@ -35,7 +35,7 @@ function Test-ExtractedStarter([string]$Framework) {
     $file = Join-Path $app 'README.md'
     [IO.File]::AppendAllText($file,"`nLocal change")
     $edited = (Get-FileHash -LiteralPath $file).Hash
-    $failure = pwsh -NoProfile -NonInteractive -File "$snapshot/winai.ps1" validate --project $app 2>&1
+    $failure = pwsh -NoProfile -NonInteractive -File "$snapshot/lait.ps1" validate --project $app 2>&1
     if ($LASTEXITCODE -ne 1 -or ($failure -join ' ') -notmatch 'Starter changed: README\.md' -or
         (Get-FileHash -LiteralPath $file).Hash -cne $edited) { throw "Edited $Framework starter was accepted or changed." }
     "PASS: extracted $Framework starter preview, creation, notices, validation and preserved edit."
@@ -60,7 +60,11 @@ try {
         foreach ($framework in 'dotnet','electron','winui') { Test-ExtractedStarter $framework }
         & './tools/check-preview.ps1' -ExpectedVersion $ExpectedVersion
         $version = (Get-Content -Raw -LiteralPath './plugins/windows-local-ai/plugin.json' | ConvertFrom-Json).version
-        if ((Invoke-ExtractedCli --version) -cne "winai $version") { throw 'Version mismatch.' }
+        if ((Invoke-ExtractedCli --version) -cne "lait $version") { throw 'Version mismatch.' }
+        foreach ($alias in 'local-ai-toolkit','winai','wlai') {
+            $reported = pwsh -NoProfile -NonInteractive -File "$snapshot/$alias.ps1" --version
+            if ($LASTEXITCODE -or $reported -cne "lait $version") { throw "Broken checkout alias: $alias" }
+        }
         $preview = Invoke-ExtractedCli demo --json | ConvertFrom-Json
         if ($preview.status -cne 'preview' -or $preview.verified -isnot [bool] -or $preview.verified) { throw 'Expected demo preview.' }
         $demo = Invoke-ExtractedCli demo --run-local --json | ConvertFrom-Json
