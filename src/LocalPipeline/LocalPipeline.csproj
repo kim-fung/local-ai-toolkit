@@ -1,1 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../SearchAdapter/LocalSearch.cs" Link="LocalSearch.cs" />
+  </ItemGroup>
+</Project>

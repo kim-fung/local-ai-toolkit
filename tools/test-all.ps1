@@ -60,7 +60,7 @@ try {
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
         Run-Script 'examples/private-notes/test.ps1'
-        Run-Script 'src/test.ps1'
+        Run-Script 'src/test.ps1' @('-WithNode')
         Run-Script 'tools/test-generated.ps1'
         Run-Script 'tools/test-integration.ps1' @('-BuildFixtures')
         Run-Script 'tools/test-feature-adapters.ps1' @('-BuildFixtures')

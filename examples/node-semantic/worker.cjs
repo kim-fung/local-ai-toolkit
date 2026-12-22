@@ -67,8 +67,19 @@ process.once('message', async ({ id, session, catalogue }) => {
       };
       options.minimum = 0.45; // Fixture policy only; see README for calibration.
     }
-    const index = catalogue === 'hybrid' ? await hybrid(find, query, snapshot, options)
-      : await find(query, snapshot, options);
+    let index;
+    if (catalogue) {
+      // Keep the paired ranking comparison independent of the reader example.
+      index = catalogue === 'hybrid' ? await hybrid(find, query, snapshot, options)
+        : await find(query, snapshot, options);
+    } else {
+      const { search } = await import('../../src/javascript/search.mjs');
+      // Only public, fixed fixtures run in this disposable one-request worker.
+      const state = { requestId: `fixture-${id}`, account: 'demo', revision: '1',
+        passages: snapshot.map((text, i) => ({ id: String(i), text })) };
+      const hit = await search(query, state, () => state, options);
+      index = hit === null ? null : Number(hit.id);
+    }
     signal.throwIfAborted();
     process.send({ mode: catalogue ?? (options.encode ? 'semantic' : 'lexical'), index });
   } catch { process.exitCode = 2; }

@@ -70,6 +70,8 @@ Fixture 0 supplies a location quote with record key and source offset. Fixture 1
 
 ## What crosses the boundary
 
+The ordinary lexical and MiniLM smoke queries now use the [JavaScript passage search library](../../docs/components.md) inside the worker. Each worker receives one request for a fixed public fixture, so its account and revision stay constant. The paired catalogue comparison still uses the original ranker. For an application with changing permissions, check current authorization again in the host before displaying any reply.
+
 ```js
 // In a CommonJS Node host beside search.cjs, inside an async function:
 const { createSearch } = require('./search.cjs');
@@ -127,7 +129,7 @@ for hangs and abrupt host shutdown.
 In a monorepo preserve these relative paths, including case, or update the
 worker import and PowerShell helper references together. Resolve from the module
 and script directories, not the workspace's current directory. For a standalone
-copy take `examples/node-semantic/` and `src/SearchAdapter/local-search.mjs`;
+copy take `examples/node-semantic/`, `src/javascript/search.mjs` and `src/SearchAdapter/local-search.mjs` in the same layout;
 for `-RunLocal` also take `examples/ort-runtime.ps1` and
 `examples/pretrained/{assets.ps1,assets.json,Retrieval.cs}` from the same reviewed
 revision. Preserve applicable licenses. No other example or UI project is needed.

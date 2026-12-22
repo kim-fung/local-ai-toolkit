@@ -89,6 +89,7 @@ Check(!Evidence.Supports([row], row with { Id = "B" }), "wrong citation");
 Check(!Evidence.Supports([row, row], row), "duplicate citation");
 Check(!Evidence.Supports([row, row with { Id = "B", Value = "Allowed" }], row), "conflicting notice");
 Check(!Evidence.Supports([], row), "no stale evidence");
+PassageChecks.Run(Check);
 Console.WriteLine($"1..{count}");
 
 sealed class Probe(List<string> events, string name, Outcome outcome, string? chunk, Action? before) : ISession

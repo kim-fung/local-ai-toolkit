@@ -1,8 +1,77 @@
-# Reuse the local pipeline
+# Search authorized passages in .NET and JavaScript
 
-Run `pwsh -NoProfile -File src/test.ps1` from the repository root with a local .NET 11 SDK. The script builds the library, two console apps and a check runner separately in Release mode. Restore sources are cleared. No downloads, service, credentials or private documents are required. Build output stays under `src/`.
+Use these source libraries when a search can finish after the reader has switched accounts, changed documents or lost access. Each returns the original passage ID and **full text** or no result. For example, searching for `approved` should preserve the word `not` in `The meeting date is not approved.` A keyword match alone cannot answer whether the meeting was approved.
 
-Both apps reference [LocalPipeline.csproj](../src/LocalPipeline/LocalPipeline.csproj) directly. To reuse it, add a project reference to that file, keeping [Directory.Build.props](../src/Directory.Build.props) and [NuGet.Config](../src/NuGet.Config) alongside its parent directory as laid out in `src/`. No framework integration or package reference is needed.
+## Run the two readers
+
+From the repository root, choose either example. No model, server or package download is required. The combined check compares both programs with ten expected outcomes, including a revocation during encoding.
+
+```powershell
+node src/Reader/reader.mjs                       # Node 22+ only
+pwsh -NoProfile -File src/test.ps1               # .NET 11 SDK only
+pwsh -NoProfile -File src/test.ps1 -WithNode     # Both runtimes
+```
+
+Each reader prints these lines. The first parking hit uses keywords. The second uses a synthetic encoder. The next three suppress a revoked passage, an account switch and a superseded request. The last three show deliberately injected failures.
+
+```text
+meeting: The meeting date is not approved.
+No result
+parking: Charging is available in the garage.
+parking: Charging is available in the garage.
+No result
+No result
+No result
+Cancelled
+Provider failed
+Invalid input
+```
+
+## Use it in an app
+
+**.NET.** Reference [LocalPipeline.csproj](../src/LocalPipeline/LocalPipeline.csproj), as in [the reader project](../src/Reader/Reader.csproj). Keep `src/Directory.Build.props`, `src/NuGet.Config` and `src/SearchAdapter/LocalSearch.cs` in their relative locations. The project already compiles that adapter. If you previously copied the standalone adapter into your app, choose one integration to avoid duplicate definitions. Run synchronous search off your UI thread.
+
+```csharp
+using LocalPipeline;
+
+var start = new SearchSnapshot("q1", "reader", "v1", [
+    new Passage("meeting", "The meeting date is not approved.")
+]);
+var live = start;
+var hit = PassageSearch.Find("approved", start, () => live);
+Console.WriteLine(hit?.Text ?? "No result");
+```
+
+**JavaScript.** Import [search.mjs](../src/javascript/search.mjs) from an ES module, preserving the relative path to `src/SearchAdapter/local-search.mjs`. This example assumes the importing file is in the checkout root.
+
+```js
+import { search } from './src/javascript/search.mjs';
+
+const start = { requestId: 'q1', account: 'reader', revision: 'v1',
+  passages: [{ id: 'meeting', text: 'The meeting date is not approved.' }] };
+let live = start;
+const hit = await search('approved', start, () => live);
+console.log(hit?.text ?? 'No result');
+```
+
+Replace `() => live` with a synchronous read of your **current authorized state**. Use a unique request ID, account ID and index revision. Invalidate the request on cancellation or permission changes. Never reuse an ID after switching away and back. Clear any existing result immediately. Before painting a queued result, recheck its request and permissions on the UI thread. Neither library authenticates users, watches state after return or grants access to a source.
+
+Return a consistent snapshot on every read. In .NET, publish a new record and a new immutable or privately copied passage list together. For example, use the same `lock` for assigning `live` and returning it from `current()`. Never mutate the published list after releasing the lock. In JavaScript, do not pass an async function as `current`; a promise is rejected. Load permissions first, then expose the current version synchronously.
+
+| Situation | Behavior |
+|---|---|
+| Blank query, empty list, no hit, stale state or revoked result | Returns `null`. Render no previous text. |
+| Malformed initial data or duplicate IDs | Throws or rejects. IDs are case-sensitive, nonblank and at most 256 UTF-16 units. Up to 256 passages; text must be nonblank. Passage and query limit: 4,096 units each. |
+| Keyword search | First original passage containing all terms, ignoring case. Reordering the live list does not change that choice. Text matching follows each runtime's own Unicode rules. |
+| Semantic search | Supply an approved local encoder and finite cosine minimum from −1 to 1. The original passages must remain authorized before each encoder call. No automatic keyword retry. |
+| Cancellation | Pass `cancellation:` in C# or `{ signal }` in JS. Handle `OperationCanceledException` or `AbortError`. Cancellation wins if an encoder fails after cancellation. An encoder that ignores cancellation may still finish. |
+| Provider failure | Catch exceptions separately from a miss. Do not log raw provider errors or private passages. The .NET API propagates provider exceptions; JS reports a generic search error. |
+
+The [.NET reader](../src/Reader/Program.cs) and [Node reader](../src/Reader/reader.mjs) show how to pass a local encoder. For a real encoder with separately staged assets, see [the MiniLM worker](../examples/node-semantic/README.md). Keep one encoder revision for the query and all passages. The snapshots are intended for small lists; repeated permission checks and per-request encoding are not a persistent index.
+
+## Ranking and evidence checks
+
+The .NET check builds the library, three console apps and a check runner separately in Release mode. Restore sources are cleared. Build output stays under `src/`.
 
 - [Rank](../src/Rank/Program.cs) searches synthetic notices for `Lake fee`. Expect `managed-lexical: A,C,B`: both terms, subject alone, then field alone.
 - [Verify](../src/Verify/Program.cs) retrieves a citation for `Lake access`. It prints `Abstain` for `Allowed`, then `A: Not allowed` for the exact supported answer. A retrieved ID alone does not establish support.
