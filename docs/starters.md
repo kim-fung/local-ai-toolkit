@@ -26,12 +26,12 @@ try {
 
 ### Change a notice and check your copy
 
-Open **the generated** `$app\Program.cs`. In the `notes` array, change `Printing is on level two.` to `Printing is on level three.` and save. Rebuild explicitly because `run.ps1` reuses an existing DLL. From the checkout, with the same `$app`:
+Open **the generated** `$app\Program.cs`. In the `notes` array, change `Printing is on level two.` to `Printing is on level three.` and save. The generated runner refuses to use an old DLL after an edit. Start in the toolkit checkout with the same `$app`; the next block switches to the generated app for the build and queries, then switches back for validation.
 
 ```powershell
 Push-Location -LiteralPath $app
 try {
-    ./winai build --apply  # Generated launcher, not the checkout
+    ./build.ps1  # In the generated application
     ./run.ps1 -Query 'three'  # [B] Printing is on level three.
     ./run.ps1 -Query 'two'    # No match.
 } finally { Pop-Location }

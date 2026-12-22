@@ -10,6 +10,12 @@ if ($PSBoundParameters.ContainsKey('Query')) {
     $extra = @($Query)
 }
 if (!(Test-Path -LiteralPath "$PSScriptRoot/bin/Desk.dll")) { & "$PSScriptRoot/build.ps1" }
+$stamp = "$PSScriptRoot/bin/Desk.source.sha256"
+$sourceHash = (Get-FileHash -LiteralPath "$PSScriptRoot/Program.cs" -Algorithm SHA256).Hash
+$assemblyHash = (Get-FileHash -LiteralPath "$PSScriptRoot/bin/Desk.dll" -Algorithm SHA256).Hash
+if (![IO.File]::Exists($stamp) -or [IO.File]::ReadAllText($stamp) -cne "$sourceHash $assemblyHash") {
+    throw 'Program.cs changed, DLL differs or build record missing. Review the source and run ./build.ps1 in the generated folder before retrying.'
+}
 $mode = if ($Smoke) { 'smoke' } elseif ($RunLocal) { 'local' } else { 'sample' }
 dotnet "$PSScriptRoot/bin/Desk.dll" $goal $mode @extra
 if ($LASTEXITCODE -eq 2) { exit 2 }

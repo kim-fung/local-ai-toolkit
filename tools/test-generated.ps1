@@ -47,9 +47,29 @@ try {
         Invoke-Checked $cli @('validate','--project',$dir)
         if ($case -eq 'dotnet search') {
             $source="$dir/Program.cs"
-            $edited=[IO.File]::ReadAllText($source).Replace('Printing is on level two.', 'Printing is on level three.')
+            $original=[IO.File]::ReadAllText($source)
+            $stamp="$dir/bin/Desk.source.sha256"
+            $firstRecord=[IO.File]::ReadAllText($stamp)
+            [IO.File]::WriteAllText($source,'#error Intentional failed rebuild')
+            $null=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/build.ps1" 2>&1
+            if (!$LASTEXITCODE -or (Test-Path -LiteralPath $stamp)) { throw 'Failed rebuild retained its record' }
+            $edited=$original.Replace('Printing is on level two.', 'Printing is on level three.')
+            [IO.File]::WriteAllText($stamp,$firstRecord)
             [IO.File]::WriteAllText($source,$edited)
+            $stale=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -Query 'three' 2>&1
+            if (!$LASTEXITCODE -or !($stale -match 'Program.cs changed') -or ($stale -match 'Sample \(no inference\)')) {
+                throw 'Edited source must require a rebuild before running'
+            }
             Invoke-Checked "$dir/winai.ps1" $build
+            $secondRecord=[IO.File]::ReadAllText($stamp)
+            [IO.File]::WriteAllText($source,$original)
+            [IO.File]::WriteAllText($stamp,$firstRecord)
+            $mixed=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -Query 'three' 2>&1
+            if (!$LASTEXITCODE -or !($mixed -match 'DLL differs') -or ($mixed -match 'Sample \(no inference\)')) {
+                throw 'Old source and record must not authorize the newer DLL'
+            }
+            [IO.File]::WriteAllText($source,$edited)
+            [IO.File]::WriteAllText($stamp,$secondRecord)
             foreach ($query in 'LEVEL printing','three','two','blue printing') {
                 $result=Invoke-Checked "$dir/run.ps1" @('-Query',$query)
                 $expected=if ($query -in 'two','blue printing') { 'No match.' } else { '[B] Printing is on level three.' }
