@@ -38,6 +38,8 @@ For noninteractive use, supply -Goal with guide or recommend.
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
   models list                              [--json] (pins, not installed files)
+  models status                            --directory ABSOLUTE_PATH [--json] (check all five pins)
+  runtime list                             [--json] (catalog routes, not installed runtimes)
   models verify                            --model minilm|mobilenetv2 --path FILE [--json]
   models verify vision|search|compact|all  -Directory PATH
   examples list
@@ -127,6 +129,86 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
     exit 0
 }
 
+function Test-LocalEntry($Entry) {
+    # Reject recall-on-open and recall-on-data-access before querying link metadata.
+    $blocked=[int][IO.FileAttributes]::ReparsePoint -bor [int][IO.FileAttributes]::Offline -bor 0x40000 -bor 0x400000
+    return !([int]$Entry.Attributes -band $blocked) -and !$Entry.LinkType
+}
+
+function Get-PinStatus($Asset,[string]$Folder) {
+    $file=[IO.Path]::Combine($Folder,$Asset.name)
+    try {
+        $entry=Get-Item -LiteralPath $file -Force -ErrorAction Stop
+        if ($entry.PSIsContainer -or !(Test-LocalEntry $entry)) { return 'unsafe_path' }
+        if ($entry.Length -ne $Asset.bytes) { return 'size_mismatch' }
+        Assert-Asset $Asset $file | Out-Null
+        return 'verified'
+    } catch {
+        if ($_.Exception.Message -like 'Wrong digest:*') { return 'digest_mismatch' }
+        if ($_.CategoryInfo.Category -eq 'ObjectNotFound') { return 'missing' }
+        return 'unavailable'
+    }
+}
+
+function Show-PackStatus([string]$Path,[bool]$Json) {
+    $result=[ordered]@{schema='winai-status-1';command='models status';status='manifest_error';verified=$false;readiness='unknown';
+        storageBytes=$null;verifiedBytes=0;files=@();packs=@();next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
+    $code=1
+    try {
+        . "$PSScriptRoot/examples/pretrained/assets.ps1"
+        $items=@(Read-AssetPlan)
+        $groups=[ordered]@{vision=@(Select-Assets Vision);search=@(Select-Assets Retrieval);compact=@(Select-Assets Compact)}
+        $expected='mobilenetv2-12.onnx','synset.txt','minilm.onnx','minilm-avx2.onnx','vocab.txt'
+        if ($items.Count -ne 5 -or @($expected | Where-Object { $_ -cnotin $items.name }).Count) { throw 'Invalid pins' }
+
+        $result.status='unsafe_path'
+        $result.next='Choose an existing absolute local folder below the drive root outside the checkout. Avoid aliases, links, network and cloud storage.'
+        if (![IO.Path]::IsPathFullyQualified($Path) -or $Path -match '^[\\/]{2}|[\\/]\.\.?([\\/]|$)' -or
+            ($IsWindows -and ($Path -notmatch '^[a-z]:[\\/]' -or $Path.Substring(2) -match '[:~*?]|[. ]([\\/]|$)|[\\/](con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\.|[\\/]|$)'))) { throw 'Unsafe path' }
+        $folder=Resolve-AssetRoot $Path
+        # Walk top down so an offline ancestor stops inspection of its children.
+        $part=[IO.Path]::GetPathRoot($folder)
+        foreach ($segment in ($folder.Substring($part.Length) -split '[\\/]')) {
+            if (!$segment) { continue }
+            $part=[IO.Path]::Combine($part,$segment)
+            $entry=Get-Item -LiteralPath $part -Force -ErrorAction Stop
+            if (!$entry.PSIsContainer -or !(Test-LocalEntry $entry)) { throw 'Unsafe folder' }
+        }
+        $result.status='incomplete'
+        $result.next='Do not run affected packs. Check names and permissions, use fully local unlinked files and restore mismatches from approved pins in models list --json. Retry status.'
+        $result.storageBytes=0L
+        $result.files=@(foreach ($item in $items) {
+            $state=Get-PinStatus $item $folder
+            $result.storageBytes+=$item.bytes
+            if ($state -eq 'verified') { $result.verifiedBytes+=$item.bytes }
+            [ordered]@{name=$item.name;bytes=$item.bytes;status=$state;verified=($state -eq 'verified')}
+        })
+        $result.packs=@(foreach ($pack in $groups.Keys) {
+            $names=@($groups[$pack].name)
+            $gaps=@($result.files | Where-Object { $_.name -in $names -and !$_.verified } | ForEach-Object name)
+            $requires='Windows x64, pinned .NET and cached runtime DLLs'
+            if ($pack -eq 'compact') { $requires+=', AVX2 and shared vocab.txt from search' }
+            [ordered]@{pack=$pack;files=$names;verified=(!$gaps.Count);gaps=$gaps;requires=$requires}
+        })
+        if ($result.verifiedBytes -eq $result.storageBytes) {
+            $result.status='verified'; $result.verified=$true; $code=0
+            $result.next='All pins match. Review terms and runner prerequisites before any separately approved run.'
+        }
+    } catch { # Never surface input paths or raw filesystem errors.
+    }
+    if ($Json) { $result | ConvertTo-Json -Depth 5 -Compress }
+    else {
+        foreach ($file in $result.files) { "$($file.name): $($file.status) | expected $($file.bytes) bytes" }
+        foreach ($pack in $result.packs) {
+            $state=if ($pack.verified) { 'verified' } else { 'check ' + ($pack.gaps -join ', ') }
+            "$($pack.pack): $state | requires $($pack.requires)"
+        }
+        if ($result.files.Count) { "Verified $($result.verifiedBytes) of $($result.storageBytes) unique bytes." }
+        "$($result.status) | Runtime readiness unknown. $($result.next)"
+    }
+    exit $code
+}
+
 function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$Json) {
     $pins=[ordered]@{minilm='minilm.onnx';mobilenetv2='mobilenetv2-12.onnx'}
     $result=[ordered]@{schema='winai-models-1';command=$Command;status='manifest_error';verified=$false;readiness='unknown';next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
@@ -160,7 +242,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
             if (!$entry) {
                 $result.status='unavailable'
                 $result.next='Check the file path and read permissions for your approved local copy.'
-            } elseif (!$entry.PSIsContainer -and !($entry.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Offline)) -and !$entry.LinkType) {
+            } elseif (!$entry.PSIsContainer -and (Test-LocalEntry $entry)) {
                 if ($entry.Length -ne $asset.bytes) {
                     $result.status='size_mismatch'
                     $result.next="Do not run this file. Expected $($asset.bytes) bytes. Compare the $($asset.name) pin in models list --json and restore the approved revision."
@@ -197,7 +279,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.49.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.59.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -256,6 +338,8 @@ try {
             if ($_ -ne 'doctor') { $grant='Apply' }
         }
         'models list' { $flags=@('Json') }
+        'models status' { $required=@('Directory'); $flags=@('Json') }
+        'runtime list' { $flags=@('Json') }
         'models verify' { $required='Model','Path'; $flags=@('Json') }
         'init' { $optional='Goal','Provider','HostName' }
         'analyze' { $required=@('Project'); $grant='InspectMarkers'; $flags='InspectProject','Json' }
@@ -314,6 +398,12 @@ try {
     }
     if ($command -eq 'demo' -or $options.Demo) {
         Invoke-OfflineDemo $command ([bool]$options.RunLocal) ([bool]$options.Json)
+    }
+    if ($command -eq 'models status') { Show-PackStatus $options.Directory ([bool]$options.Json) }
+    if ($command -eq 'runtime list') {
+        try { & "$PSScriptRoot/tools/catalog.ps1" -Action runtime @options }
+        catch { [Console]::Error.WriteLine('Restore the reviewed catalog and scripts together.'); exit 1 }
+        exit $LASTEXITCODE
     }
     if ($command -in 'models list','models verify') {
         Show-ModelAssets $command $options.Model $options.Path ([bool]$options.Json)

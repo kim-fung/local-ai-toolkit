@@ -52,5 +52,21 @@ Check @{Action='search';Task='*'} -Code 2
 Check @{Action='info';Model='../'} -Code 2
 Check @{Action='compare';Model='minilm'} -Code 2
 Check @{Action='providers';Provider="bad`nname"} -Code 2
+Check @{Action='runtime'} @('not installed runtimes','Runtime readiness unknown','prior quality gate FAILED','documented-only','x64 fixture:','Windows ML: Check')
+Check @{Action='runtime';Task='text'} -Code 2
+Check @{Action='runtime';Offline=$true} -Code 2
+Check @{Action='providers';Json=$true} -Code 2
+$lines=@(& "$PSScriptRoot/catalog.ps1" -Action runtime -Json)
+if ($LASTEXITCODE -or $lines.Count -ne 1 -or $lines[0] -match '[a-z]:\\|\\\\') { throw 'Invalid runtime output' }
+$guide=$lines[0] | ConvertFrom-Json
+if ($guide.schema -cne 'winai-runtime-1' -or $guide.readiness -cne 'unknown' -or $guide.catalog -ne $data.version -or
+    $guide.routes.Count -ne @($data.entries.route | Sort-Object -Unique).Count -or $guide.routes.examples.Count -ne $ids.Count) { throw 'Incomplete runtime guide' }
+foreach ($entry in $data.entries) {
+    $route=$guide.routes | Where-Object route -eq $entry.route
+    $example=$route.examples | Where-Object id -eq $entry.id
+    if (!$route.check -or $example.task -ne $entry.task -or $example.evidence -ne $entry.evidence -or
+        $example.architecture -ne $entry.architecture -or $example.report -ne $entry.report -or
+        ($example.quality -eq 'failed') -ne ($entry.id -in 'qwen3-4b-gguf','vit-gpt2-ort')) { throw "Incorrect evidence: $($entry.id)" }
+}
 "Catalog checks passed: $($ids.Count) entries."
 exit 0

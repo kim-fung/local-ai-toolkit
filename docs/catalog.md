@@ -8,6 +8,7 @@ Start with the task and keep a working implementation as the baseline. These com
 ./winai models info --model minilm
 ./winai models recommend --task embeddings --memory 8GB --architecture x64 --offline
 ./winai providers --task speech
+./winai runtime list --json
 ./winai compare --model qwen2.5-0.5b --other smollm2-135m
 ```
 
@@ -21,6 +22,12 @@ pwsh -NoProfile -File tools/catalog.ps1 -Action recommend -Task text -Provider '
 
 `-Provider` restricts results to the named review route, not a verified compatibility matrix. No match means no recorded route, not a reason to switch. See [provider checks](providers.md) for other engines. `-Offline` adds a disconnected first-use check to the decision, not a claim that an entry works offline. Stage approved assets, native dependencies, language packs and licenses first. Disable remote fallback and test under the deployed account.
 
+## Which runtime should I check?
+
+`./winai runtime list` groups the snapshot by review route. Each group suggests a prerequisite to check and lists model IDs, tasks and prior evidence. Follow up with `./winai models info --model ID` for the specific export and caveats. Keep your current engine if it works. An absent route means no entry in this snapshot, not incompatibility.
+
+`--json` returns one `winai-runtime-1` object with `catalog`, `reviewed`, `readiness: unknown` and `routes[]`. Read `route`, `check` and `examples[]` together. An example's `evidence`, `architecture` and `report` refer to a previous fixture, **not** a test of every suggested runtime. `quality: failed` preserves a known failure; `not assessed here` does not imply a pass. No check probes installed software, devices or services.
+
 ## Check an existing graph offline
 
 `./winai models list --json` lists the five [manifest pins](../examples/pretrained/assets.json), **not** installed models. Only rows with a non-null `model` accept a single-file check. `minilm` means the FP32 export, not Compact. `mobilenetv2` means the version 12 graph, not the label file. Catalog entries without these pins remain unverified, even when they have prior test results.
@@ -31,6 +38,8 @@ pwsh -NoProfile -File tools/catalog.ps1 -Action recommend -Task text -Provider '
 ```
 
 Supply only a file you are authorized to read. The check compares length and SHA-256, not the filename. It never searches caches, downloads or executes a graph. For recovery and multi-file checks including vocabulary or labels, see the [CLI guide](cli.md).
+
+To inspect **only the five named pins** in an approved local folder, use `./winai models status --directory 'C:\fixtures\models' --json`. This is a separate opt-in file read, not a catalog query. A missing `vocab.txt` blocks both search and Compact, but not vision. The complete set is 127,679,757 bytes counting the vocabulary once. That is neither free space nor peak memory. Matching all five files still leaves runtime readiness unknown.
 
 ## Read the evidence
 

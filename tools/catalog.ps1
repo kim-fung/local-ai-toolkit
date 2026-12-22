@@ -1,8 +1,8 @@
 #Requires -Version 7.0
 param(
-    [Parameter(Mandatory)][ValidateSet('search','info','recommend','providers','compare')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('search','info','recommend','providers','compare','runtime')][string]$Action,
     [string]$Task, [string]$Memory, [string]$Model, [string]$Other,
-    [string]$Provider, [string]$Architecture, [switch]$Offline
+    [string]$Provider, [string]$Architecture, [switch]$Offline, [switch]$Json
 )
 $ErrorActionPreference = 'Stop'
 function Reject([string]$Reason) {
@@ -10,9 +10,54 @@ function Reject([string]$Reason) {
     exit 2
 }
 
+if (($Action -ne 'runtime' -and $PSBoundParameters.ContainsKey('Json')) -or
+    ($Action -eq 'runtime' -and @($PSBoundParameters.Keys | Where-Object { $_ -notin 'Action','Json' }).Count)) {
+    Reject 'Use -Action runtime with optional -Json only. Other actions do not support -Json.'
+}
 $catalog = Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.json" -Raw | ConvertFrom-Json
 if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog or unsupported schema.' }
 $rows = $catalog.entries
+$failedQuality='vit-gpt2-ort','qwen3-4b-gguf'
+if ($Action -eq 'runtime') {
+    $checks=@{
+        'Windows ML'='Check target Windows build, provider and exact ONNX operations.'
+        'Windows AI APIs'='Check device eligibility and feature availability for this operation.'
+        'Windows.Media.SpeechSynthesis'='Check the required voice and language on the target.'
+        'ONNX Runtime'='Match native libraries, execution provider and graph operators.'
+        'ONNX Runtime GenAI'='Match the GenAI build, export configuration and tokenizer.'
+        'Foundry Local'='Resolve the alias and verify the approved service and model revision.'
+        'llama.cpp'='Match GGUF revision, backend, context budget and chat template.'
+        'whisper.cpp'='Match the engine, model format, language and audio input.'
+        'Transformers.js'='Check backend support and stage the tokenizer and processor locally.'
+        'ML.NET'='Check the pipeline transforms, tensor shapes and native dependencies.'
+        'Azure Translator container'='Review container terms, language pairs and connectivity requirements.'
+    }
+    $routes=@(foreach ($group in ($rows | Group-Object route | Sort-Object Name)) {
+        $check=$checks[$group.Name]
+        if (!$check) { $check='Identify an approved engine and validate the exact export and operation.' }
+        $examples=@(foreach ($row in $group.Group) {
+            $quality=if ($row.id -in $failedQuality) { 'failed' } else { 'not assessed here' }
+            [ordered]@{id=$row.id;task=$row.task;evidence=$row.evidence;architecture=$row.architecture;report=$row.report;quality=$quality}
+        })
+        [ordered]@{route=$group.Name;check=$check;examples=$examples}
+    })
+    $note='Catalog routes only, not installed runtimes. Evidence describes prior examples only, not route qualification. Runtime readiness unknown.'
+    if ($Json) {
+        [ordered]@{schema='winai-runtime-1';command='runtime list';catalog=$catalog.version;reviewed=$catalog.reviewed;
+            readiness='unknown';note=$note;routes=$routes} | ConvertTo-Json -Depth 6 -Compress
+    } else {
+        "Catalog $($catalog.version) | reviewed $($catalog.reviewed) | $note"
+        foreach ($route in $routes) {
+            "$($route.route): $($route.check)"
+            foreach ($example in $route.examples) {
+                $scope=if ($example.report) { " | $($example.architecture) fixture: $($example.report)" }
+                if ($example.quality -eq 'failed') { $scope+=' | prior quality gate FAILED' }
+                "  $($example.id) ($($example.task)): $($example.evidence)$scope"
+            }
+        }
+    }
+    exit 0
+}
 if ($Task -in 'chat','summarize','extraction') {
     if ($Task -eq 'extraction') { 'Prefer an exact parser for structured fields. Reject unsupported values and invalid citations.' }
     $Task='text'
@@ -68,7 +113,7 @@ if ($Action -eq 'recommend') {
     'Evaluate these candidates against the incumbent using the same inputs. Check task quality, latency and peak memory before changing anything.'
     # A run is evidence of execution only; preserve any recorded quality failure.
     $rows = $rows | Sort-Object @{Expression={
-        if ($_.id -in 'vit-gpt2-ort','qwen3-4b-gguf') { 3 }
+        if ($_.id -in $failedQuality) { 3 }
         elseif ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
         elseif ($_.architecture -and (!$Architecture -or $_.architecture -eq $Architecture)) { 0 }
         else { 1 }
@@ -78,7 +123,7 @@ if ($Action -eq 'compare' -and $rows[0].task -ne $rows[1].task) { 'Different tas
 foreach ($row in $rows) {
     $arch = if ($row.architecture) { $row.architecture } else { 'unverified' }
     $status = "$($row.evidence); architecture: $arch"
-    if ($row.id -in 'vit-gpt2-ort','qwen3-4b-gguf') { $status+='; prior quality gate FAILED' }
+    if ($row.id -in $failedQuality) { $status+='; prior quality gate FAILED' }
     elseif ($row.evidence -eq 'tested') { $status+='; limited fixture evidence only' }
     if ($Architecture -and $Architecture -ne $arch) { $status += "; untested on $Architecture" }
     "$($row.id) | $($row.task) | $($row.name) | $($row.route) | $status"

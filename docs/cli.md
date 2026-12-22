@@ -75,6 +75,8 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `devices` | Preview redacted inventory; `--inspect` reads it. No execution trace or inference. |
 | `explain --goal chat --provider Ollama` | Same fit and alternative explanation as `recommend`. |
 | `models search --task chat`, `models info --model minilm`, `models recommend --task chat --memory 8GB`, `providers`, `compare --model qwen2.5-0.5b --other smollm2-135m` | Consult the [local catalog](catalog.md). No scans, remote lookup or acquisition. |
+| `runtime list [--json]` | Show [catalog routes and evidence](catalog.md#which-runtime-should-i-check), not installed software. No probes or inference. |
+| `models status --directory ABSOLUTE_PATH [--json]` | Check the five named files immediately. No folder discovery, cache search, repair or execution. |
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md). `agents install` and `agents verify` use the existing `install` and `doctor` arguments and supported manager names. |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
 | `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). Model requests require separate in-app action. |
@@ -156,7 +158,20 @@ Both forms accept `--json` for one `winai-models-1` object without local paths. 
 - `unsafe_path` or `unavailable` (1): check the absolute path, file type, local availability and read permission. Do not bypass access controls.
 - `size_mismatch` or `digest_mismatch` (1): stop. Confirm the export and restore an approved copy of that revision before retrying. For `manifest_error` (1), restore the trusted checkout, not just a replacement hash.
 
-For **complete packs**, choose `vision`, `search`, `compact` or `all`. Use a trusted, unlinked directory outside the checkout. These existing text commands check the required filenames, lengths and SHA-256 digests and can display the directory. Verification does not certify licenses or runtime compatibility.
+To check **all three packs at once**, authorize reads by supplying a stable private folder as above. Use fully local files and keep the directory tree unchanged during verification. No separate execution grant is accepted.
+
+```powershell
+./winai models status --directory 'C:\fixtures\models'
+./winai models status --directory 'C:\fixtures\models' --json
+```
+
+`winai-status-1` reports `files[]` by manifest name, expected `bytes`, `status` and boolean `verified`. `packs[]` lists required filenames, `gaps`, `verified` and runner prerequisites (`requires`). Vision needs the graph and labels. Search and Compact each need their own graph and the same `vocab.txt`. Compact also needs AVX2, **not checked**. `storageBytes` sums unique expected files, `verifiedBytes` counts matching files once. Neither measures disk usage. Outputs omit the supplied path.
+
+- `verified` (0): every pin matched length and SHA-256. Runtime `readiness` remains `unknown`; review terms and prerequisites separately.
+- `incomplete` (1): use `packs[].gaps` to identify affected packs. For `missing` or `unavailable`, check the exact names, permissions and locks. For `unsafe_path`, use an unlinked, fully local copy. For `size_mismatch` or `digest_mismatch`, do not run the file; compare `models list --json` and restore an approved revision. Repeat status.
+- `unsafe_path` or `manifest_error` (1) at the top level: no inventory. Choose an existing safe folder or restore the trusted checkout respectively. Invalid options or an omitted directory give usage (2), not JSON.
+
+For **complete packs** checked separately, choose `vision`, `search`, `compact` or `all`. Use a trusted, unlinked directory outside the checkout. These existing text commands check the required filenames, lengths and SHA-256 digests and can display the directory. Verification does not certify licenses or runtime compatibility.
 
 ```powershell
 ./winai models verify vision -Directory 'C:\fixtures\models'

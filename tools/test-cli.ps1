@@ -35,6 +35,36 @@ function Check-Model([int]$Code,[string]$Status,[string]$Id,[string]$File) {
     $script:cases++
 }
 
+function Check-Status([string]$Folder,[string]$State,[long]$Bytes=0,[string]$Failed,[string]$Reason,[string]$GoodPacks) {
+    $lines=@(& pwsh -NoProfile -NonInteractive -File $cli models status --directory $Folder --json 2>&1)
+    if ($LASTEXITCODE -ne [int]($State -ne 'verified') -or $lines.Count -ne 1 -or $lines[0] -match 'cli test|privateSentinel|[\\/]') {
+        throw "Status exit or redaction failure: $State"
+    }
+    $r=$lines[0] | ConvertFrom-Json
+    if ($r.schema -cne 'winai-status-1' -or $r.status -cne $State -or $r.readiness -cne 'unknown' -or !$r.next -or
+        $r.verified -isnot [bool] -or $r.verified -ne ($State -eq 'verified') -or $r.verifiedBytes -ne $Bytes) { throw "Bad status: $State" }
+    if ($State -in 'unsafe_path','manifest_error') {
+        if ($r.files.Count -or $r.packs.Count -or $null -ne $r.storageBytes) { throw 'Unexpected inspection' }
+    } else {
+        $compact=$r.packs | Where-Object pack -eq compact
+        if ($r.files.Count -ne 5 -or $r.packs.Count -ne 3 -or $compact.requires -notmatch 'AVX2' -or 'vocab.txt' -notin $compact.files -or
+            ($r.packs.pack -join ',') -cne 'vision,search,compact' -or (($r.packs | Where-Object verified).pack -join ',') -cne $GoodPacks) { throw 'Bad pack summary' }
+        if ($Failed -eq '*') {
+            if ($r.storageBytes -ne 127679757 -or ($r.files | Where-Object status -ne missing)) { throw 'Bad empty inventory' }
+        } else {
+            if ($r.storageBytes -ne 15) { throw 'Count shared vocabulary once' }
+            foreach ($file in $r.files) {
+                $expected=if ($file.name -eq $Failed) { $Reason } else { 'verified' }
+                if ($file.status -cne $expected -or $file.verified -isnot [bool] -or $file.verified -ne ($expected -eq 'verified')) { throw "Bad file flag: $expected" }
+            }
+            foreach ($pack in $r.packs) {
+                if ((!$pack.verified -and ($pack.gaps -join ',') -ne $Failed) -or ($pack.verified -and $pack.gaps.Count)) { throw 'Wrong recovery list' }
+            }
+        }
+    }
+    $script:cases++
+}
+
 function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
     $lines=@(& pwsh -NoProfile -NonInteractive -File $cli @Tokens --json 2>&1)
     if ($LASTEXITCODE -ne $Code -or $lines.Count -ne 1 -or $lines[0] -match 'cli test|privateSentinel|fixture inventory|fixture SDK') {
@@ -76,6 +106,14 @@ try {
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
+    Check 0 '^winai 0\.59\.0-preview\.1$' @('--version')
+    Check 0 '(?s)not installed runtimes.*prior quality gate FAILED.*Windows ML' @('runtime','list')
+    Check 0 '^\{"schema":"winai-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
+    Check-Status $data incomplete 0 '*'
+    Check-Status 'privateSentinel' unsafe_path
+    Check-Status "$data/../fixtures" unsafe_path
+    Check-Status '\\privateSentinel\share' unsafe_path
+    Check-Status "$data/privateSentinel" unsafe_path
     Check-Model 0 not_checked
     Check-Model 2 unsupported_model privateSentinel "$data/privateSentinel"
     Check-Model 2 unsupported_model whisper-tiny-en "$data/privateSentinel"
@@ -252,6 +290,15 @@ exit 0
     '[CmdletBinding()]param($Destination); "fixture destination=$Destination"' | Set-Content -LiteralPath "$copy/tools/package-all.ps1"
 
     Check 0 'verified 5 files' @('models','verify','all','-Directory',$data)
+    [IO.File]::WriteAllText("$data/privateSentinel.onnx",'ignored')
+    Check-Status $data verified 15 -GoodPacks 'vision,search,compact'
+    Check 0 '(?s)\A(?!.*(?:cli test|privateSentinel)).*compact: verified.*AVX2.*Verified 15 of 15.*Runtime readiness unknown' @('models','status','--directory',$data)
+    Remove-Item -LiteralPath "$data/minilm-avx2.onnx"
+    Check-Status $data incomplete 12 minilm-avx2.onnx missing 'vision,search'
+    [IO.File]::WriteAllText("$data/minilm-avx2.onnx",'abc')
+    [IO.File]::WriteAllText("$data/synset.txt",'short')
+    Check-Status $data incomplete 12 synset.txt size_mismatch 'search,compact'
+    [IO.File]::WriteAllText("$data/synset.txt",'abc')
     Check-Model 0 verified minilm "$data/minilm.onnx"
     Check-Model 0 verified mobilenetv2 "$data/mobilenetv2-12.onnx"
     $manifestPath=Join-Path $assets 'assets.json'
@@ -259,10 +306,20 @@ exit 0
     try {
         [IO.File]::WriteAllText($manifestPath,'privateSentinel broken manifest')
         Check-Model 1 manifest_error minilm "$data/minilm.onnx"
+        Check-Status $data manifest_error
     } finally { [IO.File]::WriteAllBytes($manifestPath,$originalPlan) }
     if ($IsWindows) {
         $locked=[IO.File]::Open("$data/minilm.onnx",'Open','ReadWrite','None')
-        try { Check-Model 1 unavailable minilm "$data/minilm.onnx" } finally { $locked.Dispose() }
+        try {
+            Check-Model 1 unavailable minilm "$data/minilm.onnx"
+            Check-Status $data incomplete 12 minilm.onnx unavailable 'vision,compact'
+        } finally { $locked.Dispose() }
+        $local=Get-Item -LiteralPath "$data/vocab.txt"
+        $original=$local.Attributes
+        try {
+            $local.Attributes=[IO.FileAttributes]::Offline
+            Check-Status $data incomplete 12 vocab.txt unsafe_path vision
+        } finally { $local.Attributes=$original }
         Check-Model 0 verified minilm "$data/minilm.onnx"
     }
     $private=Join-Path $scratch 'privateSentinel.onnx'
@@ -273,12 +330,15 @@ exit 0
     Remove-Item -LiteralPath $private
     New-Item -ItemType HardLink -Path $private -Target "$data/minilm.onnx" | Out-Null
     Check-Model 1 unsafe_path minilm $private
+    Check-Status $data incomplete 12 minilm.onnx unsafe_path 'vision,compact'
     Remove-Item -LiteralPath $private
     $linkType=if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
     New-Item -ItemType $linkType -Path $private -Target $data | Out-Null
     Check-Model 1 unsafe_path minilm "$private/minilm.onnx"
+    Check-Status $private unsafe_path
     Remove-Item -LiteralPath $private
     [IO.File]::WriteAllText("$data/vocab.txt",'bad')
+    Check-Status $data incomplete 12 vocab.txt digest_mismatch vision
     Check 1 'Wrong digest' @('models','verify','compact','-Directory',$data)
     Check 0 'verified 2 files' @('models','verify','vision','-Directory',$data)
     foreach ($name in 'vision','search') {
@@ -353,6 +413,11 @@ exit 0
         @('doctor','-Project',$data,'-HostName','Codex','-Apply'),
         @('install','-Project',$data,'-HostName','Codex','-App'),
         @('models','verify','search','-Directory',$data,'-Download'),
+        @('models','status'), @('models','status','--directory',$data,'--run-local'),
+        @('models','status','--directory',$data,'--download'), @('models','status','--directory',$data,'-Directory',$data),
+        @('models','status','--path',$data), @('models','status','--directory',$data,'--inspect'),
+        @('runtime','list','--inspect'), @('runtime','list','--run-local'), @('runtime','list','--json','-Json'),
+        @('runtime','list','--directory',$data), @('runtime','list','--provider','Ollama'), @('runtime','install'),
         @('models','verify','--model','minilm'),
         @('models','verify','--model','minilm','--path',$data,'--run-local'),
         @('models','verify','--model','minilm','--path',$data,'--download'),
