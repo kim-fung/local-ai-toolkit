@@ -63,6 +63,8 @@ field('model-tools').hidden = false;
 for (const [index, block] of document.querySelectorAll('pre:not(#path), .request').entries()) {
   const button = document.createElement('button');
   button.textContent = block.matches('.request') ? 'Copy prompt' : block.textContent.includes('\n') ? 'Copy commands' : 'Copy command';
+  const purpose = block.dataset.copy || block.closest('details')?.querySelector('summary')?.textContent.trim();
+  if (purpose) button.setAttribute('aria-label', `${button.textContent}: ${purpose}`);
   block.id ||= `command-${index}`;
   button.setAttribute('aria-describedby', block.id);
   const message = document.createElement('span');
@@ -156,7 +158,7 @@ field('reset').addEventListener('click', () => {
   query.focus();
 });
 // A filtered-out destination must still be reachable via links and browser history.
-function revealTopic(hash) {
+function revealTopic(hash, restoring = false) {
   const target = field(hash.slice(1));
   const workflow = target?.closest('#workflows > section');
   if (workflow?.hidden) {
@@ -176,8 +178,19 @@ function revealTopic(hash) {
   }
   if (example || target?.matches('.trials details[id]')) {
     target.open = true;
-    target.querySelector('summary').focus({preventScroll:true});
+    const summary = target.querySelector('summary');
+    const active = document.activeElement;
+    if (restoring && active !== document.body && active !== summary) return;
+    summary.focus({preventScroll:true});
     target.scrollIntoView();
+    if (restoring) {
+      // Restored scroll offsets can reflect a different set of open disclosures.
+      requestAnimationFrame(() => {
+        if (document.activeElement !== summary || location.hash !== hash || !target.open) return;
+        const {top, bottom} = summary.getBoundingClientRect();
+        if (top < 0 || bottom > window.innerHeight) target.scrollIntoView();
+      });
+    }
   }
 }
 window.addEventListener('hashchange', () => revealTopic(location.hash));
@@ -188,20 +201,14 @@ window.addEventListener('pageshow', () => {
   updateHost();
   updatePrompt();
   filterGuide();
-  revealTopic(location.hash);
-  // Reload may restore a scroll offset measured with more samples open.
-  const summary = document.activeElement;
-  if (summary.matches('.trials summary')) {
-    requestAnimationFrame(() => {
-      if (document.activeElement === summary && summary.getBoundingClientRect().top < 0) {
-        summary.parentElement.scrollIntoView();
-      }
-    });
-  }
+  revealTopic(location.hash, true);
 });
 for (const link of document.querySelectorAll('a[href^="#"]')) {
-  link.addEventListener('click', () => {
-    revealTopic(link.hash);
+  link.addEventListener('click', event => {
+    // Changed fragments go through hashchange; repeat visits need explicit recovery.
+    if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      revealTopic(link.hash);
+    }
   });
 }
 filterGuide();

@@ -17,7 +17,7 @@
   <a class="brand" href="#main"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#1951cc" d="M2 10 18 1l16 9-16 9zM2 16l16 9 16-9v7l-16 9L2 23z"/><path fill="#00816e" d="M18 25v7l16-9v-7z"/></svg>Windows Local AI</a>
   <nav aria-label="Developer tasks">
     <a href="#existing">Install the skill</a><a href="#new-app">Create an app</a><a href="#integration">Extend an app</a>
-    <a href="#explore">Try Explorer</a><a href="#compare">Compare results</a><a href="#library">Docs</a><a href="#help">Help</a>
+    <a href="#explore">Try Explorer</a><a href="#compare">Compare results</a><a href="#samples">Samples</a><a href="#library">Docs</a><a href="#help">Help</a>
   </nav>
 </div></header>
 <main id="main">
@@ -72,7 +72,7 @@
       <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
       <p>Keep the references and scripts together. Check the active path, avoid duplicate copies and open a fresh conversation. To uninstall a manual copy, preserve any edits and remove only that folder.</p>
       <details><summary>Prefer a managed install on Windows?</summary><p>Preview in PowerShell 7 from the checkout. Change the example path first.</p>
-        <pre id="command">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
+        <pre id="command" data-copy="Install the skill">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
         <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
       </details>
       <h3 id="activation">Check activation</h3>
@@ -82,25 +82,25 @@
     </section>
     <section id="new-app"><h3>Create a WinUI knowledge app</h3>
       <p>In PowerShell 7 at the full checkout root, replace the sample path with a new folder under an existing private directory. Check the <a href="../docs/starters.md">starter prerequisites</a> first.</p>
-      <pre>./winai setup</pre>
-      <pre>./winai new knowledge --framework winui --destination 'C:\work\Demo'</pre>
+      <pre data-copy="Check setup">./winai setup</pre>
+      <pre data-copy="Create the WinUI project">./winai new knowledge --framework winui --destination 'C:\work\Demo'</pre>
       <p>Review the preview. Only append <code>--apply</code> to the second command if you want to create the project.</p>
       <details><summary>Validate, build and launch locally</summary>
         <p>Replace the sample paths with the generated project path and an approved local package feed. Review the code and prerequisites before allowing build writes or running the app.</p>
-        <pre>./winai validate --project 'C:\work\Demo'</pre>
-        <pre>./winai build --project 'C:\work\Demo' --feed 'C:\work\Feed' --apply</pre>
-        <pre>./winai run --project 'C:\work\Demo' --run-local</pre>
+        <pre data-copy="Validate the WinUI project">./winai validate --project 'C:\work\Demo'</pre>
+        <pre data-copy="Build the WinUI project">./winai build --project 'C:\work\Demo' --feed 'C:\work\Feed' --apply</pre>
+        <pre data-copy="Launch the WinUI project">./winai run --project 'C:\work\Demo' --run-local</pre>
         <p>Stop if required packages are missing. For a native smoke test instead of an interactive session, append <code>--smoke</code> to the run command. A successful launch does not check answer quality.</p>
       </details>
     </section>
     <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don't need to import a file.</p><p>No desktop build? Try the <a href="#verify">C# keyword demo</a>. For document search, image review or meeting notes, <a href="#examples">preview the other apps</a>.</p></section>
     <section id="integration"><h3>Extend a .NET or Node.js app</h3>
       <p>In PowerShell 7 at the full checkout root, replace <code>PATH</code> with a quoted path to a trusted local project outside the toolkit. Only proceed if you approve checking root filenames and reading the selected manifest.</p>
-      <pre>./winai analyze --project PATH --inspect-project</pre>
+      <pre data-copy="Inspect an existing project">./winai analyze --project PATH --inspect-project</pre>
       <p>Check the detected stack. If it's wrong, stop and verify the project path. Otherwise, request a search plan.</p>
-      <pre>./winai plan search --project PATH --inspect-project</pre>
+      <pre data-copy="Plan search">./winai plan search --project PATH --inspect-project</pre>
       <p>If the plan says “Advice only”, try the sibling project below. For a supported .NET or Node.js project, preview the keyword search adapter without writing files:</p>
-      <pre>./winai add search --project PATH --integrate --plan</pre>
+      <pre data-copy="Preview in-project changes">./winai add search --project PATH --integrate --plan</pre>
       <p>For another adapter, replace <code>search</code> in the <code>add</code> command with <code>chat</code>, <code>summarize</code>, <code>knowledge</code>, <code>ocr</code> or <code>extraction</code>. Review each feature’s own <code>--integrate --plan</code> preview.</p>
       <details><summary>Apply a reviewed plan</summary><p>Save your work. Check the target, proposed file and caller instructions. Only if you approve, replace <code>--plan</code> with <code>--apply --expected-plan ID</code>. Use the ID from that exact preview. If it no longer matches, preview again and review the differences.</p><p>For search, apply adds an adapter under <code>WinAiSearch/</code>. Connect your app to the function named in the plan, then <a href="#compare">compare results</a>. Adding a file alone does not enable the feature.</p></details>
       <details><summary>Keep the original project untouched</summary><p>Preview a separate .NET project beside your app. Add <code>--apply</code> only to create the reviewed sibling.</p>
@@ -111,7 +111,7 @@
       <ol><li>Start with the <a href="#verify">synthetic search test</a> or the <a href="#gallery">Explorer field log</a>. Write down the expected source and a question with no answer.</li>
         <li>Keep the input and permissions fixed. Compare keyword results with an approved local model. Record the passage, any unsupported answer and elapsed time.</li>
         <li>In your own test app, revoke access to a synthetic document and repeat. If restricted text appears, stop and check permissions before tuning the model.</li></ol>
-      <p><strong>0.39 preview:</strong> qualification is still open. A successful demo does not establish answer quality, offline operation or hardware placement in your app.</p>
+      <p><strong>Local preview:</strong> qualification is still open. A successful demo does not establish answer quality, offline operation or hardware placement in your app.</p>
     </section>
     </div>
   </section>
@@ -139,7 +139,7 @@
     </div>
     <div class="sample"><h3>Ask your agent</h3>
       <div id="answer" aria-live="polite" tabindex="0">Use windows-local-ai. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</div>
-      <button type="button" id="copy" hidden>Copy prompt</button><span role="status" id="status"></span>
+      <button type="button" id="copy" aria-label="Copy prompt: Your configured task" hidden>Copy prompt</button><span role="status" id="status"></span>
       <p>Paste this into a fresh agent conversation. Look for a concrete test, a fallback and a clear statement of what remains unverified.</p>
     </div>
   </div></section>
@@ -193,10 +193,10 @@
     <p>All three produced a forbidden response. Keep drafts editable. Compare the <a href="../examples/generation-quality/README.md">eight synthetic prompts per model</a>.</p></div>
     <div><h3>Try a keyword search without a model</h3>
     <p>In PowerShell 7.4+ on Windows, run this from the root of a trusted full checkout. It runs the C# keyword adapter on three fictional notices without network access.</p>
-    <pre>./winai demo --run-local</pre>
+    <pre data-copy="Run the keyword demo">./winai demo --run-local</pre>
     <p>Expect a citation for garage charging and no match for a swimming pool. This checks keyword lookup, not semantic search.</p>
     <h3>Test access changes in Node.js</h3><p>With Node already installed, run this separate example from the checkout root:</p>
-    <pre>node examples/local-search/semantic.cjs guest auto maintenance</pre>
+    <pre data-copy="Test revoked access in Node.js">node examples/local-search/semantic.cjs guest auto maintenance</pre>
     <p>In the synthetic notices, the first query should find “Car repair.” After its access is revoked, the document should stay hidden even when the old index returns.</p>
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
     <p>For an existing implementation, ask <code>windows-local-ai-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>windows-local-ai-migrate</code> for a reversible plan. Both are optional.</p></div>
@@ -210,7 +210,7 @@
     </div>
     <div class="rows trials">
       <details id="timing-sample" open>
-        <summary>Compare two MiniLM exports<small>Recorded · Browser</small></summary>
+        <summary>Compare two MiniLM exports <small>Recorded · Browser</small></summary>
         <p>For the interactive view, keep the dashboard folder together and enable JavaScript. <a href="../examples/performance-dashboard/index.html">Open the performance dashboard</a> and choose 10 tokens with a concurrency limit of 2. Leave the saved data in place.</p>
         <p><strong>Look for:</strong> Compact throughput spans 513.05 to 713.37 requests/s across four workers. A single result hides that spread. These are saved measurements, not your PC’s speed.</p>
         <p>With Node.js, check the saved rows against the bundled snapshot. Expect a parity pass, not a new benchmark.</p>
@@ -218,7 +218,7 @@
         <a href="../examples/performance-dashboard/README.md">Read the measurement guide</a>
       </details>
       <details id="search-sample">
-        <summary>Keep revoked results out of search<small>Synthetic · Node.js</small></summary>
+        <summary>Keep revoked results out of search <small>Synthetic · Node.js</small></summary>
         <p>Use an existing Node.js runtime. The sample learns word associations from eight fictional contexts in memory. It reads no personal files.</p>
         <pre>node examples/local-search/semantic.cjs guest auto maintenance
 node examples/local-search/semantic.cjs guest ocean</pre>
@@ -227,16 +227,16 @@ node examples/local-search/semantic.cjs guest ocean</pre>
         <a href="../examples/local-search/README.md">Inspect the search fixtures and limits</a>
       </details>
       <details id="caption-sample">
-        <summary>Check captions against a clock and a sign<small>Local inference · Windows x64</small></summary>
+        <summary>Check captions against a clock and a sign <small>Local inference · Windows x64</small></summary>
         <p>Requires PowerShell 7, .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached DLLs and approved, verified model files. Check the <a href="../examples/local-caption/README.md">caption prerequisites</a> first. Use only assets already on disk.</p>
         <p>Run the model-free controls first. Stop on any failure. A pass checks the pipeline, not the captions.</p>
-        <pre>pwsh -NoProfile -File examples/local-caption/test.ps1</pre>
+        <pre data-copy="Check caption controls without a model">pwsh -NoProfile -File examples/local-caption/test.ps1</pre>
         <p>Only with approval for inference, run the two generated images through the cached model:</p>
-        <pre>pwsh -NoProfile -File examples/local-caption/test.ps1 -RunLocal</pre>
+        <pre data-copy="Run cached caption inference">pwsh -NoProfile -File examples/local-caption/test.ps1 -RunLocal</pre>
         <p><strong>Look for:</strong> “clock” on the clock and “stop sign”, “red” and “blue” on the sign. Read both captions for invented details even if the checks pass.</p>
       </details>
       <details id="device-sample">
-        <summary>Verify an offline launch<small>Installed app · Target device</small></summary>
+        <summary>Verify an offline launch <small>Installed app · Target device</small></summary>
         <p>Use an approved test device with your installed app and synthetic input. Record the app and asset versions. Compare a clean disconnected first launch with a warm restart.</p>
         <p><strong>Look for:</strong> the expected citation or a clear unavailable state with a manual path. A warm pass cannot clear a failed first launch. Without a trace, leave device placement unknown.</p>
         <a href="#verify">Review the verification checklist</a>
@@ -249,7 +249,7 @@ node examples/local-search/semantic.cjs guest ocean</pre>
         <p><a href="../examples/local-ai-explorer/README.md">Review build instructions and model requirements</a></p>
         <figure class="capture"><a href="explorer.png"><img src="explorer.png" alt="Enlarge Explorer Home showing Explore the log, Chat and Vision before any runs." width="1084" height="771"></a><figcaption>WinUI 3 · Synthetic field log · No runs yet</figcaption></figure></div>
       <div><h3>Run the demo</h3><p>These screenshots show earlier local runs. This guide cannot launch apps. After an approved local build, open Explorer from the full checkout in PowerShell 7:</p>
-        <pre>./winai examples run explorer --run-local</pre>
+        <pre data-copy="Launch Explorer">./winai examples run explorer --run-local</pre>
         <ol><li>On Home, select <strong>Explore the log</strong>.</li><li>Use <strong>Find keywords</strong> to locate the next departure. Check the ferry time against line 2. No model is needed.</li><li>If cached inference is approved and MiniLM is available, select <strong>Run MiniLM</strong>. Does it find the same line?</li></ol>
         <p>No Windows x64 build or offline package feed? <a href="#search-sample">Try the Node.js search check</a>.</p>
       </div>
@@ -363,11 +363,11 @@ node examples/local-search/semantic.cjs guest ocean</pre>
         <ul class="gallery">
           <li><a href="#explorer">Local AI Explorer</a>Compare keyword and semantic search in a WinUI field log, then explore chat and vision.</li>
           <li><a href="../examples/knowledge-assistant/README.md">Knowledge Assistant</a>Search a synthetic text or Markdown file and check the cited line. Models start off. Libraries save source copies and recent questions locally. Removing the original does not erase the copy.
-            <pre>./winai examples run assistant</pre></li>
+            <pre data-copy="Preview Knowledge Assistant">./winai examples run assistant</pre></li>
           <li><a href="../examples/image-studio/README.md">Image Studio</a>Review a batch of pictures and edit descriptions before export. Model suggestions need human approval. Enter visible lettering manually.
-            <pre>./winai examples run studio</pre></li>
+            <pre data-copy="Preview Image Studio">./winai examples run studio</pre></li>
           <li><a href="../examples/meeting-assistant/README.md">Meeting Assistant</a>Edit the synthetic transcript and check actions against the source. Rules can miss negation. Transcription is optional, and exported notes include the transcript.
-            <pre>./winai examples run meeting</pre></li>
+            <pre data-copy="Preview Meeting Assistant">./winai examples run meeting</pre></li>
           <li><a href="../examples/node-semantic/README.md">Node.js semantic search bridge</a>Compare keyword search with optional cached CPU inference from a CommonJS host. The worker searches synthetic fixtures, not your files. A missing model blocks inference.</li>
           <li><a href="../examples/winui-local-ai/README.md">Local AI in WinUI 3</a>Start a new native Windows app with the Windows App SDK. Check packaging and process identity before testing AI features.</li>
           <li><a href="../examples/knowledge-explorer/README.md">Knowledge explorer</a>Import synthetic text in WPF and check a highlighted passage against its source. Keyword search needs no model. Remove the source to revoke its snapshot in this collection.</li>

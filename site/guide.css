@@ -60,6 +60,9 @@ small { color:#385476; margin-left:.7rem; font-weight:400 }
 .trials small { display:block; margin:.3rem 0 0 1.2rem; color:#006655; font-size:.97rem; font-weight:600 }
 .trials details[open] { padding-bottom:1rem }
 .trials details[open] summary { color:#0e2a50 }
+.rows summary:focus-visible,.copy-actions button:focus-visible { outline-offset:-3px }
+.rows summary { padding-inline:.6rem }
+.rows details[open]>summary { margin-bottom:.65rem }
 .trials details>a { display:inline-flex; align-items:center; min-height:44px }
 .trials .copy-actions:last-of-type { margin-bottom:.5rem }
 input[type=search] { width:100%; height:auto; padding:.68rem; font:inherit; color:inherit; caret-color:#1951cc; border:1px solid #617ba0; border-radius:5px }
@@ -128,6 +131,7 @@ li { margin-bottom:.8rem }
   small { display:block; margin-left:1.2rem }
 }
 @media (max-width:640px) {
+  #samples .jump { gap:.5rem 1.5rem }
   .bar { padding:.75rem 0 }
   nav { gap:0 1rem; justify-content:flex-start }
   nav a { font-size:.94rem }
