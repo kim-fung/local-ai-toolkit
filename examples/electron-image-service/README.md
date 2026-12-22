@@ -8,17 +8,16 @@ node --test service.test.cjs caption.test.cjs
 
 No install, network, image files or UI. `service.test.cjs` exercises the main handlers, host cleanup and renderer selection with synthetic windows, a fake IPC registry and manually settled jobs. `caption.test.cjs` also forks **real Node child processes** with synthetic RGB pixels. `stub.cjs` calls the same `worker.cjs` entry function with a fake Transformers runtime. Tests cover settings, IPC, cancellation, deadline, startup failure, generation and disposal errors, invalid output and recovery. The success string is a marker. **Unexecuted:** production runtime import, model assets, native inference, placement, quality, Electron and packaged Windows/Mac operation.
 
-## Startup selection and deployment evidence (0.5 preview)
+## Startup selection and deployment evidence (0.9)
 
 The default after opt-in is the existing portable CPU pack. For an editor with its own approved Windows accelerator worker, pass these additional **main-process only** settings to `startImages`:
 
 ```js
 preferWindows: true,
-allowCpu: true, // default; set false if the portable pack is not approved
-verifyWindows: root => verifiedInstallations.get(root)
+allowCpu: false, // required Windows route; use true only for approved startup fallback
+verifyWindows: root => verifiedInstallations.get(root),
+verifyCpu: root => verifiedInstallations.get(root)
 ```
-
-`verifiedInstallations` is a trusted host snapshot prepared before startup. No accelerator implementation or verifier ships here. Only Windows x64 and arm64 consult this synchronous lookup. Example value for an arm64 process:
 
 ```js
 { platform: 'win32', arch: 'arm64', protocol: 1, verified: true, localOnly: true, ready: true }
@@ -28,7 +27,6 @@ verifyWindows: root => verifiedInstallations.get(root)
 | --- | --- |
 | No opt-in, missing decoder, relative path, `..`, ASAR ancestor or Windows path without a drive letter | Disabled before either pack loads |
 | Windows preference and matching approved, ready snapshot | Use `resources/caption-windows/<arch>/node.exe` and adjacent `worker.cjs` |
-| Missing, throwing, mismatched or unready snapshot; unsupported architecture; Mac or other portable host; preference off | Try `resources/caption/caption.cjs` only if CPU is allowed. Mac and portable builds use `node`; Windows uses `node.exe`. |
 | No eligible pack or CPU factory fails to load | Authorized requests return `unavailable` without decoding. Manual editing remains available. |
 
 For Windows support include `caption.cjs` beside `host.cjs` in the base app as the shared child supervisor. Keep the standalone CPU pack layout below unchanged. Protocol 1 uses one child per request: receive one `{width, height, rgb}` copy via advanced IPC, return one nonblank string (maximum 500 UTF-16 units), dispose and exit successfully. Exit on parent disconnect. Both routes use the same preview bounds, abort handling, 60-second deadline and two service slots held until close. A launch error, provider loss or bad reply after selection yields `unavailable`; no second provider receives the image. Reassess the pack on an approved restart. The `windows` label identifies the chosen adapter only.

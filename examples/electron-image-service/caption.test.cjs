@@ -128,13 +128,41 @@ test('invalid roots and opt-out skip both packs and decode', async () => {
   assert.equal(calls, 0);
 });
 
+test('missing Windows pack requires explicit fallback permission and a qualified CPU pack', async () => {
+  for (const policy of [{}, { allowCpu: false }, { allowCpu: 'true' }, { allowCpu: true }]) {
+    const events = [];
+    const editor = host({ ...windows, ...policy, verifyWindows: () => undefined,
+      verifyCpu(root) { events.push(root); return ready; },
+      load() { events.push('load'); return { createCaptioner: () => (_, options) => options.device }; },
+      makePreview() { events.push('decode'); return preview(0); }
+    })();
+    const approved = policy.allowCpu === true;
+    assert.deepEqual(await editor.describe('0'), approved ? { status: 'ok', caption: 'cpu' } : { status: 'unavailable' });
+    assert.deepEqual(events, approved ? [`${windows.resourcesPath}\\caption`, 'load', 'decode'] : []);
+    editor.cleanup();
+  }
+});
+
+test('permission alone cannot activate an unqualified CPU fallback', async () => {
+  let calls = 0;
+  const count = () => { calls++; };
+  for (const verifyCpu of [undefined, () => { throw new Error('missing'); },
+    ...[{ arch: 'x64' }, { platform: 'darwin' }, { protocol: 2 }, { verified: false },
+      { localOnly: false }, { ready: false }].map(change => () => ({ ...ready, ...change }))]) {
+    const editor = host({ ...windows, allowCpu: true, verifyCpu, load: count, makePreview: count })();
+    assert.deepEqual(await editor.describe('0'), { status: 'unavailable' });
+    editor.cleanup();
+  }
+  assert.equal(calls, 0);
+});
+
 test('failed Windows qualification uses approved CPU only at startup or stays disabled', async () => {
   for (const verifyWindows of [undefined, () => { throw new Error('missing native DLL'); },
     ...[{ arch: 'x64' }, { platform: 'darwin' }, { protocol: 2 }, { verified: false },
       { localOnly: false }, { ready: 'pending' }].map(change => () => ({ ...ready, ...change }))]) {
     for (const allowCpu of [true, false]) {
       let loads = 0, decodes = 0;
-      const editor = host({ ...windows, verifyWindows, allowCpu,
+      const editor = host({ ...windows, verifyWindows, allowCpu, verifyCpu: () => ready,
         load() { loads++; return { createCaptioner: () => (image, options) => options.device }; },
         makePreview() { decodes++; return preview(0); }
       })();
@@ -148,7 +176,7 @@ test('failed Windows qualification uses approved CPU only at startup or stays di
 test('Windows selection dispatches bounded pixels once; worker failure never replays on CPU', async () => {
   const roots = [], starts = [];
   let loads = 0, decodes = 0;
-  const editor = host({ ...windows,
+  const editor = host({ ...windows, allowCpu: true, verifyCpu(root) { roots.push(root); return ready; },
     verifyWindows(root) { roots.push(root); return ready; },
     load() { loads++; },
     makePreview(id) { decodes++; return id === '4' ? { ...preview(0), height: 1025 } : preview(Number(id)); },
@@ -174,7 +202,7 @@ test('Windows selection dispatches bounded pixels once; worker failure never rep
 
 test('a missing Windows executable after qualification fails locally without changing providers', async () => {
   let loads = 0, starts = 0;
-  const editor = host({ ...windows, verifyWindows: () => ready,
+  const editor = host({ ...windows, verifyWindows: () => ready, allowCpu: true, verifyCpu: () => ready,
     load() { loads++; },
     spawnWorker(file, args, options) {
       starts++;
@@ -188,7 +216,7 @@ test('a missing Windows executable after qualification fails locally without cha
 
 test('Windows provider keeps both slots until close even after revocation and cancellation', async () => {
   const children = [], images = [];
-  const open = host({ ...windows, arch: 'x64', verifyWindows: () => ({ ...ready, arch: 'x64' }),
+  const open = host({ ...windows, allowCpu: false, arch: 'x64', verifyWindows: () => ({ ...ready, arch: 'x64' }),
     spawnWorker() {
       const child = new EventEmitter();
       child.kill = signal => { child.stopped = signal; return false; };
