@@ -15,12 +15,12 @@
 <a class="skip" href="#main">Skip to guide</a>
 <header><div class="wrap bar">
   <a class="brand" href="#main"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#1951cc" d="M2 10 18 1l16 9-16 9zM2 16l16 9 16-9v7l-16 9L2 23z"/><path fill="#00816e" d="M18 25v7l16-9v-7z"/></svg>Windows Local AI</a>
-  <nav aria-label="Guide"><a href="#start">Get started</a><a href="#prompt">Prompt builder</a><a href="#routes">Runtimes</a><a href="#verify">Verify</a><a href="#library">Docs &amp; examples</a></nav>
+  <nav aria-label="Guide"><a href="#start">Start</a><a href="#prompt">Prompt builder</a><a href="#models">Models</a><a href="#gallery">Gallery</a><a href="#help">Troubleshooting</a><a href="#library">Docs</a></nav>
 </div></header>
 <main id="main">
   <div class="hero"><div class="wrap intro">
     <div><h1>Build local AI<br>into your <span>Windows app.</span></h1>
-      <p>Tell your coding agent what you want to build. Work with the stack you have, choose a model that fits and check what runs on the device.</p>
+      <p>Give your coding agent a concrete task, from searching private documents to reading receipts. Choose a runtime and test what stays on the PC.</p>
       <div class="actions"><a class="button" href="#start">Get started <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a></div>
     </div>
     <figure><svg viewBox="0 0 480 390" role="img" aria-labelledby="schematic">
@@ -48,8 +48,15 @@
   </div></div>
 
   <section class="wrap spread" id="start">
-    <div><h2>Start with one skill</h2><p>Use a trusted checkout and an existing project. No inference runtime or model is needed for advice.</p></div>
-    <div><label for="host">Your coding agent</label>
+    <div><h2>Where are you starting?</h2>
+      <div hidden id="chooser"><label for="journey">Choose a workflow</label>
+        <select id="journey"><option value="existing">Add AI to my app</option><option value="new-app">Create a WinUI project</option><option value="explore">Try an example first</option></select>
+      </div>
+      <p>Use a trusted checkout. This page only prepares text. Run commands yourself in PowerShell 7 from the checkout root.</p>
+      <a href="../docs/tutorials.md">Open the tutorial index</a>
+    </div>
+    <div id="workflows">
+    <section id="existing"><h3>Start with one skill</h3><p>You can ask for advice without a model or inference runtime.</p><label for="host">Your coding agent</label>
       <select id="host"><option>OpenCode</option><option>GitHub Copilot CLI</option><option>Claude Code</option><option>Codex</option></select>
       <p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder into your project. Check that the entry ends up here:</p>
       <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
@@ -58,6 +65,22 @@
         <pre id="command">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
         <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
       </details>
+      <a href="#prompt">Write your first request</a>
+    </section>
+    <section id="new-app"><h3>Preview a knowledge app</h3>
+      <p>Planned CLI workflow for this preview. Check the commands against your checkout first. Choose a new, empty destination.</p>
+      <pre>./winai setup</pre>
+      <pre>./winai new knowledge --framework winui --destination 'C:\work\Demo'</pre>
+      <p>Review the preview. Only append <code>--apply</code> to the second command if you want to create the project.</p>
+      <details><summary>Validate, build and launch locally</summary>
+        <p>Replace the sample paths with the generated project path and an approved local package feed. Review the code and prerequisites before allowing build writes or running the app.</p>
+        <pre>./winai validate --project 'C:\work\Demo'</pre>
+        <pre>./winai build --project 'C:\work\Demo' --feed 'C:\work\Feed' --apply</pre>
+        <pre>./winai run --project 'C:\work\Demo' --run-local</pre>
+        <p>Stop if required packages are missing. Try a fictional question and match the answer to its source before using real data.</p>
+      </details>
+    </section>
+    <section id="explore"><h3>Start without a model</h3><p>Try the <a href="#verify">synthetic search test</a> with Node, then compare the result with the <a href="#gallery">WinUI example</a>. For a larger walkthrough, look for <code>examples/local-ai-explorer</code> in checkouts that include it.</p></section>
     </div>
   </section>
 
@@ -75,7 +98,28 @@
     </div>
   </div></section>
 
-  <section class="wrap spread" id="routes"><div><h2>Choose a runtime</h2><p>Keep a working setup when it fits. Each approach changes who owns the model, updates and offline setup.</p></div>
+  <section class="wrap spread" id="models">
+    <div><h2>Compare local models</h2><p>These examples use specific revisions. Graph sizes exclude runtime, labels and tokenizer files. They don’t predict RAM use.</p>
+      <div hidden id="model-tools"><label for="model-query">Search by name, task or format</label><input type="search" id="model-query" placeholder="Try MiniLM or chat" autocomplete="off">
+      <div class="results"><span role="status" id="model-count"></span><button id="clear-models">Clear search</button></div></div>
+    </div>
+    <div><table><caption>Models used in the examples</caption><thead><tr><th>Model</th><th>Task</th><th>Graph or cache</th></tr></thead>
+      <tbody id="model-list">
+        <tr><th scope="row">MiniLM L6 v2</th><td>Search</td><td>FP32 ONNX · 90.4 MB</td></tr>
+        <tr><th scope="row">MiniLM L6 v2</th><td>Search</td><td>AVX2 ONNX · 23.0 MB</td></tr>
+        <tr><th scope="row">MobileNet v2</th><td>Vision</td><td>ONNX · 14.0 MB</td></tr>
+        <tr><th scope="row">Qwen2.5 0.5B Instruct</th><td>Chat</td><td>Small · CPU v4</td></tr>
+        <tr><th scope="row">Qwen3 1.7B</th><td>Chat</td><td>Medium · CPU v2</td></tr>
+        <tr><th scope="row">Qwen3.5 2B Text</th><td>Chat</td><td>Hybrid · CPU v1</td></tr>
+      </tbody></table>
+      <p>Check the <a href="../examples/pretrained/README.md">vision and retrieval assets</a> or <a href="../examples/cached-qwen/README.md">Qwen prerequisites</a>. For other variants, read the <a href="../models/catalog/catalog.json">model catalog (JSON)</a>. Verify licensing, memory and output on your target device.</p>
+      <details><summary>Plan for an 8 GB memory budget</summary><p>Proposed CLI lookup for chat. A recommendation does not confirm that a model is installed or fits alongside your app.</p><pre>./winai models recommend --task chat --memory 8GB</pre></details>
+    </div>
+  </section>
+  <section class="wrap spread" id="routes"><div><h2>Choose a runtime</h2><p>Keep a working setup when it fits. Each approach changes who owns the model, updates and offline setup.</p>
+    <figure class="flow"><figcaption>Embedded inference</figcaption><ol><li>App</li><li>Runtime</li><li>Model</li></ol></figure>
+    <figure class="flow"><figcaption>Local service</figcaption><ol><li>App</li><li>Loopback</li><li>Service + model</li></ol></figure>
+    <p>In the second design, check the separate process for remote forwarding.</p></div>
     <div class="rows">
       <details open><summary>Windows ML <small>Existing ONNX graphs</small></summary><p>Explore Windows-managed execution providers while preserving your model and preprocessing. Check operators, drivers and disconnected setup. Test outputs against a known CPU reference.</p></details>
       <details><summary>Foundry Local <small>Embedded generation</small></summary><p>Evaluate an in-process SDK for a compatible local model. Separate approved setup from ordinary launch. Verify the exact model, provider and native dependencies for each architecture.</p></details>
@@ -85,17 +129,30 @@
       <details><summary>Ollama and LM Studio <small>Existing local endpoints</small></summary><p>Preserve a suitable service. Verify who owns the process and where the model and tools run. Check for cloud forwarding before sending anything private. Keep the app usable if the service stops.</p></details>
     </div>
   </section>
-  <section class="wrap spread" id="verify"><div><h2>Check what ran</h2><p>Compilation, correct output, network behavior and device placement need separate evidence.</p></div>
+  <section class="wrap spread" id="verify"><div><h2>Check what ran</h2><p>Compilation, correct output, network behavior and device placement need separate evidence.</p>
+    <figure class="chart"><figcaption>Note generation · prompts passed</figcaption>
+      <label>Small <meter value="1" max="8"></meter> 1/8</label>
+      <label>Medium <meter value="4" max="8"></meter> 4/8</label>
+      <label>Hybrid <meter value="5" max="8"></meter> 5/8</label>
+    </figure>
+    <p>All three produced a forbidden response. Keep drafts editable. Compare the <a href="../examples/generation-quality/README.md">eight synthetic prompts per model</a>.</p></div>
     <div><h3>Try a no-download example</h3><p>With Node already installed, run this from the project checkout:</p>
     <pre>node examples/local-search/semantic.cjs guest auto maintenance</pre>
     <p>In the synthetic notices, the first query should find “Car repair.” After its access is revoked, the document should stay hidden even when the old index returns.</p>
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
     <p>For an existing implementation, ask <code>windows-local-ai-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>windows-local-ai-migrate</code> for a reversible plan. Both are optional.</p></div>
   </section>
+  <section class="builder" id="gallery"><div class="wrap spread">
+    <div><h2>Example gallery</h2><p>Ask about charging an electric car. The WinUI office guide finds a parking notice even though the question never mentions a garage.</p>
+    <a href="../examples/winui-local-ai/README.md">Explore the WinUI project</a>
+    <p>Prefer another stack? <a href="#examples">Browse the full gallery</a> or <a href="#tutorials">follow a tutorial</a>.</p></div>
+    <figure class="capture"><img src="office-guide.png" alt="Office guide returns the parking garage notice for a question about recharging an electric car." width="744" height="641"><figcaption>WinUI 3 · Cached MiniLM · Fictional office notices</figcaption></figure>
+  </div></section>
   <section class="wrap spread" id="library" aria-labelledby="library-title">
     <div>
       <h2 id="library-title">Docs &amp; examples</h2>
-      <p>Find a walkthrough for your app or a test you can run. Links to Markdown files open local notes from the full checkout.</p>
+      <p>Find a walkthrough for your app or a test you can run. Markdown links open local notes in the full checkout.</p>
+      <p><a href="#routes">Runtime diagrams</a> · <a href="#verify">Benchmarks</a> · <a href="#tutorials">Tutorials</a></p>
       <div id="filters" hidden>
         <label for="query">Search these guides and examples</label>
         <input type="search" id="query" autocomplete="off" aria-describedby="hint">
@@ -125,8 +182,9 @@
           <p>Compact fits the search example. The knowledge runner needs FP32 search plus a generator. Exit zero means the lookup finished, not that the model is present or compatible. For a wrong answer, check the retrieved passage first.</p>
           <p><a href="../docs/cli.md">Read the CLI commands and permission limits</a></p></details>
       </section>
-      <section>
+      <section id="tutorials">
         <h3>Framework tutorials</h3>
+        <details><summary>Walk through WinUI search</summary><p>In the office guide, start with keywords and note the first notice. With an approved cached MiniLM model, repeat the same question. Compare the passage with the original notice, then try Cancel and check that no stale answer replaces the next result. See the <a href="../examples/winui-local-ai/README.md">WinUI prerequisites</a>.</p></details>
         <details><summary>WinUI 3 <small>Plan a new native Windows app</small></summary>
           <ol><li>Choose MSIX or unpackaged deployment. Test the build you intend to ship outside Visual Studio. For a framework-dependent build, confirm the target PC has the matching Windows App SDK runtime.</li><li>Check whether the chosen AI API requires package identity. For MSIX, compare the running process’s identity with the package manifest. Check a separate worker independently. Don’t assume an unpackaged executable has identity.</li><li>If identity is missing, keep manual editing available. Test that path separately from a missing model or unsupported device.</li></ol>
           <p>Already using WPF? Keep the existing app and try the <a href="../examples/desktop-ocr/README.md">receipt OCR example</a>.</p></details>
@@ -149,7 +207,7 @@
           <p><a href="../docs/frameworks.md">Compare platform boundaries</a></p></details>
         <details><summary>More frameworks <small>Find the right integration point</small></summary><p>Use the <a href="../docs/frameworks.md">framework cookbook</a> for WinForms file classification, Tauri sidecars, Flutter transcription, Python batch embeddings, .NET console summaries and native C++ inference. These are implementation recipes, not installed application test results.</p></details>
       </section>
-      <section>
+      <section id="examples">
         <h3>Example gallery</h3>
         <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
         <ul class="gallery">
@@ -197,8 +255,9 @@
         <details><summary>Can I trust a search result?</summary><p>In the 0.9 preview, FP32 and compact hybrid retrieval each ranked the right passage first for 57 of 64 answerable questions. They also accepted 14 and 13 of 32 negative questions respectively. Both failed. Show the supporting passage and allow “no answer”.</p><p><a href="../examples/retrieval-quality/README.md">Read the retrieval checks and limits</a></p></details>
         <details><summary>Can I save a generated note automatically?</summary><p>Keep review and manual editing. In the 0.9 preview note test, Small passed 1 of 8 prompts, Medium 4 and Hybrid 5. Each produced a forbidden response. Passing the separate knowledge checks did not predict safe drafts.</p></details>
       </section>
-      <section>
+      <section id="help">
         <h3>Troubleshooting</h3>
+        <details><summary>The CLI does not recognize a command</summary><p>Check that you are at the root of the full checkout, not inside the copied skill or a source selection. Compare the local <a href="../docs/cli.md">CLI guide</a> with the preview version. If available, use the planned agent listing to check host names:</p><pre>./winai agents list</pre></details>
         <details><summary>The agent cannot find the skill</summary><p>Compare the active project path with <a href="#start">the selected host’s path</a>. Check for duplicate copies and missing references. Open a fresh conversation and ask which file was used. Discovery alone does not prove activation.</p></details>
         <details><summary>Offline launch fails with a missing model</summary><p>Check the exact model revision and cache access under the installed app’s account. Keep input editable. If approved files are present, correct the configuration with permission and retry disconnected. Otherwise report the missing prerequisite instead of downloading or switching services.</p></details>
         <details><summary>The GPU is listed but inference is slow</summary><p>Time loading and warm inference separately on the same synthetic input. Compare against CPU output. Look for fallback in approved operation traces. Without a trace, report placement as unknown. <a href="../docs/troubleshooting.md">Find the first mismatch</a>.</p></details>
@@ -212,5 +271,5 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.14.0-preview.1</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.20.0-preview.1</span><a href="#main">Back to top</a></div></footer>
 </body></html>

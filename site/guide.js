@@ -10,10 +10,60 @@ const goals = [
 ];
 const answer = field('answer');
 const statusLine = field('status');
+function chooseWorkflow() {
+  for (const section of field('workflows').children) section.hidden = section.id !== field('journey').value;
+}
+field('journey').addEventListener('change', chooseWorkflow);
+chooseWorkflow();
+field('chooser').hidden = false;
+
+const modelQuery = field('model-query');
+function compareModels() {
+  const words = modelQuery.value.trim().toLowerCase().split(/\s+/);
+  let matches = 0;
+  for (const row of field('model-list').rows) {
+    const text = row.textContent.toLowerCase();
+    row.hidden = !words.every(word => text.includes(word));
+    if (!row.hidden) matches++;
+  }
+  field('model-count').textContent = matches ? `${matches} ${matches === 1 ? 'model' : 'models'}` : 'No matches. Try a shorter name.';
+}
+modelQuery.addEventListener('input', compareModels);
+field('clear-models').addEventListener('click', () => {
+  modelQuery.value = '';
+  compareModels();
+  modelQuery.focus();
+});
+compareModels();
+field('model-tools').hidden = false;
+
+for (const block of document.querySelectorAll('pre:not(#path)')) {
+  const button = document.createElement('button');
+  button.textContent = block.textContent.includes('\n') ? 'Copy commands' : 'Copy command';
+  const message = document.createElement('span');
+  message.setAttribute('role', 'status');
+  const actions = document.createElement('div');
+  actions.className = 'copy-actions';
+  actions.append(button, message);
+  block.after(actions);
+  block.tabIndex = -1;
+  button.addEventListener('click', async () => {
+    const text = block.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (text === block.textContent) message.textContent = 'Copied.';
+    } catch {
+      block.focus();
+      window.getSelection()?.selectAllChildren(block);
+      message.textContent = 'Copy manually from the block above.';
+    }
+  });
+}
 function updateHost() {
   const [folder,host] = hosts[field('host').selectedIndex];
   field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
   field('command').textContent = `./winai install -HostName ${host} -Project 'C:\\work\\MyApp'`;
+  field('command').nextElementSibling.querySelector('span').textContent = '';
 }
 function updatePrompt() {
   const provider = field('runtime').value;
@@ -76,6 +126,28 @@ field('reset').addEventListener('click', () => {
   filterGuide();
   query.focus();
 });
-window.addEventListener('pageshow', filterGuide);
+// A filtered-out destination must still be reachable via links and browser history.
+function revealTopic(hash) {
+  const target = field(hash.slice(1));
+  if (target?.parentElement === field('entries') && target.hidden) {
+    query.value = topic.value = '';
+    filterGuide();
+    target.scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', () => revealTopic(location.hash));
+window.addEventListener('pageshow', () => {
+  chooseWorkflow();
+  compareModels();
+  updateHost();
+  updatePrompt();
+  filterGuide();
+  revealTopic(location.hash);
+});
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.addEventListener('click', () => {
+    revealTopic(link.hash);
+  });
+}
 filterGuide();
 field('filters').hidden = false;
