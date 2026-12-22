@@ -18,7 +18,8 @@ For noninteractive use, supply -Goal with guide or recommend.
   examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
   examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
   examples run knowledge                   [-Model Small|Medium|Hybrid] [-RunLocal] (default Medium)
-  evaluate retrieval | evaluate generation [-RunLocal]
+  evaluate retrieval                       [-RunLocal]
+  evaluate generation                      [-Model Small|Medium|Hybrid] [-RunLocal]
   benchmark local                          -Directory PATH [-RunLocal]
   benchmark                               [-RunBenchmark]
   test                                    [-RunTests]
@@ -59,8 +60,8 @@ try {
         'recommend' { $optional='Goal','Provider' }
         'readiness' { $grant='Inspect' }
         'report' {}
-        'examples run knowledge' { $optional=@('Model'); $grant='RunLocal' }
-        { $_ -in 'evaluate retrieval','evaluate generation' } { $grant='RunLocal' }
+        { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
+        'evaluate retrieval' { $grant='RunLocal' }
         'examples list' {}
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
@@ -109,7 +110,7 @@ try {
         $choices=[ordered]@{
             install='Preview a managed copy: ./wlai.ps1 install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
             search='Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./wlai.ps1 examples run documents -Model Compact. Review examples/document-search/README.md first.'
-            vision='Review examples/pretrained/README.md and preview: ./wlai.ps1 examples run vision -Directory <verified-pack>. Classification does not generate image descriptions.'
+            vision='For image descriptions see examples/electron-image-service/README.md (simulated worker) or examples/windows-ai-operations/README.md (check device eligibility). For fixed labels only, review examples/pretrained/README.md and preview: ./wlai.ps1 examples run vision -Directory <verified-pack>.'
             chat='Read examples/cached-qwen/README.md. Preview ./wlai.ps1 examples run qwen -Model Medium for three fixed synthetic prompts. Requires exact cached files. No service or download.'
             performance='Use ./wlai.ps1 benchmark for a synthetic comparison. Preview a real encoder benchmark with ./wlai.ps1 benchmark local -Directory <verified-pack>. See examples/inference-bench/README.md.'
             release='Read docs/dependency-notices.md and docs/install.md. Preview ./winai package -Destination <new-directory>. Verify each archive with tools/verify-release.ps1 and an independently trusted digest.'
@@ -160,12 +161,20 @@ try {
         exit $LASTEXITCODE
     }
     if ($words[0] -eq 'evaluate') {
-        $runner=if ($command -eq 'evaluate retrieval') { 'examples/retrieval-quality/run.ps1' } else { 'examples/cached-qwen/test.ps1' }
+        $runner='examples/retrieval-quality/run.ps1'
+        $params=@{}
+        $description='Both MiniLM exports; inspect the qualification results even on exit 0.'
+        if ($command -eq 'evaluate generation') {
+            $runner='examples/generation-quality/run.ps1'
+            $params.Model=if ($options.Model) { $options.Model } else { 'Medium' }
+            if ($params.Model -notin 'Small','Medium','Hybrid') { Reject-Usage 'Unknown generation model' }
+            $description="Eight note questions ($($params.Model)); exit 1 on quality failure."
+        }
         if (!$options.RunLocal) {
-            "Dry run: $command with $runner. Add -RunLocal to run locally."
+            "Dry run: $command with $runner. $description Add -RunLocal to run locally."
             exit 0
         }
-        & "$PSScriptRoot/$runner" -RunLocal
+        & "$PSScriptRoot/$runner" @params -RunLocal
         exit $LASTEXITCODE
     }
     if ($options.Model) {

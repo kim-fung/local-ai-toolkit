@@ -57,6 +57,7 @@ exit 2
     Check 0 'NOT CHECKED:.*-Inspect' @('readiness')
     Check 2 '(?s)fixture inventory.*fixture SDK' @('readiness','-Inspect')
     Check 0 'Redacted report template' @('report')
+    Check 0 'image descriptions.*electron-image-service.*fixed labels only' @('guide','-Goal','vision')
     Check 2 'recommend -Goal' @('recommend')
     Check 0 'Foundry Local.*llama.cpp' @('recommend','-Goal','chat')
     Check 0 'Windows ML.*ONNX Runtime' @('recommend','-Goal','search')
@@ -65,7 +66,7 @@ exit 2
     Check 0 'knowledge:.*Medium' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
-    Check 0 'Dry run:.*cached-qwen/test.ps1.*-RunLocal' @('evaluate','generation')
+    Check 0 'Dry run:.*generation-quality/run.ps1.*Medium.*-RunLocal' @('evaluate','generation')
     Copy-Item -LiteralPath "$repo/examples/pretrained/assets.ps1" -Destination $assets
     $items=Get-Content -LiteralPath "$repo/examples/pretrained/assets.json" -Raw | ConvertFrom-Json
     foreach ($item in $items) {
@@ -120,11 +121,13 @@ exit 0
     New-Item -ItemType Directory -Path "$copy/examples/knowledge","$copy/examples/retrieval-quality" | Out-Null
     '[CmdletBinding()]param($Model,[switch]$RunLocal); "knowledge $Model $RunLocal"; exit 1' | Set-Content -LiteralPath "$copy/examples/knowledge/run.ps1"
     '[CmdletBinding()]param([switch]$RunLocal); "retrieval $RunLocal"; exit 2' | Set-Content -LiteralPath "$copy/examples/retrieval-quality/run.ps1"
-    '[CmdletBinding()]param([switch]$RunLocal); "generation $RunLocal"' | Set-Content -LiteralPath "$copy/examples/cached-qwen/test.ps1"
+    New-Item -ItemType Directory -Path "$copy/examples/generation-quality" | Out-Null
+    '[CmdletBinding()]param($Model,[switch]$RunLocal); "generation $Model $RunLocal"; exit 1' | Set-Content -LiteralPath "$copy/examples/generation-quality/run.ps1"
     Check 1 'knowledge Medium True' @('examples','run','knowledge','-RunLocal')
     Check 1 'knowledge Hybrid True' @('examples','run','knowledge','-Model','Hybrid','-RunLocal')
     Check 2 'retrieval True' @('evaluate','retrieval','-RunLocal')
-    Check 0 'generation True' @('evaluate','generation','-RunLocal')
+    Check 1 'generation Medium True' @('evaluate','generation','-RunLocal')
+    Check 1 'generation Hybrid True' @('evaluate','generation','-Model','Hybrid','-RunLocal')
     foreach ($name in 'install','update','uninstall','rollback') {
         Check 0 "fixture $name Claude sample True" @($name,'-Project',$data,'-HostName','Claude','-Skill','sample','-Apply')
     }
@@ -140,6 +143,7 @@ exit 0
         @('readiness','-Ins'), @('readiness','-Inspect','-inspect'), @('report','-Inspect'),
         @('recommend','-Goal','chat','-Inspect'), @('recommend','-Goal','other'),
         @('recommend','-Goal','chat','-Provider','./tool.ps1'), @('evaluate','generation','-Run'),
+        @('evaluate','generation','-Model','Other'), @('evaluate','retrieval','-Model','Medium'),
         @('evaluate','retrieval','-Inspect'), @('examples','run','knowledge','-Model','FP32','-RunLocal'),
         @('guide','-Apply'), @('guide','-Goal','other'), @('examples','run','qwen','-Model','FP32','-RunLocal'),
         @('examples','run','qwen','-RunLocal'), @('examples','run','documents','-Model','Small'),

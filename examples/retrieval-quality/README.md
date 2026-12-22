@@ -4,6 +4,8 @@
 
 From the checkout root in Windows x64 PowerShell 7:
 
+The default suite runs `test.ps1` without switches to verify only the opt-in boundary. The following additional commands require local compilation approval.
+
 ```powershell
 pwsh -NoProfile -File examples/retrieval-quality/test.ps1 -RunLocal
 pwsh -NoProfile -File examples/retrieval-quality/run.ps1 -RunLocal

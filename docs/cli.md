@@ -78,8 +78,8 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 | Approved command after `pwsh -NoProfile -NonInteractive -File ./wlai.ps1` | Runner and scope |
 | --- | --- |
 | `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
-| `evaluate retrieval -RunLocal` | `examples/retrieval-quality/run.ps1 -RunLocal` checks retrieval separately from answer generation. |
-| `evaluate generation -RunLocal` | `examples/cached-qwen/test.ps1 -RunLocal` checks recorded outcomes for all three models. Reproducing the known Small exact-copy miss can pass this regression test. Review answer quality separately. |
+| `evaluate retrieval -RunLocal` | [Retrieval quality](../examples/retrieval-quality/README.md) runs both exports. Exit 0 means the experiment completed. Read the separate qualification results. |
+| `evaluate generation -RunLocal` | [Generation quality](../examples/generation-quality/README.md) runs eight fixed questions on Medium. Select another cache with `-Model Small` or `-Model Hybrid`. Quality failures return 1. The separate `examples/cached-qwen/test.ps1 -RunLocal` regression checks previously observed outcomes, including a known Small miss. |
 
 ## Benchmark, test and package
 
