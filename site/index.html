@@ -89,7 +89,7 @@
         <p>Stop if required packages are missing. For a native smoke test instead of an interactive session, append <code>--smoke</code> to the run command. A successful launch does not check answer quality.</p>
       </details>
     </section>
-    <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don't need to import a file.</p><p>No desktop build? Try the <a href="#verify">synthetic search test</a> with Node instead.</p></section>
+    <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don't need to import a file.</p><p>No desktop build? Try the <a href="#verify">C# keyword demo</a>. For document search, image review or meeting notes, <a href="#examples">preview the other apps</a>.</p></section>
     <section id="integration"><h3>Extend a .NET or Node.js app</h3>
       <p>In PowerShell 7 at the full checkout root, replace <code>PATH</code> with a quoted path to a trusted local project outside the toolkit. Only proceed if you approve checking root filenames and reading the selected manifest.</p>
       <pre>./winai analyze --project PATH --inspect-project</pre>
@@ -97,7 +97,7 @@
       <pre>./winai plan search --project PATH --inspect-project</pre>
       <p>If the plan says “Advice only”, try the sibling project below. For a supported .NET or Node.js project, preview the keyword search adapter without writing files:</p>
       <pre>./winai add search --project PATH --integrate --plan</pre>
-      <p>Also planned for 0.33: <code>chat</code>, <code>summarize</code>, <code>knowledge</code>, <code>ocr</code> and <code>extraction</code>. Check <code>./winai help</code> first. If supported, substitute one feature for <code>search</code> and review its own <code>--integrate --plan</code> preview.</p>
+      <p>For another adapter, replace <code>search</code> in the <code>add</code> command with <code>chat</code>, <code>summarize</code>, <code>knowledge</code>, <code>ocr</code> or <code>extraction</code>. Review each feature’s own <code>--integrate --plan</code> preview.</p>
       <details><summary>Apply a reviewed plan</summary><p>Save your work. Check the target, proposed file and caller instructions. Only if you approve, replace <code>--plan</code> with <code>--apply --expected-plan ID</code>. Use the ID from that exact preview. If it no longer matches, preview again and review the differences.</p><p>For search, apply adds an adapter under <code>WinAiSearch/</code>. Connect your app to the function named in the plan, then <a href="#compare">compare results</a>. Adding a file alone does not enable the feature.</p></details>
       <details><summary>Keep the original project untouched</summary><p>Preview a separate .NET project beside your app. Add <code>--apply</code> only to create the reviewed sibling.</p>
         <pre>./winai add search --framework dotnet --project PATH</pre></details>
@@ -179,7 +179,11 @@
       <label>Hybrid <meter value="5" max="8"></meter> 5/8</label>
     </figure>
     <p>All three produced a forbidden response. Keep drafts editable. Compare the <a href="../examples/generation-quality/README.md">eight synthetic prompts per model</a>.</p></div>
-    <div><h3>Try a no-download example</h3><p>With Node already installed, run this from the project checkout:</p>
+    <div><h3>Try a keyword search without a model</h3>
+    <p>In PowerShell 7.4+ on Windows, run this from the root of a trusted full checkout. It runs the C# keyword adapter on three fictional notices without network access.</p>
+    <pre>./winai demo --run-local</pre>
+    <p>Expect a citation for garage charging and no match for a swimming pool. This checks keyword lookup, not semantic search.</p>
+    <h3>Test access changes in Node.js</h3><p>With Node already installed, run this separate example from the checkout root:</p>
     <pre>node examples/local-search/semantic.cjs guest auto maintenance</pre>
     <p>In the synthetic notices, the first query should find “Car repair.” After its access is revoked, the document should stay hidden even when the old index returns.</p>
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
@@ -264,9 +268,16 @@
       <section id="examples">
         <h3>Example gallery</h3>
         <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
-        <p>Under construction for 0.33: Knowledge Assistant, Image Studio and Meeting Assistant. The screenshots above cover Explorer and Office guide only.</p>
+        <p>The three WinUI commands below only preview a launch. Run them in PowerShell 7 from a trusted full checkout. Read the linked prerequisites first. Only after an approved local build, append <code>--run-local</code> to the command for the app you want to open.</p>
         <ul class="gallery">
           <li><a href="#explorer">Local AI Explorer</a>Compare keyword and semantic search in a WinUI field log, then explore chat and vision.</li>
+          <li><a href="../examples/knowledge-assistant/README.md">Knowledge Assistant</a>Search a synthetic text or Markdown file and check the cited line. Models start off. Libraries save source copies and recent questions locally. Removing the original does not erase the copy.
+            <pre>./winai examples run assistant</pre></li>
+          <li><a href="../examples/image-studio/README.md">Image Studio</a>Review a batch of pictures and edit descriptions before export. Model suggestions need human approval. Enter visible lettering manually.
+            <pre>./winai examples run studio</pre></li>
+          <li><a href="../examples/meeting-assistant/README.md">Meeting Assistant</a>Edit the synthetic transcript and check actions against the source. Rules can miss negation. Transcription is optional, and exported notes include the transcript.
+            <pre>./winai examples run meeting</pre></li>
+          <li><a href="../examples/node-semantic/README.md">Node.js semantic search bridge</a>Compare keyword search with optional cached CPU inference from a CommonJS host. The worker searches synthetic fixtures, not your files. A missing model blocks inference.</li>
           <li><a href="../examples/winui-local-ai/README.md">Local AI in WinUI 3</a>Start a new native Windows app with the Windows App SDK. Check packaging and process identity before testing AI features.</li>
           <li><a href="../examples/knowledge-explorer/README.md">Knowledge explorer</a>Import synthetic text in WPF and check a highlighted passage against its source. Keyword search needs no model. Remove the source to revoke its snapshot in this collection.</li>
           <li><a href="../examples/private-notes/README.md">Private notes</a>Label synthetic decisions and questions with <code>-Manual</code>. Compare suggestions only with approved cached Qwen assets. Terminal history can retain text.</li>
