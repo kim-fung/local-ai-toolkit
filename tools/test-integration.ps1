@@ -191,6 +191,16 @@ Console.WriteLine("reader OK");
         foreach ($n in 1,2) {
             if (!(Test-Path -LiteralPath "$dir-winai-removed-$n/$leaf")) { throw 'Missing retained backup' }
         }
+        # A license-only change must still allow exact pre-notice removals.
+        $prefix="/*`n"+[IO.File]::ReadAllText("$repo/LICENSE")+"*/`n`n"
+        $current=[IO.File]::ReadAllText("$repo/src/SearchAdapter/$leaf")
+        if (!$current.StartsWith($prefix,[StringComparison]::Ordinal)) { throw 'Missing canonical adapter grant' }
+        $null=New-Item -ItemType Directory -Path "$dir/WinAiSearch"
+        [IO.File]::WriteAllText($file,$current.Substring($prefix.Length))
+        $legacyHash=(Get-FileHash -LiteralPath $file).Hash
+        $legacy=Check 0 $plan ($change+'--undo'+'--plan')
+        Check 0 'Legacy adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$legacy)
+        if ((Get-FileHash -LiteralPath "$dir-winai-removed-3/$leaf").Hash -cne $legacyHash) { throw 'Legacy backup changed' }
         Run-App $language $dir $false
         if ([IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents -or (Test-Path -LiteralPath "$dir/WinAiSearch")) { throw 'Incumbent changed' }
         $approved=@{}

@@ -23,6 +23,7 @@ try {
     Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice' @('demo','--run-local')
     Check 0 '"inspected":false' @('plan','chat','--project',$data,'--json')
     Check 0 '"schema":"winai-preview-1"' @('analyze','--project',$data,'--json')
+    Check 1 '"planId":null,"error":"Choose one project' @('plan','chat','--project',$data,'--inspect-project','--json')
     Check 2 'USAGE' @('add','chat','--project',$data,'--apply','--json')
     Check 2 'USAGE' @('demo','--run')
     foreach ($choice in 1..9) {

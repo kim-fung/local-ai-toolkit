@@ -53,7 +53,9 @@ function Invoke-Integration {
         return
     }
     $repo=Split-Path $PSScriptRoot
-    if ($info.Root -eq $repo -or $info.Root.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) { throw 'Use a separate project outside the toolkit.' }
+    if ($info.Root -eq $repo -or $info.Root.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Use a separate project outside the toolkit. Choose a sibling directory, for example C:\work\Reader beside C:\work\windows-local-ai.'
+    }
     $title=$Capability.Substring(0,1).ToUpperInvariant()+$Capability.Substring(1)
     $leaf=if ($info.Kind -eq 'dotnet') { "Local$title.cs" } else { "local-$Capability.mjs" }
     $adapter=Join-Path $repo "src/$source/$leaf"
@@ -67,8 +69,22 @@ function Invoke-Integration {
     $null=Get-StarterPath $folder -AllowMissing
     if ($Undo) {
         $items=@(Get-ChildItem -LiteralPath $folder -Force)
-        if ($items.Count -ne 1 -or $items[0].Name -cne $leaf -or $items[0].PSIsContainer -or $items[0].LinkType -or
-            (Get-FileHash -LiteralPath $items[0].FullName).Hash -cne $hash) { throw 'Changed integration. Preserve edits and review manually.' }
+        if ($items.Count -ne 1 -or $items[0].Name -cne $leaf -or $items[0].PSIsContainer -or $items[0].LinkType) {
+            throw 'Changed integration. Preserve edits and review manually.'
+        }
+        $installedHash=(Get-FileHash -LiteralPath $items[0].FullName).Hash
+        if ($installedHash -cne $hash) {
+            # The license-only upgrade must not strand an unchanged preview.1 installation.
+            # Strip only the exact trusted source prefix, never normalize installed bytes.
+            $header="/*`n"+[IO.File]::ReadAllText("$repo/LICENSE")+"*/`n`n"
+            $current=[Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes($adapter))
+            if (!$current.StartsWith($header,[StringComparison]::Ordinal) -or
+                (Get-ChangeId $current.Substring($header.Length)) -cne $installedHash) {
+                throw 'Changed integration. Preserve edits and review manually.'
+            }
+            $hash=$installedHash
+            'Legacy adapter: exact pre-notice content. Recovery preserves the original bytes.'
+        }
         for ($n=1; $n -le 100; $n++) {
             $candidate="$($info.Root)-winai-removed-$n"
             if (!(Test-Path -LiteralPath $candidate)) { $archive=$candidate; break }
@@ -76,8 +92,10 @@ function Invoke-Integration {
         if (!$archive) { throw 'No free recovery destination. Preserve all backups.' }
         "Move $folderName/ to: $archive. Remove any caller references yourself first."
     } elseif (Test-Path -LiteralPath $folder) { throw "$folderName already exists. No overwrite." }
-    "Change: $operation $folderName/$leaf ($((Get-Item -LiteralPath $adapter).Length) bytes). No package, model or build-file changes."
-    "Review src/$source/$leaf SHA256 $hash"
+    $reviewPath=if ($Undo) { $items[0].FullName } else { $adapter }
+    "Change: $operation $folderName/$leaf ($((Get-Item -LiteralPath $reviewPath).Length) bytes). No package, model or build-file changes."
+    $reviewName=if ($Undo) { "$folderName/$leaf" } else { "src/$source/$leaf" }
+    "Review $reviewName SHA256 $hash"
     if (!$Undo) {
         if ($Capability -ne 'search') {
             "Use $folderName/$leaf from the existing action. Review src/$source/README.md for caller examples and provider prerequisites. No runtime or model is bundled."

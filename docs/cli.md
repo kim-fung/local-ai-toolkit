@@ -50,7 +50,7 @@ For a new Windows desktop project, use `./winai guide -Goal winui`. To print a [
 
 `analyze` previews the scope without accessing the path. `--inspect-markers` checks metadata for five known paths only. `--inspect-project` lists root names and reads one supported manifest to identify the stack. Use one scope at a time. `./winai plan search --project 'C:\work\sample' --inspect-project` adds a reviewable integration plan. See [apply and undo](integration.md) for the distinct `add search --integrate` route. It requires an explicit review step and never runs project scripts.
 
-`--json` on `analyze`, `plan` and `add ... --integrate --plan` emits one successful `winai-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages`. A null plan ID cannot authorize an edit. Check the exit status before parsing; error and usage messages still go to stderr. The record can include paths, so keep it private. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
+`--json` on `analyze`, `plan` and `add ... --integrate --plan` emits a `winai-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages` on success. On an inspection or planning failure (exit 1), read `error` and expect a null `planId`. Syntax errors (exit 2) still go to stderr. A null ID cannot authorize an edit. Keep the record private because it can include paths. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
 
 `diagnose` suggests the next check without running it. Select `setup` (default), `assets`, `quality`, `speed` or `skill` with `-Issue`. For example, separate a retrieval miss from an incorrect generated answer before changing models.
 

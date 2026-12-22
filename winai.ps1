@@ -59,7 +59,7 @@ function Reject-Usage([string]$Reason) {
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.33.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.33.0-preview.2'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -178,7 +178,8 @@ try {
             $hit=[WinAi.Integration.LocalSearch]::Find($q,$rows)
             if ($null -eq $hit) { "${q}: No matching notice." } else { "${q}: $($rows[$hit]) [notice $($hit+1)]" }
         }
-        'Keyword lookup only. No model, user files or network. Next: ./winai plan search --project PATH'
+        'Keyword lookup only. No model, user files or network.'
+        'Existing app: ./winai plan search --project PATH (outside the toolkit). New app: ./winai new search --framework electron'
         exit 0
     }
     if ($options.Json) {
@@ -435,6 +436,9 @@ try {
     }
     exit $LASTEXITCODE
 } catch {
-    [Console]::Error.WriteLine("FAILED: $($_.Exception.Message)")
+    $message=$_.Exception.Message
+    if ($jsonOutput) {
+        [ordered]@{schema='winai-preview-1';command=$command;capability=$capability;planId=$null;error=$message} | ConvertTo-Json -Compress
+    } else { [Console]::Error.WriteLine("FAILED: $message") }
     exit 1
 }

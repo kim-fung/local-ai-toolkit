@@ -9,11 +9,16 @@ Read `$LASTEXITCODE` in the same PowerShell session immediately after each `pwsh
 ```powershell
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1 -Scenario long-context
+$LASTEXITCODE # 2: expected memory refusal on the fictional x64 target
+pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1 -Scenario compact
+$LASTEXITCODE # 0: back to the compact test candidate
 pwsh -NoProfile -File examples/deployment-preflight/preflight.ps1 -Scenario arm64
 pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1
 pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1 -Scenario failed-update
 pwsh -NoProfile -File examples/deployment-preflight/test.ps1
 ```
+
+Returning to `compact` selects the previous synthetic manifest. No software was installed or rolled back, and the longer-input requirement remains unmet. The long-context fixture is x64 only; the Arm64 and fleet scenarios exercise different conditions. Measure peak usage again at the largest input before revisiting that proposal.
 
 | Manifest | File | Runtime peak | Expected result |
 |---|---:|---:|---|
