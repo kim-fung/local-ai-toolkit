@@ -1,10 +1,19 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { createSearch, createCatalogue, hybrid, questions, records } = require('./search.cjs');
+const { createSearch, createCatalogue, hybrid, citedField, questions, records } = require('./search.cjs');
 
 async function check() {
   const lexical = createSearch();
   if (process.argv.length === 2) {
+    const hit = { status: 'ok', mode: 'hybrid', index: 1 };
+    const location = citedField(hit, 'location');
+    assert.equal(location.key, 'EV-105');
+    assert.equal(location.quote, 'the lower level of the parking garage');
+    assert.equal(records[1].slice(location.start, location.start + location.quote.length), location.quote);
+    for (const field of ['price', 'hours', 'instructions', '__proto__', undefined]) assert.equal(citedField(hit, field), null);
+    for (const change of [{status:'cancelled'}, {status:'unavailable'}, {index:null}, {index:0}, {index:2}, {index:'1'}, {mode:'semantic'}]) {
+      assert.equal(citedField({...hit,...change}, 'location'), null);
+    }
     assert.throws(() => createCatalogue(), /Invalid catalogue/);
     const options = { signal: new AbortController().signal };
     for (const text of [...records, ...questions]) assert.match(text, /^[a-zA-Z0-9 .,?!'-]{1,120}$/);
@@ -64,6 +73,12 @@ async function check() {
       assert.equal(result.status, 'ok');
       assert.equal(result.mode, modes[i]);
       results[i] = result.index;
+      if (i === 1 && [0,1,9].includes(id)) {
+        const field = id === 0 ? 'location' : id === 1 ? 'instructions' : 'price';
+        const citation = citedField(result, field);
+        assert.equal(citation?.key ?? null, id === 0 ? 'EV-105' : id === 1 ? 'PR-104' : null);
+        console.log(`Structured ${field}: ${citation?.key ?? 'abstain'}`);
+      }
       console.log(`${id} ${result.mode}: ${result.index} (${ms} ms), expected ${target}`);
     }
     if (id < 2 || id === 5 || id === 9) assert.equal(results[1], results[0]);

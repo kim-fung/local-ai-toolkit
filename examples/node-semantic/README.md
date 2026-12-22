@@ -34,6 +34,22 @@ This is not a general identifier parser or an answer generator. Both methods
 can retrieve a location for a price question. The last row reports that risk
 and tests parity, not correctness. See `check.cjs` for labels and assertions.
 
+## Show a cited field or decline
+
+When the application knows the requested field from a form, keep that choice separate from ranking. For example, in the same trusted Node host:
+
+```js
+const { createCatalogue, citedField } = require('./search.cjs');
+async function showPrice(session) {
+  const catalogue = createCatalogue(session); // verified local staging session
+  const hit = await catalogue.search(9);
+  if (hit.status !== 'ok') return 'Search did not complete.';
+  return citedField(hit, 'price')?.quote ?? 'No price in this source.';
+}
+```
+
+Fixture 0 supplies a location quote with record key and source offset. Fixture 1 supplies printer instructions. Fixture 9 has no approved price, so the host declines even when ranking returns a location. The field is an explicit input. This does not infer intent from free text. For a changing corpus, bind reviewed fields to the authorized record and snapshot revision, recheck access at display time and discard stale replies. Never treat a model score as evidence that a particular field is present.
+
 ## What crosses the boundary
 
 ```js

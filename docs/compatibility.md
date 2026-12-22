@@ -2,6 +2,11 @@
 
 ## Support matrix
 
+Two small Windows x64 CPU checks inform this preview:
+
+- [Node search](../examples/node-semantic/README.md): MiniLM alone matched 5 of 10 synthetic labels. Exact identifier constraints plus MiniLM matched 9. Both returned a location for a price question. Ask for a specific supported field or show the source for review.
+- [Meeting Notes](../examples/meeting-assistant/README.md): Whisper tiny.en made 5 word errors across 63 reference words from one synthetic voice. Four involved number formatting; one changed a name. Verify names, dates and quantities before acting on a transcript. This sample gives no accuracy estimate for real meetings.
+
 | Route | Preview scope | Evidence limit |
 |---|---|---|
 | [Checkout CLI](cli.md) | Windows, PowerShell 7, trusted checkout. Use `winai.ps1`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |

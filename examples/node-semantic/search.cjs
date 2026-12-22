@@ -10,6 +10,21 @@ const passages = [
 
 // A separate snapshot keeps the original smoke tests and fixture IDs intact.
 const records = Object.freeze([`PR-104. ${passages[0]}`, `EV-105. ${passages[1]}`]);
+// The host selects a field from a structured request (for example, a form choice).
+// These reviewed quotes are bound to this immutable catalogue, never model output.
+const facts = [
+  { key: 'PR-104', field: 'instructions', quote: passages[0] },
+  { key: 'EV-105', field: 'location', quote: 'the lower level of the parking garage' }
+];
+function citedField(result, field) {
+  if (result?.status !== 'ok' || result.mode !== 'hybrid' || !Number.isInteger(result.index)) return null;
+  const fact = facts[result.index];
+  const source = records[result.index];
+  if (!fact || fact.field !== field || !source.startsWith(`${fact.key}. `)) return null;
+  const start = source.indexOf(fact.quote);
+  if (start < 0) return null;
+  return { key: fact.key, field, start, quote: source.slice(start, start + fact.quote.length) };
+}
 const questions = Object.freeze([
   probes[1], 'How do I clear a paper jam in the printer?',
   'pr-104?', 'EV-105', 'EV-105. Where can I recharge my electric car?',
@@ -105,5 +120,5 @@ function run(id, session, signal, catalogue) {
   });
 }
 
-module.exports = { createSearch, createCatalogue, hybrid, records, questions, validateSession,
+module.exports = { createSearch, createCatalogue, hybrid, citedField, records, questions, validateSession,
   probes: Object.freeze(probes), passages: Object.freeze(passages) };
