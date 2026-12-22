@@ -250,6 +250,17 @@ exit 0
     Check 0 'verified 5 files' @('models','verify','all','-Directory',$data)
     Check-Model 0 verified minilm "$data/minilm.onnx"
     Check-Model 0 verified mobilenetv2 "$data/mobilenetv2-12.onnx"
+    $manifestPath=Join-Path $assets 'assets.json'
+    $originalPlan=[IO.File]::ReadAllBytes($manifestPath)
+    try {
+        [IO.File]::WriteAllText($manifestPath,'privateSentinel broken manifest')
+        Check-Model 1 manifest_error minilm "$data/minilm.onnx"
+    } finally { [IO.File]::WriteAllBytes($manifestPath,$originalPlan) }
+    if ($IsWindows) {
+        $locked=[IO.File]::Open("$data/minilm.onnx",'Open','ReadWrite','None')
+        try { Check-Model 1 unavailable minilm "$data/minilm.onnx" } finally { $locked.Dispose() }
+        Check-Model 0 verified minilm "$data/minilm.onnx"
+    }
     $private=Join-Path $scratch 'privateSentinel.onnx'
     [IO.File]::WriteAllText($private,'bad')
     Check-Model 1 digest_mismatch minilm $private

@@ -33,6 +33,8 @@ Expect `printer → support`, then `invoice → billing`. For the existing serve
 - `batch.history()` returns a copy of recent suggestions, not a durable queue. A second constructor argument `{ maxTurns: 6, maxBytes: 1024 }` sets the defaults. Retain 1–12 completed turns. For server requests, limit the serialized POST body to 1–4096 bytes, dropping oldest complete pairs first. If the current prompt alone exceeds the budget, `request-too-large` stops before inventory. This is not a token, header or response limit.
 - Only after an inventory `model-missing`, `transport-error` or `timeout`, an operator can explicitly call `batch.recoverOffline()` once. It returns the ticket and deterministic suggestion without sending anything or adding it to model history. Starting another turn, cancelling or clearing expires that option. Otherwise it returns `recovery-unavailable`. Refusals, HTTP errors, trust failures and **all** post-dispatch failures end the turn without replay or automatic fallback.
 
+  An observed redirect is a trust failure. If the transport rejects a redirect without returning a response, the client sees only `transport-error`. The operator can still choose a deterministic suggestion for an inventory failure. This choice never contacts the endpoint. Recheck the destination independently before making another network request.
+
 ## Integrate an existing user-managed server
 
 Choose **one** vendor and verify the specific origin, transport, server process and model ID together before setting `localOnlyVerified: true`. Keep those choices in trusted developer configuration. Never take approval or routing settings from a ticket, model output or an untrusted caller.

@@ -151,7 +151,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
             $result.model=$Model.ToLowerInvariant()
             $asset=$items | Where-Object name -CEQ $pins[$Model]
             $result.status='unsafe_path'
-            $result.next='Choose an absolute path to a regular, fully local file outside the checkout. Avoid links, aliases and network drives.'
+            $result.next='Use an absolute path to a local file in a folder below the drive root, outside the checkout. Avoid links, aliases and network drives.'
             if (![IO.Path]::IsPathFullyQualified($Path) -or $Path -match '^[\\/]{2}|[\\/]\.\.?([\\/]|$)|[\\/]$' -or
                 ($IsWindows -and ($Path -notmatch '^[a-z]:[\\/]' -or $Path.Substring(2) -match '[:~*?]|[. ]([\\/]|$)|[\\/](con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\.|[\\/]|$)'))) { throw 'Unsafe path' }
             $parent=Resolve-AssetRoot ([IO.Path]::GetDirectoryName($Path))

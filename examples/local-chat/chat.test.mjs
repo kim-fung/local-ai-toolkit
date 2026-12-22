@@ -231,6 +231,7 @@ test('trust failures, HTTP denials and model refusals are terminal for the turn'
   for (const [steps, code, stage] of [
     [[response({ models: [{ name: model, cloud: true }] })], 'remote-model', 'inventory'],
     [[{ status: 403 }], 'http-error', 'inventory'],
+    [[{ ...response(inventory), redirected:true }], 'untrusted', 'inventory'],
     [[response(inventory), response({ done: true, message: { ...message, refusal: 'no' } })], 'invalid-output', 'chat'],
   ]) {
     const { options, calls } = fixture(...steps);
