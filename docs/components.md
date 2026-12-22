@@ -81,7 +81,7 @@ Return a consistent snapshot on every read. In .NET, publish a new record and a 
 | Blank query, empty list, no hit, stale state or revoked result | Returns `null`. Render no previous text. |
 | Malformed initial data or duplicate IDs | Throws or rejects. IDs are case-sensitive, nonblank and at most 256 UTF-16 units. Up to 256 passages; text must be nonblank. Passage and query limit: 4,096 units each. |
 | Keyword search | First original passage containing all terms, ignoring case. Reordering the live list does not change that choice. Text matching follows each runtime's own Unicode rules. |
-| Semantic search | Supply an approved local encoder and finite cosine minimum from −1 to 1. The original passages must remain authorized before each encoder call. No automatic keyword retry. |
+| Semantic search | Supply an approved local encoder and finite cosine minimum from −1 to 1. In JavaScript pass `{ encode, minimum, signal }` as the options argument. `encode(text, signal)` returns a numeric vector or a promise for one. Use equal widths and finite values with nonzero norm. The original passages must remain authorized before each call. No automatic keyword retry. |
 | Cancellation | Pass `cancellation:` in C# or `{ signal }` in JS. Handle `OperationCanceledException` or `AbortError`. Cancellation wins if an encoder fails after cancellation. An encoder that ignores cancellation may still finish. |
 | Provider failure | Catch exceptions separately from a miss. Do not log raw provider errors or private passages. The .NET API propagates provider exceptions; JS reports a generic search error. |
 

@@ -45,7 +45,9 @@ swimming pool: No matching notice.
 ./winai new search --framework dotnet
 ```
 
-Follow the [starter walkthrough](docs/starters.md) to create and run it, or use the **[developer map](docs/product-map.md)** to choose another path. Prefer WinUI? Check the [WinUI prerequisites](templates/winui/README.md) first: building requires .NET SDK **11.0.101** and [eight local package archives](templates/winui/feed.csv) staged separately.
+Follow the [starter walkthrough](docs/starters.md) to choose a destination, approve creation and validate the project. In the generated folder, `./run.ps1 -Query 'blue box'` should find the returns notice. See the **[developer map](docs/product-map.md)** for other paths.
+
+Prefer WinUI? Check the [WinUI prerequisites](templates/winui/README.md) first: building requires .NET SDK **11.0.101** and [eight local package archives](templates/winui/feed.csv) staged separately.
 
 If the demo fails, check for missing source with `./winai readiness --demo`. For automation, add `--json` to the demo command. Only a successful run reports `"verified":true`. See the [CLI reference](docs/cli.md) for exit codes.
 

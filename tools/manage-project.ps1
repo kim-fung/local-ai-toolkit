@@ -140,7 +140,7 @@ if ($actual -cne $current) {
 }
 "Installed: $current; history: $history ($count changes)"
 if ($Action -in 'Doctor','Install' -and $current -ne 'absent' -and $current -cne $reviewed) {
-    $drift="Managed copy differs from checkout: $(Get-Differences $installedHashes $checkoutHashes). Review the checkout and preview -Action Update without -Apply only if you want its files."
+    $drift="Managed copy differs from checkout: $(Get-Differences $installedHashes $checkoutHashes). Review the checkout and preview -Action Update without -Apply only if you want its files. With ./winai use agents update and the same project and host."
     if ($Action -eq 'Doctor') {
         throw "Installation intact: matches verified history. $drift After an intentional rollback, run Doctor from the matching trusted checkout. A second rollback reverses the restoration."
     }
@@ -151,7 +151,7 @@ $inputFolder=$source
 $restoreLegacy=$false
 switch ($Action) {
     Doctor {
-        if ($current -eq 'absent') { throw 'Skill is not installed. Preview -Action Install without -Apply.' }
+        if ($current -eq 'absent') { throw 'Skill is not installed. Preview -Action Install without -Apply. With ./winai use agents install and the same project and host.' }
         "PASS: managed files match checkout ($($files.Count) files). Check active host origin separately; see docs/install.md."
         return
     }
@@ -183,7 +183,7 @@ $destination=Join-Path $history ('{0:D8}-{1}' -f ($count+1),$next)
 "Record change in $destination"
 if ($current -ne 'absent') { "Move existing installation to $destination\before" }
 if ($next -ne 'absent') { "Copy $inputFolder to $target and verify $next" }
-if (!$Apply) { 'Review the files and paths. Only if trusted, repeat with -Apply to commit this change.'; return }
+if (!$Apply) { 'Review the files and paths. Only if trusted, repeat with -Apply to commit this change. With ./winai use --apply.'; return }
 
 $pending=Join-Path $history 'pending'
 $stage=Join-Path $pending 'stage'
