@@ -15,6 +15,22 @@ into **local CPU inference**. It must print both `fixture 1 -> 1` (a paraphrase
 that lexical search misses) and `fixture 2 -> abstain` (whales). A missing pack
 is a blocked run, not a lexical success. There is no remote fallback.
 
+## Recheck access before showing a result
+
+The [reader helper](reader.cjs) captures the permitted passages before dispatch. Just before rendering, pass fresh state from the trusted host. This example uses plain JSON data:
+
+```js
+const { beginCitation } = require('./reader.cjs');
+const initial = { active: 'q1', account: 'A', index: 'v1', cancelled: false,
+  allowed: { p: 'Schedule not approved.' } };
+const display = beginCitation(initial);
+const reply = { id: 'q1', index: 'v1', source: 'p', quote: 'approved' };
+console.log(display(reply, initial)); // The whole passage retains “not”.
+console.log(display(reply, { ...initial, allowed: {} })); // null after revocation
+```
+
+Generate a fresh request ID for each search, invalidate it on cancellation or account changes, and change the index revision after rebuilding. Never reuse an active ID. Bind the reply to its original request, never to whichever request is active when it arrives. Clear old output when access changes. Render only the returned passage as plain text; `null` means suppress the result. This checks evidence, not whether it answers the question. A snapshot accepts up to 256 passages of 4,096 UTF-16 units each. Discard the function after use. Real authorization and persistent storage belong to your host. The worker here ranks only fixed public fixtures.
+
 ## Compare catalogue lookup with semantic search
 
 `-RunLocal` also prints ten paired results and elapsed milliseconds. In the

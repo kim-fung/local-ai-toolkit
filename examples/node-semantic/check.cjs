@@ -1,10 +1,29 @@
 'use strict';
 const assert = require('node:assert/strict');
+const { beginCitation } = require('./reader.cjs');
 const { createSearch, createCatalogue, hybrid, citedField, questions, records } = require('./search.cjs');
 
 async function check() {
   const lexical = createSearch();
   if (process.argv.length === 2) {
+    const state = {active:'r1',account:'A',index:'v1',cancelled:false,allowed:{x:'Plan not approved.'}};
+    const display = beginCitation(state);
+    const reply = {id:'r1',index:'v1',source:'x',quote:'approved'};
+    assert.deepEqual(display(reply,state), {source:'x',passage:'Plan not approved.'});
+    for (const change of [{account:'B'},{index:'v2'},{active:'r2'},{cancelled:true},{cancelled:0},
+      {allowed:{}},{allowed:[]},{allowed:{x:'Plan approved.'}},{allowed:Object.create(state.allowed)}]) {
+      assert.equal(display(reply,{...state,...change}),null);
+    }
+    for (const change of [{id:'r2'},{index:'v2'},{source:'constructor'},{quote:'plan'},{quote:''},{quote:1}]) {
+      assert.equal(display({...reply,...change},state),null);
+    }
+    state.allowed.x = 'Plan approved.';
+    state.allowed.y = 'approved';
+    assert.equal(display(reply,state),null);
+    assert.equal(display({...reply,source:'y'},state),null);
+    assert.throws(() => beginCitation({...state,cancelled:null}),TypeError);
+    assert.throws(() => beginCitation({...state,allowed:{x:'a'.repeat(4097)}}),RangeError);
+    console.log('PASS display: full context, live account, revision, cancellation, passage and revocation checks');
     const hit = { status: 'ok', mode: 'hybrid', index: 1 };
     const location = citedField(hit, 'location');
     assert.equal(location.key, 'EV-105');
@@ -64,6 +83,9 @@ async function check() {
   const services = modes.map(mode => createCatalogue(process.argv[3], mode));
   await assert.rejects(services[1].search(questions.length), /Invalid fixture/);
   for (const [id, target] of expected.entries()) {
+    const state = {active:`lookup-${id}`,account:'reader',index:'catalogue-1',cancelled:false,
+      allowed:{'PR-104':records[0],'EV-105':records[1]}};
+    const display = beginCitation(state);
     // Alternate first runner. Report errors against labels, not just agreement.
     const results = [];
     for (const i of [id % 2, 1 - id % 2]) {
@@ -77,6 +99,10 @@ async function check() {
         const field = id === 0 ? 'location' : id === 1 ? 'instructions' : 'price';
         const citation = citedField(result, field);
         assert.equal(citation?.key ?? null, id === 0 ? 'EV-105' : id === 1 ? 'PR-104' : null);
+        const reply = citation && {id:state.active,index:state.index,source:citation.key,quote:citation.quote};
+        assert.deepEqual(display(reply,state),citation ? {source:citation.key,passage:records[target]} : null);
+        assert.equal(display(reply,{...state,allowed:{}}),null);
+        assert.equal(display(reply,{...state,account:'different'}),null);
         console.log(`Structured ${field}: ${citation?.key ?? 'abstain'}`);
       }
       console.log(`${id} ${result.mode}: ${result.index} (${ms} ms), expected ${target}`);
