@@ -34,3 +34,17 @@ pwsh -NoProfile -File ./speech.ps1 -TranscribeSynthetic
 ```
 
 This synthesizes a fixed library meeting as a 16 kHz mono 16-bit WAV, invokes whisper-cli on CPU with a 45-second deadline and removes the temporary audio and runtime directory. On success the script returns the full path of a new `.local/speech-<guid>.txt` without replacing existing files. Enter only the filename for import. No external audio paths accepted. Segment starts are truncated to seconds, not word timings. Voice and recognition differences can fail the smoke assertions. Use `sample.txt` if unavailable.
+
+### Measure speech without opening the app
+
+From this directory, with the same approved assets, voice and PowerShell but **no WinUI build required**:
+
+```powershell
+pwsh -NoProfile -File ./test.ps1 -SpeechOnly
+# Or inspect the five reference/transcript pairs without scoring:
+./speech.ps1 -EvaluateSynthetic | Format-List
+```
+
+The test runs two ordinary library transcriptions and five separate synthetic WAVs: library, negation, names, counts and a corrected meeting day. It uses a temporary private copy of the assets under `.local` (allow about 100 MB free). It rejects extra paths, conflicting modes, a wrong runtime digest, a short model and a missing model, then verifies recovery and preservation of the previous transcript. It removes its temporary copy and test results in `finally`. `-EvaluateSynthetic` returns objects, not transcript files. Only the ordinary `-TranscribeSynthetic` mode intentionally retains a new text file per call; remove it when done. An interrupted process or cleanup error can leave temporary files. Inspect `.local` before sharing anything.
+
+The scorer removes segment timestamps, joins segments with spaces, lowercases invariantly and splits on runs outside ASCII `a-z` and `0-9`, dropping empty tokens. Punctuation (including apostrophes and hyphens) separates words. No number conversion, spelling aliases or filler removal. Word error rate (WER) is the minimum number of word insertions, deletions and substitutions divided by reference words. Corpus WER sums edits and reference counts before division. It can exceed 100%. Empty normalized text fails rather than silently scoring a missing result. The test checks the scoring arithmetic and reports WER, not a quality pass. Review the actual words: digits can inflate WER while one wrong name can matter more than the average suggests.
