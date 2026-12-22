@@ -2,6 +2,7 @@
 param([string]$Destination)
 
 $ErrorActionPreference = 'Stop'
+Write-Warning 'Local packaging only. Publication is blocked. Review docs/distribution.md before any transfer.'
 . "$PSScriptRoot/collection.ps1"
 $repo = Split-Path $PSScriptRoot
 Assert-Collection $repo

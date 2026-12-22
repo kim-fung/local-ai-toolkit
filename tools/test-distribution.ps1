@@ -67,7 +67,7 @@ try {
     }
     $null = Read-Report 2 $options
     $changes = @(
-        'docs/dependency-notices.md','models/catalog/catalog.json','site/explorer.png',
+        'docs/dependency-notices.md','docs/package-licenses.md','models/catalog/catalog.json','site/explorer.png',
         'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',
         'templates/inputs.json','tools/project-entry.ps1',
         'plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md',

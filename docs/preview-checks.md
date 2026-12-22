@@ -3,7 +3,7 @@
 From a **trusted local source tree**, run these with PowerShell 7.4 or later. Review the scripts before running them. Do not run tools from an untrusted checkout.
 
 ```powershell
-pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 0.89.0-preview.1
+pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 0.99.0-preview.1
 pwsh -NoProfile -File tools/test-preview.ps1
 ```
 
@@ -21,5 +21,7 @@ The second command changes one item at a time in a temporary fixture and expects
 - The [offline guide](../site/index.html) uses relative files with matching case, unique HTML IDs and valid links to those IDs. The check reads static `href` and `src` attributes and simple `url(...)` references in linked CSS. The empty `data:,` icon is allowed. Links outside the tree, remote URLs, linked target files, CSS imports and fragments on other documents are rejected. Use `tools/check-docs.ps1` separately for Markdown links.
 
 ## Limits
+
+For the separate [source ZIP rehearsal](source-rehearsal.md), start from a clean, committed checkout. It tests an extracted copy without Git history. The five skill and plugin archives have a different payload and separate verification steps.
 
 This is a consistency check, **not deployment readiness**. It checks files on disk, not whether Git tracks them or an archive includes them. It recognizes the current source conventions, not arbitrary PowerShell control flow, HTML, SVG or CSS. It does not validate dynamic links, rendered layout, accessibility, image contents or browser behavior. It cannot establish provenance, signing, license clearance, package integrity, model quality, device compatibility or human acceptance. Keep [package verification](install.md) and [compatibility checks](compatibility.md) separate.

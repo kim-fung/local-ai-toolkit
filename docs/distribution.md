@@ -22,7 +22,9 @@ The `source` group pins the [SDK input list](../src/inputs.json) and its listed 
 
 ## Act on a hold
 
-Use the [offline dependency inventory](notice-inventory.md) to identify exact versions in the example locks. Review applicable notices for actual shipped files separately, including generated code and any redistributable runtime.
+The [source rehearsal](source-rehearsal.md) checks one tree without Git metadata. Changing repository visibility would additionally expose historical commits and any other visible branches, tags and repository material. Review those separately before considering a visibility change. Limiting the support matrix does not remove experimental files from the export.
+
+Use the [offline dependency inventory](notice-inventory.md) to identify exact versions in the example locks and the [license register](package-licenses.md) for the matching publisher records. Review applicable notices for actual shipped files separately, including generated code and any redistributable runtime.
 
 1. Compare the proposed artifact with the [open notice review](dependency-notices.md). Trace copied material, replace or remove unresolved inputs, and include applicable notices wherever recipients need them. Check the actual generated output and dependencies, not just source declarations.
 2. On drift, inspect the changes before updating the affected `$expected` values in the [checker](../tools/check-distribution.ps1) and the review notes together. The digest covers ordered `path SHA256` lines joined by LF without a final newline, using UTF-8 and uppercase file hashes of checkout bytes. Check line endings. A changed starter list or launcher stops the check before template enumeration. Matching hashes only identify the inputs; they never close an action.
