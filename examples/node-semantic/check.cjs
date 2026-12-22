@@ -23,6 +23,14 @@ async function check() {
     assert.equal(display({...reply,source:'y'},state),null);
     assert.throws(() => beginCitation({...state,cancelled:null}),TypeError);
     assert.throws(() => beginCitation({...state,allowed:{x:'a'.repeat(4097)}}),RangeError);
+    for (const bad of [null, false, 'invalid', 1, []]) {
+      assert.equal(display(bad,state),null);
+      assert.equal(display(reply,bad),null);
+    }
+    for (const allowed of [{' ':'passage'},{x:'  '},Object.fromEntries(Array.from({length:257},(_,i)=>[i,'p']))]) {
+      assert.throws(() => beginCitation({...state,allowed}),RangeError);
+    }
+    assert.equal(display({...reply,quote:' '},{...state,allowed:{x:'Plan not approved.'}}),null);
     console.log('PASS display: full context, live account, revision, cancellation, passage and revocation checks');
     const hit = { status: 'ok', mode: 'hybrid', index: 1 };
     const location = citedField(hit, 'location');

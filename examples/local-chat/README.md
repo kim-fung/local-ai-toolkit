@@ -24,7 +24,7 @@ The only input IDs are `printer` and `invoice`. Each selects fixed synthetic tex
 Use one session per review batch. This extends the one-ticket example above; `classify` remains stateless. Try the same two synthetic tickets from the repository root:
 
 ```powershell
-node --input-type=module -e "import { createTicketSession } from './examples/local-chat/chat.mjs'; const batch = createTicketSession({vendor:'deterministic'}); for (const id of ['printer','invoice']) { const result = await batch.send(id); if (!result.ok) break; } console.table(batch.history())"
+node --input-type=module -e "import { createTicketSession } from './examples/local-chat/chat.mjs'; const batch = createTicketSession({vendor:'deterministic'}); for (const id of ['printer','invoice']) { const result = await batch.send(id); if (!result.ok) { console.error(result.stage, result.code); break; } } console.table(batch.history())"
 ```
 
 Expect `printer → support`, then `invoice → billing`. For the existing server caller below, pass the same trusted options **without** `signal` to `createTicketSession` instead. Use `batch.cancel()` to stop a turn or `batch.clear()` to discard the batch and cancel pending work. Never mix unrelated users in one batch: prior successful prompts and normalized labels are sent to that same provider. A wrong label can influence later suggestions.
@@ -34,6 +34,29 @@ Expect `printer → support`, then `invoice → billing`. For the existing serve
 - Only after an inventory `model-missing`, `transport-error` or `timeout`, an operator can explicitly call `batch.recoverOffline()` once. It returns the ticket and deterministic suggestion without sending anything or adding it to model history. Starting another turn, cancelling or clearing expires that option. Otherwise it returns `recovery-unavailable`. Refusals, HTTP errors, trust failures and **all** post-dispatch failures end the turn without replay or automatic fallback.
 
   An observed redirect is a trust failure. If the transport rejects a redirect without returning a response, the client sees only `transport-error`. The operator can still choose a deterministic suggestion for an inventory failure. This choice never contacts the endpoint. Recheck the destination independently before making another network request.
+
+### Try manual recovery without a server
+
+Run from the checkout root in PowerShell. The in-memory transport returns an empty inventory. Keep the injected function in place; this fixture's approval applies only to synthetic data in memory.
+
+```powershell
+@'
+import { createTicketSession } from './examples/local-chat/chat.mjs';
+const calls = [];
+const batch = createTicketSession({
+  vendor: 'ollama', origin: 'http://127.0.0.1:11434', model: 'demo/toy:small',
+  localOnlyVerified: true,
+  transport: async (url, init) => {
+    calls.push(init.method);
+    return {status: 200, json: async () => ({models: []})};
+  }
+});
+console.log(await batch.send('invoice')); // model-missing, inventory
+console.log(batch.recoverOffline());      // deterministic billing suggestion
+console.log(batch.recoverOffline());      // recovery-unavailable
+console.log(calls, batch.history());      // one GET, empty history
+'@ | node --input-type=module
+```
 
 ## Integrate an existing user-managed server
 

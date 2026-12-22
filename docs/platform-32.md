@@ -1,4 +1,8 @@
-# Windows platform qualification · 0.32
+# Windows platform qualification
+
+For a quick example with **no machine inspection**, run `pwsh -NoProfile -File examples/platform-qualification/test-device.ps1`. All six synthetic targets remain on hold. Exit 0 means the checker worked. Use `-Report` for detailed JSON; `reason: synthetic-only` applies even to rows with no gaps. The x64 CPU example has 19 warm samples at 50 ms and one at 900 ms. Its nearest-rank p95 is 50 ms, while the maximum is 900 ms. Check both when spikes matter.
+
+## Historical 0.32 baseline
 
 **Five of ten evidence pairs observed on Windows x64. All ten release decisions remain on hold.** The useful result is the missing evidence per target. In particular, a direct CPU comparison worked; a Windows ML catalog session, packaged app and accelerator were not tested.
 

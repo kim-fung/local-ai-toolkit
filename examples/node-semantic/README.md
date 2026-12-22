@@ -31,6 +31,8 @@ console.log(display(reply, { ...initial, allowed: {} })); // null after revocati
 
 Generate a fresh request ID for each search, invalidate it on cancellation or account changes, and change the index revision after rebuilding. Never reuse an active ID. Bind the reply to its original request, never to whichever request is active when it arrives. Clear old output when access changes. Render only the returned passage as plain text; `null` means suppress the result. This checks evidence, not whether it answers the question. A snapshot accepts up to 256 passages of 4,096 UTF-16 units each. Discard the function after use. Real authorization and persistent storage belong to your host. The worker here ranks only fixed public fixtures.
 
+You can recheck the same request while it is active. Discard the closure when it completes, is cancelled or changes account. A new request needs a new snapshot.
+
 ## Compare catalogue lookup with semantic search
 
 `-RunLocal` also prints ten paired results and elapsed milliseconds. In the
@@ -88,7 +90,7 @@ not public commands or a sandbox. Use a trusted, user-private local TEMP.
 ESM export `find`. For a native ESM worker, use `import { find } from
 '../../src/SearchAdapter/local-search.mjs'` instead. Keep the explicit extensions;
 no root `package.json` change, transpiler or npm dependency is required.
-The encoder receives one JSON array (query and two passages) on stdin, then
+The encoder accepts exactly three strings (query and two passages, each at most 120 characters) in a JSON array shorter than 1,024 characters on stdin. Worker output is capped at 32,768 bytes. These fixture limits are independent of the display helper's 256-passage bound. The encoder waits for
 EOF. The worker checks exit status, response size and three finite 384-wide
 vectors before ranking. Only a small result goes back, never vectors or stderr.
 This deliberately pays process and model startup per search, not a latency target.

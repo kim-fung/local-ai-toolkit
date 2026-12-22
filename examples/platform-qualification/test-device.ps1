@@ -104,5 +104,13 @@ if ($emulated.gaps -join ',' -ne 'not-confirmed-native,cold-over,warm-over,memor
 if ($partial.gaps -join ',' -ne 'incorrect,request-missing-or-different,operator-gaps,fallback,memory-missing' -or
     $partial.samples[1].fallback -ne 'observed-incomplete') { throw 'Missing evidence treated as success' }
 if ($native.gaps.Count -or ($result.rows.decision -ne 'hold')) { throw 'Flag overrode evidence or hold changed' }
+if ($result.decision -cne 'hold' -or $result.reason -cne 'synthetic-only') { throw 'Missing qualification boundary' }
 if ($Report) { $result | ConvertTo-Json -Depth 8 }
-else { "PASS: six synthetic targets, placement and budget controls, $($bad.Count + 1) schema refusals; all held" }
+else {
+    'HOLD: synthetic data only. No hardware is qualified.'
+    foreach ($row in $result.rows) {
+        $issues=if ($row.gaps.Count) { $row.gaps -join ', ' } else { 'no fixture gaps' }
+        "$($row.target): $issues"
+    }
+    "PASS: six synthetic targets, placement and budget controls, $($bad.Count + 1) schema refusals; all held"
+}

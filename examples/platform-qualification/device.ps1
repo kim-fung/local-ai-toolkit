@@ -107,7 +107,7 @@ function Measure-DeviceMatrix([string]$Json) {
                 else { [ordered]@{ target=$key; gaps=@('missing-target'); decision='hold' } }
             }
         }
-        [ordered]@{ schema=$schema; rows=$rows }
+        [ordered]@{ schema=$schema; decision='hold'; reason='synthetic-only'; rows=$rows }
     } catch {
         throw 'Invalid synthetic device evidence'
     } finally {
