@@ -3,9 +3,12 @@
 $ErrorActionPreference='Stop'
 $usage=@'
 pwsh -NoProfile -File ./wlai.ps1 <command> [options]
-For noninteractive use, supply -Goal with guide.
+For noninteractive use, supply -Goal with guide or recommend.
   help
   guide                                    [-Goal install|search|vision|chat|performance|release]
+  recommend                                [-Goal chat|search|knowledge|vision|ocr|speech|onnx] [-Provider NAME]
+  readiness                                [-Inspect] (inventory and temporary SDK compilation)
+  report                                   (instructions for a redacted summary)
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
   models list
@@ -14,6 +17,8 @@ For noninteractive use, supply -Goal with guide.
   examples run vision|search               -Directory PATH [-RunLocal]
   examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
   examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
+  examples run knowledge                   [-Model Small|Medium|Hybrid] [-RunLocal] (default Medium)
+  evaluate retrieval | evaluate generation [-RunLocal]
   benchmark local                          -Directory PATH [-RunLocal]
   benchmark                               [-RunBenchmark]
   test                                    [-RunTests]
@@ -51,6 +56,11 @@ try {
         }
         'models list' {}
         'guide' { $optional=@('Goal') }
+        'recommend' { $optional='Goal','Provider' }
+        'readiness' { $grant='Inspect' }
+        'report' {}
+        'examples run knowledge' { $optional=@('Model'); $grant='RunLocal' }
+        { $_ -in 'evaluate retrieval','evaluate generation' } { $grant='RunLocal' }
         'examples list' {}
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
@@ -86,6 +96,15 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
+    if ($command -in 'recommend','readiness','report') {
+        . "$PSScriptRoot/tools/advise.ps1"
+        switch ($command) {
+            'recommend' { Show-Recommendation @options }
+            'readiness' { Show-Readiness @options }
+            'report' { Show-ReportInstructions }
+        }
+        exit $LASTEXITCODE
+    }
     if ($command -eq 'guide') {
         $choices=[ordered]@{
             install='Preview a managed copy: ./wlai.ps1 install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
@@ -116,6 +135,7 @@ try {
         'search: MiniLM retrieval on built-in text'
         'documents: retrieval evaluation on synthetic campus notices; fixed staged pack for FP32/Compact'
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
+        'knowledge: retrieve evidence and generate an answer locally (default Medium)'
         exit 0
     }
     if ($words[0] -eq 'models' -or $options.Directory -or $options.Destination) {
@@ -128,6 +148,25 @@ try {
         }
         'Compact also requires vocab.txt from search.'
         exit 0
+    }
+    if ($command -eq 'examples run knowledge') {
+        $model=if ($options.Model) { $options.Model } else { 'Medium' }
+        if ($model -notin 'Small','Medium','Hybrid') { Reject-Usage 'Unknown knowledge model' }
+        if (!$options.RunLocal) {
+            "Dry run: retrieve evidence and generate locally ($model). Add -RunLocal to run examples/knowledge/run.ps1."
+            exit 0
+        }
+        & "$PSScriptRoot/examples/knowledge/run.ps1" -Model $model -RunLocal
+        exit $LASTEXITCODE
+    }
+    if ($words[0] -eq 'evaluate') {
+        $runner=if ($command -eq 'evaluate retrieval') { 'examples/retrieval-quality/run.ps1' } else { 'examples/cached-qwen/test.ps1' }
+        if (!$options.RunLocal) {
+            "Dry run: $command with $runner. Add -RunLocal to run locally."
+            exit 0
+        }
+        & "$PSScriptRoot/$runner" -RunLocal
+        exit $LASTEXITCODE
     }
     if ($options.Model) {
         $qwen=$command -eq 'examples run qwen'

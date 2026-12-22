@@ -10,6 +10,20 @@ pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples list
 
 Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. No download, service, custom input or arbitrary script option is exposed. `pwsh -NoProfile -File ./wlai.ps1 guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `install`, `vision`, `chat`, `performance`, `release`.
 
+## Choose a route and check prerequisites
+
+```powershell
+pwsh -NoProfile -File ./wlai.ps1 recommend
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 recommend -Goal knowledge
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 recommend -Goal chat -Provider Ollama
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 readiness
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 report
+```
+
+`readiness` prints a checklist. **Only after approving both checks**, run `pwsh -NoProfile -NonInteractive -File ./wlai.ps1 readiness -Inspect`. This runs [Windows inventory](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
+
+`report` prints instructions for a manual summary. It reads no previous output and writes no report file. Share only reviewed aggregate results; omit prompts, documents, paths, identifiers and raw logs.
+
 ## Manage one project skill
 
 Use an existing local Windows project. Choose `OpenCode`, `Copilot`, `Claude` or `Codex`. `-Skill` defaults to `windows-local-ai`; use the same exact skill ID throughout the lifecycle. Replace the sample paths before running these commands.
@@ -48,6 +62,24 @@ pwsh -NoProfile -File ./wlai.ps1 benchmark local -Directory 'C:\fixtures\models'
 ```
 
 These commands preview by default. Append `-RunLocal` only for the selected approved workload. [Document search](../examples/document-search/README.md) accepts `Lexical`, `FP32` or `Compact` and evaluates a synthetic corpus using a temporary store. Neural modes expect the existing pack at the documented temporary path. [Qwen](../examples/cached-qwen/README.md) accepts `Small`, `Medium` or `Hybrid` and uses the matching cached files for three fixed synthetic requests. A failed exact-copy check returns 1, even when both other generations complete. The [local benchmark](../examples/inference-bench/README.md) runs eight fresh CPU workers sequentially using both MiniLM exports. It is separate from the synthetic benchmark below.
+
+## Knowledge and evaluation
+
+Preview each workload separately:
+
+```powershell
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 examples run knowledge
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 evaluate retrieval
+pwsh -NoProfile -NonInteractive -File ./wlai.ps1 evaluate generation
+```
+
+Use **`-RunLocal`** only for an approved workload. The commands below permit local execution, including temporary compilation and use of cached assets. Review the indicated runner first. If prerequisites are missing, stop and review the requirements; these commands do not fetch missing files.
+
+| Approved command after `pwsh -NoProfile -NonInteractive -File ./wlai.ps1` | Runner and scope |
+| --- | --- |
+| `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
+| `evaluate retrieval -RunLocal` | `examples/retrieval-quality/run.ps1 -RunLocal` checks retrieval separately from answer generation. |
+| `evaluate generation -RunLocal` | `examples/cached-qwen/test.ps1 -RunLocal` checks recorded outcomes for all three models. Reproducing the known Small exact-copy miss can pass this regression test. Review answer quality separately. |
 
 ## Benchmark, test and package
 
