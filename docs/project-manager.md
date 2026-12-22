@@ -27,7 +27,9 @@ pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Doctor -Project 'C:\wor
 | `Rollback` | Undo the last applied change for this host and ID, including an install or uninstall. A second rollback reverses the first. Doctor can report a checkout difference after restoration. |
 | `Uninstall` | Move the intact managed folder into history. Keep sibling files, parent directories and backups. |
 
-All changes default to a dry run. Each invocation checks the exact allowlisted tree and a SHA-256 inventory of relative names and file contents. Unknown files, extra directories, links, edited copies and inconsistent history block changes. Keep the same file allowlist across revisions. If the layout changes, use the original trusted checkout to review and retire the old installation separately.
+All changes default to a dry run. Each invocation checks the exact allowlisted tree and a SHA-256 inventory of relative names and file contents. Unknown files, extra directories, links, edited copies and inconsistent history block changes.
+
+**Upgrading an older managed copy:** The sole supported layout transition adds `LICENSE` and `NOTICE.md`. Both must have been absent and all earlier files must match the recorded inventory. Preview `update`, check the listed changes and only then repeat with `--apply`. A rollback to a pre-notice backup keeps the original backup intact and includes the current legal texts with the restored sources. If the sources are unchanged, that rollback is a no-op. Removing both files from a current installation cannot turn it into a valid legacy copy. For any other layout change use the original checkout to retire the previous installation separately.
 
 ## Verify a rollback
 

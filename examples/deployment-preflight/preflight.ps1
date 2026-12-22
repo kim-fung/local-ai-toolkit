@@ -71,9 +71,11 @@ function Get-Blockers {
 }
 
 $blockers = @(Get-Blockers)
+$label = if ($PSBoundParameters.ContainsKey('Plan')) { 'custom' } else { $Scenario }
 if ($blockers.Count) {
-    foreach ($reason in $blockers) { "BLOCKED: $reason" }
+    foreach ($reason in $blockers) { "BLOCKED: $reason Scenario: $label." }
+    if ($label -eq 'long-context') { 'Retry with -Scenario compact (expected exit 0 for the smaller synthetic workload).' }
     exit 2
 }
-"CANDIDATE: $($Plan.Model) for offline testing only; file $($Plan.FileMiB) MiB; peak $($Plan.PeakMiB) MiB; manual fallback."
+"CANDIDATE: $($Plan.Model) for offline testing only; file $($Plan.FileMiB) MiB; peak $($Plan.PeakMiB) MiB; manual fallback. Scenario: $label."
 exit 0

@@ -11,8 +11,8 @@ function Check($arguments, $code, $expected, $scriptPath = $preflight) {
     }
 }
 
-Check @{ Scenario = 'long-context' } 2 '^BLOCKED: memory.*3072.*2048'
-Check @{} 0 '^CANDIDATE: SampleReader-1.*640.*1536.*manual'
+Check @{ Scenario = 'long-context' } 2 '(?s)^BLOCKED: memory.*3072.*2048.*Scenario: long-context.*-Scenario compact'
+Check @{} 0 '^CANDIDATE: SampleReader-1.*640.*1536.*manual.*Scenario: compact'
 $combined = Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/long-context.psd1"
 $combined.RedistributionApproved = $false
 Check @{ Plan = $combined } 2 '(?ms)^(?=.*^BLOCKED: rights:)(?=.*^BLOCKED: memory:)'

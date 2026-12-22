@@ -24,21 +24,31 @@ function Test-Directory([string]$Path) {
     return $true
 }
 
-function Get-Fingerprint([string]$Folder,[string]$Label='Payload',[hashtable]$Hashes) {
-    if (!(Test-Directory $Folder)) { return 'absent' }
-    try { Assert-Payload $Folder $files }
-    catch { throw "${Label}: $($_.Exception.Message) Review the allowlist and preserve existing files." }
-    $lines=foreach ($file in $files) {
-        $path=Join-Path $Folder $file
-        if ((Get-Item -Force -LiteralPath $path).LinkType) { throw "${Label}: Linked file: $file" }
-        $hash=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
-        if ($null -ne $Hashes) { $Hashes[$file]=$hash }
-        "$file=$hash"
-    }
+function Get-InventoryDigest([string[]]$Names,[hashtable]$Hashes) {
+    $lines=foreach ($name in $Names) { "$name=$($Hashes[$name])" }
     $bytes=[Text.Encoding]::UTF8.GetBytes($lines -join "`n")
     $sha=[Security.Cryptography.SHA256]::Create()
     try { [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
     finally { $sha.Dispose() }
+}
+
+function Get-Fingerprint([string]$Folder,[string]$Label='Payload',[hashtable]$Hashes,[string]$Recorded) {
+    if (!(Test-Directory $Folder)) { return 'absent' }
+    # Only existing, recorded trees can have the exact historical pre-notice layout.
+    # A single missing legal file, a new checkout or an unrecorded folder never qualifies.
+    $legacy=$Recorded -cmatch '^[A-F0-9]{64}$' -and !@(Get-ChildItem -LiteralPath $Folder -Force | Where-Object Name -in $LegalFiles).Count
+    $names=if ($legacy) { $files | Where-Object { $_ -cnotin $LegalFiles } } else { $files }
+    try { Assert-Payload $Folder $names }
+    catch { throw "${Label}: $($_.Exception.Message) Review the allowlist and preserve existing files." }
+    if ($null -eq $Hashes) { $Hashes=@{} }
+    foreach ($file in $names) {
+        $path=Join-Path $Folder $file
+        if ((Get-Item -Force -LiteralPath $path).LinkType) { throw "${Label}: Linked file: $file" }
+        $Hashes[$file]=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+    }
+    $digest=Get-InventoryDigest $names $Hashes
+    if ($legacy -and $digest -cne $Recorded) { throw "${Label}: Missing legal files or changed legacy payload. Preserve existing files." }
+    $digest
 }
 
 function Get-Differences([hashtable]$Left,[hashtable]$Right) {
@@ -115,12 +125,12 @@ if (Test-Directory $history) {
         $backup=Join-Path $record.FullName 'before'
         $backupHashes=@{}
         if (@(Get-ChildItem -LiteralPath $record.FullName -Force | Where-Object Name -CNE 'before').Count -or
-            (Get-Fingerprint $backup "Backup $number" $backupHashes) -cne $previous -or $result -ceq $previous) { throw "Invalid backup or history: $($record.FullName)" }
+            (Get-Fingerprint $backup "Backup $number" $backupHashes $previous) -cne $previous -or $result -ceq $previous) { throw "Invalid backup or history: $($record.FullName)" }
         $current=$result
     }
 }
 $installedHashes=@{}
-$actual=Get-Fingerprint $target 'Installation' $installedHashes
+$actual=Get-Fingerprint $target 'Installation' $installedHashes $current
 if ($actual -cne $current) {
     if ($current -eq 'absent') { throw 'Unmanaged installation. Preserve and review the existing folder before installing.' }
     if ($actual -eq 'absent') { throw "Missing managed installation: $scope/skills/$Skill. Restore the matching target and history from a trusted backup." }
@@ -138,6 +148,7 @@ if ($Action -in 'Doctor','Install' -and $current -ne 'absent' -and $current -cne
 }
 $next=$reviewed
 $inputFolder=$source
+$restoreLegacy=$false
 switch ($Action) {
     Doctor {
         if ($current -eq 'absent') { throw 'Skill is not installed. Preview -Action Install without -Apply.' }
@@ -153,6 +164,12 @@ switch ($Action) {
         if (!$count) { throw 'No history to roll back' }
         $next=$previous
         $inputFolder=$backup
+        if ($next -ne 'absent' -and !$backupHashes.ContainsKey('LICENSE')) {
+            $restoreLegacy=$true
+            foreach ($legal in $LegalFiles) { $backupHashes[$legal]=$checkoutHashes[$legal] }
+            $next=Get-InventoryDigest $files $backupHashes
+            'Pre-notice backup: restore the recorded source with the current MIT license and notice. Original backup remains intact.'
+        }
         "Rollback destination fingerprint: $next"
         "A second rollback reverses this change and returns to: $current"
         if ($next -eq 'absent') { 'Rollback will remove the installed copy.' }
@@ -182,16 +199,17 @@ try {
         foreach ($file in $files) {
             $out=Join-Path $stage $file
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($out)) | Out-Null
-            [IO.File]::Copy((Join-Path $inputFolder $file),$out,$false)
+            $origin=if ($restoreLegacy -and $file -cin $LegalFiles) { $source } else { $inputFolder }
+            [IO.File]::Copy((Join-Path $origin $file),$out,$false)
         }
         if ((Get-Fingerprint $stage) -cne $next) { throw 'Staged files changed' }
         [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
     }
-    if ((Get-Fingerprint $target) -cne $current) { throw 'Installation changed during operation' }
+    if ((Get-Fingerprint $target -Recorded $current) -cne $current) { throw 'Installation changed during operation' }
     if ($current -ne 'absent') {
         [IO.Directory]::Move($target,$saved)
         $moved=$true
-        if ((Get-Fingerprint $saved) -cne $current) { throw 'Backup verification failed' }
+        if ((Get-Fingerprint $saved -Recorded $current) -cne $current) { throw 'Backup verification failed' }
     }
     if ($next -ne 'absent') {
         [IO.Directory]::Move($stage,$target)

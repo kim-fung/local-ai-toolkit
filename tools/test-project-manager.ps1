@@ -43,6 +43,29 @@ try {
     $target=Join-Path $project ".opencode/skills/$id"
     $entry=Join-Path $target 'SKILL.md'
     $history=Join-Path $project ".windows-local-ai/.opencode/$id"
+    # Recreate the pre-notice inventory, including an older entry to exercise rollback.
+    $legacy="$scratch/legacy"
+    $oldTarget="$legacy/.opencode/skills/$id"
+    Make "$legacy/.opencode/skills"
+    Copy-Item (Split-Path $source) $oldTarget -Recurse
+    foreach ($name in $LegalFiles) { [IO.File]::Delete("$oldTarget/$name") }
+    [IO.File]::AppendAllText("$oldTarget/SKILL.md",'older entry')
+    $lines=foreach ($name in $SkillFiles[$id]) {
+        if ($name -notin $LegalFiles) { "$name=$((Get-FileHash "$oldTarget/$name").Hash)" }
+    }
+    $digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($lines -join "`n")))
+    $legacyArgs=@{Project=$legacy;HostName='OpenCode'}
+    Reject { & $manager @legacyArgs -Action Update -Apply } 'Missing: LICENSE'
+    Make "$legacy/.windows-local-ai/.opencode/$id/00000001-$digest"
+    $preview=(& $manager @legacyArgs -Action Update) -join "`n"
+    Check ($preview -match 'Update files: SKILL.md, LICENSE, NOTICE.md' -and !(Test-Path "$oldTarget/LICENSE")) 'legacy preview'
+    & $manager @legacyArgs -Action Update -Apply | Out-Null
+    Check ((Inventory $oldTarget) -ceq (Inventory (Split-Path $source))) 'legacy upgrade'
+    & $manager @legacyArgs -Action Rollback -Apply | Out-Null
+    Assert-LegalFiles $checkout $oldTarget
+    Check ([IO.File]::ReadAllText("$oldTarget/SKILL.md").EndsWith('older entry')) 'restore old source with notices'
+    foreach ($name in $LegalFiles) { [IO.File]::Delete("$oldTarget/$name") }
+    Reject { & $manager @legacyArgs -Action Update -Apply } 'Missing legal files'
     # Substitute inputs only in a disposable script. Never change HOME or the environment.
     $original=[IO.File]::ReadAllText($manager)
     $isolated=Join-Path $checkout 'tools/isolated.ps1'
