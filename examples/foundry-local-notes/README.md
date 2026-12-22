@@ -2,7 +2,9 @@
 
 **Locked Windows x64 build and standalone DLL loads verified; inference unverified.** See the [optional offline build checks](../../docs/foundry-build.md) for the package list and limits. `Program.cs` pins `Microsoft.AI.Foundry.Local` to 2.5.0 and uses the in-process SDK. It requests only the local catalog and does not explicitly start a server, install software, download models or providers, or use cloud inference. This is not a network isolation guarantee. Only `garden` (default) and `orbit` are accepted as note names, not note text or paths.
 
-Run `Notes --both` to summarize `garden` then `orbit` in one process. Each note gets a fresh chat session, prompt and output buffer. The app prints both labeled summaries together after cleanup. A blank, interrupted or incomplete response stops the batch and discards both drafts. Registration stays a separate command.
+For strict offline qualification, **do not run Notes or register a model**. Use the [read-only isolation check](../../docs/foundry-build.md#strict-offline-qualification) instead. It reports why manager startup is blocked, even with an intact feed.
+
+Under the separate manual acceptance procedure, `Notes --both` summarizes `garden` then `orbit` in one process. Each note gets a fresh chat session, prompt and output buffer. The app prints both labeled summaries together after cleanup. A blank, interrupted or incomplete response stops the batch and discards both drafts. Registration stays a separate command.
 
 Batch output has two lines, starting with `garden:` and `orbit:` respectively. The app replaces embedded line breaks with spaces, so generated labels stay within the summary text. Single-note runs print the unlabeled summary with embedded line breaks intact.
 

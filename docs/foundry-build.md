@@ -2,6 +2,29 @@
 
 The [notes example](../examples/foundry-local-notes/README.md) has dependency-free workflow tests with a fake. The checks below compile the actual `Program.cs` and `Workflow.cs` against `Microsoft.AI.Foundry.Local` 2.5.0. None runs Notes.
 
+## Strict offline qualification
+
+From a trusted local checkout on a local disk (no network mounts, redirects or cloud placeholders), use PowerShell 7.2+ in a fresh process. No restore, build, SDK assembly load, model access or manager startup is needed.
+
+```powershell
+pwsh -NoProfile -NonInteractive -File examples/foundry-local-notes/qualify-offline.ps1
+# Expected: exit 3 with the reviewed full feed; exit 2 on invalid or missing evidence.
+pwsh -NoProfile -NonInteractive -File examples/foundry-local-notes/tests/qualify-offline.ps1 -Full
+# Expected: exit 0. Omit -Full to run only the four negative cases without packages.
+```
+
+The [check](../examples/foundry-local-notes/qualify-offline.ps1) pins the SHA-256 of the full lock (UTF-8, LF) and of a manifest of the reviewed archives. Manifest format: ordinal-sorted lowercase filenames, one space and uppercase whole-file SHA-256 per line, UTF-8 with LF separators and no trailing newline. Extra unlocked archives are ignored. These pins detect changes, not publisher identity. The test uses disposable fixtures under `.local-deps` for unexpected arguments, changed lock, absent packages and substituted contents.
+
+**Observed: blocked at isolation, exit 3.** All 17 archives matched (270,976,886 bytes). The check read `lib/net9.0/Microsoft.AI.Foundry.Local.xml` inside the pinned 2.5.0 package. `Configuration.DisableNonessentialTelemetry` permits a minimal `ProcessInfo` event and an empty `CatalogUrls` defaults to Azure. This is evidence of possible activity, not an observed transmission. [Microsoft Learn's architecture overview](https://learn.microsoft.com/azure/foundry-local/concepts/foundry-local-architecture) describes offline inference from cache, not silent initialization. `ExternalUrl` describes an external service's cache and skips local model scans; it is not an embedded offline switch.
+
+There is no launch override. Before adding an inference run, require **all** of the following:
+
+1. A supported, version-specific contract preventing telemetry (including ProcessInfo), catalog refresh, provider acquisition and other network attempts **before** manager creation. A firewall alone cannot prevent attempted calls.
+2. An independently verified, already egress-denied disposable environment with no access to the user's profile or catalog. Use a bounded child process, private temporary `AppDataDir`, `ModelCacheDir`, `LogsDir` and scratch directories, no shared host, web listener or external service. Confirm cleanup on timeout and normal exit.
+3. An approved, digest-verified private copy of compatible CPU GenAI assets with tokenizer, template and context checked. Do not point Notes at the user's cached Qwen or assume prior use proves SDK compatibility. Register only in the disposable catalog; verify variant, path and cache before load.
+
+Only then test a synthetic request, terminal response, unload and cleanup. Neither this check nor the separate manual procedure authorizes using the user's catalog under strict isolation.
+
 ## Optional local build
 
 From the repository root, choose one:
