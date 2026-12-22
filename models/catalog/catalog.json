@@ -1,8 +1,35 @@
 {
   "schemaVersion": 1,
-  "version": "0.17.0",
-  "reviewed": "2026-12-21",
+  "version": "0.20.0",
+  "reviewed": "2026-12-22",
   "entries": [
+    {
+      "id": "qwen2.5-0.5b-gguf", "task": "text", "name": "Qwen2.5-0.5B-Instruct Q4_K_M",
+      "route": "llama.cpp", "evidence": "tested", "architecture": "x64", "nominalMillions": 500,
+      "storageBytes": 491400032, "scope": "one GGUF file, excludes llama.cpp",
+      "note": "One synthetic counting response streamed through llama.cpp b9000. Temporary server and model removed.",
+      "license": "Apache-2.0; check runtime and distribution terms separately",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67",
+      "report": "examples/chat-console/README.md"
+    },
+    {
+      "id": "qwen3-4b-gguf", "task": "text", "name": "Qwen3-4B Q4_K_M",
+      "route": "llama.cpp", "evidence": "tested", "architecture": "x64", "nominalMillions": 4000,
+      "storageBytes": 2497280256, "scope": "one GGUF file, excludes llama.cpp",
+      "note": "Failed strict note quality: 6/8, including one forbidden counterclaim. Require review.",
+      "license": "Apache-2.0; verify redistribution terms",
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
+      "report": "examples/larger-model/README.md"
+    },
+    {
+      "id": "vit-gpt2-ort", "task": "captioning", "name": "ViT-GPT2 quantized ONNX",
+      "route": "ONNX Runtime", "evidence": "tested", "architecture": "x64",
+      "storageBytes": 244535005, "scope": "six files including encoder, decoder and vocabulary",
+      "note": "Two single images met content checks. Both held image pairs missed the caption rubric.",
+      "license": "Apache-2.0 per model card; review upstream conversion and data rights",
+      "source": "https://huggingface.co/Xenova/vit-gpt2-image-captioning/tree/077550ae0729f9af280c9d885ea9b0380fc8e815",
+      "report": "examples/local-caption/README.md"
+    },
     {
       "id": "phi-4-mini", "task": "text", "name": "Phi-4 Mini (alias)",
       "route": "Foundry Local", "evidence": "documented-only",

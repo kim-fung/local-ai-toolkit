@@ -56,10 +56,10 @@ if ($Action -eq 'providers') {
 }
 if ($Action -eq 'recommend') {
     'Evaluate these candidates against the incumbent using the same inputs. Check task quality, latency and peak memory before changing anything.'
-    # Prioritize relevant local evidence, not vendor or file size.
+    # A run is evidence of execution only; preserve any recorded quality failure.
     $rows = $rows | Sort-Object @{Expression={
-        if ($_.architecture -and (!$Architecture -or $_.architecture -eq $Architecture)) { 0 }
-        elseif ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
+        if ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
+        elseif ($_.architecture -and (!$Architecture -or $_.architecture -eq $Architecture)) { 0 }
         else { 1 }
     }}, id
 }
