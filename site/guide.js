@@ -13,7 +13,7 @@ const statusLine = field('status');
 function updateHost() {
   const [folder,host] = hosts[field('host').selectedIndex];
   field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
-  field('command').textContent = `pwsh -NoProfile -File ./wlai.ps1 install -HostName ${host} -Project 'C:\\work\\MyApp'`;
+  field('command').textContent = `./winai install -HostName ${host} -Project 'C:\\work\\MyApp'`;
 }
 function updatePrompt() {
   const provider = field('runtime').value;

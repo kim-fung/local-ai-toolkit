@@ -55,7 +55,7 @@
       <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
       <p>Keep the references and scripts together. Check the active path, avoid duplicate copies and open a fresh conversation. To uninstall a manual copy, preserve any edits and remove only that folder.</p>
       <details><summary>Prefer a managed install on Windows?</summary><p>Preview in PowerShell 7 from the checkout. Change the example path first.</p>
-        <pre id="command">pwsh -NoProfile -File ./wlai.ps1 install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
+        <pre id="command">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
         <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
       </details>
     </div>
@@ -110,22 +110,26 @@
         <h3>PowerShell CLI</h3>
         <details><summary>Plan an integration <small>Start with an existing app</small></summary>
           <p>Use PowerShell 7 at the root of a trusted checkout. The CLI is separate from the skill. These commands print guidance without creating files or installing anything.</p>
-          <pre>pwsh -NoProfile -File ./wlai.ps1 guide -Goal existing
-pwsh -NoProfile -File ./wlai.ps1 init -Goal ocr -Provider LocalOCR -HostName Codex</pre>
+          <pre>./winai guide -Goal existing
+./winai init -Goal ocr -Provider LocalOCR -HostName Codex</pre>
+          <p>For an explicit PowerShell launch, use <code>pwsh -NoProfile -File ./winai.ps1 guide -Goal existing</code>. Existing scripts can still use <code>wlai.ps1</code>.</p>
           <p>For a receipt app, compare a synthetic total with the printed amount before enabling export. Keep manual correction available.</p></details>
         <details><summary>Preview project analysis <small>Choose what to inspect</small></summary>
           <p>From the checkout root, preview the scope without accessing the project path:</p>
-          <pre>pwsh -NoProfile -File ./wlai.ps1 analyze -Project 'C:\work\sample'</pre>
+          <pre>./winai analyze -Project 'C:\work\sample'</pre>
           <p>Only add <code>-InspectMarkers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p></details>
         <details><summary>Check model compatibility and diagnose quality</summary>
           <p>Run these advisory checks from the checkout root:</p>
-          <pre>pwsh -NoProfile -File ./wlai.ps1 models compatibility -Model compact -Goal search
-pwsh -NoProfile -File ./wlai.ps1 diagnose -Issue quality</pre>
+          <pre>./winai models compatibility -Model compact -Goal search
+./winai diagnose -Issue quality</pre>
           <p>Compact fits the search example. The knowledge runner needs FP32 search plus a generator. Exit zero means the lookup finished, not that the model is present or compatible. For a wrong answer, check the retrieved passage first.</p>
           <p><a href="../docs/cli.md">Read the CLI commands and permission limits</a></p></details>
       </section>
       <section>
         <h3>Framework tutorials</h3>
+        <details><summary>WinUI 3 <small>Plan a new native Windows app</small></summary>
+          <ol><li>Choose MSIX or unpackaged deployment. Test the build you intend to ship outside Visual Studio. For a framework-dependent build, confirm the target PC has the matching Windows App SDK runtime.</li><li>Check whether the chosen AI API requires package identity. For MSIX, compare the running process’s identity with the package manifest. Check a separate worker independently. Don’t assume an unpackaged executable has identity.</li><li>If identity is missing, keep manual editing available. Test that path separately from a missing model or unsupported device.</li></ol>
+          <p>Already using WPF? Keep the existing app and try the <a href="../examples/desktop-ocr/README.md">receipt OCR example</a>.</p></details>
         <details><summary>WPF <small>Read a receipt with OCR</small></summary>
           <ol><li>Check package identity in the process doing Windows OCR and confirm the printed language is installed. Otherwise keep manual entry.</li><li>Give each view a scan session. Clear it on the dispatcher before decoding a new image. Ignore old decodes and pass only the current grayscale image to the worker.</li><li>Switch from a synthetic receipt showing <code>12.50</code> to a blank one mid-scan. The old amount must never become available to copy. Reselect the receipt and compare every digit.</li></ol>
           <p><a href="../examples/desktop-ocr/README.md">Connect the scan session</a></p></details>
@@ -149,6 +153,7 @@ pwsh -NoProfile -File ./wlai.ps1 diagnose -Issue quality</pre>
         <h3>Example gallery</h3>
         <p>Read the prerequisites before running a sample. Start with synthetic inputs and assets you already have.</p>
         <ul class="gallery">
+          <li><a href="../examples/winui-local-ai/README.md">Local AI in WinUI 3</a>Start a new native Windows app with the Windows App SDK. Check packaging and process identity before testing AI features.</li>
           <li><a href="../examples/knowledge-explorer/README.md">Knowledge explorer</a>Import synthetic text in WPF and check a highlighted passage against its source. Keyword search needs no model. Remove the source to revoke its snapshot in this collection.</li>
           <li><a href="../examples/private-notes/README.md">Private notes</a>Label synthetic decisions and questions with <code>-Manual</code>. Compare suggestions only with approved cached Qwen assets. Terminal history can retain text.</li>
           <li><a href="../examples/receipt-review/README.md">Receipt review</a>Correct <code>19.9B</code> to <code>19.98</code> and verify every field before exporting JSON. This practice error is simulated. Stay in manual mode without the package identity required for OCR.</li>
@@ -164,6 +169,7 @@ pwsh -NoProfile -File ./wlai.ps1 diagnose -Issue quality</pre>
           <li><a href="../examples/generation-quality/README.md">Score generated notes</a>Check omissions, unsupported answers and formatting.</li>
           <li><a href="../examples/local-chat/README.md">Test local chat adapters</a>Simulate Ollama, llama.cpp and LM Studio replies and cancellation in Node.js.</li>
           <li><a href="../examples/cached-qwen/README.md">Generate with cached Qwen</a>Compare exact copying with factual accuracy.</li>
+          <li><a href="../examples/genai-direct/README.md">Test ONNX Runtime GenAI directly</a>Run a fixed copy task on Windows x64 with reviewed local assets. This checks generation without starting Foundry Local.</li>
           <li><a href="../examples/foundry-local-notes/README.md">Summarize two notes</a>Simulate Foundry Local sessions with a shared model load.</li>
           <li><a href="../examples/dotnet-local-pipeline/README.md">Switch .NET providers</a>Test rollback without repeating partial output.</li>
           <li><a href="../examples/desktop-ocr/README.md">Read text in WPF</a>Check OCR language, image selection and late results.</li>
@@ -206,5 +212,5 @@ pwsh -NoProfile -File ./wlai.ps1 diagnose -Issue quality</pre>
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.13.0-preview.1</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.14.0-preview.1</span><a href="#main">Back to top</a></div></footer>
 </body></html>
