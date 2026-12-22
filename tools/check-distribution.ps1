@@ -7,20 +7,20 @@ $inventory = [ordered]@{}
 $routes = @()
 # Scope fingerprints, not evidence of permission. Check the starter list before following it.
 $expected = @{
-    'windows-local-ai'='9F0E3791D185508941FD7F406181299529656126094816BE79371B8E293FD239'
-    sdk='429D538F067FE6474D2E9B4242F9EC9D819B5EEF96DEA1C18AE667A39249263F'
+    'windows-local-ai'='7A29B4FB4D9CFA73E505D79274A01BC8FE51BF0649BBA596C25CE2A7A25D4B80'
+    sdk='AABCF7ED2D8DD304CD2422F44331201C913765C33917B709BFFC2D28EF1EA362'
     'windows-local-ai-verify'='D9A827C911D7DF4EA4E3F1D516E2BE898F680A2A491E599A9A1EA171C09119F8'
     'windows-local-ai-migrate'='6260B03437C5E88AB51ADC5F9614DBC548035683B7235C876DE0843DF97AA685'
-    plugin='6606B0443343908FDA7C57D75557A733B4BC3DEF753E551589FB547BD6DE00A8'
-    catalog='D012097A7DAE6AE51BB2C984F3295CA7CEF5FACFABEA902FAD22959B247B173A'
-    models='3EEA28DDC2F9431BEC647F402FC1F8688BC37E845BCCA06A15BF3F8B1895ED84'
-    guide='C8B621B1DB1AE27B100DBB01F19532F6CCCDA3A6DDBB65A159D64E9F23C9D91A'
-    starters='7E316393016EEDB5CB481C6E782388F0EEF2551EADF2FCAC95059015C2E5785A'
-    dotnet='02845538A3E29F664B736274048A7D6901BA17CFACAA2CD4FB96287401E06E7F'
-    electron='DD108B619EB20C299BAA26BC38DE639C0F8E4C972AD2233E1F9336C0EC23DE53'
+    plugin='AD6A6384F8B52817CCDB26DEFFF85280F1A80391F2F2A6A124994E006EF0D362'
+    catalog='DE9655743A1BBBED3B374570B6706ABB1589A5339234ECA8066FCB04CE5B98B5'
+    models='AAAEBC3CAC40C01A1136FE385B4C058506464492269742A672DCE6BB045C86B4'
+    guide='D38DB576B128A842AB6C718CB28AAC0BC3ADDAFD5CAA1B96B17D3AC688AFD5D0'
+    starters='494819E9A3072C8BD47DC727833C9B3713AA3397263770296BB3B7169D8EA3A0'
+    dotnet='DF38ACA16F511BE462BD076B0F9D31F819F7EEF136DAF0DADF2BBB7E860CCD4E'
+    electron='84436148D474F6FC2795F89670FB247870558D73947CBE0B40D870B0DC97AE62'
     winui='BFCDFE40531259D8E29015696DB5F0276941E9B11BF4010EC90CC072BFCDEB47'
-    source='34C6DB3031578E7CDB631C7DB6EBAC678AB33135BDB4CE8DA20FE575B97EE044'
-    register='FF95AC912247066F46168A4A94CA25242C0F494E523DD05F9590668B18A3D528'
+    source='1E41C79C0B8DC11B5C97EAB36F31FD9D4777CD5CB8B4E6D5EE1BBFA5DB5B1DA0'
+    register='CAD8327B9317F7F458CB2945C6858A915BB5E75403D793B004ADE5B548CC0E45'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -61,7 +61,7 @@ try {
     $routes += Route plugin (@($SkillFiles.Keys) + 'sdk' + 'plugin')
     $routes += Route catalog @($inventory.Keys)
 
-    Add-Review models @('models/catalog/catalog.json','examples/pretrained/assets.json','examples/local-caption/assets.ps1',
+    Add-Review models @('models/catalog/catalog.json','examples/pretrained/assets.json','examples/local-caption/assets.ps1','examples/local-caption/Caption.cs',
         'examples/cached-qwen/pins.psd1','examples/cached-qwen/Tokenizer.cs','examples/cached-qwen/README.md',
         'examples/genai-direct/Program.cs','examples/larger-model/run.ps1') 'Trace metadata, prompt formats, tokenizer code and recorded output separately from external weights.'
     $guide = @('index.html','guide.css','guide.js','mark.svg','office-guide.png','explorer.png')
@@ -84,7 +84,7 @@ try {
     # Pin the SDK closure explicitly rather than following paths in a changed manifest.
     # Both SearchAdapter files are also standalone adapters; hash each only once here.
     Add-Review source @(
-        'SECURITY.md','docs/package-licenses.md','tools/sdk-contracts.json','examples/ort-runtime.ps1',
+        'SECURITY.md','docs/package-licenses.md','tools/sdk-contracts.json','examples/ort-runtime.ps1','tools/test-vision-fixture.ps1',
         'examples/genai-direct/runtime.psd1','examples/winui-local-ai/feed.csv','examples/meeting-assistant/README.md',
         'examples/desktop-ocr/packages.lock.json','examples/dotnet-local-pipeline/packages.lock.json',
         'examples/foundry-local-notes/managed.lock.json','examples/foundry-local-notes/packages.lock.json',

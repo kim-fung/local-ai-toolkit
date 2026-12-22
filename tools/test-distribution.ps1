@@ -69,7 +69,7 @@ try {
     $changes = @(
         'docs/dependency-notices.md','docs/package-licenses.md','models/catalog/catalog.json','site/explorer.png',
         'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',
-        'templates/inputs.json','tools/project-entry.ps1',
+        'templates/inputs.json','tools/project-entry.ps1','tools/test-vision-fixture.ps1','examples/local-caption/Caption.cs',
         'plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md',
         'plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md',
         'plugins/windows-local-ai/skills/windows-local-ai-migrate/references/transitions.md',
