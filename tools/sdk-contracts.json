@@ -95,7 +95,7 @@
     "evidence": [
       "Documentation snapshot: 2026-12-21**", "Production baseline: [Windows App SDK 2.7.2 stable]",
       "Compilation only: cached AI 2.7.0 and Windows SDK 10.0.26100.87, with assembly warnings.",
-      "Recognition here is synchronous.", "stable 2.2.0, CPU from 2.3.1.", "experimental only; no production or Store release."
+      "Join lines explicitly: aggregate `Text` need not preserve breaks.", "stable 2.2.0, CPU from 2.3.1.", "experimental only; no production or Store release."
     ],
     "sources": {
       "Windows App SDK 2.7.2 stable": "https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads",
@@ -127,14 +127,16 @@
         "bitmap.PixelWidth > OcrEngine.MaxImageDimension || bitmap.PixelHeight > OcrEngine.MaxImageDimension",
         "!OcrEngine.IsLanguageSupported(language)", "var engine = OcrEngine.TryCreateFromLanguage(language);",
         "engine.RecognizerLanguage.LanguageTag, language.LanguageTag, StringComparison.OrdinalIgnoreCase",
-        "return (await engine.RecognizeAsync(bitmap)).Text;"
+        "token.ThrowIfCancellationRequested(); var result = await engine.RecognizeAsync(bitmap).AsTask(token); token.ThrowIfCancellationRequested();",
+        "return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));"
       ],
       "modern OCR": [
         "TextRecognizer.GetReadyState() != AIFeatureReadyState.Ready",
-        "using var recognizer = await TextRecognizer.CreateAsync();",
+        "token.ThrowIfCancellationRequested(); using var recognizer = await TextRecognizer.CreateAsync().AsTask(token); token.ThrowIfCancellationRequested();",
         "using var input = ImageBuffer.CreateForSoftwareBitmap(bitmap);",
-        "var result = recognizer.RecognizeTextFromImage(input);",
-        "return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));"
+        "token.ThrowIfCancellationRequested(); var result = await recognizer.RecognizeTextFromImageAsync(input).AsTask(token); token.ThrowIfCancellationRequested();",
+        "foreach (var line in result.Lines) { token.ThrowIfCancellationRequested(); if (text.Length != 0) text.Append('\\n'); text.Append(line.Text); }",
+        "return text.ToString();"
       ]
     }
   },
@@ -153,7 +155,8 @@
       "Microsoft.Windows.AI.MachineLearning 2.5.96 |", "Not 2.6.93; does not verify the guide's ORT 1.30.1 pairing.",
       "Microsoft.WindowsAppSDK.AI 2.7.0 |", "Not the 2.7.2 Windows App SDK baseline.",
       "Microsoft.Windows.SDK.NET.Ref 10.0.26100.87 |", "Not a build of the example .NET 10 WPF target with Windows 19041 contracts.",
-      "On 2026-12-21, SDK 11.0.101 and reference pack 11.0.1 compiled all four fragments with CS1701 warnings"
+      "On 2026-12-21, SDK 11.0.101 and reference pack 11.0.1 compiled all four fragments with CS1701 warnings",
+      "On 2026-12-22, SDK 11.0.101 and reference pack 11.0.1 compiled all four fragments with the same pins and CS1701 warnings after the OCR edits."
     ]
   }
 }

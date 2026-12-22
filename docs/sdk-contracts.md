@@ -21,6 +21,8 @@ The first command compares repository text with [the reviewed expectations](../t
 
 The checker matches selected Markdown labels together with their exact URLs, including tags, fragments and release channels. It checks case-sensitive inline spans and selected C# fragments inside their respective fences in document order. Whitespace runs collapse to one space. Identifier boundaries keep `OtherScore(candidate, pixels)` and `other.Score(candidate, pixels)` from satisfying `Score(candidate, pixels)`. The mutations also check for a longer enum member name.
 
+OCR mutations reject returning aggregate `Text` instead of joining classic lines, dropping either line separator or removing the cancellation token from recognition or modern recognizer creation.
+
 The checker parses [the optional binding script](../tools/test-windows-bindings.ps1) without executing it. Each of `$win`, `$ml` and `$ai` must have exactly one direct, top-level assignment of the literal path recorded in `pins`. Comments and assignment spacing are harmless. Syntax errors, commented originals with replacement paths, computed values and additional assignments (including nested or differently cased writes) fail the check. The binding notes and selected DLL references still use literal text checks.
 
 The assignment check is conservative: even a duplicate assignment inside an unused branch requires review. It does not trace execution order, indirect writes such as `Set-Variable`, or which assemblies ultimately load.
@@ -30,6 +32,6 @@ This is a text comparison for the current Markdown layout. It cannot resolve ove
 ## Resolve a failure
 
 1. Compare the failing excerpt with the last reviewed guide and its dated primary source. Check the package name, version, channel, source tag, parameter order, return type and cancellation behavior. Leave unresolved claims open.
-2. Keep source review, cached compilation and installed behavior separate. Preserve the historical inputs, dates and warnings. Record any new evidence with its own date and exact inputs. The [optional binding check](binding-checks.md) requires separate approval and covers four Windows fragments by default. Explicit draft switches compile alternate source files separately.
+2. Keep source review, cached compilation and installed behavior separate. Preserve the historical inputs, dates and warnings. Record any new evidence with its own date and exact inputs. The [optional binding check](binding-checks.md) requires separate approval and covers four Windows fragments only, not Foundry Local.
 3. For an intentional change, review the guide and JSON diff together. `evidence` holds short literal excerpts, `sources` maps labels to destinations, and `inline` lists spans without backticks (use `member` and `count` for repetitions). Each `examples` entry holds literal fragments for one C# fence in order. Keep the expectations independent of the guide; avoid regenerating them from the text under test.
 4. Update affected [mutations](../tools/test-sdk-contracts.ps1), add a case for any newly discovered drift and rerun both commands. A stale mutation means its original text disappeared; choose a replacement that still exercises the same risk.

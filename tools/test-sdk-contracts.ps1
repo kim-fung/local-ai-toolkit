@@ -47,8 +47,14 @@ $cases = @(
     @($ai,'?pivots=stable','?pivots=experimental','source'),
     @($ai,'cached AI 2.7.0','cached AI 2.7.2','evidence'),
     @($ai,'TryCreateFromLanguage(language)','TryCreateFromUserProfileLanguages()','classic OCR'),
+    @($ai,'engine.RecognizeAsync(bitmap).AsTask(token)','engine.RecognizeAsync(bitmap)','classic OCR'),
+    @($ai,'return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));','return result.Text;','classic OCR'),
+    @($ai,'Environment.NewLine','string.Empty','classic OCR'),
     @($ai,'TextRecognizer.CreateAsync()','TextRecognizer.CreateAsync(device)','modern OCR'),
-    @($ai,'RecognizeTextFromImage(input)','RecognizeTextFromImage(bitmap)','modern OCR'),
+    @($ai,'TextRecognizer.CreateAsync().AsTask(token)','TextRecognizer.CreateAsync()','modern OCR'),
+    @($ai,'RecognizeTextFromImageAsync(input)','RecognizeTextFromImageAsync(bitmap)','modern OCR'),
+    @($ai,'RecognizeTextFromImageAsync(input).AsTask(token)','RecognizeTextFromImageAsync(input)','modern OCR'),
+    @($ai,"text.Append('\n');",'','modern OCR'),
     @($ai,'TextRecognizer.EnsureReadyAsync()','TextRecognizer.GetReadyState()','inline'),
     @($ai,'```csharp','```text','C# examples'),
     @($bindings,'/2.5.96/','/2.6.93/','pin $ml'),
@@ -63,7 +69,8 @@ $cases = @(
     @($bindings,'$packages = ',"`$script:ai += '/other'`n`$packages = ",'pin $ai'),
     @($bindings,'$win = ', 'if ($false) { $win = ','syntax'),
     @($notes,'does not verify','verifies','evidence'),
-    @($notes,'CS1701 warnings','no warnings','evidence')
+    @($notes,'with CS1701 warnings','with no warnings','evidence'),
+    @($notes,'same pins and CS1701 warnings','same pins and no warnings','evidence')
 )
 foreach ($case in $cases) {
     $path,$old,$new,$diagnostic = $case

@@ -85,20 +85,23 @@ $qualify
     }
 }
 namespace Classic {
+    using System.Linq;
+    using System.Threading;
     using Windows.Media.Ocr;
     static class Check {
-        static async Task<string> Read(Windows.Graphics.Imaging.SoftwareBitmap bitmap, Windows.Globalization.Language language) {
+        static async Task<string> Read(Windows.Graphics.Imaging.SoftwareBitmap bitmap, Windows.Globalization.Language language, CancellationToken token) {
 $classic
         }
     }
 }
 namespace Modern {
-    using System.Linq;
+    using System.Text;
+    using System.Threading;
     using Microsoft.Windows.AI;
     using Microsoft.Windows.AI.Imaging;
     using Microsoft.Graphics.Imaging;
     static class Check {
-        static async Task<string> Read(Windows.Graphics.Imaging.SoftwareBitmap bitmap) {
+        static async Task<string> Read(Windows.Graphics.Imaging.SoftwareBitmap bitmap, CancellationToken token) {
 $modern
         }
     }

@@ -21,9 +21,11 @@ Keep WPF. Distinguish text, no-text, unavailable, invalid-input, cancelled and f
 2. **Bind without migrating UI.** For modern .NET WPF, use a [Windows target framework](https://learn.microsoft.com/windows/apps/desktop/modernize/winrt-apis-desktop-apps) exposing the needed Windows SDK contracts (for example `net10.0-windows10.0.19041.0` for classic OCR on .NET 10). Keep the project's .NET version and `UseWPF`. Check the OS type and method before calling classic WinRT, for example `ApiInformation.IsTypePresent("Windows.Media.Ocr.OcrEngine")` and `IsMethodPresent` for `RecognizeAsync`. Modern OCR additionally needs the matching Windows App SDK projection and initialized runtime. Isolate optional bindings so load or activation failure leaves the viewer usable.
 3. **Decode once.** Validate the selected file, dimensions and decoded byte budget before allocating. Apply orientation and decode to `Windows.Graphics.Imaging.SoftwareBitmap`, not a WPF `BitmapSource`. Reject corrupt or oversized input with a specific correction. Keep the bitmap alive through recognition, then dispose it. Never forward a failed scan to a remote service.
 
+Both fragments use cancellable asynchronous recognition on a worker with `CancellationToken token`. Join lines explicitly: aggregate `Text` need not preserve breaks.
+
 ### Classic: inbox Windows 10+ WinRT, no Copilot+ requirement
 
-[Desktop identity rule](https://learn.microsoft.com/uwp/api/windows.media.ocr) · [OcrEngine contract](https://learn.microsoft.com/uwp/api/windows.media.ocr.ocrengine). No modern AI model acquisition here. Offer `AvailableRecognizerLanguages` and use an explicit `Windows.Globalization.Language` from that list, not profile order. This C# fragment assumes `bitmap` and `language` as above and `using Windows.Media.Ocr;`:
+[Desktop identity rule](https://learn.microsoft.com/uwp/api/windows.media.ocr) · [OcrEngine contract](https://learn.microsoft.com/uwp/api/windows.media.ocr.ocrengine). No modern model acquisition. Choose `Windows.Globalization.Language` explicitly from `AvailableRecognizerLanguages`, not profile order. Import LINQ and `using Windows.Media.Ocr;`:
 
 ```csharp
 if (bitmap.PixelWidth > OcrEngine.MaxImageDimension ||
@@ -35,25 +37,39 @@ var engine = OcrEngine.TryCreateFromLanguage(language);
 if (engine is null || !string.Equals(engine.RecognizerLanguage.LanguageTag,
     language.LanguageTag, StringComparison.OrdinalIgnoreCase))
     throw new NotSupportedException("Requested OCR language not selected.");
-return (await engine.RecognizeAsync(bitmap)).Text;
+token.ThrowIfCancellationRequested();
+var result = await engine.RecognizeAsync(bitmap).AsTask(token);
+token.ThrowIfCancellationRequested();
+return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));
 ```
 
-Map these errors at the adapter boundary. If the language is missing, explain which Windows OCR language component needs approved provisioning and re-enumerate after repair. Don't infer support from the display language.
+Map adapter errors. Identify missing OCR language components, obtain approval for provisioning and re-enumerate after repair. Display language doesn't prove support.
 
 ### Modern: stable TextRecognizer, Copilot+ NPU baseline
 
-Apply the modern gates below first. Test the requested script independently; the classic language list is not a modern capability probe. [C# binding](https://learn.microsoft.com/windows/ai/apis/text-recognition), with `Microsoft.Windows.AI`, `Microsoft.Windows.AI.Imaging`, `Microsoft.Graphics.Imaging` and LINQ in scope, on a worker after provisioning:
+Apply modern gates below. Test script support independently of classic languages. [C# binding](https://learn.microsoft.com/windows/ai/apis/text-recognition): import `Microsoft.Windows.AI`, `Microsoft.Windows.AI.Imaging`, `Microsoft.Graphics.Imaging` and `System.Text`.
 
 ```csharp
 if (TextRecognizer.GetReadyState() != AIFeatureReadyState.Ready)
     throw new InvalidOperationException("Recognizer no longer ready.");
-using var recognizer = await TextRecognizer.CreateAsync();
+token.ThrowIfCancellationRequested();
+using var recognizer = await TextRecognizer.CreateAsync().AsTask(token);
+token.ThrowIfCancellationRequested();
 using var input = ImageBuffer.CreateForSoftwareBitmap(bitmap);
-var result = recognizer.RecognizeTextFromImage(input);
-return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));
+token.ThrowIfCancellationRequested();
+var result = await recognizer.RecognizeTextFromImageAsync(input).AsTask(token);
+token.ThrowIfCancellationRequested();
+var text = new StringBuilder();
+foreach (var line in result.Lines)
+{
+    token.ThrowIfCancellationRequested();
+    if (text.Length != 0) text.Append('\n');
+    text.Append(line.Text);
+}
+return text.ToString();
 ```
 
-Recognition here is synchronous. Run off-thread; prefer cancellable asynchronous recognition when supported. Calibrate `MatchConfidence` before flagging uncertainty. Exclude explicit [CPU/NPU selection](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.imaging.textrecognizer.createasync) and experimental options from stable builds.
+Calibrate `MatchConfidence` before flagging uncertainty. Exclude explicit [CPU/NPU selection](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.imaging.textrecognizer.createasync) and experimental options from stable builds.
 
 ### Deliver and test the result
 
