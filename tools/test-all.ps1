@@ -64,7 +64,10 @@ try {
         Run-Script 'tools/test-feature-adapters.ps1' @('-BuildFixtures')
         Run-Script 'tools/test-media-adapters.ps1' @('-BuildFixtures')
         Run-Script 'examples/node-semantic/test.ps1'
-        if ($IsWindows) { Run-Script 'cli/test.ps1' }
+        if ($IsWindows) {
+            Run-Check 'Build local CLI for parity tests' 'dotnet' @('build','cli/winai.csproj','-c','Release','--disable-build-servers')
+            Run-Script 'cli/test.ps1'
+        }
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
         if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/larger-model/test.ps1' }
         if ($BuildWinUI) {
