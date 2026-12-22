@@ -1,6 +1,6 @@
 # Foundry Local: ship a notes summarizer that survives disconnection
 
-**Must the first summary work before this PC ever connects, or can someone approve online setup once?** The embedded SDK needs no CLI, Azure deployment or HTTP listener. The app owns provisioning, progress, cancellation and recovery. If prerequisites fail, keep notes editable and explain what's missing. Never substitute cloud inference.
+**Offline first launch or approved online setup?** The embedded SDK needs no CLI, Azure deployment or HTTP listener. Handle provisioning, progress, cancellation and recovery in-app. Explain failures. Never substitute cloud inference.
 
 Scope: C# `Microsoft.AI.Foundry.Local` [2.5.0 release, 17 November 2026](https://github.com/microsoft/Foundry-Local/releases/tag/v2.5.0). All sources below checked **2026-12-21**. Use [Learn's native chat walkthrough](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-native-chat-completions) for the overall flow. Even the [tagged sample dependencies](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/samples/cs/Directory.Packages.props) pin the SDK to 2.2.1. Check the resolved package, native runtime and target architecture in the installed build. Don't mix older chat clients or preview CLI behavior into this session example.
 
@@ -14,9 +14,11 @@ Scope: C# `Microsoft.AI.Foundry.Local` [2.5.0 release, 17 November 2026](https:/
 
 **Source-reviewed calls; compilation and device behavior unverified.** Before potentially networked initialization, obtain explicit approval for catalog traffic (metadata first if sizes unknown), then separately for provider and model acquisition. Disclose suppliers, destinations, sizes, storage, terms, drivers and administrator actions. On denial skip that path. Even [CLI model listing](https://learn.microsoft.com/azure/foundry-local/how-to/how-to-use-foundry-local-cli) can acquire providers.
 
-Initialize once per process. Set `AppName`, `UseSharedHost = false` and `DisableNonessentialTelemetry = true` on `Configuration` before `await FoundryLocalManager.CreateAsync(configuration, logger, ct)`. Retain `FoundryLocalManager.Instance` until shutdown. Exclude notes and outputs from logs. [Usage tracing defaults on](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cpp/docs/Privacy.md); disabling nonessential telemetry doesn't prove silence.
+**Zero network attempts? Stop before manager creation.** Disabling nonessential telemetry still permits `ProcessInfo` in 2.5.0. Empty `CatalogUrls` defaults to Azure. Local selection follows initialization. Firewalls block delivery, not attempts. Keep notes editable. Require a supported pre-initialization guarantee covering telemetry, refresh and acquisition, then independently observe synthetic cold startup and restart under approved egress-denied isolation. Qualification remains open.
 
-### Air-gapped: local catalog only
+Where startup is permitted, initialize once per process. Set `AppName`, `UseSharedHost = false` and `DisableNonessentialTelemetry = true` on `Configuration` before `await FoundryLocalManager.CreateAsync(configuration, logger, ct)`. Retain `FoundryLocalManager.Instance` until shutdown. Exclude notes and outputs from logs. [Usage tracing defaults on](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cpp/docs/Privacy.md); disabling nonessential telemetry doesn't prove silence.
+
+### Local catalog only, after startup approval
 
 - **Stage first.** Block outbound traffic. Have IT verify licensed, read-only ONNX Runtime GenAI assets (weights, tokenizer, template, `genai_config.json`), runtime and provider dependencies. Registration isn't conversion.
 - **Ordinary startup and every restart:** under the intended account, check staging, then `var catalog = await manager.GetCatalogAsync(CatalogType.Local, ct);` and `var model = await catalog.GetModelVariantAsync(approvedId, ct);`. Omitting the type selects [Public](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/cs/README.md). Require a non-null match, exact `model.Id`, `await model.IsCachedAsync(ct)`, approved `await model.GetPathAsync(ct)`, accessible files, verified digests and required EPs before load. Any failure stops inference. Never register, acquire or repair implicitly.

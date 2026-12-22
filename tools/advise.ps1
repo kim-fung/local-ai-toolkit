@@ -25,6 +25,9 @@ function Show-Recommendation([string]$Goal, [string]$Provider) {
         'Keep an existing implementation if it meets the requirements. Otherwise:'
     }
     $routes[$Goal]
+    if ($routes[$Goal] -match 'Foundry Local' -or $Provider -match 'Foundry') {
+        'Zero network attempts required? Stop before Foundry Local 2.5.0 manager creation. Cached files do not qualify startup. See docs/foundry-build.md.'
+    }
     'Next: ./winai readiness. Confirm model rights, quality and latency on each target. No checks performed.'
 }
 

@@ -1,6 +1,6 @@
 # Windows AI APIs: choose and verify one local operation
 
-Use an OS-managed model if Windows supplies the required output and targets can provision it. For frozen weights consider app distribution. For selectable text use ordinary Copy; skip recognition.
+Check provisioning first. For frozen weights consider app distribution. Copy selectable text directly.
 
 **Documentation snapshot: 2026-12-21** (access date for all links). Production baseline: [Windows App SDK 2.7.2 stable](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads). Check the app's resolved package, runtime, architecture and [stable release notes](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-2-0?pivots=stable) before using newer members. Keep [2.7.1-experimental](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-2-0?pivots=experimental) in a separate test build. Stable means the API shipped, not that a model is present or permitted.
 
@@ -8,7 +8,7 @@ Use an OS-managed model if Windows supplies the required output and targets can 
 
 Compilation only: cached AI 2.7.0 and Windows SDK 10.0.26100.87, with assembly warnings. Rebuild against resolved versions and test recognition.
 
-Keep the WPF window, commands and view model. Return text or a distinct no-text, unavailable, invalid-input, cancelled or failed outcome. Recognition alone does not identify the correct receipt total. Check currency, decimals and subtotal versus total against known answers.
+Keep WPF. Distinguish text, no-text, unavailable, invalid-input, cancelled and failed outcomes. Validate currency, locale-specific decimals, line-item arithmetic and subtotal versus total. Require human confirmation before saving.
 
 | Target | First candidate to qualify |
 |---|---|
@@ -53,7 +53,7 @@ var result = recognizer.RecognizeTextFromImage(input);
 return string.Join(Environment.NewLine, result.Lines.Select(line => line.Text));
 ```
 
-Recognition here is synchronous. Words expose `MatchConfidence`; calibrate it before flagging uncertain amounts. Exclude explicit [CPU/NPU selection](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.imaging.textrecognizer.createasync) and experimental options from stable builds.
+Recognition here is synchronous. Run off-thread; prefer cancellable asynchronous recognition when supported. Calibrate `MatchConfidence` before flagging uncertainty. Exclude explicit [CPU/NPU selection](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.ai.imaging.textrecognizer.createasync) and experimental options from stable builds.
 
 ### Deliver and test the result
 
