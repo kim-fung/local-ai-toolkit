@@ -2,6 +2,10 @@
 
 Use `./winai agents list` to find a host and `./winai agents check --host-name VSCode` to see what to verify. Omit the name to compare all hosts. These commands print offline guidance. They do not scan a project or profile, detect versions, launch a host, make network requests or install anything. Success means the route is listed, not that it works on your machine.
 
+## Do I need a host?
+
+Treat `--inspect-project` and `add search --integrate --plan` as project reads requiring permission. The latter previews an adapter for eligible projects; it does not connect the caller. A plan ID is not consent to apply changes, launch the app or run inference.
+
 ## Which folder should I use?
 
 Paths are relative to the project. The **manager name** selects a folder, not an integration with a running editor. All three Copilot surfaces use the same managed folder. Install once, then check each surface separately.
@@ -20,7 +24,10 @@ Paths are relative to the project. The **manager name** selects a folder, not an
 
 **Observed:** In the [0.14 lifecycle checks](host-lifecycle.md), Copilot CLI 1.0.114-0 and OpenCode 2.6.6 discovered temporary project copies. Both still listed a skill with a missing guide. No prompt was sent. **Untested:** the other seven surfaces and activation on every surface for this revision. No host was run for this matrix.
 
-**Source scope:** Visual Studio prerequisites and paths were checked directly on Microsoft Learn. The other managed paths and [Agent Skills specification](https://agentskills.io/specification) follow the project's prior [installation](install.md) and [authoring](authoring.md) reviews, not a fresh vendor recheck. [Microsoft's Cursor integration guide](https://learn.microsoft.com/azure/databricks/ai-gateway/coding-agent-cursor#add-skills) also describes the Cursor project path. The three manual rows are leads, not supported installer targets. Recheck each vendor page for your version before copying anything, especially the unconfirmed Windsurf and Gemini paths.
+### Documentation coverage (2026-12-21)
+
+- **Direct check:** The Visual Studio article above and [release notes](https://learn.microsoft.com/visualstudio/releases/2026/release-notes#april-update-1850) document the project roots and chat activation indicator. This does not establish equivalent behavior in VS Code or the CLI.
+- **Partial:** [Microsoft's Cursor integration guide](https://learn.microsoft.com/azure/databricks/ai-gateway/coding-agent-cursor#add-skills) mentions the Cursor path, not support by this manager. The [Copilot CLI changelog](https://github.com/github/copilot-cli/blob/main/changelog.md) excerpt available for added directories did not establish the default project path. The older CLI observation above is narrower than a current support claim.
 
 ## Check the copy, then the behavior
 
