@@ -14,7 +14,7 @@ $null=New-Item -ItemType Directory -Path $scratch
 try {
     $project=Join-Path $scratch 'existing [app]'
     $null=New-Item -ItemType Directory -Path $project
-    Check 0 '0\.39\.0-preview\.1$' @('--version')
+    Check 0 '0\.39\.0-preview\.2$' @('--version')
     Check 0 'CAPABILITY' @('new','--help')
     Check 0 'No installation' @('setup')
     Check 0 'cannot prove placement' @('devices')
@@ -54,7 +54,7 @@ try {
         Check 1 'new or empty' $create
         Check 0 "Matched $framework chat" @('validate','--project',$folder)
         $cli="$folder/winai.ps1"
-        Check 0 'winai starter 0\.39\.0-preview\.1$' @('--version')
+        Check 0 'winai starter 0\.39\.0-preview\.2$' @('--version')
         Check 0 'Dry run' @('run')
         Check 2 'Invalid' @('run','--apply')
         if ($framework -ne 'winui') { Check 2 'Only WinUI' @('build','--feed',$scratch) }
@@ -74,7 +74,7 @@ try {
     Check 0 'Matched dotnet search' @('validate','--project',"$project-winai-search")
     if ((Get-FileHash -LiteralPath "$project/run.ps1").Hash -ne $before) { throw 'Add modified the original' }
     $legacy="$project-winai-search"
-    $launcher=[IO.File]::ReadAllText("$legacy/winai.ps1").Replace('0.39.0-preview.1','0.33.0-preview.1')
+    $launcher=[IO.File]::ReadAllText("$legacy/winai.ps1").Replace('0.39.0-preview.2','0.33.0-preview.1')
     [IO.File]::WriteAllText("$legacy/winai.ps1",$launcher)
     Check 1 'Starter changed: winai.ps1' @('validate','--project',$legacy)
     [IO.File]::Copy("$repo/tools/project-entry.ps1","$legacy/winai.ps1",$true)
