@@ -37,12 +37,21 @@ Open **Developer** (Alt+D), choose a framework, task and runtime, then review th
 
 Both exports require an explicit new absolute `.md` path under an existing private, unsynced, unlinked fixed-drive folder. Keep other writers out during export. The app cannot detect every sync service or prevent concurrent folder replacement. It does not create directories, overwrite files, remember preferences across launches or remove exports on clear. Interrupted writes can leave incomplete files. Clear session data before handing over the window.
 
+For **Python**, **TypeScript** and **C++**, select **search → Built-in rules**. These are standalone [case-sensitive search examples](Previews) with positive, missing and blank checks, not generated projects or runtime bindings. The guide gives local execution instructions. TypeScript execution does not check types.
+
+## Playground and storage
+
+**Playground** (Alt+G) runs either Qwen model alone or both in sequence on one standalone prompt. Choosing a template does not overwrite your text until **Replace prompt**. Changing the prompt, target or settings clears the previous comparison, not Performance history. Decoding is greedy. Choose 1, 2 or 4 intra-op CPU threads and a 16, 32 or 64 token cap. As in Chat, reaching the cap discards the unfinished answer. No sampling controls or chat history apply. First token and generation time are measured inside the decoder; the longer worker duration includes staging and cleanup. Counts describe the decoded output tokens and trimmed printable text. Run order and filesystem caching can affect timings. Cancel stops the remaining queue; a completed first response stays visible unless cleared.
+
+**Models** filters five pinned entries by task. **Check local files** reports logical sizes only for fully verified sets; unknown is not zero. The storage previews describe prerequisites, shared cache risks and the relevant pin manifest. They do not scan unrelated folders, compute freeable space, fetch assets, repair files or remove anything.
+
 ## Local boundary and prerequisites for model runs
 
 No automatic model discovery, acquisition, cloud fallback, service or account. Each model button authorizes one local operation. Use only approved existing assets and review the linked manifests and license terms. The optional model paths expect `%ProgramFiles%\PowerShell\7\pwsh.exe`, the SDK/runtime above in `%ProgramFiles%\dotnet`, and the cached managed/native DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) under `%USERPROFILE%\.nuget\packages` (Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0). Workers use ONNX Runtime 1.28.3 CPU and disable ORT telemetry.
 
 | Task | Existing files | Worker sources |
 | --- | --- | --- |
+| Qwen2.5 0.5B | `%USERPROFILE%\.foundry\cache\models\Microsoft\qwen2.5-0.5b-instruct-generic-cpu-4\v4`, [Small pins](../cached-qwen/pins.psd1) including external weights; allow space for a full copy plus 128 MiB | [small.ps1](small.ps1) selects the Small manifest for the same worker as Qwen3 |
 | Qwen3 1.7B | `%USERPROFILE%\.foundry\cache\models\Microsoft\qwen3-1.7b-generic-cpu-2\v2`, [Medium pins](../cached-qwen/pins.psd1); allow space for a full copy plus at least 128 MiB | [answer.ps1](answer.ps1), [Chat.cs](Workers/Chat.cs), [Tokenizer.cs](../cached-qwen/Tokenizer.cs), [Generate.cs](../cached-qwen/Generate.cs) |
 | MiniLM | `%TEMP%\windows-local-ai\models` with `minilm.onnx` and `vocab.txt` from [assets.json](../pretrained/assets.json) | [semantic.ps1](semantic.ps1), [Worker.cs](../knowledge-explorer/Worker.cs), [Retrieval.cs](../pretrained/Retrieval.cs) |
 | MobileNetV2 | Same evaluation folder with `mobilenetv2-12.onnx` and `synset.txt` | [vision.ps1](vision.ps1), [Classify.cs](Workers/Classify.cs), [Vision.cs](../pretrained/Vision.cs) |
@@ -56,11 +65,11 @@ One operation runs at a time. **Cancel**, switching pages or closing stops the r
 
 ## Native smoke checks
 
-Build first. Run on an interactive Windows desktop. Both commands open and close a test window using **synthetic inputs only**. The second explicitly opts into model file checks and all four local workers.
+Build first. Run on an interactive Windows desktop. Both commands open and close a test window using **synthetic inputs only**. The second explicitly opts into all five model sets, including a two-thread, 16-token comparison on an exact-copy prompt.
 
 ```powershell
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -RunLocal
 ```
 
-The default covers eight pages, supported and unsupported starter previews, synthetic guide/report exports and overwrite refusal, rejected and successful imports, multi-source and cross-boundary keyword matches, citations after render, deletion, no-match, manual extraction, pixel changes, cancellation, stale drafts, clearing and settings. It also runs a synthetic PowerShell worker that exits unsuccessfully without cleaning its fixture and tests a locked-file warning. These checks require PowerShell 7 in its standard location but no models. The optional run also exercises MiniLM cancellation/retry, Qwen draft delivery, a bounded follow-up, classification, captioning and asset checks. [Smoke.cs](Smoke.cs) writes app-content-only PNGs beside `Explorer.exe` and a stage/type in `failure.txt` on failure. Check timestamps; captures are overwritten on later runs. These tests do not validate accessibility with assistive technology, high-contrast rendering, keyboard-only operation or model quality on personal data.
+The default covers nine pages, storage and playground controls, supported and unsupported starter previews, synthetic guide/report exports and overwrite refusal, rejected and successful imports, multi-source and cross-boundary keyword matches, citations after render, deletion, no-match, manual extraction, pixel changes, cancellation, stale drafts, clearing and settings. It also runs a synthetic PowerShell worker that exits unsuccessfully without cleaning its fixture and tests a locked-file warning. These checks require PowerShell 7 in its standard location but no models. The optional run also exercises MiniLM cancellation/retry, Qwen draft delivery, a bounded follow-up, classification, captioning and asset checks. [Smoke.cs](Smoke.cs) writes app-content-only PNGs beside `Explorer.exe` and a stage/type in `failure.txt` on failure. Check timestamps; captures are overwritten on later runs. These tests do not validate accessibility with assistive technology, high-contrast rendering, keyboard-only operation or model quality on personal data.

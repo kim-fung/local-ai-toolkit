@@ -140,6 +140,33 @@ public sealed partial class Shell
                 Check(WithContext(new string('x',360),out count).Length==360 && count==0);
             }
             await Capture("chat");
+            stage="playground";
+            Go(8);
+            var prior=history.Count;
+            Example.SelectedIndex=2; LoadExample();
+            Check(LabPrompt.Text.Contains("08:30"));
+            LabPrompt.Text=""; await RunLab();
+            Check(Status.Text.StartsWith("Enter") && history.Count==prior);
+            Example.SelectedIndex=0; LoadExample();
+            Threads.SelectedIndex=1; TokenLimit.SelectedIndex=0;
+            await Task.Delay(100);
+            Check(history.Count==prior && MediumReply.Text=="Not run");
+            if (local)
+            {
+                await RunLab();
+                // Preserve the known case miss from cached-qwen rather than normalizing the response.
+                Check(MediumReply.Text=="MAPLE" && SmallReply.Text=="Maple" && history.Count==prior+2);
+                Check(MediumStats.Text.StartsWith("Exact match") && SmallStats.Text.StartsWith("Not an exact match"));
+                Check(MediumStats.Text.Contains("first token") && SmallStats.Text.Contains("characters") && history[0].Contains("cap 16 · 2 CPU threads"));
+            }
+            await Capture("playground");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            await Task.Delay(300);
+            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
+            await Capture("playground-narrow");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
+            TargetModel.SelectedIndex=2;
+            Check(MediumReply.Text=="Not run" && SmallStats.Text=="");
             Go(3);
             stage="pixels";
             var clock=Pixels.Text;
@@ -165,11 +192,24 @@ public sealed partial class Shell
             {
                 stage="file readiness";
                 await CheckModels();
-                Check(readiness.Count==4 && readiness.Values.All(v=>v=="Files verified"));
             }
             await Capture("models");
+            if (local)
+            {
+                stage=$"file readiness ({readiness.Count} statuses, {sizes.Count} sizes)";
+                Check(readiness.Count==5 && sizes.Count==5 && readiness.Values.All(v=>v=="Files verified"));
+            }
+            stage="catalog filter";
+            Filter.SelectedIndex=1;
+            Check(Models.Children.Count==2);
+            PreviewStorage(false); Check(PlanText.Text.Contains("Acquisition preview"));
+            StorageModel.SelectedIndex=1;
+            Check(PlanText.Text=="");
+            PreviewStorage(true); Check(PlanText.Text.Contains("Cleanup preview") && PlanText.Text.Contains("Small"));
+            await Capture("storage");
+            stage="performance";
             Go(5); await Capture("performance");
-            Check(outcomes.Count==(local ? 4 : 0) && Metrics.Text.Contains("Cancelled"));
+            Check(outcomes.Count==(local ? 5 : 0) && Metrics.Text.Contains("Cancelled"));
             stage="starter previews and exports";
             Go(7);
             Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs") && Guide.Text.Contains("cites Notice 1"));
@@ -196,6 +236,16 @@ public sealed partial class Shell
             RuntimeChoice.SelectedIndex=2;
             Check(!SaveGuide.IsEnabled && Guide.Text=="");
             RuntimeChoice.SelectedIndex=0;
+            Capability.SelectedIndex=2;
+            for (int index=3; index<=5; index++)
+            {
+                Framework.SelectedIndex=index;
+                Check(Guide.Text.Contains("[A] Ferry at noon") && Guide.Text.Contains("No match") && SaveGuide.IsEnabled);
+                RuntimeChoice.SelectedIndex=1;
+                Check(!SaveGuide.IsEnabled && Guide.Text=="");
+                RuntimeChoice.SelectedIndex=0;
+            }
+            await Capture("snippet");
             var export=Path.ChangeExtension(fixture,".md");
             GuidePath.Text=ReportPath.Text=export;
             try
@@ -213,12 +263,14 @@ public sealed partial class Shell
             stage="privacy";
             Go(6);
             Manual.IsOn=true;
+            Check(!Compare.IsEnabled);
             Check(!VerifyFiles.IsEnabled && !Send.IsEnabled && !Rank.IsEnabled && !Describe.IsEnabled && !Classify.IsEnabled && Find.IsEnabled);
             int before=history.Count;
             await Run("Blocked test",true,_=>throw new InvalidOperationException());
             Check(history.Count==before);
             await Capture("settings");
             ClearSession();
+            Check(LabPrompt.Text=="" && sizes.Count==0 && PlanText.Text=="");
             Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
             stage="residual scratch warning";

@@ -22,6 +22,7 @@
             <NavigationViewItem Content="Models" Icon="AllApps" AccessKey="M"/>
             <NavigationViewItem Content="Performance" Icon="Clock" AccessKey="P"/>
             <NavigationViewItem x:Name="Developer" Content="Developer" Icon="Edit" AccessKey="D"/>
+            <NavigationViewItem x:Name="Lab" Content="Playground" Icon="Switch" AccessKey="G"/>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
             <NavigationViewItem x:Name="Settings" Content="Privacy &amp; settings" Icon="Setting" AccessKey="S"/>
@@ -102,7 +103,19 @@
                             <TextBlock Style="{StaticResource Note}" Text="Choose a model to open its task without starting it. Check local files to verify assets without downloading or running models. Only a task run tests the CPU runtime."/>
                             <Button x:Name="VerifyFiles" Content="Check local files" Style="{ThemeResource AccentButtonStyle}"/>
                             <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}"/>
-                            <StackPanel x:Name="Models" Spacing="10"/>
+                            <ComboBox x:Name="Filter" Header="Browse catalog" SelectedIndex="0">
+                                <ComboBoxItem Content="All models"/><ComboBoxItem Content="Text generation"/><ComboBoxItem Content="Search"/><ComboBoxItem Content="Vision"/>
+                            </ComboBox>
+                            <StackPanel x:Name="Models" Spacing="8"/>
+                            <TextBlock Style="{StaticResource Section}" Text="Storage preview"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Verified sizes cover pinned files only. Preview a plan without downloading or deleting anything."/>
+                            <ComboBox x:Name="StorageModel" Header="Model files" SelectedIndex="0">
+                                <ComboBoxItem Content="Qwen3 1.7B"/><ComboBoxItem Content="Qwen2.5 0.5B"/><ComboBoxItem Content="MiniLM"/><ComboBoxItem Content="MobileNet"/><ComboBoxItem Content="ViT-GPT-2"/>
+                            </ComboBox>
+                            <StackPanel x:Name="PlanActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="Acquire" Content="Preview acquisition"/><Button x:Name="Cleanup" Content="Preview cleanup"/>
+                            </StackPanel>
+                            <TextBlock x:Name="PlanText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock Style="{StaticResource Note}" Text="If a run fails, check the pinned assets, local disk space, PowerShell 7 and the cached runtime. You can always use the manual tools."/>
                         </StackPanel>
                         <StackPanel Spacing="12">
@@ -125,7 +138,7 @@
                             <TextBlock Style="{StaticResource Note}" Text="Preview a starter with integration steps, source and tests. Nothing runs or writes until you choose to save the guide or run commands yourself."/>
                             <StackPanel x:Name="StarterChoices" Orientation="Horizontal" Spacing="12">
                                 <ComboBox x:Name="Framework" Header="Framework" SelectedIndex="0">
-                                    <ComboBoxItem Content="winui"/><ComboBoxItem Content="dotnet"/><ComboBoxItem Content="electron"/>
+                                    <ComboBoxItem Content="winui"/><ComboBoxItem Content="dotnet"/><ComboBoxItem Content="electron"/><ComboBoxItem Content="Python"/><ComboBoxItem Content="TypeScript"/><ComboBoxItem Content="C++"/>
                                 </ComboBox>
                                 <ComboBox x:Name="Capability" Header="Task" SelectedIndex="0">
                                     <ComboBoxItem Content="knowledge"/><ComboBoxItem Content="chat"/><ComboBoxItem Content="search"/><ComboBoxItem Content="vision"/><ComboBoxItem Content="ocr"/>
@@ -138,6 +151,37 @@
                             <TextBox x:Name="Guide" Header="Markdown preview" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                             <TextBox x:Name="GuidePath" Header="New guide in a private, unsynced folder (.md)" PlaceholderText="C:\work\starter.md"/>
                             <Button x:Name="SaveGuide" Content="Save guide" Style="{ThemeResource AccentButtonStyle}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                            <TextBlock Style="{StaticResource Note}" Text="Compare two cached models in sequence or run one. Each run starts fresh. Use short, synthetic English text (printable ASCII, up to 360 characters)."/>
+                            <StackPanel x:Name="TemplateRow" Orientation="Horizontal" Spacing="10">
+                                <ComboBox x:Name="Example" Header="Prompt template" SelectedIndex="0">
+                                    <ComboBoxItem Content="Exact copy"/><ComboBoxItem Content="Summarize"/><ComboBoxItem Content="Extract a time"/>
+                                </ComboBox>
+                                <Button x:Name="InsertExample" VerticalAlignment="Bottom" Content="Replace prompt"/>
+                            </StackPanel>
+                            <TextBox x:Name="LabPrompt" Header="Shared prompt" MaxLength="360" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="74"/>
+                            <StackPanel x:Name="Generation" Orientation="Horizontal" Spacing="12">
+                                <ComboBox x:Name="TargetModel" Header="Run on CPU" SelectedIndex="0">
+                                    <ComboBoxItem Content="Both models"/><ComboBoxItem Content="Qwen3 1.7B"/><ComboBoxItem Content="Qwen2.5 0.5B"/>
+                                </ComboBox>
+                                <ComboBox x:Name="TokenLimit" Header="Token cap" SelectedIndex="2"><ComboBoxItem Content="16"/><ComboBoxItem Content="32"/><ComboBoxItem Content="64"/></ComboBox>
+                                <ComboBox x:Name="Threads" Header="CPU threads" SelectedIndex="2"><ComboBoxItem Content="1"/><ComboBoxItem Content="2"/><ComboBoxItem Content="4"/></ComboBox>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="Greedy decoding. Replies must finish before the cap. Check generated facts against the prompt."/>
+                            <Button x:Name="Compare" Content="Run comparison" Style="{ThemeResource AccentButtonStyle}"/>
+                            <StackPanel x:Name="Results" Orientation="Horizontal" Spacing="18">
+                                <StackPanel x:Name="MediumPanel" Spacing="6">
+                                    <TextBlock Style="{StaticResource Section}" Text="Qwen3 1.7B"/>
+                                    <TextBlock x:Name="MediumReply" FontSize="16" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock x:Name="MediumStats" Style="{StaticResource Note}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="SmallPanel" Spacing="6">
+                                    <TextBlock Style="{StaticResource Section}" Text="Qwen2.5 0.5B"/>
+                                    <TextBlock x:Name="SmallReply" FontSize="16" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock x:Name="SmallStats" Style="{StaticResource Note}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </StackPanel>

@@ -23,6 +23,7 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <Compile Remove="Workers/**/*.cs" />
+    <EmbeddedResource Include="Previews/search.*" LogicalName="preview/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../templates/winui/Providers.cs;../../templates/winui/Smoke.cs;../../templates/winui/test.ps1" LogicalName="winui/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../templates/dotnet/Program.cs;../../templates/dotnet/test.ps1" LogicalName="dotnet/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../templates/electron/desk.cjs;../../templates/electron/test.cjs;../../templates/electron/test.ps1" LogicalName="electron/%(Filename)%(Extension)" />

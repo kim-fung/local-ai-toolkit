@@ -16,6 +16,27 @@ public sealed partial class Shell
         var runtime = Selected(RuntimeChoice);
         Guide.Text = "";
         SaveGuide.IsEnabled = false;
+        if (framework is "Python" or "TypeScript" or "C++")
+        {
+            if (goal!="search" || runtime!="Built-in rules")
+            {
+                RouteStatus.Text=$"For {framework}, choose search and Built-in rules to preview a standalone example.";
+                return;
+            }
+            var (file,commandLine)=framework switch {
+                "Python" => ("search.py","Python 3.13: python search.py"),
+                "TypeScript" => ("search.ts","Node 26: node search.ts (execution only, no type check)"),
+                _ => ("search.cpp","MSVC x64 developer shell: cl /EHsc /std:c++17 search.cpp, then run .\\search.exe")
+            };
+            RouteStatus.Text="Standalone offline example with checks. Not a CLI starter or model integration.";
+            try
+            {
+                Guide.Text=$"# {framework} / search / Built-in rules\n\nSave the code as {file} in an empty scratch directory. {commandLine}.\n\nExpect [A] Ferry at noon. Missing and blank queries must return No match. This is case-sensitive substring search. Preserve the notice ID when replacing the fixture with approved text.\n"+Excerpt(file,"preview");
+                SaveGuide.IsEnabled=true;
+            }
+            catch (IOException) { RouteStatus.Text="Example missing. Rebuild Explorer from the trusted checkout."; }
+            return;
+        }
         if (runtime == "ONNX Runtime" || (framework != "winui" && goal == "ocr") ||
             (framework == "electron" && goal is not ("chat" or "search")))
         {
@@ -99,9 +120,9 @@ public sealed partial class Shell
         }
         catch (IOException) { RouteStatus.Text = "Starter files missing. Rebuild Explorer from the trusted checkout."; }
 
-        string Excerpt(string file)
+        string Excerpt(string file,string? folder=null)
         {
-            using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream(framework+"/"+file) ?? throw new FileNotFoundException());
+            using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream((folder ?? framework)+"/"+file) ?? throw new FileNotFoundException());
             return $"\n## {file}\n\n```\n{reader.ReadToEnd()}\n```\n";
         }
     }

@@ -54,7 +54,7 @@ public sealed partial class Shell : Window
         Nav.SelectionChanged += (_,e) => {
             Stop();
             var item = (NavigationViewItem)e.SelectedItem;
-            var index = item == Settings ? 6 : item == Developer ? 7 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
+            var index = item == Settings ? 6 : item == Developer ? 7 : item == Lab ? 8 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
             for (int i=0; i<Pages.Children.Count; i++)
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
             Heading.Text = index==0 ? Title : item.Content.ToString();
@@ -63,13 +63,17 @@ public sealed partial class Shell : Window
             Refresh();
         };
         Pages.SizeChanged += (_,e) => {
-            // In minimal navigation the pane toggle overlays the top-left of the content.
-            Heading.Margin = new Thickness(0,e.NewSize.Width < 600 ? 24 : 0,0,0);
+            // Keep scrolled controls, not just the heading, below the floating pane toggle.
+            Scroll.Margin = new Thickness(0,e.NewSize.Width < 600 ? 44 : 0,0,0);
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
             StarterChoices.Orientation = e.NewSize.Width < 470 ? Orientation.Vertical : Orientation.Horizontal;
-            foreach (var row in new[] {ChatActions,SourceActions,SearchActions})
+            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
+            Generation.Orientation = Results.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
+            MediumPanel.Width = SmallPanel.Width = e.NewSize.Width < 440 ? double.NaN : (e.NewSize.Width-18)/2;
         };
+        InitLab();
+        Route(Routes,8,"Playground", "Compare Qwen3 and Qwen2.5 on the same prompt.");
         Route(Routes,1,"Chat", "Draft a short reply with Qwen or extract a sentence.");
         Route(Routes,3,"Vision", "Compare labels and captions for a synthetic drawing.");
         OpenSample.Click += (_,_) => {
@@ -118,11 +122,11 @@ public sealed partial class Shell : Window
         }
     }
 
-    void Go(int index) => Nav.SelectedItem = index==6 ? Settings : index==7 ? Developer : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
+    void Go(int index) => Nav.SelectedItem = index==6 ? Settings : index==7 ? Developer : index==8 ? Lab : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
 
     void Route(StackPanel host, int index, string title, string detail, string key="")
     {
-        var item = Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
+        var item = index==8 ? Lab : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
         var row = new Grid { ColumnSpacing=18 };
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new() { Width = new GridLength(1,GridUnitType.Star) });
@@ -143,7 +147,8 @@ public sealed partial class Shell : Window
             selectedModel=key;
             Go(index);
             if (key.Length==0) return;
-            var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, "MobileNet"=>Classify, _=>Describe };
+            if (key==Small) TargetModel.SelectedIndex=2;
+            var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, Small=>Compare, "MobileNet"=>Classify, _=>Describe };
             Status.Text = Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
                 : $"{key} selected. {readiness.GetValueOrDefault(key,"Unchecked")}. Choose {action.Content} when ready.";
             if (action.IsEnabled) action.Focus(FocusState.Programmatic);
@@ -161,31 +166,40 @@ public sealed partial class Shell : Window
         Models.Children.Clear();
         void Model(int index,string key,string label) => Route(Models,index,
             $"{key}{(selectedModel==key ? " (selected)" : "")}   ·   {readiness.GetValueOrDefault(key,"Unchecked")}   ·   {outcomes.GetValueOrDefault(key,"Not run")}",label,key);
-        Model(1,"Qwen","Qwen3 1.7B • Short text generation • Foundry cache");
-        Model(2,"MiniLM","Sentence embeddings • Local evaluation folder");
-        Model(3,"MobileNet","MobileNetV2 • ImageNet classification • Local evaluation folder");
-        Model(3,"ViT–GPT-2","Caption generation • Local caption assets");
+        foreach (var entry in Catalog.Where(x=>Filter.SelectedIndex==0 || Filter.SelectedIndex==x.Category))
+            Model(entry.Page,entry.Key,$"{entry.Description} · {SizeOf(entry.Key)}");
     }
 
     Task CheckModels()
     {
         readiness.Clear();
+        sizes.Clear(); PlanText.Text="";
         CheckedAt.Text = "";
         Refresh();
         return Run(Inventory,true,async token => {
             var raw = await Semantic.Run("readiness.ps1","{}",TimeSpan.FromSeconds(60),token);
             var files = JsonSerializer.Deserialize<Dictionary<string,string>>(raw) ?? throw new InvalidDataException();
-            files["ViT–GPT-2"] = files["Caption"];
+            files[CaptionModel] = files["Caption"];
             files.Remove("Caption");
-            if (files.Count!=4 || !new[]{"Qwen","MiniLM","MobileNet","ViT–GPT-2"}.All(files.ContainsKey)) throw new InvalidDataException();
+            if (files.Count!=Catalog.Length || !Catalog.All(x=>files.ContainsKey(x.Key))) throw new InvalidDataException();
+            var measured = new Dictionary<string,long>();
+            foreach (var entry in Catalog)
+            {
+                var parts=files[entry.Key].Split('|');
+                if (parts[0]!="Files verified") continue;
+                if (parts.Length!=2 || !long.TryParse(parts[1],out long bytes) || bytes<=0) throw new InvalidDataException();
+                measured.Add(entry.Key,bytes);
+                files[entry.Key]=parts[0];
+            }
             return () => {
                 readiness = files;
-                CheckedAt.Text = $"Checked at {DateTime.Now:T}   ·   {files.Values.Count(v=>v=="Files verified")} of 4 sets verified";
+                sizes = measured;
+                CheckedAt.Text = $"Checked at {DateTime.Now:T}   ·   {sizes.Count} of {Catalog.Length} sets verified   ·   {sizes.Values.Sum()/1048576d:N1} MiB verified";
             };
         });
     }
 
-    void EnableModels() => VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
+    void EnableModels() => Compare.IsEnabled = VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
 
     void SetBusy(bool running)
     {
@@ -235,10 +249,11 @@ public sealed partial class Shell : Window
         }
         catch (Exception) when (request.IsCancellationRequested) { result = "Cancelled"; }
         catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or use manual tools."; }
+        catch (OutputLimit) { result="Token cap reached"; Status.Text=$"{name}: reply discarded. Raise the cap or ask for a shorter answer."; }
         catch (Exception)
         {
             Status.Text = name==Inventory ? "File check failed. Check PowerShell 7 and the checkout layout, then retry."
-                : model ? $"{name} could not finish. Try a shorter input or check Models for local requirements."
+                : model ? Explain(name)
                 : "Could not import. Use a local, unlinked UTF-8 text file or paste its contents.";
         }
         finally
@@ -316,10 +331,9 @@ public sealed partial class Shell : Window
                 var baseline=timer.Elapsed.TotalMilliseconds;
                 timer.Restart();
                 var dispatcher = DispatcherQueue;
-                var raw = await Semantic.Run("answer.ps1",JsonSerializer.Serialize(input),TimeSpan.FromSeconds(120),token,
+                var raw = await Semantic.Run("answer.ps1",JsonSerializer.Serialize(new {input, limit=64, threads=4}),TimeSpan.FromSeconds(120),token,
                     draft => dispatcher.TryEnqueue(()=>ShowPreview(token,draft)));
-                var reply = JsonSerializer.Deserialize<Reply>(raw) ?? throw new InvalidDataException();
-                if (string.IsNullOrWhiteSpace(reply.Text)) throw new InvalidDataException();
+                var reply = ParseReply(raw,64);
                 timing = $"\nFirst sentence {baseline:N3} ms   ·   Qwen {timer.Elapsed.TotalMilliseconds:N0} ms   ·   Prior turns: {count}";
                 comparison=$"First sentence    {answer}{timing}\n";
                 answer = reply.Text;
@@ -432,7 +446,7 @@ public sealed partial class Shell : Window
     {
         var input = JsonSerializer.Serialize(Choice.SelectedIndex==0);
         VisionResult.Text = "";
-        string name = caption ? "ViT–GPT-2" : "MobileNet";
+        string name = caption ? CaptionModel : "MobileNet";
         return Run(name,true,async token => {
             var timer=Stopwatch.StartNew();
             var raw = (await Semantic.Run(caption ? "caption.ps1" : "vision.ps1",input,TimeSpan.FromSeconds(60),token)).Trim();
@@ -453,6 +467,7 @@ public sealed partial class Shell : Window
         UseContext.IsChecked=false;
         ReportPath.Text = GuidePath.Text = "";
         readiness.Clear(); CheckedAt.Text = "";
+        sizes.Clear(); PlanText.Text=""; LabPrompt.Text=""; ResetLab();
         ClearConversation(); ClearActivity(); RemoveSource(); Choice.SelectedIndex=0; Draw();
         Status.Text = "Session data cleared. Your manual mode preference is unchanged.";
     }
