@@ -148,4 +148,4 @@ Run `./winai help` for common commands or `./winai help --all` for the full list
 
 Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Models, runtimes, datasets and other third-party materials have separate terms. [NOTICE.md](NOTICE.md) is a scope notice; [distribution review](docs/distribution.md) remains open. Review agent suggestions, generated code and model output before relying on them.
 
-[Changes](CHANGELOG.md) · [Scope and limitations](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Changes](CHANGELOG.md) · [Scope and limitations](ROADMAP.md) · [Project artwork](docs/branding/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
