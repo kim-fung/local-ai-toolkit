@@ -40,7 +40,7 @@ if (args[1] == "smoke") {
 }
 if (args[1] == "local") {
     var model = Environment.GetEnvironmentVariable("WINAI_MODEL") ?? "";
-    if (Regex.IsMatch(model, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z") && !model.Contains("cloud", StringComparison.OrdinalIgnoreCase)) {
+    if (Regex.IsMatch(model, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z") && !Regex.IsMatch(model, "cloud|remote", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) {
         try {
             var prompt = goal switch {
                 "knowledge" => "Answer only from these notices and cite their IDs. ",
@@ -64,7 +64,7 @@ if (args[1] == "local") {
     Console.WriteLine("Local inference unavailable. Check WINAI_MODEL and the local service.");
 }
 Console.WriteLine("Sample (no inference): " + sample);
-return 0;
+return args[1] == "local" ? 2 : 0;
 
 static string? ReadReply(JsonElement data) {
     if (data.ValueKind != JsonValueKind.Object) return null;

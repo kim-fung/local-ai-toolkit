@@ -25,6 +25,12 @@ try {
         try {
             Invoke-Checked './winai.ps1' $build
             Invoke-Checked './winai.ps1' @('run','--run-local','--smoke')
+            if ($framework -eq 'dotnet') {
+                $env:WINAI_MODEL='fixture:remote'
+                $sample=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
+                if ($LASTEXITCODE -ne 2 -or !($sample -match 'Sample .*no inference')) { throw 'Live inference failure reported as success' }
+                $env:WINAI_MODEL=''
+            }
         } finally { Pop-Location }
         Invoke-Checked $cli @('validate','--project',$dir)
     }

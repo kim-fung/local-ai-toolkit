@@ -1,5 +1,7 @@
 # Library desk · .NET console
 
+`run.ps1 -RunLocal` exits 2 when inference is unavailable even though it displays a sample. Normal sample and smoke modes require no service. Exit 0 for a model request indicates a response, not verified answer quality.
+
 Use PowerShell 7 and a stable .NET SDK 9+ with its runtime and reference pack. From this folder:
 
 ```powershell
