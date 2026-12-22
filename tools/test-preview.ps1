@@ -35,6 +35,7 @@ try {
         Write-Fixture $file $version
     }
     Write-Fixture 'docs/install.md' "dist/$version/plugin-$version.zip"
+    Write-Fixture 'docs/preview-checks.md' "-ExpectedVersion $version"
     Write-Fixture 'CHANGELOG.md' "## $version`n## $other"
     Write-Fixture 'models/catalog/catalog.json' ('{"version":"' + $version.Split('-')[0] + '"}')
     foreach ($file in 'winai.ps1','tools/project-entry.ps1') {
@@ -70,6 +71,7 @@ try {
     }
     Expect-Rejection 'CHANGELOG.md' $version $other 'current preview'
     Expect-Rejection 'docs/install.md' "-$version.zip" "-$other.zip" 'current preview'
+    Expect-Rejection 'docs/preview-checks.md' $version $other 'current preview'
     Expect-Rejection 'README.md' $version 'omitted' 'current preview'
     Expect-Rejection $page $version $other 'current preview'
     Expect-Rejection $page '#%53tart' '#start' 'fragment'

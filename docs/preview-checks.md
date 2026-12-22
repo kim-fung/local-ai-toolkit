@@ -3,7 +3,7 @@
 From a **trusted local source tree**, run these with PowerShell 7.4 or later. Review the scripts before running them. Do not run tools from an untrusted checkout.
 
 ```powershell
-pwsh -NoProfile -File tools/check-preview.ps1
+pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 0.59.0-preview.1
 pwsh -NoProfile -File tools/test-preview.ps1
 ```
 

@@ -84,6 +84,34 @@ A suggestion is never a saved edit. Map only **known absence** to `CaptionStatus
 
 The .NET call waits for provider settlement and reports cancellation with `OperationCanceledException`. A JavaScript request can settle before its aborted worker exits. In both cases the host must bound concurrent work, enforce deadlines, and manage native resources separately. A cancellation request does not prove worker termination.
 
+### Connect a JavaScript caption provider
+
+From a root-level ES module, try this synthetic caller. It prints `shown generated A clock` followed by `blank null` after access changes. The preview lives only in memory.
+
+```js
+import { createCaptionSession } from './src/javascript/captions.mjs';
+
+const photo = { account: 'reader', item: 'clock_1', revision: 'v1' };
+let live = { ...photo, allowed: true, manual: 'Round clock' };
+let preview = null;
+const session = createCaptionSession({
+  current: () => live,
+  describe: async (selection, { signal }) => {
+    signal.throwIfAborted();
+    return { status: 'ok', caption: 'A clock' };
+  },
+  publish: value => { preview = value; }
+});
+const status = await session.request(photo);
+console.log(status, preview.source, preview.caption);
+live = { ...live, allowed: false };
+session.cancel();
+console.log(await session.request(photo), preview);
+session.dispose();
+```
+
+Use an opaque `item` (1–64 ASCII letters, digits, `_` or `-`) and exact, nonblank `account` and `revision` strings up to 256 UTF-16 units. `describe` receives the frozen selection plus `{ token, signal }`. Return exactly `{ status: 'ok', caption }` for a complete suggestion or `{ status: 'unavailable' }` for a known missing capability. `publish` receives `null` to clear or `{ token, source, caption }` to display, with source `manual` or `generated`. Keep the token local and render only from this synchronous callback. The request promise reports `shown`, `blank` or `cancelled`; it does not carry the caption. See the [service integration](../examples/electron-image-service/README.md#run-a-suggestion-review-without-electron) for cancellation and worker error mapping.
+
 ## Ranking and evidence checks
 
 The .NET check builds the library, four console apps and a check runner separately in Release mode. Restore sources are cleared. Build output stays under `src/`.
