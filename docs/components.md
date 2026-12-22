@@ -62,18 +62,27 @@ Console.WriteLine(hit?.Text ?? "No result");
 
 **Async semantic search in .NET.** Use `PassageSearch.FindSemanticAsync` with a `Func<string, CancellationToken, Task<float[]>>`. If your provider already matches that signature, pass it directly. To check a specific width, compile [LocalEmbeddings.cs](../src/MediaAdapters/LocalEmbeddings.cs) once in **your app**, not in `LocalPipeline`. For a sibling app under `src`, add `<Compile Include="../MediaAdapters/LocalEmbeddings.cs" />` inside an `ItemGroup`. The [external consumer check](../tools/test-sdk-consumers.ps1) exercises this arrangement with a synthetic provider.
 
-Continuing the example above, `provider` is your approved local encoder, `dimensions` its expected width and `token` the request's cancellation token:
+Append this to the example above in a .NET 11 console app with implicit usings. The synthetic provider assigns the query and the meeting notice the same vector, so the result should be `The meeting date is not approved.` Replace the provider and width together for a real encoder.
 
 ```csharp
+using var stop = new CancellationTokenSource();
+const int dimensions = 2;
+static async Task<float[]> Provider(string text, CancellationToken cancellation)
+{
+    await Task.Yield();
+    cancellation.ThrowIfCancellationRequested();
+    return text is "decision" or "The meeting date is not approved." ? [1, 0] : [0, 1];
+}
 async Task<float[]> Encode(string text, CancellationToken cancellation)
 {
     var result = await WinAi.Integration.LocalEmbeddings.EmbedAsync(
-        text, dimensions, provider, cancellation);
+        text, dimensions, Provider, cancellation);
     return result.Value ?? throw new NotSupportedException();
 }
 
 var semanticHit = await PassageSearch.FindSemanticAsync(
-    "decision", start, () => live, Encode, minimum: 0.9, cancellation: token);
+    "decision", start, () => live, Encode, minimum: 0.9, cancellation: stop.Token);
+Console.WriteLine(semanticHit?.Text ?? "No result");
 ```
 
 For UI callers, start the search on the UI context and `await` it. The search preserves the caller's synchronization context, when present, for calls to `current` and `encode`. Keep both callbacks responsive. Don't block on `.Result` or `.Wait()`; the search may need that same context to continue.

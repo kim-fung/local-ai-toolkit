@@ -3,6 +3,8 @@
 ## 0.99.0-preview.1
 
 - Start with [offline search](README.md#try-offline-search-without-a-model), edit a .NET starter and check a real miss. Search results stay tied to original notices.
+- Rebuild the generated .NET console after editing its source. The runner checks the source and DLL against the last successful build before reuse.
+- Check `minilm-avx2.onnx` with `./winai models verify --model compact --path FILE`. Verify its shared vocabulary and processor requirements separately.
 - Compare generated files with a new checkout before upgrading. Validation recognizes the 0.89 launcher and keeps older inputs out of automatic execution.
 - Review the [package license evidence](docs/package-licenses.md) separately from the files actually shipped. Publication remains blocked.
 - Compose cancellable asynchronous embeddings with [.NET passage search](docs/components.md). Search rechecks current access before encoding each passage and before returning a match.
