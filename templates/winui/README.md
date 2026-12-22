@@ -32,7 +32,7 @@ The rules are not AI. Text lookup compares longer keywords with three notices; i
 
 ## Optional local inference
 
-Only if you already have a trusted, **local-only** Ollama server on `127.0.0.1:11434` and an installed model, set `WINAI_MODEL` in your current shell to its exact `name:tag` (letters, digits, dots, underscores and hyphens). Use a vision-capable model for vision or OCR. Do not select a cloud model or forwarding service. Verify server configuration, logging and model terms independently; a loopback address cannot guarantee what the server does.
+Only if you already have a trusted, **local-only** Ollama server on `127.0.0.1:11434` and an installed model, set `WINAI_MODEL` in your current shell to its exact `name:tag`. Each part must start with an ASCII letter or digit and contain only ASCII letters, digits, dots, underscores and hyphens. Both parts reject `cloud` or `remote` anywhere, regardless of case. In manual mode the script rejects invalid selections; launching the app directly with an invalid selection leaves only the rules available. Use a vision-capable model for vision or OCR. Never select a forwarding service. Verify server configuration, logging and model terms independently; neither the name filter nor a loopback address can detect a forwarding alias or guarantee what the server does.
 
 ```powershell
 $env:WINAI_MODEL = 'your-installed-model:tag' # replace this example

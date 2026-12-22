@@ -5,14 +5,16 @@ $dir = Join-Path $PSScriptRoot 'bin/Release/net11.0-windows10.0.26100.0'
 foreach ($file in 'Desk.exe','Microsoft.ui.xaml.dll','Microsoft.UI.Xaml.Controls.dll','capability.txt') {
     if (!(Test-Path -LiteralPath "$dir/$file" -PathType Leaf)) { throw "Missing $file. Run build.ps1 -Feed ABSOLUTE_PATH first." }
 }
-if ($RunLocal -and $env:WINAI_MODEL -cnotmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*$') {
-    throw 'Set WINAI_MODEL to a trusted installed local Ollama name:tag first.'
-}
 $options = @{ FilePath = "$dir/Desk.exe"; PassThru = $true; WorkingDirectory = $dir }
-$arguments = @()
-if ($Smoke) { $arguments += '--smoke' }
-if ($RunLocal) { $arguments += '--local' }
-if ($arguments.Count) { $options.ArgumentList = $arguments }
+if ($Smoke) {
+    $options.ArgumentList = '--smoke'
+} elseif ($RunLocal) {
+    if ($env:WINAI_MODEL -cnotmatch '\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z' -or
+        $env:WINAI_MODEL -match 'cloud|remote') {
+        throw 'Set WINAI_MODEL to a trusted installed local Ollama name:tag without cloud or remote markers.'
+    }
+    $options.ArgumentList = '--local'
+}
 $start = [datetime]::UtcNow
 $process = Start-Process @options
 if (!$Smoke) { return }

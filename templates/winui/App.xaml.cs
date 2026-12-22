@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -24,6 +25,12 @@ public sealed partial class GuideWindow : Window
     readonly Rules rules = new();
     CancellationTokenSource? current;
     Sign? sign;
+
+    static bool AllowModel(bool smoke, bool local, string? model) =>
+        !smoke && local && model is not null &&
+        Regex.IsMatch(model, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z") &&
+        !model.Contains("cloud", StringComparison.OrdinalIgnoreCase) &&
+        !model.Contains("remote", StringComparison.OrdinalIgnoreCase);
 
     public GuideWindow()
     {
@@ -61,18 +68,21 @@ public sealed partial class GuideWindow : Window
             Question.TextChanging += (_, _) => Reset();
         }
         var args = Environment.GetCommandLineArgs();
+        bool smoke = Array.IndexOf(args, "--smoke") >= 0;
+        bool local = Array.IndexOf(args, "--local") >= 0;
+        var model = Environment.GetEnvironmentVariable("WINAI_MODEL");
         Mode.Text = "Built-in rules only. No model or network.";
-        if (Array.IndexOf(args, "--local") >= 0 && Environment.GetEnvironmentVariable("WINAI_MODEL") is { Length: > 0 } model)
+        if (AllowModel(smoke, local, model))
         {
             Mode.Text = $"{action} uses rules. Ask model sends the sample to {model} on 127.0.0.1:11434.";
             Local.Visibility = Visibility.Visible;
-            Local.Click += async (_, _) => await Run(new Ollama(model));
+            Local.Click += async (_, _) => await Run(new Ollama(model!));
         }
         Find.Click += async (_, _) => await Run(rules);
         Cancel.Click += (_, _) => Reset("Cancelled");
         Closed += (_, _) => Stop();
         Reset();
-        if (Array.IndexOf(args, "--smoke") >= 0)
+        if (smoke)
         {
             Environment.ExitCode = 1;
             Find.Loaded += Smoke;
@@ -96,7 +106,8 @@ public sealed partial class GuideWindow : Window
     {
         Status.Text = status;
         Result.Text = text;
-        Find.IsEnabled = Local.IsEnabled = current is null;
+        Find.IsEnabled = current is null;
+        Local.IsEnabled = current is null && Local.Visibility == Visibility.Visible;
         Cancel.Visibility = current is null ? Visibility.Collapsed : Visibility.Visible;
     }
 

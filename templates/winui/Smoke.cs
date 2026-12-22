@@ -30,6 +30,11 @@ public sealed partial class GuideWindow
         try
         {
             await Task.Delay(200);
+            Check(!Local.IsEnabled && Local.Visibility == Visibility.Collapsed);
+            Check(AllowModel(false, true, "sample-1.0:7b_q4"));
+            Check(!AllowModel(true, true, "sample:7b") && !AllowModel(false, false, "sample:7b"));
+            foreach (var invalid in new[] { null, "", "sample", "sample:7b\n", "sample:Cloud", "sample:7b-REMOTE", "cloud-model:7b", "REMOTE.model:7b" })
+                Check(!AllowModel(false, true, invalid));
             Task<string> Answer(string kind, string text, Sign? sample = null) =>
                 rules.AnswerAsync(new(kind, text, sample), CancellationToken.None);
             Check((await Answer("knowledge", "hours")).Contains("Source: Notice 1"));
@@ -78,6 +83,7 @@ public sealed partial class GuideWindow
                 "knowledge" => "9 am", "chat" => "Hello", "search" => "level two", "vision" => "Blue", _ => "BOOK" }));
             stage = "render";
             await Task.Delay(350);
+            Check(!Local.IsEnabled && Local.Visibility == Visibility.Collapsed);
             Check(Status.Text == "Built-in result");
             var edge = Heading.TransformToVisual(Content).TransformPoint(new Windows.Foundation.Point(Heading.ActualWidth, 0));
             Check(edge.X <= Content.ActualSize.X);
