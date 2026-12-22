@@ -61,6 +61,7 @@ function Show-ProjectPlan([string]$Goal,[string]$Provider,[string]$HostName) {
     'Identify the existing feature boundary, offline requirements and manual fallback. Keep project data out of the first synthetic test.'
     if ($Goal) { Show-Recommendation -Goal $Goal -Provider $Provider }
     else { 'Choose a task with ./winai recommend or repeat init with -Goal (for example, -Goal ocr).' }
+    'For a reviewed one-file edit, start with ./winai plan search --project PATH. Project inspection requires --inspect-project.'
     'Optional stack hints: preview ./winai analyze -Project <existing-project>.'
     if ($HostName) {
         "Optional skill: preview ./winai install -HostName $HostName -Project <existing-project>. For an existing managed copy use doctor instead of install."
