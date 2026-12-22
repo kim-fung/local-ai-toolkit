@@ -44,9 +44,11 @@ async function answer(mode, input, model, generate = local) {
     return mode === 'search' ? words.every(matches) : words.some(matches);
   });
   let label = 'Sample (no inference)';
-  if (model !== undefined) {
+  if (mode === 'search' && model !== undefined) {
+    label = 'Local inference unavailable for search. No query sent. Sample (no inference)';
+  } else if (model !== undefined) {
     if (/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i.test(model) && !/cloud/i.test(model)) {
-      const task = mode === 'search' ? 'List matching notices verbatim.' : 'Answer from these notices in one sentence.';
+      const task = 'Answer from these notices in one sentence.';
       try {
         const text = await generate(`${task}\n${notices.join('\n')}\nQuestion: ${input}`, model);
         if (typeof text === 'string' && text.trim()) return `Local model (unverified): ${text.trim()}`;
@@ -62,5 +64,6 @@ async function answer(mode, input, model, generate = local) {
 const model = process.argv.includes('--local') ? process.env.WINAI_MODEL || '' : undefined;
 module.exports = { goal, example, answer, model };
 if (require.main === module) {
+  if (goal === 'search' && model !== undefined) process.exitCode = 2;
   answer(goal, example, model).then(text => console.log(`${goal}: ${example}\n${text.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ')}`));
 }

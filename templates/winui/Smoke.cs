@@ -62,10 +62,16 @@ public sealed partial class GuideWindow
                 Check(Status.Text == "Enter some text");
                 if (goal == "search")
                 {
+                    var misleading = new Deferred();
+                    misleading.Completion.SetResult("Printing is in the basement.");
                     Question.Text = "printing returns";
+                    await Run(misleading);
+                    Check(!misleading.Token.CanBeCanceled && Status.Text == "Local inference unavailable for search");
                     await Run(rules);
                     Check(Result.Text.StartsWith("No match"));
                     Question.Text = "BLUE box";
+                    await Run(misleading);
+                    Check(!misleading.Token.CanBeCanceled && Status.Text == "Local inference unavailable for search");
                     await Run(rules);
                     Check(Result.Text == Rules.Notices[1]);
                 }
@@ -80,14 +86,14 @@ public sealed partial class GuideWindow
             }
             stage = "cancel";
             var fake = new Deferred();
-            var pending = Run(fake);
+            var pending = RunCore(fake);
             Check(Cancel.Visibility == Visibility.Visible && !Find.IsEnabled);
             Reset("Cancelled");
             Check(fake.Token.IsCancellationRequested && Status.Text == "Cancelled");
             stage = "error recovery";
             var failed = new Deferred();
             failed.Completion.SetException(new IOException());
-            await Run(failed);
+            await RunCore(failed);
             Check(Status.Text == "Provider unavailable" && Find.IsEnabled);
             await Run(rules);
             fake.Completion.SetResult("stale");

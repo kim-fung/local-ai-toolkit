@@ -46,14 +46,16 @@ if (args[1] == "smoke") {
     Console.WriteLine("PASS: offline sample");
 }
 if (args[1] == "local") {
+    if (goal == "search") {
+        Console.WriteLine("Local inference unavailable for search. No query sent.");
+        Console.WriteLine("Sample (no inference): " + sample);
+        return 2;
+    }
     var model = Environment.GetEnvironmentVariable("WINAI_MODEL") ?? "";
     if (Regex.IsMatch(model, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z") && !Regex.IsMatch(model, "cloud|remote", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) {
         try {
-            var prompt = goal switch {
-                "knowledge" => "Answer only from these notices and cite their IDs. ",
-                "search" => "Return matching notices verbatim for this query. ",
-                _ => ""
-            } + question + "\n" + string.Join("\n", matches);
+            var prompt = (goal == "knowledge" ? "Answer only from these notices and cite their IDs. " : "")
+                + question + "\n" + string.Join("\n", matches);
             string[] images = goal == "vision" ? [image] : [];
             using var http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) {
                 Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 131072

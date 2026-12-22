@@ -4,18 +4,6 @@ Use a trusted checkout, PowerShell 7 and a short, private path on a fixed local 
 
 Generation stages files in a temporary `.winai-stage-…` folder **beside** your destination. The parent must permit that temporary write. In a restricted workspace, pick a new child of an approved private directory. Stop if you only have permission to write inside the destination itself.
 
-## Generate Electron search
-
-```powershell
-$app = 'C:\work\ElectronDemo'
-./winai new search --framework electron --destination $app
-# Only after reviewing the preview and approving the write:
-./winai new search --framework electron --destination $app --apply
-./winai validate --project $app
-```
-
-Creation and validation do not launch Electron. Repeating creation against the populated folder is refused. For intentional edits use the generated project's own reviewed build and test scripts. Keep your changes if checkout validation reports a difference.
-
 ## Try a .NET search query
 
 Built-in keyword search looks for **all terms in the same notice**, in any order, ignoring case. Try keywords rather than a full question. For a console example, use an installed stable .NET SDK 9 or newer and its matching reference pack. From the checkout:
@@ -34,7 +22,35 @@ try {
 } finally { Pop-Location }
 ```
 
-`-Query` belongs to the generated .NET search project's `run.ps1`, not `./winai run`. These examples use synthetic notices without a model.
+`-Query` belongs to the generated .NET search project's `run.ps1`, not `./winai run`. In all three frameworks, search returns original notices in source order or reports no match. It never sends a query to a model, even with `WINAI_MODEL` set. The launcher's `--run-local` permits execution, not inference. Requesting inference with `./run.ps1 -RunLocal` for search exits 2; .NET also prints the labeled built-in result.
+
+### Change a notice and check your copy
+
+Open **the generated** `$app\Program.cs`. In the `notes` array, change `Printing is on level two.` to `Printing is on level three.` and save. Rebuild explicitly because `run.ps1` reuses an existing DLL. From the checkout, with the same `$app`:
+
+```powershell
+Push-Location -LiteralPath $app
+try {
+    ./winai build --apply  # Generated launcher, not the checkout
+    ./run.ps1 -Query 'three'  # [B] Printing is on level three.
+    ./run.ps1 -Query 'two'    # No match.
+} finally { Pop-Location }
+./winai validate --project $app  # Expected: Starter changed: Program.cs (exit 1)
+```
+
+Keep your edit. Checkout validation checks for an unchanged starter, not a working customization. Use the generated project's reviewed scripts from now on. Update the `two` test case in its `test.ps1` to expect the new wording for `three` before running the full tests. Do not regenerate over the edited folder.
+
+## Generate Electron search
+
+```powershell
+$app = 'C:\work\ElectronDemo'
+./winai new search --framework electron --destination $app
+# Only after reviewing the preview and approving the write:
+./winai new search --framework electron --destination $app --apply
+./winai validate --project $app
+```
+
+Creation and validation do not launch Electron. Repeating creation against the populated folder is refused. For intentional edits use the generated project's own reviewed build and test scripts. Keep your changes if checkout validation reports a difference.
 
 ## Generate a WinUI 3 library desk
 

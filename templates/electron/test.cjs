@@ -25,7 +25,16 @@ async function test() {
     await answer('chat', 'printing', id, simulated);
   }
   assert.equal(calls, 0);
-  assert.match(await answer('search', 'printing', 'fixture:1', simulated), /Test reply/);
+  const misleading = async () => { calls++; return 'Printing is in the basement.'; };
+  for (const query of ['printing', 'parking', 'returns printing', 'is']) {
+    const expected = await answer('search', query);
+    for (const model of ['fixture:1', '']) {
+      assert.equal(await answer('search', query, model, misleading),
+        `Local inference unavailable for search. No query sent. ${expected}`);
+    }
+  }
+  assert.equal(calls, 0);
+  assert.match(await answer('chat', 'printing', 'fixture:1', simulated), /Test reply/);
   assert.equal(calls, 1);
   for (const fail of [async () => { throw Error(); }, async () => ' ']) {
     assert.match(await answer('chat', 'printing', 'fixture:1', fail), /unavailable.*Printing/);

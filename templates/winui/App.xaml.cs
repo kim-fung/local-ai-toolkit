@@ -72,7 +72,9 @@ public sealed partial class GuideWindow : Window
         bool local = Array.IndexOf(args, "--local") >= 0;
         var model = Environment.GetEnvironmentVariable("WINAI_MODEL");
         Mode.Text = "Built-in rules only. No model or network.";
-        if (AllowModel(smoke, local, model))
+        if (goal == "search" && local && !smoke)
+            Mode.Text = "Local inference unavailable for search. Only built-in rules are used.";
+        else if (goal != "search" && AllowModel(smoke, local, model))
         {
             Mode.Text = $"{action} uses rules. Ask model sends the sample to {model} on 127.0.0.1:11434.";
             Local.Visibility = Visibility.Visible;
@@ -111,7 +113,17 @@ public sealed partial class GuideWindow : Window
         Cancel.Visibility = current is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    async Task Run(IProvider provider)
+    Task Run(IProvider provider)
+    {
+        if (goal == "search" && provider != rules)
+        {
+            Reset("Local inference unavailable for search");
+            return Task.CompletedTask;
+        }
+        return RunCore(provider);
+    }
+
+    async Task RunCore(IProvider provider)
     {
         Stop();
         if (sign is null && string.IsNullOrWhiteSpace(Question.Text))

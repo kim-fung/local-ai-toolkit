@@ -15,4 +15,6 @@ Build checks source files only. Test and smoke run plain Node checks with simula
 
 The sandboxed renderer gets only setup and question methods through the isolated preload. The main process checks the sending frame and owns the model choice. Replies render as text. Do not load remote pages or expose raw IPC.
 
-For optional generation, verify an already running **local-only** Ollama service and installed model. Set `$env:WINAI_MODEL` to that exact `name:tag`, then use `./run.ps1 -RunLocal`. This sends the notices and submitted question (the built-in example in console mode) to `http://127.0.0.1:11434/api/generate`. No discovery, redirects or pulls. Loopback does not guarantee the service stays offline. Use only synthetic text and no cloud models. Missing configuration, errors or a 60-second timeout fall back to labeled sample results. Check generated answers yourself.
+Search never sends queries to a model. `./run.ps1 -RunLocal` refuses search with exit 2. Use `./run.ps1` instead.
+
+For optional **chat** generation, verify an already running **local-only** Ollama service and installed model. Set `$env:WINAI_MODEL` to that exact `name:tag`, then use `./run.ps1 -RunLocal`. This sends the notices and submitted question (the built-in example in console mode) to `http://127.0.0.1:11434/api/generate`. No discovery, redirects or pulls. Loopback does not guarantee the service stays offline. Use only synthetic text and no cloud models. Missing configuration, errors or a 60-second timeout fall back to labeled sample results. Check generated answers yourself.

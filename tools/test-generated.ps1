@@ -13,7 +13,7 @@ function Invoke-Checked([string]$File, [string[]]$Tokens) {
 $oldModel,$oldElectron=$env:WINAI_MODEL,$env:WINAI_ELECTRON
 try {
     $env:WINAI_MODEL=$env:WINAI_ELECTRON=''
-    $cases=@('dotnet vision','dotnet search','electron search')
+    $cases=@('dotnet search','dotnet vision','electron search')
     if ($WinUI) { $cases+=@('winui knowledge','winui search') }
     foreach ($case in $cases) {
         $framework,$goal=$case.Split(' ')
@@ -26,8 +26,15 @@ try {
         try {
             Invoke-Checked './winai.ps1' $build
             Invoke-Checked './winai.ps1' @('run','--run-local','--smoke')
-            if ($framework -eq 'dotnet') {
-                if ($goal -eq 'search') { Invoke-Checked './test.ps1' @() }
+            if ($case -eq 'dotnet search') {
+                Invoke-Checked './test.ps1' @()
+            } elseif ($goal -eq 'search') {
+                # Even a regressed console launcher must not reach a live service.
+                $env:WINAI_MODEL='fixture:cloud'
+                $refusal=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
+                if ($LASTEXITCODE -ne 2 -or !($refusal -match 'Local inference unavailable for search')) { throw "Expected $framework search refusal" }
+                $env:WINAI_MODEL=''
+            } elseif ($framework -eq 'dotnet') {
                 $env:WINAI_MODEL='fixture:remote'
                 $sample=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
                 if ($LASTEXITCODE -ne 2 -or !($sample -match 'Sample .*no inference')) { throw 'Live inference failure reported as success' }
@@ -38,6 +45,39 @@ try {
             if ((Get-FileHash -LiteralPath "$dir/$name").Hash -cne (Get-FileHash -LiteralPath "$repo/$name").Hash) { throw "$framework build or smoke did not preserve $name" }
         }
         Invoke-Checked $cli @('validate','--project',$dir)
+        if ($case -eq 'dotnet search') {
+            $source="$dir/Program.cs"
+            $edited=[IO.File]::ReadAllText($source).Replace('Printing is on level two.', 'Printing is on level three.')
+            [IO.File]::WriteAllText($source,$edited)
+            Invoke-Checked "$dir/winai.ps1" $build
+            foreach ($query in 'LEVEL printing','three','two','blue printing') {
+                $result=Invoke-Checked "$dir/run.ps1" @('-Query',$query)
+                $expected=if ($query -in 'two','blue printing') { 'No match.' } else { '[B] Printing is on level three.' }
+                if ($result[-1] -cne "Sample (no inference): $expected") { throw "Edited notice: $query" }
+            }
+            $validation=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli validate --project $dir 2>&1
+            if ($LASTEXITCODE -ne 1 -or !($validation -match 'Starter changed: Program.cs')) { throw 'Expected edited source rejection' }
+            'PASS: edited notice, independent rebuild, hit, miss and checkout rejection.'
+
+            # Replace transport in this disposable copy before testing a valid model selection.
+            $fixture=$edited -replace '(?s)using var http = .*?if \(ReadReply\(data\)', 'Console.WriteLine("Provider called"); await Task.Yield(); var data = JsonSerializer.Deserialize<JsonElement>("{\"response\":\"Invented basement\"}"); if (ReadReply(data)'
+            if (!$fixture.Contains('Provider called') -or $fixture.Contains('http://')) { throw 'Transport was not isolated' }
+            [IO.File]::WriteAllText($source,$fixture)
+            Invoke-Checked "$dir/build.ps1" @()
+            $env:WINAI_MODEL='fixture:1'
+            foreach ($query in 'printing','parking') {
+                $result=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -RunLocal -Query $query
+                $expected=if ($query -eq 'printing') { '[B] Printing is on level three.' } else { 'No match.' }
+                if ($LASTEXITCODE -ne 2 -or $result.Count -ne 3 -or $result[1] -cne 'Local inference unavailable for search. No query sent.' -or
+                    $result[-1] -cne "Sample (no inference): $expected") { throw "Search called or trusted provider: $query" }
+            }
+            foreach ($mode in 'chat','knowledge') {
+                $reply=dotnet "$dir/bin/Desk.dll" $mode local
+                if ($LASTEXITCODE -or $reply[-1] -cne 'Local model (unverified): Invented basement') { throw "Missing fixture reply: $mode" }
+            }
+            $env:WINAI_MODEL=''
+            'PASS: simulated inference for chat and knowledge only, not search.'
+        }
     }
     "PASS: $($cases.Count) independent external builds and smoke checks; no live model."
 } finally {

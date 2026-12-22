@@ -21,7 +21,7 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('desk:setup', event => {
     trusted(event);
-    return { goal, example, local: model !== undefined };
+    return { goal, example, local: goal === 'chat' && model !== undefined };
   });
   let busy = false;
   ipcMain.handle('desk:ask', async (event, text) => {

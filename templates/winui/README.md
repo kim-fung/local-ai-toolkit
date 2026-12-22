@@ -34,6 +34,8 @@ The rules are not AI. Text lookup compares longer keywords with three notices; i
 
 ## Optional local inference
 
+Search never sends queries to a model. **Ask model** stays hidden for search, and `./run.ps1 -RunLocal` refuses it with exit 2. Use `./run.ps1` instead. The following instructions apply only to the other capabilities.
+
 Only if you already have a trusted, **local-only** Ollama server on `127.0.0.1:11434` and an installed model, set `WINAI_MODEL` in your current shell to its exact `name:tag`. Each part must start with an ASCII letter or digit and contain only ASCII letters, digits, dots, underscores and hyphens. Both parts reject `cloud` or `remote` anywhere, regardless of case. In manual mode the script rejects invalid selections; launching the app directly with an invalid selection leaves only the rules available. Use a vision-capable model for vision or OCR. Never select a forwarding service. Verify server configuration, logging and model terms independently; neither the name filter nor a loopback address can detect a forwarding alias or guarantee what the server does.
 
 ```powershell
@@ -41,6 +43,6 @@ $env:WINAI_MODEL = 'your-installed-model:tag' # replace this example
 pwsh -NoProfile -File ./run.ps1 -RunLocal
 ```
 
-Choose **Ask model** to send the current text (plus the notices for knowledge/search) or generated PNG and task prompt to `/api/generate`. Use synthetic inputs only. No discovery, downloads, redirects or proxy. The primary button still runs the rules. Check generated results against the sample; they can be wrong. On failure check the service and model, retry or use the rules. Cancel, edit the input or close the window to stop waiting and discard late replies. Server-side computation may continue. The HTTP timeout is 60 seconds.
+Choose **Ask model** to send the current text (plus the notices for knowledge) or generated PNG and task prompt to `/api/generate`. Use synthetic inputs only. No discovery, downloads, redirects or proxy. The primary button still runs the rules. Check generated results against the sample; they can be wrong. On failure check the service and model, retry or use the rules. Cancel, edit the input or close the window to stop waiting and discard late replies. Server-side computation may continue. The HTTP timeout is 60 seconds.
 
 To replace the backend, implement `IProvider.AnswerAsync(Request, CancellationToken)` and wire it into the opt-in action in `App.xaml.cs`. Preserve explicit consent, cancellation and recovery. Rebuild and rerun smoke after changes.

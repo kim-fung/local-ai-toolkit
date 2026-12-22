@@ -67,8 +67,9 @@ public sealed class Ollama(string model) : IProvider
             "vision" => "Describe the sign's background color and lettering in one sentence.",
             "ocr" => "Transcribe the sign exactly. Return only the letters.",
             "chat" => "Reply conversationally in two sentences. " + request.Question,
-            _ => (request.Goal == "search" ? "List matching notices verbatim." : "Answer only from the notices and cite the notice title.")
-                + "\n" + string.Join("\n", Rules.Notices) + "\nQuestion: " + request.Question
+            "knowledge" => "Answer only from the notices and cite the notice title."
+                + "\n" + string.Join("\n", Rules.Notices) + "\nQuestion: " + request.Question,
+            _ => throw new NotSupportedException("No model for this capability.")
         };
         using var response = await Client.PostAsJsonAsync("http://127.0.0.1:11434/api/generate",
             new { model, prompt, images, stream = false, options = new { num_predict = 160 } }, token);

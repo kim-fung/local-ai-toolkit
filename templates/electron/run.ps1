@@ -2,6 +2,10 @@
 param([switch]$Smoke, [switch]$RunLocal)
 $ErrorActionPreference = 'Stop'
 if ($Smoke) { & "$PSScriptRoot/test.ps1"; return }
+if ($RunLocal -and [IO.File]::ReadAllText("$PSScriptRoot/capability.txt").Trim() -eq 'search') {
+    'Local inference unavailable for search. Run ./run.ps1 without -RunLocal.'
+    exit 2
+}
 $electron = $env:WINAI_ELECTRON
 $options = @()
 if ($RunLocal) { $options += '--local' }
