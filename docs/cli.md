@@ -139,7 +139,9 @@ Use an existing local Windows project. To preview a VS Code install, replace the
 
 **VSCode, VisualStudio and Copilot share one managed copy** under `.github/skills/` and one history per project and skill. Install once. Updating, rolling back or uninstalling through any of these names affects all three. Other managed hosts are `OpenCode`, `Claude` and `Codex`. For Cursor, Windsurf or Gemini, use `agents check --host-name NAME` to review the manual route. Confirm support and the folder location before copying a complete skill folder. Don't mix manual and managed copies.
 
-Review the preview before adding `--apply` to that command. After installation, run `./winai agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `windows-local-ai`; use the same exact skill ID throughout.
+Review the preview, then append `--apply --expected-plan ID` to that command, replacing `ID` with the exact `Plan ID:` value. VSCode and VisualStudio resolve to the same Copilot destination and history, so they share a plan for the same change. After installation, run `./winai agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `windows-local-ai`; use the same exact skill ID throughout.
+
+For all four managed changes, `--apply` alone still works but does not check a prior preview. If the plan is stale, nothing is written. Omit both `--apply` and `--expected-plan ID`, review the new preview and use its ID only if you approve. Do not pass `--expected-plan` to a preview or verification command.
 
 The direct commands still work. `agents verify` is `doctor`; the other four actions keep their names. **Bare `doctor` returns usage (exit 2)** because it needs a project and host. For environment checks, `./winai readiness` previews what `--inspect` would run. For demo source metadata only, use `./winai readiness --demo`.
 

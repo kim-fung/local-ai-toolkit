@@ -1,6 +1,6 @@
 # Manage one project skill
 
-Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1` and the selected `plugins/windows-local-ai/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
+Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1`, `tools/integration.ps1` (plan hashing) and the selected `plugins/windows-local-ai/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
 
 Choose an existing, trusted project on a local fixed drive. Use a full drive path or a relative path without `..`. Avoid global directories, profile and configuration roots, short names, linked paths and shared or concurrently edited projects. Stop writers during the operation. Review the resolved target, source, inventory and planned moves before adding `-Apply`.
 
@@ -10,12 +10,16 @@ The manager normalizes paths before writing. It refuses profile and application-
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode
 ```
 
-Pause here. Check `Install files` against the reviewed skill, confirm the destination and backup location belong to this project, and keep the history out of source control. Run the next commands only after approving the plan. Each invocation reads the checkout again; repeat the preview if anything changed.
+Pause here. Check `Install files` against the reviewed skill, confirm the destination and backup location belong to this project, and keep the history out of source control. After approving the plan, replace `ID` below with the exact 64 uppercase hexadecimal characters after `Plan ID:`.
 
 ```powershell
-pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode -Apply
+pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Install -Project 'C:\work\example' -HostName OpenCode -Apply -ExpectedPlan ID
 pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Doctor -Project 'C:\work\example' -HostName OpenCode
 ```
+
+`-ExpectedPlan` is optional for `Install`, `Update`, `Rollback` and `Uninstall` with `-Apply`. It checks the action, resolved host destination, exact skill, installed inventory, verified history for that skill and host, checkout bytes and resulting inventory (including restored files). It is not a signature or a lock. Existing `-Apply` commands still work without checking a prior preview. No history migration is needed.
+
+**Stale or incorrect plan:** The manager refused the change before writing. Repeat the same command without `-Apply` and `-ExpectedPlan ID`. Review what changed before using the new ID. If files were edited or history is damaged, preserve them and follow the recovery guidance below instead of dropping the check.
 
 `-Skill` selects one exact ID: `windows-local-ai` (default), `windows-local-ai-verify` or `windows-local-ai-migrate`. The target is `<project>/<root>/skills/<id>`: OpenCode uses `.opencode`, Copilot `.github`, Claude `.claude` and Codex `.agents`. A folder for the same ID in another of these four roots blocks the operation. Check renamed copies, ancestor folders, global skills, plugins and custom discovery paths separately. After each change, follow the [host checks](install.md) to confirm which copy the client actually loads.
 
@@ -34,7 +38,7 @@ All changes default to a dry run. Each invocation checks the exact allowlisted t
 ## Verify a rollback
 
 1. Preview `-Action Rollback` with the same project, host and skill. Check `Rollback destination fingerprint` against the SHA-256 inventory you intend to restore. `Checkout` identifies the comparison source; rollback copies from the latest record's `before/`. A destination of `absent` removes the copy.
-2. After review, repeat with `-Apply`. Compare `PASS: verified <target> = <fingerprint>` with the preview. The manager checked the final target and recorded the change. **A second rollback reverses the restoration**, returning to the fingerprint shown in the preview. It does not step further back through history.
+2. After review, repeat with `-Apply -ExpectedPlan ID` using the rollback **Plan ID**, not the destination fingerprint. Compare `PASS: verified <target> = <fingerprint>` with the preview. The manager checked the final target and recorded the change. **A second rollback reverses the restoration**, returning to the fingerprint shown in the preview. It does not step further back through history.
 3. For a restored copy, run `-Action Doctor` from the trusted checkout matching that fingerprint. If you run it from a different revision, `Installation intact: matches verified history` followed by checkout drift means the restoration agrees with local history. Doctor still exits nonzero when the bytes differ. For `absent`, expect `Removal verified` and a nonzero `not installed` result from Doctor.
 
 ## Read the diagnostics

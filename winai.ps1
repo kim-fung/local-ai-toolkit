@@ -35,7 +35,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   devices [--inspect] | explain [--goal NAME] [--provider NAME]
   export                                   --destination NEW.json [--apply] (blank redacted report)
   agents list | agents check [--host-name NAME]
-  agents install|update|rollback|uninstall --project PATH --host-name NAME [--skill ID] [--apply]
+  agents install|update|rollback|uninstall --project PATH --host-name NAME [--skill ID] [--apply [--expected-plan ID]]
   agents verify                            --project PATH --host-name NAME [--skill ID] (managed files only)
   models search | models recommend         [--task NAME] [--memory 8GB] [--provider NAME] [--architecture x64] [--offline]
   models info                              --model ID
@@ -50,7 +50,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   readiness                                [-Inspect] (inventory and temporary SDK compilation)
   qualify                                  -Target winui|ocr|cpu|gpu|npu|foundry (print test plan only)
   report                                   (instructions for a redacted summary)
-  install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply]
+  install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply [-ExpectedPlan ID]]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
   models list                              [--json] (pins, not installed files)
   models status                            --directory ABSOLUTE_PATH [--json] (check all five pins)
@@ -292,7 +292,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.69.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.79.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -352,7 +352,7 @@ try {
         { $_ -in 'install','doctor','update','rollback','uninstall' } {
             $required='Project','HostName'
             $optional=@('Skill')
-            if ($_ -ne 'doctor') { $grant='Apply' }
+            if ($_ -ne 'doctor') { $grant='Apply'; $optional+='ExpectedPlan' }
         }
         'models list' { $flags=@('Json') }
         'models status' { $required=@('Directory'); $flags=@('Json') }
@@ -535,6 +535,9 @@ try {
         exit 0
     }
     if ($required -contains 'Project') {
+        if ($options.ContainsKey('ExpectedPlan') -and (!$options.Apply -or $options.ExpectedPlan -cnotmatch '\A[A-F0-9]{64}\z')) {
+            Reject-Usage 'Use --expected-plan with --apply and the exact 64-character Plan ID from the preview'
+        }
         try { $route=& "$PSScriptRoot/tools/agents.ps1" -Action resolve -HostName $options.HostName }
         catch { Reject-Usage 'Unknown host. Choose a name from ./winai agents list' }
         if (!$route['Manager']) {

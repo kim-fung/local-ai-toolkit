@@ -111,7 +111,7 @@ try {
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
-    Check 0 '^winai 0\.69\.0-preview\.1$' @('--version')
+    Check 0 '^winai 0\.79\.0-preview\.1$' @('--version')
     Check 0 '(?s)not installed runtimes.*prior quality gate FAILED.*Windows ML' @('runtime','list')
     Check 0 '^\{"schema":"winai-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
     Check-Status $data incomplete 0 '*'
@@ -190,6 +190,18 @@ try {
         Check 1 'not installed' @('doctor','-Project',$data,'-HostName','Codex')
     }
     if (Get-ChildItem -LiteralPath $data -Force) { throw 'Read-only commands wrote project files' }
+    if ($IsWindows) {
+        $managed=Join-Path $scratch 'editor project'
+        New-Item -ItemType Directory -Path $managed | Out-Null
+        $preview=& pwsh -NoProfile -NonInteractive -File $cli agents install --project $managed --host-name VSCode
+        if ($LASTEXITCODE -or ($preview -join "`n") -cnotmatch '(?m)^Plan ID: ([A-F0-9]{64})$') { throw 'Missing editor plan' }
+        $editorPlan=$Matches[1]
+        Check 1 'Stale or incorrect plan' @('install','--project',$managed,'--host-name','Claude','--apply','--expected-plan',$editorPlan)
+        if (Get-ChildItem -LiteralPath $managed -Force) { throw 'Stale plan wrote project files' }
+        Check 0 'PASS: verified' @('agents','install','--project',$managed,'--host-name','VisualStudio','--apply','--expected-plan',$editorPlan)
+        Check 0 'PASS: managed files' @('doctor','-Project',$managed,'-HostName','Copilot')
+        Check 1 'Stale or incorrect plan' @('install','-Project',$managed,'-HostName','Copilot','-Apply','-ExpectedPlan',$editorPlan)
+    }
 
     # Isolate every execution grant. Never recurse into test-all or load a runtime.
     $assets=Join-Path $copy 'examples/pretrained'
@@ -452,6 +464,10 @@ exit 0
         @('install','-Project','-Apply','-HostName','Codex'),
         @('doctor','-Project',$data,'-HostName','Codex','-Apply'),
         @('agents','verify','--project',$data,'--host-name','VSCode','--apply'),
+        @('agents','verify','--project',$data,'--host-name','VSCode','--expected-plan',('A'*64)),
+        @('agents','update','--project',$data,'--host-name','VSCode','--expected-plan',('A'*64)),
+        @('rollback','-Project',$data,'-HostName','Claude','-Apply','-ExpectedPlan','bad'),
+        @('uninstall','-Project',$data,'-HostName','Claude','-Apply','--expected-plan',('A'*64),'-ExpectedPlan',('A'*64)),
         @('agents','update','--project',$data,'--host-name','VSCode','--app'),
         @('agents','rollback','--project',$data,'--host-name','VSCode','-HostName','Claude'),
         @('agents','uninstall','--host-name','VisualStudio','--apply'),

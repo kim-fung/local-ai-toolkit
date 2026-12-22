@@ -5,10 +5,16 @@ param(
     [Parameter(Mandatory)][string]$Project,
     [Parameter(Mandatory)][ValidateSet('OpenCode','Copilot','Claude','Codex')][string]$HostName,
     [string]$Skill='windows-local-ai',
-    [switch]$Apply
+    [switch]$Apply,
+    [string]$ExpectedPlan
 )
 $ErrorActionPreference='Stop'
+$boundPlan=$PSBoundParameters.ContainsKey('ExpectedPlan')
+if ($boundPlan -and (!$Apply -or $Action -eq 'Doctor' -or $ExpectedPlan -cnotmatch '\A[A-F0-9]{64}\z')) {
+    throw 'Use -ExpectedPlan only with -Apply on a change. Copy the exact 64-character Plan ID from the preview.'
+}
 . "$PSScriptRoot/collection.ps1"
+. "$PSScriptRoot/integration.ps1"
 $roots=@{OpenCode='.opencode'; Copilot='.github'; Claude='.claude'; Codex='.agents'}
 if ($Skill -cnotin $SkillFiles.Keys -or !$SkillFiles.Contains($Skill)) { throw 'Unknown skill ID' }
 $files=$SkillFiles[$Skill]
@@ -112,6 +118,7 @@ foreach ($root in $roots.Values) {
 # installation. No project-controlled strings are interpreted as payload paths.
 $current='absent'
 $count=0
+$records=@()
 if (Test-Directory $history) {
     $records=@(Get-ChildItem -LiteralPath $history -Force | Sort-Object Name)
     if (!$records.Count) { throw "Empty manager history: $history" }
@@ -176,6 +183,15 @@ switch ($Action) {
         elseif ($next -cne $reviewed) { "Restored files will differ from checkout: $(Get-Differences $backupHashes $checkoutHashes)" }
     }
 }
+# Validated record names commit to every prior inventory, including rollback inputs.
+$recordNames=($records | ForEach-Object Name) -join ','
+$planId=Get-ChangeId (ConvertTo-Json -Compress -InputObject @(
+    'winai-managed-1',$Action.ToLowerInvariant(),$scope,$target,$Skill,$actual,$recordNames,$reviewed,$next
+))
+if ($boundPlan -and $ExpectedPlan -cne $planId) {
+    throw 'Stale or incorrect plan. No files changed. Preview again without -Apply or -ExpectedPlan, review the paths and files, then use the new Plan ID.'
+}
+"Plan ID: $planId"
 if ($next -ceq $current) { 'Already matches; no changes.'; return }
 $nextHashes=if ($Action -eq 'Rollback') { $backupHashes } elseif ($next -eq 'absent') { @{} } else { $checkoutHashes }
 "$Action files: $(Get-Differences $installedHashes $nextHashes)"
@@ -183,7 +199,7 @@ $destination=Join-Path $history ('{0:D8}-{1}' -f ($count+1),$next)
 "Record change in $destination"
 if ($current -ne 'absent') { "Move existing installation to $destination\before" }
 if ($next -ne 'absent') { "Copy $inputFolder to $target and verify $next" }
-if (!$Apply) { 'Review the files and paths. Only if trusted, repeat with -Apply to commit this change. With ./winai use --apply.'; return }
+if (!$Apply) { 'Review the files and paths. Only if trusted, repeat with -Apply -ExpectedPlan ID (./winai: --apply --expected-plan ID). Replace ID with the Plan ID above. -Apply alone is unbound.'; return }
 
 $pending=Join-Path $history 'pending'
 $stage=Join-Path $pending 'stage'

@@ -20,10 +20,10 @@ $project = 'C:\work\Reader'
 ./winai agents install --project $project --host-name VSCode
 ```
 
-Check the source, destination and history paths. Keep `.windows-local-ai/` private and out of source control. If approved, run:
+Check the source, destination and history paths. Keep `.windows-local-ai/` private and out of source control. If approved, replace `ID` with the 64 characters following `Plan ID:` in that preview. If the plan is stale, preview again and review what changed. Older commands using `--apply` alone still work but skip the comparison with your preview.
 
 ```powershell
-./winai agents install --project $project --host-name VSCode --apply
+./winai agents install --project $project --host-name VSCode --apply --expected-plan ID
 ./winai agents verify --project $project --host-name VSCode
 ```
 
@@ -34,12 +34,12 @@ Verification compares the installed files with managed history and the checkout.
 Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
 ```powershell
-pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.69.0-preview.1 -ConsistencyOnly
+pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.79.0-preview.1 -ConsistencyOnly
 ```
 
 An adjacent checksum detects accidental change. For an independently supplied release, replace `-ConsistencyOnly` with `-ExpectedListHash <trusted SHA-256 of SHA256SUMS>`. Obtain that digest through a separate trusted channel before extracting. This verifies bytes, not publisher rights.
 
-| Filename before `-0.69.0-preview.1.zip` | Contains | Extract to |
+| Filename before `-0.79.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-verify` | Diagnosis workflow, worksheet and optional arithmetic script | Same parent, in its own folder |
@@ -66,7 +66,7 @@ $project = 'C:\Projects\MyApp'   # change this first
 $id = 'windows-local-ai'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/0.69.0-preview.1/$id-0.69.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/0.79.0-preview.1/$id-0.79.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
 pwsh -NoProfile -File tools/verify-installed.ps1 -Folder (Join-Path $parent $id)
 ```
 
@@ -96,7 +96,7 @@ The standalone scripts are optional. Inventory needs separate permission for dev
 
 ### Managed copies
 
-From the toolkit root, reuse `$project` and the host from [managed installation](#managed-installation). Choose **one** action below. Each command previews only. Review the proposed changes, then repeat just that command with `--apply` to proceed.
+From the toolkit root, reuse `$project` and the host from [managed installation](#managed-installation). Choose **one** action below. Each command previews only. Review the proposed changes, then repeat just that command with `--apply --expected-plan ID`, replacing `ID` with the Plan ID for that action.
 
 ```powershell
 ./winai agents update --project $project --host-name VSCode
@@ -106,7 +106,7 @@ From the toolkit root, reuse `$project` and the host from [managed installation]
 
 - **Update** uses the current checkout, not a download. Review the revision first. After applying, run `./winai agents verify --project $project --host-name VSCode`.
 - **Rollback** reverses the last applied change, including an install or uninstall. Check the destination fingerprint: `absent` means removal. A second rollback reverses the first. [Verify restored files](project-manager.md#verify-a-rollback) from the matching checkout.
-- **Uninstall** moves the managed copy to history, leaving siblings and backups intact. For example, after approving the uninstall preview, run `./winai agents uninstall --project $project --host-name VSCode --apply`. Expect removal confirmation and a nonzero “not installed” result from `agents verify`.
+- **Uninstall** moves the managed copy to history, leaving siblings and backups intact. Empty parent folders can remain. Expect removal confirmation and a nonzero “not installed” result from `agents verify`.
 
 ### Host checks and manual maintenance
 

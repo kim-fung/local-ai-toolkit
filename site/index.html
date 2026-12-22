@@ -109,9 +109,9 @@ swimming pool: No matching notice.</code>
       <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
       <details><summary>Managed install on Windows</summary><p>Do not install over a manual copy. In PowerShell 7.4+ from the checkout, replace the placeholder path with your existing project folder and preview:</p>
         <pre id="command" data-copy="Preview the skill install">./winai agents install --host-name OpenCode --project 'C:\work\MyApp'</pre>
-        <p>Review the destination. Only add <code>--apply</code> to install. Then verify the same project and host:</p>
+        <p>Review the destination. If approved, add <code>--apply --expected-plan ID</code>, replacing ID with the Plan ID from that preview. Then verify the same project and host:</p>
         <pre id="verify-command" data-copy="Verify the managed skill">./winai agents verify --host-name OpenCode --project 'C:\work\MyApp'</pre>
-        <p>For later previews, replace <code>agents verify</code> with <code>agents update</code>, <code>agents rollback</code> or <code>agents uninstall</code>. Review each preview before adding <code>--apply</code>. Keep private history in <code>.windows-local-ai/</code> out of source control.</p>
+        <p>For later previews, replace <code>agents verify</code> with <code>agents update</code>, <code>agents rollback</code> or <code>agents uninstall</code>. Use each action’s own reviewed Plan ID. If it changes, preview again. Keep <code>.windows-local-ai/</code> out of source control.</p>
       </details>
       <details><summary>Manual copy instead</summary>
         <p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder to the location above, keeping references and scripts together. Skip the managed commands. To uninstall, preserve edits and remove only your manual folder.</p>
@@ -473,5 +473,5 @@ node examples/local-search/semantic.cjs guest ocean</pre>
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.69.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.79.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
 </body></html>

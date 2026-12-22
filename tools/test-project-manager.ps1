@@ -22,6 +22,10 @@ function Check($Condition,[string]$Label) {
     $script:cases++
 }
 function Make([string]$Path) { [IO.Directory]::CreateDirectory($Path) | Out-Null }
+function PlanId([string]$Preview) {
+    if ($Preview -cnotmatch '(?m)^Plan ID: ([A-F0-9]{64})$') { throw 'Missing managed Plan ID' }
+    $Matches[1]
+}
 function Inventory([string]$Folder) {
     Assert-Payload $Folder $SkillFiles[$id]
     ($SkillFiles[$id] | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $Folder $_)).Hash }) -join ':'
@@ -32,7 +36,7 @@ try {
     foreach ($file in $LegalFiles) {
         Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot) $file) -Destination $checkout
     }
-    foreach ($file in 'manage-project.ps1','collection.ps1') {
+    foreach ($file in 'manage-project.ps1','collection.ps1','integration.ps1') {
         [IO.File]::Copy((Join-Path $PSScriptRoot $file),(Join-Path $checkout "tools/$file"))
     }
     $skills="$PluginRoot/skills"
@@ -59,7 +63,7 @@ try {
     Make "$legacy/.windows-local-ai/.opencode/$id/00000001-$digest"
     $preview=(& $manager @legacyArgs -Action Update) -join "`n"
     Check ($preview -match 'Update files: SKILL.md, LICENSE, NOTICE.md' -and !(Test-Path "$oldTarget/LICENSE")) 'legacy preview'
-    & $manager @legacyArgs -Action Update -Apply | Out-Null
+    & $manager @legacyArgs -Action Update -Apply -ExpectedPlan (PlanId $preview) | Out-Null
     Check ((Inventory $oldTarget) -ceq (Inventory (Split-Path $source))) 'legacy upgrade'
     & $manager @legacyArgs -Action Rollback -Apply | Out-Null
     Assert-LegalFiles $checkout $oldTarget
@@ -96,6 +100,14 @@ try {
         Check ([IO.File]::Exists("$folder\.github\skills\$id\SKILL.md")) 'allowed project boundary'
     }
     $plan=(& $manager @options -Action Install) -join "`n"
+    $installId=PlanId $plan
+    Reject { & $manager @options -Action Install -ExpectedPlan $installId } 'only with -Apply'
+    Reject { & $manager @options -Action Doctor -Apply -ExpectedPlan $installId } 'only with -Apply'
+    Reject { & $manager @options -Action Install -Apply -ExpectedPlan '' } 'exact 64-character'
+    Reject { & $manager @options -Action Install -Skill windows-local-ai-verify -Apply -ExpectedPlan $installId } 'Stale.*Preview again'
+    Make "$scratch/second"
+    Reject { & $manager -Project "$scratch/second" -HostName OpenCode -Action Install -Apply -ExpectedPlan $installId } 'Stale'
+    Check (!(Get-ChildItem -Force -LiteralPath "$scratch/second")) 'other destination untouched'
     Check ($plan -match 'Dry run' -and $plan.Contains("Install files: $($SkillFiles[$id] -join ', ')") -and $plan -match 'trusted.*-Apply') 'reviewable install plan'
     Reject { & $manager @options -Action Doctor -Apply } 'not installed.*-Action Install without -Apply'
     Reject { & $manager @options -Action Update -Apply } 'Install first'
@@ -119,7 +131,10 @@ try {
     $other=Join-Path $project '.opencode/skills/other/keep.txt'
     Make (Split-Path $other)
     [IO.File]::WriteAllText($other,'keep')
-    & $manager @options -Action Install -Apply | Out-Null
+    & $manager -Project "$project/." -HostName opencode -Action install -Apply -ExpectedPlan $installId | Out-Null
+    Reject { & $manager @options -Action Install -Apply -ExpectedPlan $installId } 'Stale'
+    $removeId=PlanId ((& $manager @options -Action Uninstall) -join "`n")
+    Reject { & $manager @options -Action Rollback -Apply -ExpectedPlan $removeId } 'Stale'
     $report=(& $manager @options -Action Doctor -Apply) -join "`n"
     Check ($report -match 'read-only' -and $report -match 'PASS: managed files match checkout.*active host origin') 'Doctor scope'
     $pending=Join-Path $history 'pending'
@@ -170,6 +185,7 @@ try {
     Reject { & $manager @options -Action Update -Apply } 'Checkout: Missing: references/proof\.md'
     [IO.File]::Move($savedResource,$checkoutResource)
     [IO.File]::AppendAllText($entry,'PRIVATE-FIXTURE-local')
+    Reject { & $manager @options -Action Uninstall -Apply -ExpectedPlan $removeId } 'Edited installation.*Preserve'
     foreach ($verb in 'Doctor','Install','Update','Rollback','Uninstall') {
         Reject { & $manager @options -Action $verb -Apply } 'edited.*checkout: SKILL\.md'
     }
@@ -188,6 +204,11 @@ try {
     Reject { & $manager @options -Action Doctor } 'differs from checkout: SKILL\.md, references/proof\.md'
     Reject { & $manager @options -Action Install -Apply } 'Already managed'
     $plan=(& $manager @options -Action Update) -join "`n"
+    $updateId=PlanId $plan
+    $revision=[IO.File]::ReadAllBytes($source)
+    [IO.File]::AppendAllText($source,'changed since preview')
+    Reject { & $manager @options -Action Update -Apply -ExpectedPlan $updateId } 'Stale.*Preview again'
+    [IO.File]::WriteAllBytes($source,$revision)
     Check ($plan -cmatch "Update files: SKILL\.md, references/proof\.md`n" -and $plan -notmatch 'PRIVATE-FIXTURE') 'exact update plan without contents'
     Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'update preview'
     # Throw after each successful move, with the recovery flag already set.
@@ -221,9 +242,10 @@ try {
     $removal=(& $manager @first -Action Rollback -Apply) -join "`n"
     Check ($removal -match 'Rollback destination fingerprint: absent' -and $removal -match 'Removal verified' -and ![IO.Directory]::Exists("$fresh/.opencode/skills/$id")) 'rollback to absence'
     Reject { & $manager @first -Action Doctor } 'not installed'
-    & $manager @options -Action Update -Apply | Out-Null
+    & $manager @options -Action Update -Apply -ExpectedPlan $updateId | Out-Null
     & $manager @options -Action Doctor | Out-Null
     $plan=(& $manager @options -Action Rollback) -join "`n"
+    $rollbackId=PlanId $plan
     Check ($plan -cmatch "Rollback files: SKILL\.md, references/proof\.md`n" -and $plan -match 'will differ from checkout' -and $plan -notmatch 'PRIVATE-FIXTURE') 'rollback compares against backup'
     $latest=Get-ChildItem -LiteralPath $history | Sort-Object Name | Select-Object -Last 1
     $originalHash=$committed.Substring(9)
@@ -231,11 +253,11 @@ try {
     Check ($plan.Contains("Rollback destination fingerprint: $originalHash") -and $plan.Contains("A second rollback reverses this change and returns to: $updatedHash")) 'rollback direction and reversal'
     $priorResource=Join-Path $latest.FullName "before/$resource"
     [IO.File]::Move($priorResource,$savedResource)
-    Reject { & $manager @options -Action Rollback -Apply } 'Backup 00000002: Missing: references/proof\.md'
+    Reject { & $manager @options -Action Rollback -Apply -ExpectedPlan $rollbackId } 'Backup 00000002: Missing: references/proof\.md'
     Check ((Inventory $target) -ceq $replacement -and @(Get-ChildItem -LiteralPath $history -Force).Count -eq 2) 'incomplete rollback blocked before moves'
     [IO.File]::Move($savedResource,$priorResource)
     & $manager @options -Action Doctor | Out-Null
-    $restored=(& $manager @options -Action Rollback -Apply) -join "`n"
+    $restored=(& $manager @options -Action Rollback -Apply -ExpectedPlan $rollbackId) -join "`n"
     Check ($restored.Contains("PASS: verified $target = $originalHash;") -and $restored -match 'Restoration verified.*checkout drift.*-Action Doctor.*matching trusted checkout') 'verified rollback guidance'
     Check ((Inventory $target) -ceq $originalBytes) 'all rollback bytes'
     Reject { & $manager @options -Action Doctor } 'Installation intact: matches verified history.*differs from checkout: SKILL\.md, references/proof\.md.*second rollback reverses the restoration'
@@ -245,12 +267,13 @@ try {
     $matching=(& "$baseline/tools/manage-project.ps1" @options -Action Doctor) -join "`n"
     Check ($matching.Contains("Installed: $originalHash;") -and $matching -match 'PASS: managed files match checkout') 'matching checkout verifies restored copy'
     $reversed=(& $manager @options -Action Rollback -Apply) -join "`n"
+    Reject { & $manager @options -Action Rollback -Apply -ExpectedPlan $rollbackId } 'Stale'
     Check ($reversed.Contains("PASS: verified $target = $updatedHash;") -and $reversed -match 'Run -Action Doctor from this checkout' -and (Inventory $target) -ceq $replacement) 'second rollback restores updated bytes'
     & $manager @options -Action Doctor | Out-Null
     & $manager @options -Action Rollback -Apply | Out-Null
-    & $manager @options -Action Uninstall | Out-Null
+    $removeId=PlanId ((& $manager @options -Action Uninstall) -join "`n")
     Check ([IO.File]::Exists($entry)) 'uninstall preview'
-    & $manager @options -Action Uninstall -Apply | Out-Null
+    & $manager @options -Action Uninstall -Apply -ExpectedPlan $removeId | Out-Null
     Check (![IO.Directory]::Exists($target)) 'uninstalled'
     & $manager @options -Action Rollback -Apply | Out-Null
     Check ((Get-FileHash -LiteralPath $entry).Hash -eq $old) 'undo uninstall'
