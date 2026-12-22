@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.99.0-preview.1
+
+- Start with [offline search](README.md#try-offline-search-without-a-model), edit a .NET starter and check a real miss. Search results stay tied to original notices.
+- Compare generated files with a new checkout before upgrading. Validation recognizes the 0.89 launcher and keeps older inputs out of automatic execution.
+- Review the [package license evidence](docs/package-licenses.md) separately from the files actually shipped. Publication remains blocked.
+- Compose cancellable asynchronous embeddings with [.NET passage search](docs/components.md). Search rechecks current access before encoding each passage and before returning a match.
+- Review the previous revision’s catalog binding separately from active model integrity in the [model lifecycle example](examples/model-lifecycle/README.md).
+- Check receipt text line by line with the [OCR guide](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md). See [binding evidence](docs/binding-checks.md) for the exact compilation scope.
+- Use the [offline field guide](site/index.html) in light or dark mode. Read failure counts separately from pass counts.
+- Explorer now asks before clearing a whole session. Cancel an active operation without deleting previous results, then use Privacy & settings if you also want to clear the session.
+
 ## 0.89.0-preview.1
 
 - Choose a setup goal from the [CLI](docs/cli.md) before installing tools or building a starter.

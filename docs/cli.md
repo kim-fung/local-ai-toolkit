@@ -78,6 +78,8 @@ If validation fails, preserve any edits and compare with a freshly generated cop
 
 Expect `search: printing`, `PASS: synthetic provider replies` and exit 0. This smoke test uses no inference service. Starter output can include local paths; keep it private. See [other starters](starters.md) for WinUI and Electron.
 
+`./winai run --run-local` authorizes the checkout to run the starter. In contrast, `./run.ps1 -RunLocal` inside the generated project requests model inference. Search starters deliberately refuse that request with exit 2. For search use `./run.ps1` without the switch; results are original notices or a miss.
+
 Each execution grant applies to one invocation. Without its grant, a change or run prints a **dry run**. Read-only checks execute immediately. A preview can reject invalid paths or project state; it does not establish runtime readiness. `./winai guide` asks for a goal and prints instructions only. Use `guide -Goal search` for noninteractive help. Other goals: `existing`, `install`, `winui`, `vision`, `chat`, `performance`, `release`.
 
 ## Toolkit commands
@@ -100,7 +102,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `models status --directory ABSOLUTE_PATH [--json]` | Check the five named files immediately. No folder discovery, cache search, repair or execution. |
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md) and next steps without inspecting a host or project. For managed files, see [Manage one project skill](#manage-one-project-skill). |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
-| `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). Model requests require separate in-app action. |
+| `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). A successful launch confirms process creation only. Check the window and sample ferry lookup separately. Model requests require separate in-app action. |
 | `examples run assistant`, `examples run studio`, `examples run meeting` | Preview a native example. Only add `--run-local` to launch after reviewing and building it. The assistant can reopen previously saved libraries. |
 
 ## Start with an existing project

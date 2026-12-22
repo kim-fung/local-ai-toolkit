@@ -2,12 +2,14 @@
 
 ## Support matrix
 
+**Proposed first beta scope:** a source checkout on Windows x64, the PowerShell demo, the .NET keyword starter and reviewed search integration. Start with a known match and a deliberate miss, then edit and rebuild outside the checkout. Treat model-backed examples, other starters, coding-agent activation, native UI and hardware acceleration as separately qualified experiments. These boundaries describe the proposed support commitment; every file included in a public export still needs review.
+
 Two small Windows x64 CPU checks inform this preview:
 
 - [Node search](../examples/node-semantic/README.md): MiniLM alone matched 5 of 10 synthetic labels. Exact identifier constraints plus MiniLM matched 9. Both returned a location for a price question. Ask for a specific supported field or show the source for review.
 - [Meeting Notes](../examples/meeting-assistant/README.md): Whisper tiny.en made 5 word errors across 63 reference words from one synthetic voice. Four involved number formatting; one changed a name. Verify names, dates and quantities before acting on a transcript. This sample gives no accuracy estimate for real meetings.
 
-**Target: `0.89.0-preview.1` · Local preview only.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./winai --version` before comparing results.
+**Target: `0.99.0-preview.1` · Local preview only.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./winai --version` before comparing results.
 
 | Route | Preview scope | Evidence limit |
 |---|---|---|

@@ -335,7 +335,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
                 './winai examples run explorer'
                 './winai examples run explorer --run-local'
             )
-            $expected='Explorer opens. Choose Home > Explore the log > Find keywords to locate the ferry time without a model.'
+            $expected='Launch confirms process creation only. Check that Explorer opens, then choose Home > Explore the log > Find keywords to locate the ferry time without a model.'
             $recovery='Check the fixed local feed path, request approved replacements and recheck. Never bypass pins or signatures. Without the feed try ./winai setup --goal demo.'
         }
         default { Reject-Usage 'Use setup --goal demo|dotnet|electron|explorer [--json]' }
@@ -353,7 +353,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.89.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.99.0-preview.1'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0

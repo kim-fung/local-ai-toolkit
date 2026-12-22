@@ -84,6 +84,7 @@ function Assert-Starter([string]$Project) {
             if ($name -eq 'winai.ps1') {
                 # Historical project-entry.ps1 bytes identify drift only, never an execution exception.
                 $legacy=@{
+                    'CE73A1ED37F3370BD2265708D598CA12B200C9264EE6805F783410D731FD62E9'='0.89.0-preview.1'
                     'E5853A39964BF2F5647082AA992B0C07F2FBFA556FF16077FED90232819296B4'='0.79.0-preview.1'
                     'F366B76419D632B8AF95699928F6642E02E90D81C24DA8B84A49B9F773D8353F'='0.69.0-preview.1'
                     '10C73018C995B6E7F87B2B41D7445436D15022600F329484DF81B88ECB86DBCE'='0.59.0-preview.1'
