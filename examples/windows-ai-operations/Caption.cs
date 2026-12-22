@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Graphics.Imaging;
@@ -9,18 +10,45 @@ using Windows.Graphics.Imaging;
 
 namespace LocalCaptions;
 
+internal enum Feature { None, Recognition, Description, Generation }
+
+internal static class ProcessIdentity
+{
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern int GetCurrentPackageFullName(ref uint length, IntPtr buffer);
+
+    public static bool? HasPackage()
+    {
+        uint length = 0;
+        return GetCurrentPackageFullName(ref length, IntPtr.Zero) switch
+        {
+            122 when length > 0 => true, // ERROR_INSUFFICIENT_BUFFER
+            15700 => false, // APPMODEL_ERROR_NO_PACKAGE
+            _ => null
+        };
+    }
+}
+
 // Evidence supplied by the installed host. Unknown checks default to false.
 internal readonly record struct Gates(bool PackagedProcess, bool ManifestVerified,
-    bool RuntimeInitialized, bool QualifiedDeviceAndMarket, bool PolicyAllows)
+    bool RuntimeInitialized, bool QualifiedDeviceAndMarket, bool PolicyAllows,
+    Feature QualifiedFor, Feature UserConsentedTo)
 {
-    public Outcome? Check(CancellationToken token)
+    public Outcome? Check(Feature requested, CancellationToken token)
     {
         if (token.IsCancellationRequested) return Outcome.Cancelled;
-        if (!PolicyAllows) return Outcome.Denied;
+        if (!PolicyAllows || requested == Feature.None || UserConsentedTo != requested) return Outcome.Denied;
         if (!PackagedProcess || !ManifestVerified || !RuntimeInitialized) return Outcome.Deployment;
-        if (!QualifiedDeviceAndMarket) return Outcome.Unsupported;
+#if !SYNTHETIC
+        if (ProcessIdentity.HasPackage() != true) return Outcome.Deployment;
+#endif
+        if (!QualifiedDeviceAndMarket || QualifiedFor != requested) return Outcome.Unsupported;
         return null;
     }
+
+    public static bool Accepts(SoftwareBitmap bitmap) =>
+        bitmap.PixelWidth is > 0 and <= 4096 && bitmap.PixelHeight is > 0 and <= 4096 &&
+        bitmap.BitmapPixelFormat == BitmapPixelFormat.Bgra8;
 
     public static Outcome? CheckReadiness(AIFeatureReadyState state) => state switch
     {
@@ -51,12 +79,10 @@ internal sealed class Caption
     // Borrow the bitmap until this task settles. Serialize requests in the host.
     public static async Task<Caption> DescribeAsync(Gates gates, SoftwareBitmap? bitmap, CancellationToken token)
     {
-        if (gates.Check(token) is Outcome blocked) return new(blocked);
+        if (gates.Check(Feature.Description, token) is Outcome blocked) return new(blocked);
         try
         {
-            if (bitmap is null || bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0 ||
-                bitmap.PixelWidth > 4096 || bitmap.PixelHeight > 4096 ||
-                bitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8) return new(Outcome.InvalidInput);
+            if (bitmap is null || !Gates.Accepts(bitmap)) return new(Outcome.InvalidInput);
             var result = await GenerateAsync(bitmap, token);
             return token.IsCancellationRequested ? new(Outcome.Cancelled) : result;
         }

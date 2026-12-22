@@ -1,6 +1,7 @@
 #requires -Version 7.0
-param([switch]$Inspect)
+param([switch]$Inspect, [switch]$CheckIdentity)
 $ErrorActionPreference = 'Stop'
+if ($Inspect -and $CheckIdentity) { throw 'Choose either compile-only or process identity check.' }
 function Unsupported($reason) { "UNSUPPORTED: $reason"; exit 2 }
 if (!$IsWindows) { Unsupported 'This runner uses the Windows .NET SDK layout.' }
 $root = "$env:ProgramFiles/dotnet"
@@ -9,7 +10,7 @@ $pack = Get-ChildItem "$root/packs/Microsoft.NETCore.App.Ref" -Directory -ErrorA
     Where-Object Name -Match '^11\.0\.\d+$' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if (!$pack -or !(Test-Path -LiteralPath $compiler)) { Unsupported 'Need SDK 11.0.101 and net11.0 references.' }
 $refs = @(Get-ChildItem "$($pack.FullName)/ref/net11.0/*.dll" | ForEach-Object { "-reference:$($_.FullName)" })
-$source = @("$PSScriptRoot/Caption.cs", "$PSScriptRoot/TextDraft.cs")
+$source = @("$PSScriptRoot/Caption.cs", "$PSScriptRoot/TextDraft.cs", "$PSScriptRoot/Recognition.cs")
 $temp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "caption-$([guid]::NewGuid())")
 try {
     $dir = $temp.FullName
@@ -17,7 +18,8 @@ try {
         & $compiler -nologo -noconfig -nostdlib -warnaserror -define:SYNTHETIC "-out:$dir/Checks.dll" @refs @source "$PSScriptRoot/Checks.cs"
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         Set-Content -LiteralPath "$dir/Checks.runtimeconfig.json" -Value '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.0"}}}'
-        & "$root/dotnet.exe" "$dir/Checks.dll"
+        if ($CheckIdentity) { & "$root/dotnet.exe" "$dir/Checks.dll" identity }
+        else { & "$root/dotnet.exe" "$dir/Checks.dll" }
         exit $LASTEXITCODE
     }
     $cache = "$HOME/.nuget/packages"

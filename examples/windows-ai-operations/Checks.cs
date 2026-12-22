@@ -15,7 +15,8 @@ using static Scenario;
 internal sealed class Scenario
 {
     public static Scenario Current { get; private set; } = new();
-    public Gates Gates = new(true, true, true, true, true);
+    public Gates Gates;
+    public Feature Requested;
     public SoftwareBitmap? Bitmap = new();
     public Ready Readiness = Ready.Ready;
     public Status StatusCode = Status.Complete;
@@ -37,13 +38,18 @@ internal sealed class Scenario
     }
 
     static int count;
-    static async Task Check(Outcome expected, string trace, Action<Scenario> arrange, bool text = false)
+    static async Task Check(Outcome expected, string trace, Action<Scenario> arrange, Feature feature = Feature.Description)
     {
-        var s = Current = new();
+        var s = Current = new() { Requested = feature, Gates = new(true, true, true, true, true, feature, feature) };
         using var stop = s.Stop;
         arrange(s);
         (Outcome state, string? draft, string label) result;
-        if (text)
+        if (feature == Feature.Recognition)
+        {
+            var value = await Recognition.ReadAsync(s.Gates, s.Bitmap, stop.Token);
+            result = (value.State, value.Draft, value.ToString());
+        }
+        else if (feature == Feature.Generation)
         {
             var value = await TextDraft.GenerateAsync(s.Gates, s.Prompt, stop.Token);
             result = (value.State, value.Draft, value.ToString());
@@ -59,26 +65,50 @@ internal sealed class Scenario
         count++;
     }
 
-    static async Task Common(bool text)
+    public static Ready Probe(Feature feature)
     {
-        await Check(Outcome.Cancelled, "", s => s.Stop.Cancel(), text);
-        await Check(Outcome.Denied, "", s => s.Gates = s.Gates with { PolicyAllows = false }, text);
-        await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { PackagedProcess = false }, text);
-        await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { ManifestVerified = false }, text);
-        await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { RuntimeInitialized = false }, text);
-        await Check(Outcome.Unsupported, "", s => s.Gates = s.Gates with { QualifiedDeviceAndMarket = false }, text);
+        Current.Step(Current.Requested == feature ? "probe;" : "wrongFeature;");
+        return Current.Readiness;
+    }
+
+    static async Task Common(Feature feature)
+    {
+        var other = feature == Feature.Description ? Feature.Generation : Feature.Description;
+        await Check(Outcome.Cancelled, "", s => s.Stop.Cancel(), feature);
+        await Check(Outcome.Denied, "", s => s.Gates = s.Gates with { PolicyAllows = false }, feature);
+        await Check(Outcome.Denied, "", s => s.Gates = s.Gates with { UserConsentedTo = Feature.None }, feature);
+        await Check(Outcome.Denied, "", s => s.Gates = s.Gates with { UserConsentedTo = other }, feature);
+        await Check(Outcome.Unsupported, "", s => s.Gates = s.Gates with { QualifiedFor = other }, feature);
+        await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { PackagedProcess = false }, feature);
+        await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { ManifestVerified = false }, feature);
+        await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { RuntimeInitialized = false }, feature);
+        await Check(Outcome.Unsupported, "", s => s.Gates = s.Gates with { QualifiedDeviceAndMarket = false }, feature);
 
         foreach (var (state, outcome) in new[] {
             (Ready.NotReady, Outcome.NotReady), (Ready.DisabledByUser, Outcome.Disabled),
             (Ready.CapabilityMissing, Outcome.Deployment), (Ready.OSUpdateNeeded, Outcome.UpdateNeeded),
             (Ready.NotSupportedOnCurrentSystem, Outcome.Unsupported),
             (Ready.NotCompatibleWithSystemHardware, Outcome.Unsupported), ((Ready)999, Outcome.Failed) })
-            await Check(outcome, "probe;", s => s.Readiness = state, text);
+            await Check(outcome, "probe;", s => s.Readiness = state, feature);
     }
 
-    public static async Task Main()
+    public static async Task Main(string[] args)
     {
-        await Common(false);
+        if (args is ["identity"])
+        {
+            // Negative control only. Never use this runner's identity to authorize another process.
+            if (ProcessIdentity.HasPackage() != false)
+            {
+                Console.WriteLine("UNSUPPORTED: cannot confirm an unpackaged process; stopping before AI.");
+                Environment.ExitCode = 2;
+                return;
+            }
+            foreach (var feature in new[] { Feature.Description, Feature.Generation, Feature.Recognition })
+                await Check(Outcome.Deployment, "", s => s.Gates = s.Gates with { PackagedProcess = false }, feature);
+            Console.WriteLine("PASS: runner has no package identity; three synthetic paths rejected before readiness.");
+            return;
+        }
+        await Common(Feature.Description);
         await Check(Outcome.InvalidInput, "", s => s.Bitmap = null);
         await Check(Outcome.InvalidInput, "", s => s.Bitmap!.PixelWidth = 0);
         await Check(Outcome.InvalidInput, "", s => s.Bitmap!.PixelHeight = 4097);
@@ -105,14 +135,35 @@ internal sealed class Scenario
         await Check(Outcome.Draft, run + "read;" + release, s => s.Bitmap!.PixelWidth = 4096);
         Console.WriteLine($"PASS: {count} synthetic caption cases; no Windows AI calls.");
         count = 0;
-        await Common(true);
+        await Common(Feature.Generation);
         await TextCases();
         Console.WriteLine($"PASS: {count} synthetic text cases; no Windows AI calls.");
+        count = 0;
+        await Common(Feature.Recognition);
+        await RecognitionCases();
+        Console.WriteLine($"PASS: {count} synthetic recognition cases; no Windows AI calls.");
+    }
+
+    static async Task RecognitionCases()
+    {
+        static Task Test(Outcome expected, string trace, Action<Scenario> arrange) => Check(expected, trace, arrange, Feature.Recognition);
+        const string create = "probe;create;", run = create + "wrap;recognize;", close = "closeInput;closeRecognizer;";
+        await Test(Outcome.InvalidInput, "", s => s.Bitmap = null);
+        await Test(Outcome.InvalidInput, "", s => s.Bitmap!.PixelHeight = 4097);
+        await Test(Outcome.InvalidInput, "", s => s.Bitmap!.BitmapPixelFormat = BitmapPixelFormat.Gray8);
+        await Test(Outcome.Cancelled, "probe;", s => s.CancelAt = "probe;");
+        await Test(Outcome.Cancelled, create + "closeRecognizer;", s => s.CancelAt = "create;");
+        await Test(Outcome.Cancelled, run + close, s => s.CancelAt = "recognize;");
+        await Test(Outcome.Cancelled, run + "read;" + close, s => s.CancelAt = "closeInput;");
+        await Test(Outcome.Failed, run + close, s => s.Fault = "recognize;");
+        await Test(Outcome.Denied, run + close, s => s.DenyAt = "recognize;");
+        await Test(Outcome.Empty, run + "read;" + close, s => s.Text = " ");
+        await Test(Outcome.Draft, run + "read;" + close, s => s.Text = "Tea 2\nTotal 4.00");
     }
 
     static async Task TextCases()
     {
-        static Task Test(Outcome expected, string trace, Action<Scenario> arrange) => Check(expected, trace, arrange, true);
+        static Task Test(Outcome expected, string trace, Action<Scenario> arrange) => Check(expected, trace, arrange, Feature.Generation);
         foreach (var input in new[] { null, " \t", "a\0b" })
             await Test(Outcome.InvalidInput, "", s => s.Prompt = input);
         await Test(Outcome.TooMuchText, "", s => s.Prompt = new string('a', 4097));
@@ -180,6 +231,25 @@ namespace Microsoft.Windows.AI
 }
 namespace Microsoft.Windows.AI.Imaging
 {
+    internal sealed record RecognizedLine(string Text);
+    internal sealed class RecognizedText
+    {
+        public RecognizedLine[] Lines
+        {
+            get
+            {
+                Current.Step("read;");
+                return Array.ConvertAll(Current.Text.Split('\n'), text => new RecognizedLine(text));
+            }
+        }
+    }
+    internal sealed class TextRecognizer : IDisposable
+    {
+        public static Ready GetReadyState() => Probe(Feature.Recognition);
+        public static Operation<TextRecognizer> CreateAsync() => new("create;", new());
+        public Operation<RecognizedText> RecognizeTextFromImageAsync(ImageBuffer input) => new("recognize;", new());
+        public void Dispose() => Current.Step("closeRecognizer;");
+    }
     internal enum ImageDescriptionKind { BriefDescription }
     internal enum ImageDescriptionResultStatus { Complete, InProgress, BlockedByPolicy,
         ImageBlockedByContentModeration, TextInImageBlockedByContentModeration,
@@ -191,7 +261,7 @@ namespace Microsoft.Windows.AI.Imaging
     }
     internal sealed class ImageDescriptionGenerator : IDisposable
     {
-        public static Ready GetReadyState() { Current.Step("probe;"); return Current.Readiness; }
+        public static Ready GetReadyState() => Probe(Feature.Description);
         public static Operation<ImageDescriptionGenerator> CreateAsync() => new("create;", new());
         public Operation<ImageDescriptionResult> DescribeAsync(ImageBuffer input, ImageDescriptionKind kind, object? options)
             => new(options is null ? "describe;" : "changedFilters;", new());
@@ -210,7 +280,7 @@ namespace Microsoft.Windows.AI.Text
     }
     internal sealed class LanguageModel : IDisposable
     {
-        public static Ready GetReadyState() { Current.Step("probe;"); return Current.Readiness; }
+        public static Ready GetReadyState() => Probe(Feature.Generation);
         public static Operation<LanguageModel> CreateAsync() => new("create;", new());
         public Operation<LanguageModelResponseResult> GenerateResponseAsync(string prompt)
             => new(prompt == Current.Prompt ? "generate;" : "wrongPrompt;", new());

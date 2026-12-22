@@ -15,7 +15,7 @@ internal sealed class TextDraft
 
     public static async Task<TextDraft> GenerateAsync(Gates gates, string? prompt, CancellationToken token)
     {
-        if (gates.Check(token) is Outcome blocked) return new(blocked);
+        if (gates.Check(Feature.Generation, token) is Outcome blocked) return new(blocked);
         if (string.IsNullOrWhiteSpace(prompt) || prompt.Contains('\0')) return new(Outcome.InvalidInput);
         if (prompt.Length > 4096) return new(Outcome.TooMuchText);
         try

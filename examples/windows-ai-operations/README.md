@@ -1,4 +1,6 @@
-# Draft a photo caption or short text with Windows AI
+# Recognize text, describe a photo or draft text with Windows AI
+
+Use [Recognition.cs](Recognition.cs) to transcribe printed lines on a qualified Copilot+ PC. Call `await Recognition.ReadAsync(gates, bitmap, token)` for a selected image. The adapter uses `TextRecognizer`, not the caption generator. It returns detected lines in provider order separated by LF, without layout or confidence information. Compare the draft against the original, especially digits and small print. Never feed it into another model automatically. See the [device qualification matrix and evidence](../../docs/windows-api-qualification.md).
 
 Use [Caption.cs](Caption.cs) in an existing packaged C# desktop app when someone wants a short, editable description of an ordinary photo. A generated caption can invent details. Require review before use. Keep manual authoring available, especially for sensitive imagery. Avoid medical, legal or financial decisions. For exact transcription see [desktop OCR](../desktop-ocr/).
 
@@ -9,16 +11,20 @@ Add [TextDraft.cs](TextDraft.cs) for a single user-written prompt, such as “Dr
 ```powershell
 pwsh -NoProfile -File examples/windows-ai-operations/check.ps1
 pwsh -NoProfile -File examples/windows-ai-operations/check.ps1 -Inspect
+pwsh -NoProfile -File examples/windows-ai-operations/check.ps1 -CheckIdentity
 ```
 
 Windows, PowerShell 7 and an existing .NET SDK 11.0.101 with .NET 11 references and runtime under Program Files. No project restore, package dependencies for the synthetic suite, images, device probes or model calls. The runner compiles into a unique temporary directory and removes it on exit.
 
-- **Default:** compiles both adapters together with [synthetic doubles](Checks.cs). Checks exact call order, gate failures, invalid inputs, documented readiness and result states plus unknown values, provider failures, late cancellation, token forwarding, disposal, borrowed bitmap ownership and suppression of private text. Only the synthetic executable runs. Never define `SYNTHETIC` in the app.
+- **Default:** compiles all three adapters together with [synthetic doubles](Checks.cs). Checks exact call order, gate failures, invalid inputs, documented readiness and result states plus unknown values, provider failures, late cancellation, token forwarding, disposal, borrowed bitmap ownership and suppression of private text. Only the synthetic executable runs. Never define `SYNTHETIC` in the app.
+- **`-CheckIdentity`:** optional negative control. Checks package identity of the test process without retrieving its name. Only confirmed absence permits the three simulated refusal tests; otherwise exits 2. No real Windows AI projection is loaded.
 - **`-Inspect`:** separate compile only, excluding doubles. Reads cached Windows SDK .NET 10.0.26100.87 and Windows App SDK AI 2.7.0 projections (including ContentSafety and Text) in `$HOME/.nuget/packages`. Missing pinned compiler or projections yield exit 2. No acquisition. On 2026-12-21 the default passed 34 caption and 40 text cases; inspection compiled with .NET refs 11.0.1 and six CS1701 assembly unification warnings. Rebuild against the app's resolved stable packages and runtime before use.
 
 ## Installed host contract
 
-Bring `Caption.cs` (includes shared `Gates` and `Outcome`) and optionally `TextDraft.cs` into the Windows AI adapter. Keep activation or assembly-load failures outside the main workflow. Supply `Gates` from trusted checks for the requested feature on each request; the fragments do **not** inspect the machine. Leave unknown fields false. An all-true test fixture is never deployment evidence.
+Bring `Caption.cs` (shared gates, identity check and outcomes) and the desired `Recognition.cs` or `TextDraft.cs` into the Windows AI adapter. Keep activation or assembly-load failures outside the main workflow. Production checks the calling process identity independently. All other eligibility evidence comes from the installed host. Leave unknowns false or `Feature.None`. An all-true test fixture is never deployment evidence.
+
+Set `QualifiedFor` only after verifying that specific contract: `Feature.Recognition`, `Feature.Description` or `Feature.Generation`. Independently set `UserConsentedTo` from the user's explicit choice for this input and operation. A policy grant is not consent. Neither field transfers to another feature. Discard the gates on replacement or withdrawal, cancel the token and suppress stale results. The bitmap and cleanup rules below apply to both imaging operations.
 
 1. **PackagedProcess:** require MSIX and verify package identity in the process doing the work. **ManifestVerified:** inspect the shipped manifest for `systemai:Capability` named `systemAIModels` and applicable `TargetDeviceFamily` `MaxVersionTested` at least `10.0.26226.0`. Keep the app's minimum OS decision separate. **RuntimeInitialized:** confirm the matching stable Windows App SDK runtime and projection are loaded. See [setup and process checks](../../plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md).
 2. **QualifiedDeviceAndMarket:** validate a serviced Windows 11 Copilot+ PC with supported NPU and market. Learn lists China as unavailable and no CPU or GPU path for this operation. **PolicyAllows:** require permitted local processing and explicit selection. Honor denial at any stage.
