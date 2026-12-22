@@ -5,11 +5,13 @@
 Use PowerShell 7 and a stable .NET SDK 9+ with its runtime and reference pack. From this folder:
 
 ```powershell
-./build.ps1
-./run.ps1
-./run.ps1 -Smoke
-./test.ps1
+./lait build --apply
+./lait run --run-local
+./lait run --run-local --smoke
+./lait test --apply
 ```
+
+`./lait --help` lists this project's commands. `./winai` is the legacy spelling. `--run-local` allows the sample to run; it does not enable inference.
 
 For a `search` starter, try `./run.ps1 -Query 'blue box'`. Without `-Query` the example searches for `printing`. Use nonblank synthetic text. Search returns each original notice containing every whitespace-separated term, ignoring case. A term can match part of a word. `-Smoke` uses only the fixed example. Search never sends queries to a model. `-RunLocal` reports inference unavailable, shows the built-in result and exits 2.
 

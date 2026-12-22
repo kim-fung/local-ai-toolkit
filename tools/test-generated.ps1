@@ -3,7 +3,7 @@
 param([switch]$WinUI)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
-$cli=Join-Path $repo 'winai.ps1'
+$cli=Join-Path $repo 'lait.ps1'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/g-'+[guid]::NewGuid().ToString('N').Substring(0,12))
 $null=New-Item -ItemType Directory -Path $root
 function Invoke-Checked([string]$File, [string[]]$Tokens) {
@@ -24,8 +24,9 @@ try {
         if ($framework -eq 'winui') { $build+=@('--feed',"$repo/examples/winui-local-ai/.local/feed") }
         Push-Location -LiteralPath $dir
         try {
-            Invoke-Checked './winai.ps1' $build
-            Invoke-Checked './winai.ps1' @('run','--run-local','--smoke')
+            Invoke-Checked './lait.ps1' $build
+            Invoke-Checked './lait.ps1' @('run','--run-local','--smoke')
+            if ($case -eq 'electron search') { Invoke-Checked './winai.ps1' @('run','--run-local','--smoke') }
             if ($goal -eq 'search' -and $framework -in 'dotnet','electron') {
                 # A fresh pwsh process masks a stale LASTEXITCODE from a child script.
                 & './test.ps1'

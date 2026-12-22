@@ -5,11 +5,13 @@ The toolkit's `validate` command compares generated inputs with the original sta
 Use PowerShell 7 and Node 22+ on Windows. No install or package manager is needed. From this folder:
 
 ```powershell
-./build.ps1
-./test.ps1
-./run.ps1 -Smoke
-./run.ps1
+./lait build --apply
+./lait test --apply
+./lait run --run-local --smoke
+./lait run --run-local
 ```
+
+`./lait --help` lists this project's commands. `./winai` is the legacy spelling. `--run-local` allows the sample to run; it does not enable inference.
 
 Build checks source files only. Test and smoke run plain Node checks with simulated replies, never a desktop window or model. For a window, set `$env:WINAI_ELECTRON` to the absolute local path of a trusted, current `electron.exe` before running `./run.ps1`. Otherwise Node prints the selected example. Set `capability.txt` to `chat` or `search`. Edit the three synthetic notices and sample question in `desk.cjs`. Offline chat uses simple rules. Offline search returns original notices containing every whitespace-separated term, ignoring case. Try `blue box` or part of a word.
 

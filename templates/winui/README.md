@@ -4,13 +4,15 @@ A desktop starter for a fictional library. Start with synthetic examples, then c
 
 ## Build, test and open
 
-Use an interactive Windows x64 desktop with PowerShell 7, the x64 **.NET SDK 11.0.101** and matching .NET runtime already installed. Keep the source and its private build caches in a trusted writable directory on fixed local storage, without links or inherited build customizations. Run each command in a new process from this directory. Stop on errors.
+Use an interactive Windows x64 desktop with PowerShell 7, the x64 **.NET SDK 11.0.101** and matching .NET runtime already installed. Keep the source and its private build caches in a trusted writable directory on fixed local storage, without links or inherited build customizations. From this generated directory, the launcher runs each script in a new process. Stop on errors.
 
 ```powershell
-pwsh -NoProfile -File ./build.ps1 -Feed 'C:\Approved\feed'
-pwsh -NoProfile -File ./test.ps1
-pwsh -NoProfile -File ./run.ps1
+./lait build --feed 'C:\Approved\feed' --apply
+./lait test --apply
+./lait run --run-local
 ```
+
+`./lait --help` lists this project's commands. `./winai` is the legacy spelling. `--run-local` allows the sample to run; it does not enable inference.
 
 Replace the example path with the absolute path to a trusted directory containing **only** the eight existing archives in [feed.csv](feed.csv). If already staged, the original WinUI example’s `.local/feed` works, as does a separate copy. Review license terms before use. Do not substitute versions or bypass verification. Missing prerequisites? Stop and obtain approval separately.
 

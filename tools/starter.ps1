@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Called only after literal option validation in winai.ps1. All sources are local.
+# Called only after literal option validation in lait.ps1. All sources are local.
 function Get-StarterPath([string]$Path, [switch]$AllowMissing) {
     if ($PWD.Provider.Name -ne 'FileSystem' -or !$Path.Trim() -or
         $Path -match '[\x00-\x1f*?<>"|~]|(^|[\\/])\.\.([\\/]|$)|^[\\/]{2}|^[a-z]:(?![\\/])' -or
@@ -40,6 +40,7 @@ function Get-StarterFiles([string]$Framework) {
         if (!$plan.Contains($name)) { throw "Missing template input: $name" }
     }
     # Shared files come from the checkout, never a per-framework copy.
+    $plan.Add('lait.ps1',"$PSScriptRoot/project-entry.ps1")
     $plan.Add('winai.ps1',"$PSScriptRoot/project-entry.ps1")
     $plan.Add('LICENSE',"$repo/LICENSE")
     $plan.Add('NOTICE.md',"$repo/NOTICE.md")
@@ -53,7 +54,7 @@ function Get-StarterFiles([string]$Framework) {
 function Get-StarterVersion {
     # Read only the checkout launcher, never run the project's --version.
     $source=[IO.File]::ReadAllText("$PSScriptRoot/project-entry.ps1")
-    if ($source -cnotmatch "'winai starter (\d+\.\d+\.\d+(?:-(?:preview|beta)\.\d+)?)'; exit 0") { throw 'Missing checkout starter version.' }
+    if ($source -cnotmatch "'lait starter (\d+\.\d+\.\d+(?:-(?:preview|beta)\.\d+)?)'; exit 0") { throw 'Missing checkout starter version.' }
     $Matches[1]
 }
 
@@ -84,6 +85,7 @@ function Assert-Starter([string]$Project) {
             if ($name -eq 'winai.ps1') {
                 # Historical project-entry.ps1 bytes identify drift only, never an execution exception.
                 $legacy=@{
+                    '230DFA2F3C255F7080B61C5215A61CA51496B00ACD7A5B67691E1834B14992B1'='1.0.0-beta.1'
                     '1D0CDADC6BA3C51F8156164F7EC91A97D442C4BABC48139DADBCD88BE59EDEB9'='0.99.0-preview.1'
                     'CE73A1ED37F3370BD2265708D598CA12B200C9264EE6805F783410D731FD62E9'='0.89.0-preview.1'
                     'E5853A39964BF2F5647082AA992B0C07F2FBFA556FF16077FED90232819296B4'='0.79.0-preview.1'
@@ -98,6 +100,9 @@ function Assert-Starter([string]$Project) {
                 }[$hash]
             }
         }
+    }
+    if ($legacy -ceq $version) {
+        throw "Starter launcher drift: pre-rename ./winai starter and checkout both report $version. Differences: $($different -join ', '). No automatic upgrade. $recovery"
     }
     if ($legacy) {
         throw "Starter version drift: launcher $legacy, checkout $version. Differences: $($different -join ', '). Other differences may be template changes or edits. $recovery"
@@ -165,7 +170,7 @@ function Invoke-Starter {
         if (!$Capability) {
             if ($Apply -or $Action -eq 'add') { Reject-Usage 'Specify a capability before applying' }
             'Choose a starter: knowledge, search, chat, vision, ocr. Frameworks: winui, dotnet, electron.'
-            try { $Capability=Read-Host 'Capability (Enter to exit)' } catch { 'Use ./winai new knowledge --framework winui'; return }
+            try { $Capability=Read-Host 'Capability (Enter to exit)' } catch { 'Use ./lait new knowledge --framework winui'; return }
             if (!$Capability) { return }
         }
         $Capability=$Capability.ToLowerInvariant(); $Framework=$Framework.ToLowerInvariant()
