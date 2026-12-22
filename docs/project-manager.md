@@ -1,4 +1,4 @@
-# Manage one project skill (0.8 preview)
+# Manage one project skill
 
 Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1` and the selected `plugins/windows-local-ai/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
 

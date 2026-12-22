@@ -1,6 +1,6 @@
 # Choose how to run local AI on Windows
 
-Start with one [workload](workloads.md), a representative input and an acceptance test. Decide who controls the model, what is already present on the target PC and whether first use must work disconnected. These are design paths for `0.9.0-preview.1`. The guidance installs nothing and supplies no models. No device, latency or quality results are implied.
+Start with one [workload](workloads.md), a representative input and an acceptance test. Decide who controls the model, what is already present on the target PC and whether first use must work disconnected. These are design paths for `0.13.0-preview.1`. The guidance installs nothing and supplies no models. No device, latency or quality results are implied.
 
 ## Define local before choosing a provider
 
