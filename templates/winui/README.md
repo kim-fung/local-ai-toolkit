@@ -1,0 +1,44 @@
+# Library desk · WinUI 3
+
+A desktop starter for a fictional library. Start with synthetic examples, then change `Providers.cs` to fit your application. No checkout, model, service, camera or personal files are needed for the default experience.
+
+## Build, test and open
+
+Use an interactive Windows x64 desktop with PowerShell 7, the x64 **.NET SDK 11.0.101** and matching .NET runtime already installed. Keep the source and its private build caches in a trusted writable directory on fixed local storage, without links or inherited build customizations. Run each command in a new process from this directory. Stop on errors.
+
+```powershell
+pwsh -NoProfile -File ./build.ps1 -Feed 'C:\Approved\feed'
+pwsh -NoProfile -File ./test.ps1
+pwsh -NoProfile -File ./run.ps1
+```
+
+Replace the example path with the absolute path to a trusted directory containing **only** the eight existing archives in [feed.csv](feed.csv). If already staged, the original WinUI example’s `.local/feed` works, as does a separate copy. Review license terms before use. Do not substitute versions or bypass verification. Missing prerequisites? Stop and obtain approval separately.
+
+The build checks sizes and SHA-256, verifies NuGet signatures with offline revocation, then restores the locked graph using only that directory and project-private `.local` caches. It checks the resolved source and package folder before building Release without restore. No live vulnerability audit or online revocation check. Protect the source, feed and cache from modification during and between builds. This is an unpackaged app with **app-local Windows App SDK**, not a self-contained .NET distribution. Keep the entire output directory intact. No registration, installer or publishing step.
+
+## Try the configured task
+
+The generator sets `capability.txt` once; the build copies it into the output. The unmodified template uses `knowledge`.
+
+| Value | Try | Built-in behavior |
+|---|---|---|
+| `knowledge` | When does the library open? | First matching notice with source number |
+| `search` | printing returns | All matching notices in source order |
+| `chat` | Hello, then try returns | Single-turn greeting or notice-based reply, no history |
+| `vision` | Switch to Back door | Classify the generated sign by background color |
+| `ocr` | Switch to Back door | Decode EXIT by matching fixed-grid letter masks |
+
+The rules are not AI. Text lookup compares longer keywords with three notices; it does not infer synonyms. Image rules work only on the two generated signs in `Sign.cs`.
+
+## Optional local inference
+
+Only if you already have a trusted, **local-only** Ollama server on `127.0.0.1:11434` and an installed model, set `WINAI_MODEL` in your current shell to its exact `name:tag` (letters, digits, dots, underscores and hyphens). Use a vision-capable model for vision or OCR. Do not select a cloud model or forwarding service. Verify server configuration, logging and model terms independently; a loopback address cannot guarantee what the server does.
+
+```powershell
+$env:WINAI_MODEL = 'your-installed-model:tag' # replace this example
+pwsh -NoProfile -File ./run.ps1 -RunLocal
+```
+
+Choose **Ask model** to send the current text (plus the notices for knowledge/search) or generated PNG and task prompt to `/api/generate`. Use synthetic inputs only. No discovery, downloads, redirects or proxy. The primary button still runs the rules. Check generated results against the sample; they can be wrong. On failure check the service and model, retry or use the rules. Cancel, edit the input or close the window to stop waiting and discard late replies. Server-side computation may continue. The HTTP timeout is 60 seconds.
+
+To replace the backend, implement `IProvider.AnswerAsync(Request, CancellationToken)` and wire it into the opt-in action in `App.xaml.cs`. Preserve explicit consent, cancellation and recovery. Rebuild and rerun smoke after changes.

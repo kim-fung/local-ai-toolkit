@@ -1,0 +1,30 @@
+<Window x:Class="Desk.GuideWindow" Title="Library desk"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+      <ScrollViewer MaxWidth="620" HorizontalContentAlignment="Stretch">
+        <StackPanel Padding="28,26" Spacing="12">
+            <TextBlock x:Name="Heading" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock x:Name="Intro" TextWrapping="Wrap" />
+            <TextBox x:Name="Question" Header="Question" Margin="0,8,0,0" MaxLength="400" TextWrapping="Wrap" />
+            <ComboBox x:Name="Sample" Header="Sample sign" HorizontalAlignment="Stretch" Visibility="Collapsed">
+                <x:String>Front desk</x:String>
+                <x:String>Back door</x:String>
+            </ComboBox>
+            <Image x:Name="Preview" HorizontalAlignment="Left" MaxWidth="320" Visibility="Collapsed" AutomationProperties.Name="Sample sign preview" />
+            <TextBlock x:Name="Mode" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="Find" Style="{ThemeResource AccentButtonStyle}" />
+                <Button x:Name="Local" Visibility="Collapsed" Content="Ask model" />
+                <Button x:Name="Cancel" Visibility="Collapsed" Content="Cancel" />
+            </StackPanel>
+            <Border Margin="0,12,0,0" Padding="0,18,0,0" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Result" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+</Window>
