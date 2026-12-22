@@ -6,7 +6,8 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 | App | First exercise | Boundary |
 |---|---|---|
-| [Knowledge Explorer](knowledge-explorer/README.md) | Search a few synthetic Markdown files, inspect the highlighted line and remove its source. | WPF; collections last one session. MiniLM is optional. |
+| [Office guide · WinUI 3](winui-local-ai/README.md) | Start here for new Windows examples. Compare a keyword lookup and local MiniLM on the same sample questions. | Unpackaged Windows x64, app-local Windows App SDK, .NET 11 required. |
+| [Knowledge Explorer](knowledge-explorer/README.md) | Search synthetic Markdown, ask a supported question and verify the cited span. Remove the source. | Existing WPF app; collections last one session. MiniLM and Qwen are optional. |
 | [Private notes](private-notes/README.md) | Compare decisions across two sets of notes and fix a label. | Terminal; manual mode or a pinned local Qwen model. |
 | [Receipt review](receipt-review/README.md) | Correct a decimal, reconcile the total and export a reviewed draft. | WPF; controlled receipt. Classic OCR requires package identity. |
 | [Image organizer](image-organizer/README.md) | Import a batch, find exact duplicates and edit tags. | Local index; removing a record leaves originals intact. |
@@ -14,6 +15,8 @@ Run commands from the repository root in a trusted checkout. Each example states
 | [Performance dashboard](performance-dashboard/index.html) | Compare cold startup, latency and memory on the same workload. | Offline browser; [recorded results and import format](performance-dashboard/README.md). |
 
 ### Smaller experiments
+
+- [Qwen3-4B note evaluation](larger-model/README.md): six of eight frozen questions passed; an unsupported question still received a forbidden answer.
 
 - [Generate captions](local-caption/README.md) from two synthetic pictures. Check for unsupported details even when the object is correct.
 - [Bound startup and disposal](worker-lifecycle/README.md) when a superseded request keeps a native worker busy.

@@ -14,6 +14,8 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 
 ## WinUI 3
 
+**Start a native Windows example.** The [Office guide](../examples/winui-local-ai/README.md) is the starting point for new native desktop samples in this repository. Keep `ISearch` independent of XAML. Replace the keyword service with an approved provider, leave controls and rendering on the UI thread and invalidate the previous request before cancellation. Check a delayed answer after changing the question, then close during startup. Existing WPF applications can reuse the same worker boundary without changing their presentation framework.
+
 **Summarize a selection.** Give each window's view model its own request lifetime. Capture its dispatcher queue before starting the worker. On navigation, invalidate the ID and cancel generation. Post results via [DispatcherQueue.TryEnqueue](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.dispatching.dispatcherqueue.tryenqueue); if it returns false, discard the update and finish cleanup on the service side.
 
 **Check:** Launch the shipped package or unpackaged executable on a clean machine with its declared Windows App SDK dependencies. Close one of two windows mid-stream. The other must finish without receiving the closed window's tokens. Check that a rejected enqueue leaves no live request.

@@ -20,6 +20,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   models list
   models verify vision|search|compact|all  -Directory PATH
   examples list
+  examples run winui                       [-RunLocal] (open prebuilt Office guide)
   examples run vision|search               -Directory PATH [-RunLocal]
   examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
   examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
@@ -74,6 +75,7 @@ try {
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
         'evaluate retrieval' { $grant='RunLocal' }
         'examples list' {}
+        'examples run winui' { $grant='RunLocal' }
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
         }
@@ -165,9 +167,38 @@ try {
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         'knowledge: retrieve evidence and generate an answer locally (default Medium)'
         'Separate applications (see examples/README.md for prerequisites and commands):'
-        '  Desktop: winui-local-ai (WinUI 3), knowledge-explorer and receipt-review (WPF)'
+        '  Desktop: winui-local-ai (WinUI 3; preview with ./winai examples run winui), knowledge-explorer and receipt-review (WPF)'
         '  Terminal: private-notes, image-organizer, chat-console'
         '  Browser: examples/performance-dashboard/index.html'
+        exit 0
+    }
+    if ($command -eq 'examples run winui') {
+        if (!$options.RunLocal) {
+            'Dry run: open the prebuilt WinUI 3 Office guide with synthetic notices. Review examples/winui-local-ai/README.md and build locally first. Add -RunLocal to launch. No installation or download.'
+            exit 0
+        }
+        if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+            'BLOCKED: the WinUI 3 example requires Windows x64.'
+            exit 2
+        }
+        $folder=$PSScriptRoot
+        foreach ($part in 'examples','winui-local-ai','bin','Release','net11.0-windows10.0.26100.0') {
+            $folder=Join-Path $folder $part
+            $item=Get-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
+            if (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                'BLOCKED: missing or linked WinUI build directory. See examples/winui-local-ai/README.md.'
+                exit 2
+            }
+        }
+        foreach ($name in 'Desk.exe','Desk.dll','Microsoft.ui.xaml.dll','Microsoft.UI.Xaml.Controls.dll') {
+            $file=Get-Item -LiteralPath (Join-Path $folder $name) -Force -ErrorAction SilentlyContinue
+            if (!$file -or $file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                'BLOCKED: incomplete WinUI build. See examples/winui-local-ai/README.md.'
+                exit 2
+            }
+        }
+        Start-Process -FilePath (Join-Path $folder 'Desk.exe') -WorkingDirectory $folder
+        'Started Office guide. Choose Find notice for keyword search. MiniLM is optional.'
         exit 0
     }
     if ($words[0] -eq 'models' -or $options.Directory -or $options.Destination) {

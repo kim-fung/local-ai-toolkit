@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 param([switch]$CheckInventory, [switch]$CheckBindings, [switch]$SkipExamples,
-      [switch]$CheckLoopback, [switch]$BuildDesktop)
+      [switch]$CheckLoopback, [switch]$BuildDesktop, [switch]$BuildWinUI)
 
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
@@ -8,8 +8,8 @@ $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
 $repo = Split-Path $PSScriptRoot
-if ($SkipExamples -and ($CheckLoopback -or $BuildDesktop)) { throw 'Explicit example checks conflict with SkipExamples' }
-if ($BuildDesktop -and !$IsWindows) { throw 'Desktop examples require Windows' }
+if ($SkipExamples -and ($CheckLoopback -or $BuildDesktop -or $BuildWinUI)) { throw 'Explicit example checks conflict with SkipExamples' }
+if (($BuildDesktop -or $BuildWinUI) -and !$IsWindows) { throw 'Desktop examples require Windows' }
 function Run-Check([string]$Label, [string]$Command, [string[]]$Arguments) {
     Write-Output "== $Label =="
     & $Command @Arguments
@@ -49,6 +49,8 @@ try {
     else {
         Run-Script 'examples/private-notes/test.ps1'
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
+        if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/larger-model/test.ps1' }
+        if ($BuildWinUI) { Run-Script 'examples/winui-local-ai/build.ps1' }
         Run-Check 'Recorded performance dashboard' 'node' @('examples/performance-dashboard/test.cjs')
         if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }
         Run-Check 'Local chat adapters' 'node' @('--test','examples/local-chat/chat.test.mjs')

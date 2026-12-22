@@ -91,6 +91,8 @@ These commands preview by default. Append `-RunLocal` only for the selected appr
 
 ## Knowledge and evaluation
 
+To try the native [WinUI 3 Office guide](../examples/winui-local-ai/README.md), preview `./winai examples run winui`. After building it yourself in the trusted Windows x64 checkout, add `-RunLocal` to open the window. This grants launch only. The command uses the fixed Release output, has no custom path option and does not build or install anything. Exit 0 on launch indicates the process started. Use the separate smoke checks to verify interaction and optional MiniLM ranking.
+
 Preview each workload separately:
 
 ```powershell

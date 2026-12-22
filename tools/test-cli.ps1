@@ -106,6 +106,8 @@ exit 2
     Check 0 'Windows AI APIs.*Tesseract' @('recommend','-Goal','ocr')
     Check 0 '(?s)^Start with Ollama.*ask before switching.*Foundry Local' @('recommend','-Goal','chat','-Provider','Ollama')
     Check 0 'knowledge:.*Medium' @('examples','list')
+    Check 0 'Dry run:.*WinUI 3.*-RunLocal' @('examples','run','winui')
+    Check 2 'BLOCKED:.*WinUI' @('examples','run','winui','-RunLocal')
     Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
@@ -183,6 +185,7 @@ exit 0
     Check 1 'already exists' @('package','-Destination',$data,'-WritePackages')
 
     foreach ($bad in @(
+        @('examples','run','winui','-Run'), @('examples','run','winui','-Model','Medium'), @('examples','run','winui','-Directory',$data),
         @('qualify'), @('qualify','-Target','other'), @('qualify','-Target','winui','-Inspect'), @('qualify','-Target','gpu','-RunLocal'),
         @('init','-Apply'), @('init','-Provider','LocalOCR'), @('init','-HostName','other'),
         @('analyze','-InspectMarkers'), @('analyze','-Project',$data,'-Inspect'),

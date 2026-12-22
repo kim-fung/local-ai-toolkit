@@ -25,6 +25,8 @@ Run the build as a separate process so its environment stays private. It verifie
 
 ## Try it
 
+If you already built the app in this trusted checkout, open PowerShell 7 **at the repository root**. `./winai examples run winui` previews the action. `./winai examples run winui -RunLocal` launches the existing Release build. Review the build output before use. The launcher does not install dependencies or authenticate the executable.
+
 1. Select the electric car question and **Find notice**. The keyword `charging` returns **Parking garage**. The pool question has no curated match. Switching questions clears previous results.
 2. Only if already provisioned, select **Use cached MiniLM** and search again. The checkbox does not load anything. On search the worker verifies the files and ranks all three notices by cosine similarity. A top score below 0.30 yields no match. Similarity is not confidence: even an unrelated question can retrieve a notice. Check the text before relying on it.
 3. **Cancel**, change the question or close to invalidate the request. A timeout or missing/invalid worker, model or runtime clears the result and offers a retry. Uncheck MiniLM for deterministic lookup; the app never silently substitutes it.
