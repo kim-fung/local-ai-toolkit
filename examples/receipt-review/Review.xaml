@@ -1,0 +1,77 @@
+<Window x:Class="ReceiptReview.Review" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Receipt review" Width="860" Height="680"
+        MinWidth="760" MinHeight="440" WindowStartupLocation="CenterScreen" FontSize="15" Foreground="#122F47">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BorderBrush" Value="#819EB2"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Padding" Value="7,5"/>
+      <Setter Property="BorderBrush" Value="#819EB2"/>
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="MaxLength" Value="60"/>
+    </Style>
+    <Style TargetType="Label">
+      <Setter Property="Padding" Value="0,12,0,4"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  </Window.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="338"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Background="#EAF3F8" Padding="30,28">
+        <StackPanel>
+          <TextBlock FontSize="20" FontWeight="SemiBold">Synthetic receipt</TextBlock>
+          <Image x:Name="Paper" Margin="0,18" Width="278" AutomationProperties.Name="Harbor Stationery sample receipt"/>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="Read" Click="ReadClicked">_Read with OCR</Button>
+            <Button x:Name="Stop" Margin="8,0,0,0" Click="CancelClicked" IsEnabled="False">_Cancel</Button>
+          </StackPanel>
+          <TextBlock x:Name="Status" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
+          <TextBox x:Name="Transcript" AutomationProperties.Name="Recognized text" Visibility="Collapsed"
+                   IsReadOnly="True" TextWrapping="Wrap" MaxHeight="100" VerticalScrollBarVisibility="Auto"/>
+          <Button x:Name="Apply" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed"
+                  Click="ApplyClicked">Replace fields with _OCR text</Button>
+        </StackPanel>
+      </Border>
+      <StackPanel Grid.Column="1" Margin="32,22">
+        <TextBlock FontSize="28" FontWeight="SemiBold">Review receipt</TextBlock>
+        <TextBlock x:Name="Source" Margin="0,4,0,6" Foreground="#00685F"/>
+        <Label Target="{Binding ElementName=Merchant}">_Merchant</Label>
+        <TextBox x:Name="Merchant"/>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,16,0">
+            <Label Target="{Binding ElementName=Date}">_Date (YYYY-MM-DD)</Label>
+            <TextBox x:Name="Date"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <Label Target="{Binding ElementName=Currency}">Currenc_y</Label>
+            <ComboBox x:Name="Currency" Padding="7,6" FontSize="17"/>
+          </StackPanel>
+        </Grid>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,16,0">
+            <Label Target="{Binding ElementName=Subtotal}">_Subtotal</Label>
+            <TextBox x:Name="Subtotal"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <Label Target="{Binding ElementName=Tax}">Ta_x</Label>
+            <TextBox x:Name="Tax"/>
+          </StackPanel>
+        </Grid>
+        <Label Target="{Binding ElementName=Total}">_Total</Label>
+        <TextBox x:Name="Total" FontSize="21" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Feedback" Margin="0,8,0,6" MinHeight="44" AutomationProperties.LiveSetting="Polite"/>
+        <CheckBox x:Name="Confirm" Padding="5,0" VerticalContentAlignment="Center">I checked all _fields against the receipt</CheckBox>
+        <Button x:Name="Export" HorizontalAlignment="Left" Margin="0,18,0,8" Click="ExportClicked"
+                Background="#D9EBFC" Foreground="#123E70" BorderBrush="#124F97" FontWeight="SemiBold" Padding="22,10">_Export JSON…</Button>
+        <TextBlock x:Name="Outcome" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Window>
