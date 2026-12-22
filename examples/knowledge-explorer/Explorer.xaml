@@ -42,7 +42,11 @@
         <Button DockPanel.Dock="Right" Name="Find" Content="_Search" Click="SearchClick" Margin="8,0,0,0"/>
         <TextBox Name="Query" MaxLength="180" Padding="8,6" AutomationProperties.Name="Search current knowledge base" KeyDown="QueryKey" TextChanged="InvalidateResults"/>
       </DockPanel>
-      <CheckBox DockPanel.Dock="Top" Name="Model" Margin="0,12,0,18" Checked="InvalidateResults" Unchecked="InvalidateResults" Content="Use local MiniLM for related passages (English)"/>
+      <DockPanel DockPanel.Dock="Top" Margin="0,8,0,12">
+        <Button DockPanel.Dock="Right" Name="Ask" Click="AskClick" Content="_Ask local Qwen" IsEnabled="False" ToolTip="Send only the question and selected passage to a local worker. Try: Where is the garden workshop?"/>
+        <CheckBox Name="Model" VerticalAlignment="Center" Checked="InvalidateResults" Unchecked="InvalidateResults" Content="Use local MiniLM for related passages (English)"/>
+      </DockPanel>
+      <TextBox DockPanel.Dock="Top" Name="Answer" AutomationProperties.Name="Qwen extract and citation" Visibility="Collapsed" MaxHeight="88" Margin="0,0,0,10" Padding="8,4" Background="#EDF6F6" Foreground="#084F4E" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
         <DockPanel Margin="0,0,14,0">

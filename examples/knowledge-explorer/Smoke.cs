@@ -12,6 +12,29 @@ using System.Windows.Threading;
 public partial class Explorer
 {
     static string CapturePath => Path.Combine(AppContext.BaseDirectory, "smoke.png");
+    static string AnswerCapturePath => Path.Combine(AppContext.BaseDirectory, "answer-smoke.png");
+
+    async Task Capture(string path)
+    {
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var panel = (FrameworkElement)Content;
+        panel.UpdateLayout();
+        var image = new RenderTargetBitmap((int)panel.ActualWidth, (int)panel.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        image.Render(panel);
+        var pixels = new int[image.PixelWidth * image.PixelHeight];
+        image.CopyPixels(pixels, image.PixelWidth * 4, 0);
+        if (pixels.Distinct().Take(50).Count() < 50)
+        {
+            Console.Error.WriteLine("WARNING: blank WPF capture; visual verification pending.");
+            return;
+        }
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(image));
+        using var stream = new MemoryStream();
+        png.Save(stream);
+        File.WriteAllBytes(path, stream.ToArray());
+        Console.WriteLine("PASS nonblank minimum-size render: " + Path.GetFileName(path));
+    }
 
     static async Task CheckWorkerLifetime(string file, bool closeWindow)
     {
@@ -72,7 +95,7 @@ public partial class Explorer
         finally { if (test.IsVisible) test.Close(); }
     }
 
-    async Task Smoke(bool semantic)
+    async Task Smoke(bool semantic, bool qwen)
     {
         static void Check(bool ok, string test)
         {
@@ -107,6 +130,62 @@ public partial class Explorer
             Click(NewBase);
             Check(Preview.Text == "" && Sources.Items.Count == 0 && Query.Text == "", "knowledge base isolation");
             Bases.SelectedIndex = 0;
+            Click(NewBase);
+            const string fact = "The garden workshop is in Maple Hall.";
+            string notice = Path.Combine(dir, "Notice.txt");
+            File.WriteAllText(notice, "Events.\r\n" + fact);
+            ImportFiles(notice);
+            Query.Text = "Where is the garden workshop?";
+            var real = generate;
+            int calls = 0;
+            generate = (_, _) => { calls++; return Task.FromResult("\"Invented [1]\""); };
+            Click(Find);
+            Check(Ask.IsEnabled && calls == 0 && Preview.SelectedText == fact, "search never invokes Qwen");
+            await AskSelected();
+            Check(calls == 1 && Answer.Text == "" && Status.Text.StartsWith("No answer"), "reject forged output");
+            Query.Text = "When does the garden workshop start?";
+            Click(Find);
+            await AskSelected();
+            Check(calls == 1 && Status.Text.StartsWith("No answer"), "unsupported attribute abstains before generation");
+            Query.Text = "Where is the garden workshop?";
+            Click(Find);
+            var ready = new TaskCompletionSource<(Process, Process)>(TaskCreationOptions.RunContinuationsAsynchronously);
+            generate = (_, token) => Semantic.Run("delayed-worker.ps1", "hold", TimeSpan.FromSeconds(20), token,
+                (pid, child) => ready.SetResult((Process.GetProcessById(pid), Process.GetProcessById(child))));
+            var running = AskSelected();
+            var (parent, descendant) = await ready.Task.WaitAsync(TimeSpan.FromSeconds(6));
+            using (parent)
+            using (descendant)
+            {
+                Click(Ask);
+                await running.WaitAsync(TimeSpan.FromSeconds(2));
+                Check(parent.WaitForExit(1500) && descendant.WaitForExit(1500) && Status.Text.StartsWith("Cancelled"),
+                    "cancel button stops answer worker and child");
+            }
+            var delayed = new TaskCompletionSource<string>();
+            System.Threading.CancellationToken observed = default;
+            generate = (_, token) => { observed = token; return delayed.Task; };
+            var pending = AskSelected();
+            Click(Ask);
+            Check(observed.IsCancellationRequested && Status.Text.StartsWith("Cancelled"), "cancel answer");
+            var revoked = AskSelected();
+            Click(Remove);
+            delayed.SetResult(System.Text.Json.JsonSerializer.Serialize(fact));
+            await Task.WhenAll(pending, revoked);
+            Check(observed.IsCancellationRequested && !Ask.IsEnabled && Answer.Text == "" && Status.Text.StartsWith("Removed"), "revocation discards late exact output");
+            ImportFiles(notice);
+            Model.IsChecked = semantic;
+            await Search();
+            if (semantic) Check(Status.Text.StartsWith("MiniLM"), "MiniLM question retrieval");
+            generate = qwen ? real : (_, _) => delayed.Task;
+            await AskSelected();
+            Check(Answer.Text.EndsWith("[8,45)\n" + fact) && Answer.Text.Contains("Notice.txt") && Preview.SelectedText == fact,
+                (qwen ? "real Qwen" : "synthetic") + " exact quote, offset and recovery: " + Status.Text);
+            if (qwen) await Capture(AnswerCapturePath);
+            ImportFiles(notice);
+            Check(Answer.Text == "" && !Ask.IsEnabled, "snapshot refresh clears answer");
+            generate = real;
+            Bases.SelectedIndex = 0;
             Model.IsChecked = true;
             if (semantic)
             {
@@ -119,30 +198,7 @@ public partial class Explorer
             Query.Text = "charging";
             await Search();
             Check(Status.Text.StartsWith("Keyword fallback") && Preview.SelectedText == charging, "offline fallback");
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            var panel = (FrameworkElement)Content;
-            var image = new RenderTargetBitmap((int)panel.ActualWidth, (int)panel.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-            var drawing = new DrawingVisual();
-            using (var canvas = drawing.RenderOpen())
-            {
-                var bounds = new Rect(panel.RenderSize);
-                canvas.DrawRectangle(Brushes.White, null, bounds);
-                canvas.DrawRectangle(new VisualBrush(panel), null, bounds);
-            }
-            image.Render(drawing);
-            var pixels = new int[image.PixelWidth * image.PixelHeight];
-            image.CopyPixels(pixels, image.PixelWidth * 4, 0);
-            if (pixels.Distinct().Take(50).Count() < 50)
-                Console.Error.WriteLine("WARNING: blank WPF capture; visual verification pending.");
-            else
-            {
-                var png = new PngBitmapEncoder();
-                png.Frames.Add(BitmapFrame.Create(image));
-                using var stream = new MemoryStream();
-                png.Save(stream);
-                File.WriteAllBytes(CapturePath, stream.ToArray());
-                Console.WriteLine("PASS nonblank minimum-size render");
-            }
+            await Capture(CapturePath);
             Click(Remove);
             Check(File.Exists(file) && !Preview.Text.Contains(charging) && Results.Items.Count == 0, "revocation and original preservation");
             Model.IsChecked = false;

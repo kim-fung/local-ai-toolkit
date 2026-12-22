@@ -24,13 +24,14 @@ public partial class Explorer : Window
         if (!args.Contains("--smoke")) return app.Run(window);
         app.ShutdownMode = ShutdownMode.OnMainWindowClose;
         File.Delete(CapturePath);
+        File.Delete(AnswerCapturePath);
         bool completed = false;
         window.ContentRendered += async (_, _) =>
         {
             if (args.Contains("--close-early")) { window.Close(); return; }
             try
             {
-                await window.Smoke(args.Contains("--semantic"));
+                await window.Smoke(args.Contains("--semantic"), args.Contains("--qwen"));
                 if (window.lifetime.IsCancellationRequested) return;
                 completed = true;
                 app.Shutdown(0);
@@ -82,6 +83,7 @@ public partial class Explorer : Window
 
     void ClearResults()
     {
+        ClearAnswer();
         Results.ItemsSource = null;
         ResultsTitle.Text = "Passages";
         Hint.Text = Current.Sources.Count == 0 ? "Import a UTF-8 .txt or .md file to start. Each file can be up to 256 KiB."
@@ -137,13 +139,17 @@ public partial class Explorer : Window
     void Browse(object sender, SelectionChangedEventArgs e)
     {
         if (syncing) return;
+        if (Results.SelectedItem != null) Status.Text = "Select a passage to ask local Qwen.";
         Results.SelectedIndex = -1;
         ShowSource(Sources.SelectedItem as Source);
     }
 
     void Inspect(object sender, SelectionChangedEventArgs e)
     {
+        ClearAnswer();
         if (Results.SelectedItem is not Passage p) return;
+        Ask.IsEnabled = true;
+        Status.Text = "Selected passage ready. Ask local Qwen with a question like ‘Where is the garden workshop?’";
         syncing = true;
         Sources.SelectedItem = p.Source;
         Sources.ScrollIntoView(p.Source);
@@ -204,8 +210,8 @@ public partial class Explorer : Window
         else hits = Passage.Keywords(passages, query);
         ResultsTitle.Text = $"Passages ({hits.Length})";
         Hint.Text = hits.Length == 0 ? "No matches. Try fewer words or another knowledge base." : "";
-        Status.Text = $"{mode}. Check the highlighted source before relying on a result.";
         Results.ItemsSource = hits;
         if (hits.Length > 0) { Results.SelectedIndex = 0; Results.ScrollIntoView(hits[0]); }
+        Status.Text = $"{mode}. Check the highlighted source before relying on a result.";
     }
 }

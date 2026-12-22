@@ -8,6 +8,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="Worker.cs" />
+    <Compile Remove="Worker.cs;AnswerWorker.cs" />
   </ItemGroup>
 </Project>

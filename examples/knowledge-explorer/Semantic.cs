@@ -54,6 +54,29 @@ static class Semantic
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
         };
+        string? work = null;
+        if (script.EndsWith("answer.ps1", StringComparison.Ordinal))
+        {
+            work = Path.Combine(Path.GetTempPath(), "windows-local-ai", $"explorer-answer-{Guid.NewGuid()}");
+            info.Environment["EXPLORER_ANSWER_WORK"] = work;
+        }
+        try { return await Communicate(info, json, probe, token).ConfigureAwait(false); }
+        finally
+        {
+            // A job kill bypasses PowerShell's finally. Allow time for native handles to close.
+            if (work != null && token.IsCancellationRequested)
+                for (int i = 0; i < 10; i++)
+                {
+                    await Task.Delay(100).ConfigureAwait(false);
+                    try { Directory.Delete(work, true); break; }
+                    catch (DirectoryNotFoundException) { break; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+        }
+    }
+
+    static async Task<string> Communicate(ProcessStartInfo info, string json, Action<int, int>? probe, CancellationToken token)
+    {
         using var worker = Process.Start(info) ?? throw new IOException();
         using var job = WorkerJob.Attach(worker);
         using var stop = token.Register(job.Dispose);
