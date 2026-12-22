@@ -1,6 +1,6 @@
 # Contributing
 
-Windows Local AI is a preview (`0.59.0-preview.1`). It is not currently accepting issues, pull requests or other submissions. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
+Windows Local AI is a preview (`0.69.0-preview.1`). It is not currently accepting issues, pull requests or other submissions. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
 
 ## Where to make a change
 
@@ -14,18 +14,24 @@ Windows Local AI is a preview (`0.59.0-preview.1`). It is not currently acceptin
 
 ## Check your change
 
-Use PowerShell 7.4 or later on Windows, from the root of a Git checkout you trust. Review scripts before running them.
+Use PowerShell 7.4 or later on Windows, from the root of a [trusted Git checkout](README.md#try-offline-search-without-a-model). Review scripts before running them. For documentation changes, start with `./tools/check-docs.ps1` to check tracked Markdown links and anchors locally. For broader checks:
 
 ```powershell
 ./tools/check-source-tree.ps1
 ./tools/check-preview.ps1
 ./tools/check-skill.ps1
-./tools/test-all.ps1
 ```
 
 Run the source check after staging changes, including any intended `.gitignore` edits. It checks indexed paths against repository ignore rules and common model, cache and build filenames. It stops if a local ignore file affecting the check is unstaged. It does not examine file contents, scan history or certify that a change is safe to share. Review `git diff --cached` yourself. If a local file was staged accidentally, use `git restore --staged -- PATH` to keep the file on disk and remove the staged change.
 
-Commit your work before the full run, because the packaging checks compare committed contents with working files. If you lack the required .NET SDK or Node.js, run `./tools/test-all.ps1 -SkipExamples` and note what was skipped. Some examples have their own `test.ps1`; read the example's README first for prerequisites.
+Use a clean, committed checkout for either suite below. Packaging checks compare committed contents with working files. Choose the run that matches your setup and record any omissions:
+
+| Command | Coverage and prerequisites |
+|---|---|
+| `./tools/test-all.ps1 -SkipExamples` | Runs core checks and some PowerShell examples. Skips the Node and .NET example block, including SDK builds, generated starters and integration fixtures. It is not the full suite. |
+| `./tools/test-all.ps1` | For full default coverage on Windows x64, use the pinned **.NET SDK 11.0.101** with .NET 11 runtime and reference packs, **Node.js 22+** and **PowerShell 7.5+**. PowerShell 7.4 omits the image organizer test. |
+
+Extra builds are opt-in. `-BuildWinUI` needs the [eight archives in the local feed](examples/winui-local-ai/README.md). For `-BuildDesktop`, check [Knowledge Explorer](examples/knowledge-explorer/README.md) and [Receipt Review](examples/receipt-review/README.md) for desktop and cached package requirements. These dependencies are not bundled. Read each example's prerequisites before building.
 
 The [preview checks](docs/preview-checks.md) validate versions, license copies and static guide links. To run the source-library examples and tests together, use `pwsh -NoProfile -File src/test.ps1 -WithNode` with the .NET 11 SDK and Node available locally.
 

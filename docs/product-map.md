@@ -1,15 +1,27 @@
 # Windows Local AI: where to start
 
-From a trusted checkout on Windows, open PowerShell 7 at the repository root. Start with [winai.ps1](../winai.ps1). These commands print help and a checklist without installing anything:
+Start at the root of a [trusted checkout](../README.md#try-offline-search-without-a-model) on Windows in PowerShell 7.4+. No model, provider or separate SDK is needed for these three steps:
 
 ```powershell
-./winai.ps1 help
-./winai.ps1 setup
+./winai demo
+./winai demo --run-local
+./winai new search --framework dotnet
 ```
+
+The first command previews the demo. The second compiles the adapter in memory: expect a garage charging match in notice 2 and no swimming pool match. The third previews a .NET starter without writing it. Building is separate. For [WinUI](../templates/winui/README.md), plan for .NET SDK **11.0.101** and [eight staged archives](../templates/winui/feed.csv).
+
+## What runs locally?
+
+| Path | What you need | What the result tells you |
+|---|---|---|
+| Model-free | The demo above, or the keyword mode in a built [Explorer](../examples/local-ai-explorer/README.md). | A matching line shows keyword retrieval, not inference. |
+| Local model | [MiniLM search](../examples/node-semantic/README.md) with separately supplied runtime and model files for a real run. | Check the returned passage against the question. A successful run can still miss the answer. |
+| External provider | [Local chat](../examples/local-chat/README.md) with a separately running local provider for live replies. | In-memory tests exercise the adapter without testing the provider. |
+| Recorded | Open the [performance dashboard](../examples/performance-dashboard/index.html) locally. | The numbers describe previous runs, not your device. |
 
 ## Choose one task
 
-| I want to… | First step | What to check |
+| Goal | First step | What to check |
 |---|---|---|
 | Add search to an existing app | [Plan an integration](integration.md) | Compare a separate companion with an in-project adapter. Review the caller change and undo steps before writing files. |
 | Start a new app | [Preview a starter](starters.md) | Pick a framework and an empty destination. Try the built-in sample before adding a model. |
@@ -26,4 +38,4 @@ From a trusted checkout on Windows, open PowerShell 7 at the repository root. St
 - **App design:** [Frameworks](frameworks.md) · [Reusable components](components.md) · [Providers](providers.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
 - **Evidence:** [Recorded measurements](../examples/performance-dashboard/README.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
-Preview target: `0.59.0-preview.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.
+Preview target: `0.69.0-preview.1`. Check `./winai --version` for your checkout. This map describes local use, not a published package.

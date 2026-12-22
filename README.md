@@ -1,12 +1,22 @@
 # <img src="site/mark.svg" width="38" height="38" alt=""> Windows Local AI
 
-Add offline search to your Windows app without changing frameworks. Start with keywords, then try a local model for search by meaning. The examples also cover chat, OCR, image descriptions and transcription.
+Add offline search to a Windows app without changing frameworks. Try keyword search first, then compare it with a local model that searches by meaning. This source toolkit includes a PowerShell CLI, reusable adapters, app starters and optional coding agent skills.
 
-**0.59.0-preview.1 · Preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+**0.69.0-preview.1** · [MIT](LICENSE) · [Developer guide](docs/product-map.md) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Troubleshooting](docs/troubleshooting.md)
 
 ## Try offline search without a model
 
-Open **PowerShell 7.4+ on Windows** at the root of a trusted checkout. You don't need a separate SDK, network connection or app project.
+**Windows + PowerShell 7.4+ + a trusted checkout.** Once you have the source, the demo runs offline without a separate SDK, model, provider, coding agent or app project.
+
+Already have a reviewed copy? Open PowerShell at its root. Otherwise, ask the person who supplied this preview for the approved source and revision. If you have repository access and permission to connect, you can obtain a copy with Git:
+
+```powershell
+git clone https://github.com/kim-fung/windows-local-ai.git
+cd windows-local-ai
+git rev-parse HEAD
+```
+
+Compare the revision with the one you trust and review [winai.ps1](winai.ps1) before running it. Cloning requires network access; skip it for an existing offline checkout.
 
 **Preview** the test without compiling or running the adapter:
 
@@ -27,9 +37,17 @@ garage charging: Charging is available in the garage. [notice 2]
 swimming pool: No matching notice.
 ```
 
-The second result is intentional: no notice contains both keywords. This tests keyword lookup, not model inference.
+**Both lines mean the demo worked.** No notice contains both words in “swimming pool”. This tests keyword lookup, not model inference.
 
-Check for missing source with `./winai readiness --demo`. For automation, add `--json` to the demo command. Only a successful run reports `"verified":true`. See the [CLI reference](docs/cli.md) for exit codes.
+**Next, preview a .NET search app.** This shows the starter plan without creating files or building the app:
+
+```powershell
+./winai new search --framework dotnet
+```
+
+Follow the [starter walkthrough](docs/starters.md) to create and run it, or use the **[developer map](docs/product-map.md)** to choose another path. Prefer WinUI? Check the [WinUI prerequisites](templates/winui/README.md) first: building requires .NET SDK **11.0.101** and [eight local package archives](templates/winui/feed.csv) staged separately.
+
+If the demo fails, check for missing source with `./winai readiness --demo`. For automation, add `--json` to the demo command. Only a successful run reports `"verified":true`. See the [CLI reference](docs/cli.md) for exit codes.
 
 ## Choose a starting point
 
@@ -40,7 +58,7 @@ Check for missing source with `./winai readiness --demo`. For automation, add `-
 | Reusable source libraries | [Search authorized passages](docs/components.md) or [review a caption](docs/components.md#review-a-caption-without-saving-it) in .NET or JavaScript. |
 | WinUI 3 app | [Build Local AI Explorer](#explore-the-apps) to inspect search results and their sources. |
 
-For semantic search, see [MiniLM search](examples/node-semantic/README.md) and its separate asset requirements. A relevant passage can still miss the answer; check the evidence before displaying a claim.
+**What needs more than the checkout?** [MiniLM search](examples/node-semantic/README.md) needs separate model and runtime files. [Local chat](examples/local-chat/README.md) needs a separately running provider for real responses. The [performance dashboard](examples/performance-dashboard/index.html) shows recorded results, not a benchmark of your PC. See [compatibility](docs/compatibility.md) for what was tested.
 
 ## Choose a runtime and verify a model pack
 
@@ -60,17 +78,25 @@ The first two commands read the catalog and expected file list. They do not dete
 
 Local app inference does not guarantee local agent processing. Review your coding agent's data policies and provider settings. Use synthetic examples and avoid private files in trials.
 
-Copy the entire [windows-local-ai folder](plugins/windows-local-ai/skills/windows-local-ai) into your host's project skill directory, including its scripts and references. For a managed copy, replace the path below and choose `OpenCode`, `Copilot`, `Claude` or `Codex`:
+**Choose one route per skill.** For a [manual copy](docs/install.md#project-local-folders), skip the commands below. For a managed copy, start with an existing sample project **without** that skill. From the toolkit root, replace the path and preview:
 
 ```powershell
-./winai agents install --host-name OpenCode --project 'C:\work\Reader'
+$project = 'C:\work\Reader'
+./winai agents install --host-name OpenCode --project $project
 ```
 
-Review the preview. Repeat with `--apply` only to install. Replace `install` with `verify` and omit `--apply` to check the files. Confirm the active path in your host and start a fresh conversation:
+Review the destination and backup paths. Only if approved, install and verify the files:
+
+```powershell
+./winai agents install --host-name OpenCode --project $project --apply
+./winai agents verify --host-name OpenCode --project $project
+```
+
+File verification does not prove activation. Confirm the active path in your host and start a fresh conversation:
 
 > Use windows-local-ai. Help users find articles by meaning on a flight. Keep the existing app working without a model. Give me an approach, an alternative and a test before editing or downloading anything.
 
-For other hosts, use the [folder matrix](docs/host-routes.md). [Verification](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) and [migration](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) are optional. Use one installation route per skill. [Verify, update or remove a copy](docs/install.md#verify-update-or-remove).
+For other hosts, use the [folder matrix](docs/host-routes.md). `VSCode` and `VisualStudio` map to `Copilot`; install only once. [Verification](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) and [migration](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) are optional skills. [Update, roll back or uninstall](docs/install.md#verify-update-or-remove).
 
 ## Extend an existing app
 
@@ -90,6 +116,10 @@ For new apps, preview `./winai new knowledge --framework winui`, `./winai new ch
 ![Local AI Explorer showing an offline field-log example](site/explorer.png)
 
 [Build Local AI Explorer](examples/local-ai-explorer/README.md) with the required local package feed, then open it with `./winai examples run explorer --run-local`. Choose **Home → Explore the log → Find keywords** to find the ferry time without a model. Use **Developer** to preview starter code. Model actions require separate choices. See [tutorials](docs/tutorials.md) and [performance dashboard](examples/performance-dashboard/index.html) for limitations.
+
+## Get help
+
+Run `./winai help` or open [site/index.html](site/index.html) locally for the offline guide. If a step fails, check the [troubleshooting guide](docs/troubleshooting.md) with a synthetic example. This preview [does not accept submissions](CONTRIBUTING.md). See [Security](SECURITY.md) before sharing any details.
 
 ## License
 
