@@ -1,6 +1,6 @@
 ---
 name: windows-local-ai
-description: Use for Windows and cross-platform local AI. Find by meaning, copy scanned text, describe photos, summarize offline. OCR, speech, chat, RAG, Windows ML, Foundry Local, Windows AI APIs, ONNX, Ollama, llama.cpp, LM Studio. Diagnose or migrate if specialists are absent. Not for hosted-only or unrelated work.
+description: Use for Windows and cross-platform local AI. Find by meaning, copy scanned text, describe photos, summarize offline. OCR, speech, chat, RAG, Windows ML, Foundry Local, Windows AI APIs, ONNX, Ollama, llama.cpp, LM Studio. Diagnose or migrate if specialists are absent. Not for hosted-only work.
 ---
 
 # Windows local AI

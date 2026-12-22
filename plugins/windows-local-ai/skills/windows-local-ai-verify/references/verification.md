@@ -22,17 +22,17 @@ Compare the full authorized line with the clipped preview. Check chunking, trans
 
 ## Worked example: a Windows ML classifier
 
-Start with the supplied `WinmlRundown.log` for the relevant installed session. With ORT 1.27+, inspect `EP Device Usage`. Suppose provider A lists GPU and NPU, each showing 38 assigned nodes. That establishes **38 assigned to A**. Neither a total of 76 nor a specific NPU count follows. If one provider lists CPU and an accelerator, leave its CPU contribution unknown. Record missing sections as unavailable evidence.
+In the installed session's `WinmlRundown.log` (ORT 1.27+), inspect `EP Device Usage`. Provider A showing 38 assigned nodes beside both GPU and NPU means **38 assigned to A**, not 76. Device shares, including CPU within a mixed provider, remain unknown. Flag missing sections.
 
-Match a synthetic request to executed partitions, model revision and input shape. A CPU image decode outside the graph does not disprove all-NPU inference. A CPU resize **inside** the graph and a confirmed NPU convolution prove mixed execution. If one fused partition remains opaque, withhold any whole-graph claim. Keep repeated events and other sessions from filling coverage gaps.
+Match request, partitions, model revision and shape. CPU decode outside the graph permits all-NPU inference; CPU graph resize plus NPU convolution proves mixed execution. An opaque partition blocks whole-graph claims. Never fill gaps with repeats or other sessions.
 
 If evidence is missing, offer the linked Microsoft capture procedure to an authorized operator. WPR tracing requires administrator access. Never elevate or install as part of diagnosis. The rundown script may try to install a missing exporter; defer it until the tools are provisioned separately. Agree on the profile, capture window and retention first. Have the operator start the approved capture before app launch, reproduce one synthetic request, stop only that capture even on failure, and process the trace locally. Keep a redacted finding and follow the agreed cleanup policy for trace and export files. Without capture access, inspect available app logs manually and list the missing observation.
 
 ## Time equivalent work
 
-For retrieval-augmented generation, isolate the first failing stage. If no permitted passage answers the question, expect abstention. If the right passage is missing, check ranking, chunk boundaries, model pairing and access first. If it is present, compare the actual prompt, output and resolved citations with that revision. A plausible answer can still invent a date or reverse a decision. Recheck after access changes and on a fresh conversation. Do not credit a fallback quote as verified free-form generation.
+For missing passages check ranking, chunk boundaries, model pairing and access. Otherwise compare prompt, output and resolved citations against that revision. Recheck after access changes and in a fresh conversation. A fallback quote cannot verify free-form generation.
 
-For a trained model, separate fitting and export from runtime startup. Check class order, model metadata, input types and shapes before timing. Include a held-out challenge on which a shortcut would fail. Compare predictions with independent labels as well as a numeric reference: two engines may agree on a bad prediction. Report unexpected failures and silent path changes beside every timing.
+Separate fitting, export and startup. Check class order, metadata, input types and shapes. Test held-out challenges against independent labels and a numeric reference: engines can agree on wrong predictions. Report failures and silent path changes alongside timings.
 
 Freeze app, device, power and thermal conditions, input mix, shape, batch, concurrency, token limits, decoding, quality floor and timing boundaries. Interleave independent repetitions across routes to reduce drift. Change only the variable under test; otherwise describe whole configurations, not causal gains. Split fallback from intended runs. Repeat without profiling overhead. Keep peak memory, errors and all attempt counts next to success-only timings. Don't rank routes with unequal quality or missing coverage.
 
