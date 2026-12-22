@@ -180,17 +180,18 @@ Review paths, hashes and changes. Append **`-Apply`** only to the specific chang
 
 ## Verify staged assets and preview examples
 
-`models list` describes reviewed pins without looking for installed files. To check **one graph**, supply its [catalog ID](catalog.md) and the absolute path to an approved local file. Use a stable private folder outside the checkout on a fixed local drive. Avoid links (including hard links and junctions), cloud placeholders, aliases and network shares. Do not change the file or its parent folders during verification.
+`models list` describes reviewed pins without looking for installed files. To check **one graph**, supply its `model` value from `models list --json` and the absolute path to an approved local file. Use a stable private folder outside the checkout on a fixed local drive. Avoid links (including hard links and junctions), cloud placeholders, aliases and network shares. Do not change the file or its parent folders during verification.
 
 ```powershell
 ./winai models list --json
 ./winai models verify --model minilm --path 'C:\fixtures\models\minilm.onnx' --json
+./winai models verify --model compact --path 'C:\fixtures\models\minilm-avx2.onnx' --json
 ./winai models verify --model mobilenetv2 --path 'C:\fixtures\models\mobilenetv2-12.onnx'
 ```
 
 Both forms accept `--json` for one `winai-models-1` object without local paths. Read `status`, `verified` and `next` alongside the exit code. Listing returns `not_checked` (0); `assets[].model` is null for pack-only files. Only `verified` (0) means the selected graph matches the reviewed length and SHA-256. Runtime `readiness` stays `unknown`. Nothing is installed, fetched, repaired or run.
 
-- `unsupported_model` (2): use `minilm` (FP32) or `mobilenetv2`. Missing arguments or extra grants are usage errors (2, plain stderr).
+- `unsupported_model` (2): use `minilm` (FP32), `compact` (AVX2 export) or `mobilenetv2`. Missing arguments or extra grants are usage errors (2, plain stderr).
 - `unsafe_path` or `unavailable` (1): check the absolute path, file type, local availability and read permission. Do not bypass access controls.
 - `size_mismatch` or `digest_mismatch` (1): stop. Confirm the export and restore an approved copy of that revision before retrying. For `manifest_error` (1), restore the trusted checkout, not just a replacement hash.
 

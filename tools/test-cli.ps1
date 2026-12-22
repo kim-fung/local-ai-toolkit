@@ -94,6 +94,7 @@ function Check-Model([int]$Code,[string]$Status,[string]$Id,[string]$File) {
         throw "Missing model recovery boundary for $Status"
     }
     if (!$Id -and ($result.assets.Count -ne 5 -or ($result.assets | Where-Object model -eq minilm).bytes -ne 90405214 -or
+        ($result.assets | Where-Object model -eq compact).bytes -ne 23046789 -or
         ($result.assets | Where-Object model -eq mobilenetv2).bytes -ne 13964571)) { throw 'Missing manifest pins' }
     $script:cases++
 }
@@ -241,7 +242,10 @@ try {
     Check 0 'knowledge -Model Medium' @('models','compatibility','-Model','Medium','-Goal','knowledge')
     Check 0 'Unsupported pairing' @('models','compatibility','-Model','Small','-Goal','vision')
     Check 0 'Dry run:.*-RunLocal' @('examples','run','qwen','-Model','Hybrid')
-    Check 0 'Dry run:.*-RunLocal' @('examples','run','documents','-Model','Lexical')
+    Check 0 'Dry run:.*no model files required.*-RunLocal' @('examples','run','documents','-Model','Lexical')
+    foreach ($export in 'FP32','Compact') {
+        Check 0 'Dry run:.*\$env:TEMP/windows-local-ai/models.*-RunLocal' @('examples','run','documents','-Model',$export)
+    }
     Check 0 'Dry run:.*-RunLocal' @('benchmark','local','-Directory',$data)
     Check 1 'Missing:' @('models','verify','vision','-Directory',$data)
     Check 0 'synthetic-only' @('benchmark','-RunBenchmark')
@@ -404,6 +408,7 @@ exit 0
     [IO.File]::WriteAllText("$data/synset.txt",'abc')
     Check-Model 0 verified minilm "$data/minilm.onnx"
     Check-Model 0 verified mobilenetv2 "$data/mobilenetv2-12.onnx"
+    Check-Model 0 verified compact "$data/minilm-avx2.onnx"
     $manifestPath=Join-Path $assets 'assets.json'
     $originalPlan=[IO.File]::ReadAllBytes($manifestPath)
     try {

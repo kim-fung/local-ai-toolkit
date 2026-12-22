@@ -55,7 +55,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   models list                              [--json] (pins, not installed files)
   models status                            --directory ABSOLUTE_PATH [--json] (check all five pins)
   runtime list                             [--json] (catalog routes, not installed runtimes)
-  models verify                            --model minilm|mobilenetv2 --path FILE [--json]
+  models verify                            --model minilm|compact|mobilenetv2 --path FILE [--json]
   models verify vision|search|compact|all  -Directory PATH
   examples list
   examples run winui|explorer|assistant|studio|meeting  [--run-local] (open prebuilt WinUI 3 app)
@@ -223,7 +223,7 @@ function Show-PackStatus([string]$Path,[bool]$Json) {
 }
 
 function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$Json) {
-    $pins=[ordered]@{minilm='minilm.onnx';mobilenetv2='mobilenetv2-12.onnx'}
+    $pins=[ordered]@{minilm='minilm.onnx';compact='minilm-avx2.onnx';mobilenetv2='mobilenetv2-12.onnx'}
     $result=[ordered]@{schema='winai-models-1';command=$Command;status='manifest_error';verified=$false;readiness='unknown';next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
     $code=1
     try {
@@ -240,7 +240,7 @@ function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$J
             $code=0
         } elseif ($Model -cnotmatch '\A[a-zA-Z0-9]+\z' -or !$pins.Contains($Model)) {
             $result.status='unsupported_model'
-            $result.next='Choose minilm or mobilenetv2 from models list. Other catalog IDs have no single-file check.'
+            $result.next='Choose minilm, compact or mobilenetv2 from models list. Other IDs have no single-file check.'
             $code=2
         } else {
             $result.model=$Model.ToLowerInvariant()
@@ -702,7 +702,9 @@ try {
         $allowed=if($qwen){'Small','Medium','Hybrid'}else{'Lexical','FP32','Compact'}
         if ($options.Model -notin $allowed) {Reject-Usage 'Unknown model for this example'}
         if (!$options.RunLocal) {
-            $detail=if($qwen){'stage a verified copy of the selected local Qwen cache and generate three synthetic answers'}else{'evaluate synthetic documents in a temporary store; neural options use the staged MiniLM pack'}
+            $detail=if($qwen){'stage a verified copy of the selected local Qwen cache and generate three synthetic answers'}
+            elseif($options.Model -eq 'Lexical'){'evaluate synthetic documents in a temporary store; no model files required'}
+            else{'evaluate synthetic documents using the MiniLM pack staged under $env:TEMP/windows-local-ai/models'}
             "Dry run: $detail ($($options.Model)). Add -RunLocal to permit compilation and execution."
             exit 0
         }

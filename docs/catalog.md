@@ -32,7 +32,7 @@ For [Foundry Local SDK 2.5.0](foundry-build.md), in-process hosting does not pro
 
 ## Check an existing graph offline
 
-`./winai models list --json` lists the five [manifest pins](../examples/pretrained/assets.json), **not** installed models. Only rows with a non-null `model` accept a single-file check. `minilm` means the FP32 export, not Compact. `mobilenetv2` means the version 12 graph, not the label file. Catalog entries without these pins remain unverified, even when they have prior test results.
+`./winai models list --json` lists the five [manifest pins](../examples/pretrained/assets.json), **not** installed models. Only rows with a non-null `model` accept a single-file check. `minilm` selects FP32, `compact` selects `minilm-avx2.onnx`, and `mobilenetv2` selects the version 12 graph. `compact` is a file verification ID, not a separate recommendation. Verify the vocabulary separately and check AVX2 on your target. Catalog entries without pins remain unverified, even when they have prior test results.
 
 ```powershell
 ./winai models verify --model minilm --path 'C:\fixtures\models\minilm.onnx' --json
