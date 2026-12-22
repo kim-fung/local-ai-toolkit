@@ -18,6 +18,13 @@ public sealed partial class Shell
         string stage = "home";
         string fixture = Path.Combine(AppContext.BaseDirectory,$"log-{Guid.NewGuid():N}.txt");
         void Check(bool ok) { if (!ok) throw new InvalidOperationException(); }
+        bool HasFocus(object target) => Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
+        async Task Click(Microsoft.UI.Xaml.Controls.Button button)
+        {
+            var peer = new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(button);
+            ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)peer).Invoke();
+            await Task.Yield();
+        }
         try
         {
             Check(history.Count==0 && !Manual.IsOn);
@@ -49,21 +56,35 @@ public sealed partial class Shell
             await CheckStaleDrafts();
             stage = "file";
             Go(2);
-            Draft.Text = "not-a-file";
+            Draft.Text = "Pending draft";
             await ImportFile();
-            Check(sources.Count==0 && Status.Text.StartsWith("Could not"));
+            Check(sources.Count==0 && Status.Text.StartsWith("Enter a local"));
+            SourcePath.Text = "not-a-file";
+            await ImportFile();
+            Check(sources.Count==0 && Status.Text.StartsWith("Could not") && SourcePath.Text=="not-a-file" && Draft.Text=="Pending draft");
             File.WriteAllText(fixture,Log);
-            Draft.Text = fixture;
+            SourcePath.Text = fixture;
             await ImportFile();
+            Check(Draft.Text=="Pending draft" && SourcePath.Text=="" && sources.Count==1);
             Query.Text="departure";
             await Search(false);
             Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
-            RemoveSource();
-            Check(sources.Count==0 && Citations.Text=="" && File.ReadAllText(fixture)==Log);
+            stage="collection clear, keep, leave and confirm";
+            SourcePath.Text="pending.txt";
+            await Click(Delete);
+            Check(HasFocus(KeepCollection) && sources.Count==1);
+            await Click(KeepCollection);
+            Check(HasFocus(Delete) && Draft.Text=="Pending draft" && SourcePath.Text=="pending.txt");
+            await Click(Delete);
+            Go(0); Go(2);
+            Check(CollectionClearPrompt.Visibility==Visibility.Collapsed && Query.Text=="departure" && Citations.Text.Contains("08:30"));
+            await Click(Delete);
+            await Click(ConfirmCollection);
+            Check(HasFocus(Draft) && Draft.Text=="" && SourcePath.Text=="" && Query.Text=="" && sources.Count==0 && Citations.Text=="" && File.ReadAllText(fixture)==Log);
             stage="keyword across passage split";
             var row = new string('x',217) + "FerryDock" + new string('y',260);
             File.WriteAllText(fixture,"Header\r\n" + row + "\r\nNext");
-            Draft.Text=fixture;
+            SourcePath.Text=fixture;
             await ImportFile();
             Query.Text="ferrydock";
             await Search(false);
@@ -75,7 +96,10 @@ public sealed partial class Shell
             Check(LineSearch.Find(new Source("Log.txt","Ferry\nDock"),"FerryDock").Length==0);
             RemoveSource();
             Draft.Text="Rain at noon.";
+            SourcePath.Text="pending.txt";
             UseText(); Query.Text="snow";
+            Check(SourcePath.Text=="pending.txt" && sources.Single().Text=="Rain at noon.");
+            SourcePath.Text="";
             await Search(false);
             Check(Citations.Text.StartsWith("No match"));
             stage="sample preserves unsaved draft";
@@ -102,6 +126,19 @@ public sealed partial class Shell
             if (local) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Detail.Contains("Keywords"));
             Check(Citations.Text.Contains("08:30"));
             await Capture("knowledge");
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            await Capture("knowledge-narrow");
+            await Click(Delete);
+            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
+            await Capture("knowledge-confirm");
+            await Click(KeepCollection);
+            foreach (var (index,page) in new[] { (0,"home"),(3,"vision"),(4,"models"),(6,"settings") })
+            {
+                Go(index);
+                await Capture(page+"-narrow");
+            }
+            Go(2);
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
             Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
             stage="cancel late response";
             bool stale=false;
@@ -140,6 +177,22 @@ public sealed partial class Shell
                 Check(WithContext(new string('x',360),out count).Length==360 && count==0);
             }
             await Capture("chat");
+            stage="chat clear, keep, leave and confirm";
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
+            Prompt.Text="Synthetic draft";
+            var savedChat=Transcript.Text;
+            await Click(ClearChat);
+            Check(HasFocus(KeepChat) && Prompt.Text=="Synthetic draft" && Transcript.Text==savedChat);
+            await Capture("chat-narrow");
+            await Click(KeepChat);
+            Check(HasFocus(ClearChat));
+            await Click(ClearChat);
+            Go(2); Go(1);
+            Check(ChatClearPrompt.Visibility==Visibility.Collapsed && Prompt.Text=="Synthetic draft" && Transcript.Text==savedChat);
+            await Click(ClearChat);
+            await Click(ConfirmChat);
+            Check(HasFocus(Prompt) && chat.Count==0 && turns.Count==0 && Prompt.Text=="" && sources.Count==2);
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
             stage="playground";
             Go(8);
             var prior=history.Count;
@@ -219,9 +272,28 @@ public sealed partial class Shell
             await Capture("developer");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
             await Capture("developer-narrow");
+            stage="explicit guide copy denied and retried";
+            int writes=0;
+            string copied="";
+            copyText=text=>{
+                if (++writes==1) throw new UnauthorizedAccessException();
+                if (writes==2) return false;
+                copied=text;
+                return true;
+            };
+            GenerateGuide();
+            Check(writes==0 && CopyGuide.IsEnabled && CopyGuide.Focus(FocusState.Keyboard));
+            await Click(CopyGuide);
+            Check(Status.Text.StartsWith("Could not copy") && SaveGuide.IsEnabled && HasFocus(CopyGuide));
+            await Capture("copy-denied");
+            await Click(CopyGuide);
+            Check(Status.Text.StartsWith("Could not copy") && copied=="");
+            await Click(CopyGuide);
+            Check(Status.Text.StartsWith("Guide copied") && copied==Guide.Text && writes==3);
             AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
             Framework.SelectedIndex=2;
-            Check(!SaveGuide.IsEnabled && Guide.Text=="");
+            CopyPreview();
+            Check(!CopyGuide.IsEnabled && !SaveGuide.IsEnabled && Guide.Text=="" && writes==3);
             Capability.SelectedIndex=1;
             RuntimeChoice.SelectedIndex=1;
             Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("WINAI_MODEL"));
@@ -328,13 +400,13 @@ public sealed partial class Shell
             Check(snapshot.StartsWith("#25 ") && snapshot.Contains("#21 ") && !snapshot.Contains("25 total"));
             Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
             await Capture("performance-save");
-            AskClear(true);
+            await Click(ClearRuns);
             Check(Focused(KeepRuns) && Report()==snapshot && counts.Values.Sum()==25);
             await Task.Delay(150);
             Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
             await Capture("performance-confirm");
-            AskClear(false);
-            ConfirmActivityClear();
+            await Click(KeepRuns);
+            await Click(ConfirmClear);
             Check(Report()==snapshot && ClearRuns.Visibility==Visibility.Visible);
             stage="model failure touch route in manual mode";
             Check(ReviewFiles.Visibility==Visibility.Visible && ReviewFiles.Focus(FocusState.Keyboard));
@@ -346,8 +418,8 @@ public sealed partial class Shell
             OpenManualRoute();
             Check(Focused(Sample) && Manual.IsOn && active==null && !Rank.IsEnabled && history.Count==20);
             Go(5);
-            AskClear(true);
-            ConfirmActivityClear();
+            await Click(ClearRuns);
+            await Click(ConfirmClear);
             Check(!SaveReport.IsEnabled && Metrics.Text=="" && Report()=="" && counts.Count==0 && Focused(ManualRoute));
             AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
         }

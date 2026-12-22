@@ -15,9 +15,10 @@ $pages=@('home','knowledge','chat','vision','models','performance','settings','d
 $pages+='playground','playground-narrow','storage','snippet','recovery','recovery-narrow'
 $pages+='performance-empty','performance-detail','performance-narrow'
 $pages+='performance-save','performance-confirm','performance-inventory'
+$pages+='home-narrow','vision-narrow','models-narrow','settings-narrow','knowledge-narrow','knowledge-confirm','chat-narrow','copy-denied'
 if ($RunLocal) { $pages+='classification' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"
     if ($image.LastWriteTimeUtc -lt $start -or $image.Length -lt 1024) { throw "Missing capture: $page" }
 }
-"PASS: nine WinUI pages, playground, storage previews, starter and snippet previews and exports, synthetic collection, cross-boundary citations, deletion, cancellation, navigation and clear during drafts, recovery, worker cleanup and residual warning, history and manual mode. File checks, Qwen comparison, streaming and follow-up, MiniLM, MobileNet and ViT-GPT-2 requested: $RunLocal"
+"PASS: nine WinUI pages at two sizes, clear confirmations, separate text and path, simulated guide copy denial and retry, playground, storage previews, starter and snippet previews and exports, synthetic collection, cross-boundary citations, deletion, cancellation, navigation and clear during drafts, recovery, worker cleanup and residual warning, history and manual mode. File checks, Qwen comparison, streaming and follow-up, MiniLM, MobileNet and ViT-GPT-2 requested: $RunLocal"

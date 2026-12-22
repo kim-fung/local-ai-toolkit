@@ -67,20 +67,6 @@ public sealed partial class Shell
 
     string Report() => string.Join("\n\n",visible.Select(a=>a.Detail));
 
-    void AskClear(bool confirm)
-    {
-        ClearPrompt.Visibility=confirm ? Visibility.Visible : Visibility.Collapsed;
-        ClearRuns.Visibility=confirm ? Visibility.Collapsed : Visibility.Visible;
-        if (confirm) KeepRuns.Focus(FocusState.Programmatic);
-    }
-
-    void ConfirmActivityClear()
-    {
-        if (ClearPrompt.Visibility!=Visibility.Visible) return;
-        ClearActivity();
-        ManualRoute.Focus(FocusState.Programmatic);
-    }
-
     int ManualPage => CurrentAttempt?.Name switch {
         "Keywords" or "File import" or "MiniLM" => 2,
         "MobileNet" or CaptionModel => 3,
@@ -89,7 +75,7 @@ public sealed partial class Shell
 
     void ShowAttempt()
     {
-        AskClear(false);
+        if (ClearPrompt.Visibility==Visibility.Visible) dismissClear?.Invoke();
         var attempt=CurrentAttempt;
         Metrics.Text=attempt?.Detail ?? "";
         Advice.Text=attempt?.Outcome switch {

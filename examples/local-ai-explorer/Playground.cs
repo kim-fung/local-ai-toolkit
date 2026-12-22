@@ -60,7 +60,7 @@ public sealed partial class Shell
     {
         Control target=page switch {
             1 => Prompt.Text.Trim().Length==0 ? Prompt : Extract,
-            2 when sources.Count==0 => Draft.Text.Length==0 ? Sample : Draft,
+            2 when sources.Count==0 => Draft.Text.Length>0 ? Draft : SourcePath.Text.Length>0 ? SourcePath : Sample,
             2 => Query.Text.Trim().Length==0 ? Query : Find,
             _ => Choice
         };

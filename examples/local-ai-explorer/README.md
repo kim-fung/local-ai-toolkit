@@ -6,7 +6,7 @@ Open an unpackaged WinUI 3 workbench for short prompts, cited text search and sy
 
 Use a trusted writable checkout on fixed, unlinked Windows x64 storage. This example targets Windows SDK 10.0.26100.0 and expects PowerShell 7, x64 .NET SDK **11.0.101** and .NET **11.0.1**. Windows App SDK files are app-local; .NET is framework-dependent. Keep the Release directory and surrounding checkout together. This is not an installer or a standalone distribution.
 
-The eight approved archives in [feed.csv](../winui-local-ai/feed.csv) must already be in `examples/winui-local-ai/.local/feed`. See [the sibling project's offline staging instructions](../winui-local-ai/README.md) if the approved packages are already cached. Stop if any are missing. The build checks sizes, SHA-256 and signatures with offline revocation, restores against the lock and that feed only, and uses a private `.local/packages` cache. It does not perform an online audit or install tools.
+The eight approved archives in [feed.csv](../winui-local-ai/feed.csv) must already be in `examples/winui-local-ai/.local/feed`. Follow the [offline feed preflight](../winui-local-ai/README.md) to check the folder before building. Stop if any package is missing or fails a check. The build checks sizes, SHA-256 and signatures with offline revocation, restores against the lock and that feed only, and uses a private `.local/packages` cache. It does not perform an online audit or install tools.
 
 From PowerShell at the checkout root, build in a separate process, then launch **only after success**:
 
@@ -18,6 +18,10 @@ pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1
 The repository launcher for the existing build is `./winai examples run explorer --run-local`. Launching the window does not consent to inference. Review local build output before running it.
 
 ## Choose what runs
+
+In **Knowledge**, use **Paste text → Use text** for notes or **Local file path → Import file** for a file. Each leaves the other field alone.
+
+In **Chat**, **Knowledge** and **Performance**, choosing Clear first asks what to do. **Keep** has focus. Choose Keep or switch pages to cancel. Confirm only if you want to discard the listed data, including any draft or path.
 
 - **Chat:** **First sentence only** extracts through the first `.`, `?` or `!` without inference. **Send to Qwen** compares this baseline with a reply to the same message. The last ten exchanges are visible. By default each request stands alone. **Include recent Qwen exchanges** prefixes the current message with up to two complete, consecutive successful Qwen exchanges (200 characters total for history, 360 combined). This is text context, not separate role tokens. Turning it off excludes context; **Clear conversation** forgets it. Use short English prompts, printable ASCII and line breaks. The complete formatted prompt must fit 192 tokens; disable context or shorten the message if needed. The greedy decoder requires a stop before the 64-token cap and printable single-line output. A draft is provisional: only a successful worker exit commits a reply. Allow up to 120 seconds including staging; generation itself is bounded to 90 seconds.
 - **Knowledge:** add up to four session copies, each a paste of up to 8,192 characters (**Use text**), a sample or a fixed-drive path (**Import file**). Imports accept nonempty UTF-8 `.txt` or `.md` files up to 256 KiB; no network, linked or offline files. **Clear collection** clears draft, sources, query and quotes, never originals. Keyword matching counts distinct case-insensitive substring terms across all sources. **Run MiniLM** compares this baseline with a local worker given the query and current passages (up to 128 total, 45 seconds). The narrow English tokenizer can reject unsupported characters or words. Punctuation is normalized for scoring, not for display. Each method shows up to ten verbatim passages with source number, name and line; the 0.30 similarity floor is not a confidence guarantee.
@@ -41,7 +45,9 @@ Keyword search ranks whole source lines by distinct matching terms. Each citatio
 
 ## Generate an integration guide
 
-Open **Developer** (Alt+D), choose a framework, task and runtime, then review the Markdown preview. The build embeds specific source and test files from the trusted [starter templates](../../templates/inputs.json). Rebuild after changing them. Choose **Built-in rules** for offline checks or **Ollama** to include optional local-only integration instructions. Explorer does not contact that service. Unsupported combinations clear the preview and disable saving. The ONNX workers used by Explorer are not CLI starters.
+Open **Developer** (Alt+D), choose a framework, task and runtime, then review the Markdown preview. **Copy guide** puts the full preview on the clipboard only when you ask. If copying fails, try again or choose **Save guide**. Clearing the session does not clear the clipboard.
+
+The build embeds specific source and test files from the trusted [starter templates](../../templates/inputs.json). Rebuild after changing them. Choose **Built-in rules** for offline checks or **Ollama** to include optional local-only integration instructions. Explorer does not contact that service. Unsupported combinations clear the preview and disable copying and saving. The ONNX workers used by Explorer are not CLI starters.
 
 **Save guide** writes the preview, not an executable project. Use its [CLI commands](../../docs/starters.md) separately to preview and generate the complete starter with the chosen capability. Review prerequisites and code before applying or running anything.
 

@@ -64,21 +64,32 @@
                                 <Button x:Name="Send" Content="Send to Qwen" Style="{ThemeResource AccentButtonStyle}"/>
                                 <Button x:Name="Extract" Content="First sentence only"/>
                             </StackPanel>
-                            <Button x:Name="ClearChat" Content="Clear conversation"/>
+                            <Button x:Name="ClearChat" Content="Clear conversation…"/>
+                            <StackPanel x:Name="ChatClearPrompt" Spacing="8" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap" Text="Clear all messages, your draft and recent context? This cannot be undone."/>
+                                <Button x:Name="KeepChat" Content="Keep conversation"/>
+                                <Button x:Name="ConfirmChat" Content="Clear conversation"/>
+                            </StackPanel>
                             <TextBlock Style="{StaticResource Section}" Text="Conversation"/>
                             <TextBlock x:Name="PartialReply" Visibility="Collapsed" TextWrapping="Wrap" FontSize="16"/>
                             <TextBlock x:Name="Transcript" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
                         </StackPanel>
                         <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Add up to four sources. Paste text or enter a fixed-drive path to a UTF-8 .txt or .md file (256 KiB max). Originals stay untouched."/>
-                            <TextBox x:Name="Draft" Header="Text or local file path" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80" MaxHeight="145" MaxLength="8192"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Add up to four sources. Files must be UTF-8 .txt or .md on a fixed drive (256 KiB max). Originals stay untouched."/>
+                            <TextBox x:Name="Draft" Header="Paste text" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80" MaxHeight="145" MaxLength="8192"/>
+                            <Button x:Name="Paste" Content="Use text"/>
+                            <TextBox x:Name="SourcePath" Header="Local file path" MaxLength="8192"/>
                             <StackPanel x:Name="SourceActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="Paste" Content="Use text"/>
                                 <Button x:Name="Import" Content="Import file"/>
                                 <Button x:Name="Sample" Content="Load sample"/>
                             </StackPanel>
                             <TextBlock x:Name="SourceName" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                            <Button x:Name="Delete" Content="Clear collection"/>
+                            <Button x:Name="Delete" Content="Clear collection…"/>
+                            <StackPanel x:Name="CollectionClearPrompt" Spacing="8" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap" Text="Clear sources, draft, path, search and quotes? Original files stay on disk. This cannot be undone."/>
+                                <Button x:Name="KeepCollection" Content="Keep collection"/>
+                                <Button x:Name="ConfirmCollection" Content="Clear collection"/>
+                            </StackPanel>
                             <TextBox x:Name="Query" Header="Search all sources" MaxLength="160"/>
                             <StackPanel x:Name="SearchActions" Orientation="Horizontal" Spacing="8">
                                 <Button x:Name="Find" Content="Find keywords" Style="{ThemeResource AccentButtonStyle}"/>
@@ -155,7 +166,7 @@
                             <Button x:Name="ClearAll" Content="Clear all session data"/>
                         </StackPanel>
                         <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Preview a starter with integration steps, source and tests. Nothing runs or writes until you choose to save the guide or run commands yourself."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Review the steps, code and tests. Copy or save the guide when ready. Explorer does not run the commands."/>
                             <StackPanel x:Name="StarterChoices" Orientation="Horizontal" Spacing="12">
                                 <ComboBox x:Name="Framework" Header="Framework" SelectedIndex="0">
                                     <ComboBoxItem Content="winui"/><ComboBoxItem Content="dotnet"/><ComboBoxItem Content="electron"/><ComboBoxItem Content="Python"/><ComboBoxItem Content="TypeScript"/><ComboBoxItem Content="C++"/>
@@ -169,6 +180,7 @@
                             </StackPanel>
                             <TextBlock x:Name="RouteStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <TextBox x:Name="Guide" Header="Markdown preview" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                            <Button x:Name="CopyGuide" Content="Copy guide" AutomationProperties.HelpText="Copy the full Markdown preview to the clipboard."/>
                             <TextBox x:Name="GuidePath" Header="New guide in a private, unsynced folder (.md)" PlaceholderText="C:\work\starter.md"/>
                             <Button x:Name="SaveGuide" Content="Save guide" Style="{ThemeResource AccentButtonStyle}"/>
                         </StackPanel>

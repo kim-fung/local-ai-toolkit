@@ -54,7 +54,7 @@ public sealed partial class Shell : Window
         Closed += (_,_) => { closing = true; active?.Cancel(); };
         Nav.SelectionChanged += (_,e) => {
             Stop();
-            AskClear(false);
+            dismissClear?.Invoke();
             var item = (NavigationViewItem)e.SelectedItem;
             var index = item == Settings ? 6 : item == Developer ? 7 : item == Lab ? 8 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
             for (int i=0; i<Pages.Children.Count; i++)
@@ -81,19 +81,19 @@ public sealed partial class Shell : Window
         Route(Routes,3,"Vision", "Compare labels and captions for a synthetic drawing.");
         OpenSample.Click += (_,_) => {
             Go(2);
-            if (sources.Count==0 && Draft.Text.Length==0) LoadSample();
+            if (sources.Count==0 && Draft.Text.Length==0 && SourcePath.Text.Length==0) LoadSample();
             else Status.Text = "Your collection and draft are unchanged. Choose Load sample to add the log.";
         };
         Prompt.Text = "Summarize in one sentence: The morning ferry is delayed. The next crossing leaves at noon.";
         Send.Click += async (_,_) => await Respond(true);
         Extract.Click += async (_,_) => await Respond(false);
-        ClearChat.Click += (_,_) => ClearConversation();
+        BindClear(ClearChat,ChatClearPrompt,KeepChat,ConfirmChat,ClearConversation,Prompt);
         UseContext.Click += (_,_) => ShowContext();
         Prompt.TextChanged += (_,_) => ShowContext();
         Sample.Click += (_,_) => LoadSample();
         Paste.Click += (_,_) => UseText();
         Import.Click += async (_,_) => await ImportFile();
-        Delete.Click += (_,_) => RemoveSource();
+        BindClear(Delete,CollectionClearPrompt,KeepCollection,ConfirmCollection,RemoveSource,Draft);
         Find.Click += async (_,_) => await Search(false);
         Rank.Click += async (_,_) => await Search(true);
         Query.TextChanging += (_,_) => Citations.Text = "";
@@ -103,9 +103,7 @@ public sealed partial class Shell : Window
         Cancel.Click += (_,_) => Stop();
         StopAndClear.Click += (_,_) => ClearSession();
         VerifyFiles.Click += async (_,_) => await CheckModels();
-        ClearRuns.Click += (_,_) => AskClear(true);
-        KeepRuns.Click += (_,_) => { AskClear(false); ClearRuns.Focus(FocusState.Programmatic); };
-        ConfirmClear.Click += (_,_) => ConfirmActivityClear();
+        BindClear(ClearRuns,ClearPrompt,KeepRuns,ConfirmClear,ClearActivity,ManualRoute);
         OperationFilter.SelectionChanged += (_,_) => ShowAttempts();
         AttemptPicker.SelectionChanged += (_,_) => { if (AttemptPicker.SelectedIndex>=0) ShowAttempt(); };
         ManualRoute.Click += (_,_) => OpenManualRoute();
@@ -113,6 +111,7 @@ public sealed partial class Shell : Window
         ResetPerformance();
         foreach (var option in new[]{Framework,Capability,RuntimeChoice}) option.SelectionChanged += (_,_) => GenerateGuide();
         GenerateGuide();
+        CopyGuide.Click += (_,_) => CopyPreview();
         SaveGuide.Click += (_,_) => Export(GuidePath,Guide.Text,Status);
         SaveReport.Click += (_,_) => Export(ReportPath,Report(),Status);
         ClearAll.Click += (_,_) => ClearSession();
@@ -126,6 +125,7 @@ public sealed partial class Shell : Window
         Go(0);
         if (Environment.GetCommandLineArgs().Contains("--smoke"))
         {
+            copyText = _ => false;
             Environment.ExitCode = 1;
             Nav.IsHitTestVisible = false;
             Nav.PreviewKeyDown += (_,e) => e.Handled=true;
@@ -236,6 +236,32 @@ public sealed partial class Shell : Window
         };
     }
 
+    Action? dismissClear;
+    void BindClear(Button start, StackPanel question, Button keep, Button confirm, Action clear, Control next)
+    {
+        AutomationProperties.SetHelpText(keep, ((TextBlock)question.Children[0]).Text);
+        void Dismiss()
+        {
+            question.Visibility = Visibility.Collapsed;
+            start.Visibility = Visibility.Visible;
+            dismissClear = null;
+        }
+        start.Click += (_,_) => {
+            dismissClear?.Invoke();
+            dismissClear = Dismiss;
+            start.Visibility = Visibility.Collapsed;
+            question.Visibility = Visibility.Visible;
+            keep.Focus(FocusState.Programmatic);
+        };
+        keep.Click += (_,_) => { Dismiss(); start.Focus(FocusState.Programmatic); };
+        confirm.Click += (_,_) => {
+            if (question.Visibility != Visibility.Visible) return;
+            Dismiss();
+            clear();
+            next.Focus(FocusState.Programmatic);
+        };
+    }
+
     void EnableModels() => Compare.IsEnabled = VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
 
     void SetBusy(bool running)
@@ -258,6 +284,7 @@ public sealed partial class Shell : Window
     async Task Run(string name, bool model, Func<CancellationToken,Task<Action>> execute, string? operation=null)
     {
         if (active != null || (model && Manual.IsOn)) return;
+        dismissClear?.Invoke();
         if (model && name!=Inventory) SelectModel(name);
         using var request = new CancellationTokenSource();
         active = request;
@@ -400,6 +427,7 @@ public sealed partial class Shell : Window
     }
     void AddSource(Source value)
     {
+        dismissClear?.Invoke();
         sources.Add(value with {Path=$"[{sources.Count+1}] {value.Name}"});
         SourceName.Text = string.Join("\n",sources.Select(s=>$"{s.Name}   ·   {s.Text.Length:N0} characters"));
         Citations.Text = "";
@@ -421,18 +449,19 @@ public sealed partial class Shell : Window
     }
     Task ImportFile()
     {
-        var path = Draft.Text.Trim();
+        var path = SourcePath.Text.Trim();
+        if (path.Length==0) { Status.Text="Enter a local file path first."; return Task.CompletedTask; }
         if (!CanAdd()) return Task.CompletedTask;
         return Run("File import",false,async token => {
             var file = await Task.Run(()=>Source.Read(path),token);
-            return () => { AddSource(file); Draft.Text = ""; };
+            return () => { AddSource(file); SourcePath.Text = ""; };
         });
     }
     void RemoveSource()
     {
         sources.Clear();
         SourceName.Text="No sources added yet.";
-        Draft.Text = Query.Text = Citations.Text = "";
+        SourcePath.Text = Draft.Text = Query.Text = Citations.Text = "";
         Status.Text = "Collection, draft and citations cleared.";
     }
     Task Search(bool model)
@@ -507,6 +536,7 @@ public sealed partial class Shell : Window
     }
     void ClearSession()
     {
+        dismissClear?.Invoke();
         discardActivity = true;
         selectedModel="";
         StorageModel.SelectedIndex=0;

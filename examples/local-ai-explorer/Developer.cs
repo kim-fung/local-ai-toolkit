@@ -2,11 +2,29 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace Desk;
 
 public sealed partial class Shell
 {
+    Func<string,bool> copyText = text => {
+        var data = new DataPackage();
+        data.SetText(text);
+        return Clipboard.SetContentWithOptions(data,new ClipboardContentOptions {
+            IsAllowedInHistory=false, IsRoamable=false
+        });
+    };
+
+    void CopyPreview()
+    {
+        if (!CopyGuide.IsEnabled || Guide.Text.Length==0) return;
+        bool copied;
+        try { copied=copyText(Guide.Text); }
+        catch (Exception) { copied=false; }
+        Status.Text=copied ? "Guide copied to the clipboard." : "Could not copy. Try again or save the guide.";
+    }
+
     static string Selected(ComboBox box) => (string)((ComboBoxItem)box.SelectedItem).Content;
 
     void GenerateGuide()
@@ -15,7 +33,7 @@ public sealed partial class Shell
         var goal = Selected(Capability);
         var runtime = Selected(RuntimeChoice);
         Guide.Text = "";
-        SaveGuide.IsEnabled = false;
+        CopyGuide.IsEnabled = SaveGuide.IsEnabled = false;
         if (framework is "Python" or "TypeScript" or "C++")
         {
             if (goal!="search" || runtime!="Built-in rules")
@@ -32,7 +50,7 @@ public sealed partial class Shell
             try
             {
                 Guide.Text=$"# {framework} / search / Built-in rules\n\nSave the code as {file} in an empty scratch directory. {commandLine}.\n\nExpect [A] Ferry at noon. Missing and blank queries must return No match. This is case-sensitive substring search. Preserve the notice ID when replacing the fixture with approved text.\n"+Excerpt(file,"preview");
-                SaveGuide.IsEnabled=true;
+                CopyGuide.IsEnabled=SaveGuide.IsEnabled=true;
             }
             catch (IOException) { RouteStatus.Text="Example missing. Rebuild Explorer from the trusted checkout."; }
             return;
@@ -116,7 +134,7 @@ public sealed partial class Shell
                 ## Starter excerpts (build-time snapshot; generate the complete project with the CLI)
 
                 """ + Excerpt(source) + Excerpt("test.ps1") + (test.Length==0 ? "" : Excerpt(test));
-            SaveGuide.IsEnabled = true;
+            CopyGuide.IsEnabled = SaveGuide.IsEnabled = true;
         }
         catch (IOException) { RouteStatus.Text = "Starter files missing. Rebuild Explorer from the trusted checkout."; }
 
