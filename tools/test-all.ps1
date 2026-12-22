@@ -41,6 +41,7 @@ try {
     Run-Script 'tools/test-docs.ps1'
     Run-Script 'tools/check-docs.ps1'
     Run-Script 'examples/deployment-preflight/test.ps1'
+    Run-Script 'examples/meeting-assistant/test.ps1' @('-ParserOnly')
     Run-Script 'examples/performance-lab/test.ps1'
     Run-Script 'examples/pretrained/test.ps1'
     Run-Script 'examples/pretrained/test-acquisition.ps1'

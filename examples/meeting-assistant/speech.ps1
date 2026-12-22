@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 if ($TranscribeSynthetic.IsPresent -eq $EvaluateSynthetic.IsPresent -or $args.Count) {
     throw 'Only -TranscribeSynthetic or -EvaluateSynthetic is accepted. No audio paths.'
 }
+. "$PSScriptRoot/segments.ps1"
 $corpus = [ordered]@{
     library = 'We agreed to open the library on Tuesday. I will send the schedule by Friday. Who will bring the books?'
     negation = 'Do not close the gate. We have not approved the change.'
@@ -44,18 +45,7 @@ function Invoke-SyntheticClip([string]$reference) {
         $diagnostics = $p.StandardError.ReadToEndAsync()
         if (!$p.WaitForExit(45000)) { $p.Kill($true); $p.WaitForExit(); throw 'Speech timed out' }
         if ($p.ExitCode) { throw 'Local transcription failed' }
-        $previous = ''
-        $lines = foreach ($line in ($text.Result -split '\r?\n')) {
-            if (!$line.Trim()) { continue }
-            if ($line -notmatch '^\[([0-9]{2}:[0-5][0-9]:[0-5][0-9])\.([0-9]{3}) --> ([0-9]{2}:[0-5][0-9]:[0-5][0-9]\.[0-9]{3})\]\s*(\S.*)$') {
-                throw 'Malformed timestamped output'
-            }
-            $stamp = "$($Matches[1]).$($Matches[2])"
-            if ($stamp -lt $previous -or $stamp -gt $Matches[3]) { throw 'Invalid segment order' }
-            $previous = $stamp
-            "[$($Matches[1])] $($Matches[4])"
-        }
-        if (!$lines) { throw 'Missing timestamped output' }
+        $lines = @(ConvertFrom-SpeechSegments $text.Result)
         [pscustomobject]@{ Voice = $voice; Lines = [string[]]$lines }
     } finally { $p.Dispose() }
 }

@@ -1,7 +1,20 @@
 #Requires -Version 7.0
-param([switch]$Actual, [switch]$SpeechOnly)
+param([switch]$Actual, [switch]$SpeechOnly, [switch]$ParserOnly)
 $ErrorActionPreference = 'Stop'
-if ($args.Count -or ($Actual -and $SpeechOnly)) { throw 'Choose -SpeechOnly or -Actual, without paths.' }
+if ($args.Count -or $PSBoundParameters.Count -gt 1) { throw 'Choose -ParserOnly, -SpeechOnly or -Actual, without paths.' }
+. "$PSScriptRoot/segments.ps1"
+$sample='[00:00:01.999 --> 00:00:02.001] One'
+$parsed=ConvertFrom-SpeechSegments "$sample`r`n$sample`n[00:00:02.050 --> 00:00:03.000] Two`n"
+if (($parsed -join '|') -cne '[00:00:01] One|[00:00:01] One|[00:00:02] Two') { throw 'Segment truncation or ordering changed' }
+foreach ($bad in '', '  ', 'no timestamp', '[00:60:00.000 --> 00:61:00.000] Bad',
+    '[00:00:01.001 --> 00:00:01.000] Reversed', "$sample`n[00:00:01.998 --> 00:00:02.000] Earlier", "$sample`ninvalid") {
+    $emitted=$false
+    try { ConvertFrom-SpeechSegments $bad | ForEach-Object { $emitted=$true }; throw 'Accepted malformed response' }
+    catch {
+        if ($emitted -or $_.Exception.Message -cnotin 'Missing timestamped output','Malformed timestamped output','Invalid segment order') { throw }
+    }
+}
+if ($ParserOnly) { 'PASS: speech segment order, repeated stamps, truncation and malformed response rejection'; return }
 
 function Get-Words([string]$text) {
     $text.ToLowerInvariant() -split '[^a-z0-9]+' | Where-Object { $_ }
@@ -57,6 +70,7 @@ if ($SpeechOnly) {
         $cache = (New-Item -ItemType Directory -Path "$root/.local").FullName
         $scriptPath = Join-Path $root 'speech.ps1'
         Copy-Item -LiteralPath "$PSScriptRoot/speech.ps1" -Destination $scriptPath
+        Copy-Item -LiteralPath "$PSScriptRoot/segments.ps1" -Destination $root
         [IO.File]::WriteAllBytes("$cache/whisper.zip", [byte[]]::new(3832432))
         try { & $scriptPath -EvaluateSynthetic; throw 'Accepted wrong runtime digest' }
         catch { if ($_.Exception.Message -ne 'Invalid asset: whisper.zip') { throw } }
