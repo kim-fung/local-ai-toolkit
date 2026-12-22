@@ -1,36 +1,50 @@
 # Windows Local AI
 
-Build offline search, chat, OCR, image descriptions and transcription into Windows apps with your coding agent. Keep your existing framework and runtime, or compare Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime and other [local providers](docs/providers.md).
+Add offline search to your Windows app without changing frameworks. Start with keywords, then try a local model for search by meaning. The examples also cover chat, OCR, image descriptions and transcription.
 
 **0.49.0-preview.1 · Preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
-## Choose a starting point
+## Try offline search without a model
 
-| I want to… | Start here |
-|---|---|
-| Get help from a coding agent | [Try one skill](#try-it-in-a-project). No model required. |
-| Add a feature to an existing app | [Preview an integration](#extend-an-existing-app) before changing files. |
-| Start a new project | [Generate a WinUI 3, .NET or Electron starter](docs/starters.md). |
-| See what runs on this PC | [Explore the native workbench](#explore-the-apps) with optional cached models. |
-| Check whether a model fits offline | [Compare storage, workspace and peak memory](examples/deployment-preflight/README.md). |
-| Check an existing model file | [Verify a pinned local graph](docs/cli.md) without loading it. |
-| Diagnose a hardware claim | [Distinguish device inventory from execution evidence](docs/platform-32.md). |
+Open **PowerShell 7.4+ on Windows** at the root of a trusted checkout. You don't need a separate SDK, network connection or app project.
 
-For a first result in **PowerShell 7.4+ on Windows**, run this in the trusted checkout:
+**Preview** the test without compiling or running the adapter:
 
 ```powershell
-./winai setup
-./winai readiness --demo
 ./winai demo
-# After reviewing the source and approving execution:
+```
+
+**Run** only after reviewing the [C# adapter](src/SearchAdapter/LocalSearch.cs). This compiles it in memory and searches three fictional notices:
+
+```powershell
 ./winai demo --run-local
 ```
 
-`setup` prints the steps, `readiness --demo` checks for the source, and `demo` previews the test. The last command runs the C# keyword adapter on three fictional notices. Expect a garage charging notice with a citation, then no match for a swimming pool. It needs no model, network or project access. Add `--json` to the readiness or demo commands for automation. Only the executed demo can report `verified: true`. Run `./winai` for the guided menu.
+**Expected first two lines:**
 
-**Next:** `./winai new search --framework electron` previews an Electron app without writing files. For a real local encoder, see [MiniLM search](examples/node-semantic/README.md) and its separate asset requirements. A relevant passage can still miss the answer; check the evidence before displaying a claim.
+```text
+garage charging: Charging is available in the garage. [notice 2]
+swimming pool: No matching notice.
+```
+
+The second result is intentional: no notice contains both keywords. This tests keyword lookup, not model inference.
+
+Check for missing source with `./winai readiness --demo`. For automation, add `--json` to the demo command. Only a successful run reports `"verified":true`. See the [CLI reference](docs/cli.md) for exit codes.
+
+## Choose a starting point
+
+| Use | Start here |
+|---|---|
+| Coding agent | [Try the skill in your project](#try-it-in-a-project) to plan a feature before editing. |
+| CLI | [Preview changes to an existing app](#extend-an-existing-app) or [start a WinUI 3, .NET or Electron project](docs/starters.md). |
+| Reusable source libraries | [Reference the source directly](docs/components.md) to rank passages and check evidence in your own code. |
+| WinUI 3 app | [Build Local AI Explorer](#explore-the-apps) to inspect search results and their sources. |
+
+For semantic search, see [MiniLM search](examples/node-semantic/README.md) and its separate asset requirements. A relevant passage can still miss the answer; check the evidence before displaying a claim.
 
 ## Verify a model you already have
+
+Compare [local providers](docs/providers.md), [estimate storage and memory needs](examples/deployment-preflight/README.md) or [distinguish device inventory from execution evidence](docs/platform-32.md).
 
 ```powershell
 ./winai models list --json
@@ -41,6 +55,8 @@ For a first result in **PowerShell 7.4+ on Windows**, run this in the trusted ch
 Listing shows expected files. Verification reads the selected file and compares its length and SHA-256. A matching graph still needs its companion files, a compatible runtime and a successful test on your target. No model is downloaded. See the [catalog](docs/catalog.md) and [offline gallery](site/index.html).
 
 ## Try it in a project
+
+Local app inference does not guarantee local agent processing. Review your coding agent's data policies and provider settings. Use synthetic examples and avoid private files in trials.
 
 Copy the entire [windows-local-ai folder](plugins/windows-local-ai/skills/windows-local-ai) into your host's project skill directory, including its scripts and references. For a managed copy, replace the path below and choose `OpenCode`, `Copilot`, `Claude` or `Codex`:
 
@@ -71,9 +87,7 @@ For new apps, preview `./winai new knowledge --framework winui`, `./winai new ch
 
 ![Local AI Explorer showing an offline field-log example](site/explorer.png)
 
-After [building Local AI Explorer](examples/local-ai-explorer/README.md), open it with `./winai examples run explorer --run-local`. Compare results, inspect sources and use **Developer** to preview starter code. Model actions require separate choices. See [tutorials](docs/tutorials.md) and [performance dashboard](examples/performance-dashboard/index.html) for limitations.
-
-The coding agent has its own data policies. Local app inference does not guarantee local agent processing. Use synthetic examples, review provider settings and avoid private files in trials.
+[Build Local AI Explorer](examples/local-ai-explorer/README.md) with the required local package feed, then open it with `./winai examples run explorer --run-local`. Choose **Home → Explore the log → Find keywords** to find the ferry time without a model. Use **Developer** to preview starter code. Model actions require separate choices. See [tutorials](docs/tutorials.md) and [performance dashboard](examples/performance-dashboard/index.html) for limitations.
 
 ## License
 
