@@ -1,6 +1,6 @@
 # Local AI integration and verification cookbook
 
-Choose a [workload](workloads.md), then follow the recipe for the process that will run it. **All nine installed-host recipes are untested here.** Primary references reviewed 2026-12-21. Check the app's pinned versions, model rights and deployment target before adopting a recipe. Names such as `describe` and `cancel` below are proposed app operations.
+Choose a [workload](workloads.md) and [deployment path](providers.md), then follow the recipe for the process that will run it. **These installed-host recipes are untested here.** Primary references reviewed 2026-12-21. Check the app's pinned versions, model rights and deployment target before adopting a recipe. Names such as `describe` and `cancel` below are proposed app operations.
 
 ## Reproduce a late result
 
@@ -30,6 +30,12 @@ Choose a [workload](workloads.md), then follow the recipe for the process that w
 
 **Check:** Inspect the Windows release for the required native binaries. Launch a second supported target without them. Navigate away and back during a request; verify that an unavailable provider leaves the original description editable and reopening starts a fresh request.
 
+## .NET console
+
+**Summarize notes from standard input.** Put the [notes adapter](../examples/foundry-local-notes/README.md) behind a command-scoped cancellation token. For embedded Foundry Local, check that the deployed account can read the approved model cache before consuming sensitive input. Keep progress on standard error. Buffer the summary until successful completion if another command will parse standard output.
+
+**Check:** Pipe synthetic notes into the published executable. Interrupt after the first partial result. Expect a nonzero exit, no completed summary and no prompt text in diagnostics. Repeat under a fresh account with no cache; report the missing prerequisite without initiating acquisition.
+
 ## Electron
 
 **Suggest alt text.** Expose `describe(assetId, requestId)` and `cancel(requestId)` through preload. In main, [validate the sending frame](https://www.electronjs.org/docs/latest/tutorial/security) and check asset and request ownership on every call. Run inference in a worker. Revoke jobs on navigation or destruction. The [image service example](../examples/electron-image-service/README.md) exercises simulated IPC.
@@ -45,6 +51,10 @@ Choose a [workload](workloads.md), then follow the recipe for the process that w
 **Transcribe a clip.** Put `transcribe` and `cancel` behind a Dart service and a Windows plugin [method channel](https://docs.flutter.dev/platform-integration/platform-channels). Run decoding on a worker and invoke channels back to Dart on the platform thread. On disposal, cancel by ID and ignore subsequent partials. Settle each pending call once while the engine is attached.
 
 **Check:** Launch the distributed Windows bundle with its plugin and model assets. Test a build without plugin registration: report transcription unavailable and retain playback. Reopen a clip during processing and verify partials arrive only for the new request.
+
+## Node.js
+
+**Stream a draft from a local service.** Keep endpoint selection in the trusted process. For an existing Ollama or LM Studio service, map the configured model to a verified local artifact. Normalize the chosen protocol's stream into draft fragments, completion and failure. Give each request its own cancellation handle and leave the shared server running.
 
 ## Python
 

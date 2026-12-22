@@ -1,6 +1,18 @@
 # Find the right local AI workflow
 
-Use these prompts in a project you own. Add “advice only” for a recommendation without edits. The suggested checks are examples of evidence to request. They are not device or framework certifications.
+Use these prompts in a project you own. Add “advice only” for a recommendation without edits. Use synthetic examples and specify whether the app must work on a disconnected first launch. The [provider guide](providers.md) covers same-PC processing, deployment and missing dependencies. The checks below are proposed tests.
+
+## Start with a constraint
+
+| Situation | Example request |
+|---|---|
+| A field must match exactly | “Find `0042` in exported records. Compare exact lookup with semantic search. Keep leading zeros and explain any need for a model.” |
+| An existing app already works offline | “Keep our local OCR engine and compare its language coverage with Windows AI APIs. What happens if a pack is missing?” |
+| A classifier ships to managed PCs | “Compare Windows ML and standalone ONNX Runtime for our ONNX graph. List what the offline image needs and how to tell where each operation ran.” |
+| The app owns generation | “Compare a Foundry Local model variant with our llama.cpp/GGUF build for summarizing case notes. Include update ownership, cache location and memory checks.” |
+| A developer already runs a server | “Use the existing Ollama or LM Studio endpoint only if inference stays on this PC. Plan for a stopped service or missing model. Leave settings unchanged.” |
+
+## Define a useful result
 
 | Outcome | Ask the coding agent | What to check before accepting |
 |---|---|---|
