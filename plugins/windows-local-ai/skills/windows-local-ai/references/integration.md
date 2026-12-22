@@ -4,7 +4,9 @@ Read the relevant path only. Sources checked 2026-12-21. Verify the selected rel
 
 ## Establish a safe change
 
-Find the feature call site and follow it through registration, feature flags, workers and tests. Inspect package locks, SDK pins, OS targets, build scripts and distribution format. For a new project choose the smallest stack consistent with the audience and delivery model. Capture existing working behavior before changing dependencies.
+Trace the feature through registration, flags, workers and tests. Check locks, SDK pins, OS targets, builds and packaging. Capture baseline behavior.
+
+**New project:** confirm stack and destination. Scaffold in an empty directory without implicit restore. Start with one runnable action, a provider interface, a deterministic fake and tests for success, cancellation and missing assets. Document build and run steps. Keep models and private inputs outside source control. Add real inference separately.
 
 1. Keep the existing service boundary. Pin only the required SDK, native payload, model, processor and labels. Use the project's existing dependency manager and lockfile conventions. Review the resulting dependency diff and native files in a **packaged** build on each architecture. Avoid mixing runtime generations.
 2. Record source, revision, integrity, storage, license, update and rollback policy. Ask before downloading; disclose size and whether setup requires connectivity. Stage into temporary storage, verify before activation, retain a valid previous revision where permitted. Support progress, interrupted transfer and explicit repair. Never accept terms for the user.

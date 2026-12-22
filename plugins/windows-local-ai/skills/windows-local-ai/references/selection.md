@@ -20,6 +20,10 @@ Before requesting an acquisition, check that the intended app has a runnable bin
 
 For a pretrained model distinguish three budgets: cumulative downloads, peak disk during staging and rollback, and peak memory under load. Count all sidecars, attempted transfers and separate runtime or provider requirements. A small graph may reference much larger external weights. Report what is missing before requesting approval. A cached model is a lead: verify revision, binding, processor, rights and access before proposing reuse. Never start a service or run a potentially provisioning catalog command as inventory.
 
+For offline staging, calculate peak additional bytes per volume. Include any coexisting archive, unpacked assets, temporary copies, scratch and new rollback copies. Combine peaks that overlap on the same drive. With the incumbent already installed, 640 MiB staged plus 128 MiB scratch against 700 MiB free is 68 MiB short. Hold the update; don't delete recovery assets. Verify staged files against trusted pins before activation.
+
+Local model access does not authorize reading user files. Use only approved inputs. Trace prompts, attachments, embeddings, generated text and tool arguments through helpers, logs, caches, backups and sync. Scope retention and deletion per user. Treat model output as untrusted; validate actions independently. Test denied access with synthetic data.
+
 Check for answers in the active project before asking. Ask the first unresolved question that changes the route and explain its effect. Skip questions that affect only later tuning.
 
 | Developer says | Find first | Ask only if still unclear |

@@ -31,7 +31,7 @@ Trace a defect to the first diverging step. Compare one known input at the appli
 Count calls as well as outputs. A successful answer can conceal a prohibited attempt. With test doubles, assert zero remote calls under local-only policy, zero downloads on normal startup and zero CPU retries if acceleration is mandatory. Withhold claims about real egress or device placement until independently observed.
 
 - Unavailable API, missing language, unsupported hardware or identity: distinguish each cause and preserve input. Recheck readiness; use at most one previously qualified equivalent local alternative if allowed. Required NPU means no CPU substitute. Otherwise offer an actionable unavailable state and leave the rest of the app usable.
-- Missing or corrupt assets: reject unsafe revisions, use a permitted known-good copy or offer explicit repair. Never loop downloads. Test clean disconnected launch, interrupted provisioning, offline restart after setup and eviction independently.
+- Missing or corrupt assets: reject unsafe revisions, use a permitted known-good copy or offer explicit repair. Never loop downloads. Test disconnected first launch, offline restart, the full required disconnected interval, interrupted provisioning and eviction independently.
 - Memory or initialization failure: release idle resources, bound concurrency and retry only within policy. Never silently truncate required content or switch to a lower quality tier. Verify recovery after repair.
 - Cancellation, invalid input, empty valid output or policy denial: do not retry through another provider. Check rapid selection changes, UI focus, repeated requests and late responses. Do not overwrite previous clipboard content automatically.
 - Sensitive results: check clipboard history, cross-device sync, exports and synced folders before enabling copy. For a strict local boundary, require effective [history and sync exclusions](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats) or keep the text in-app and explain why. Test with synthetic data only.
@@ -45,6 +45,8 @@ Before changing a provider, capture the old configuration, runtime, model, token
 Stop new work, drain or cancel in-flight requests and fence late responses. Reconcile any possible tool effects against durable records. Restore the compatible revision and route together, without restoring old permissions. Run the installed build against a synthetic known answer, a denied request and an offline restart. Record any unresolved effects and the exact condition for trying the candidate again.
 
 ## Choose an oracle outside the implementation
+
+Freeze a supported question and a near miss: “proposed Friday” cannot answer “Which date was approved?” Require no answer and no fabricated citation. Change only “proposed” to “approved”; require Friday with the matching passage. Score false answers and missed positives separately. Empty, truncated or failed generation is not abstention.
 
 For a grounded answer, log only authorized evidence. Compare each claim against the exact retrieved revision and passage. Verify the cited ID was available to this reader at retrieval and display. Reject invented citations, unsupported numbers, omitted negations, stale permissions and conflicting sources. Require an explicit no-answer state when support is insufficient. Test a second turn that changes the topic or withdraws access. Check cached answers, snippets and conversation history for leaks. A citation's existence does not establish entailment.
 

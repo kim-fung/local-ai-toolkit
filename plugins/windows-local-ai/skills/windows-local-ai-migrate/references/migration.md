@@ -48,6 +48,8 @@ For example, let a test calendar record a create operation, then drop its reply.
 
 Agree on quality floors and tolerances before timing. Freeze workload, output budget, decoding, hardware, power state, concurrency and cache state. Alternate runs, distinguish cold acquisition, load and first result from warm end-to-end latency, and include copies, queuing and switching. Report sample counts, failures, first-token delay, throughput with tokenization differences noted, median and tail latency where supported, peak memory and disk. Repeat quality checks after quantization or model changes. Don't infer a percentile guarantee from a small sample or average away an unsupported fleet group.
 
+For disconnected deployments, show headroom per volume with the incumbent retained. Include staging, unpacking, scratch and any additional rollback copies at peak. Example: 520 MB needed against 500 MB free is 20 MB short. Hold rollout. Verify unpacked digests against trusted pins. Simulate interrupted activation in an approved disposable environment and prove recovery. Test disconnected first launch, restart and the full offline interval. Compare paired cases: one newly wrong quantity can trigger rollback even when total errors tie.
+
 **Scope check:** “Show whether this classifier uses the GPU” needs placement evidence, not this migration. “Sort image filenames” needs neither inference nor provider changes.
 
 ## Primary sources checked 2026-12-21

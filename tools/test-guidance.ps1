@@ -20,6 +20,13 @@ $assertions = @{
     '../windows-local-ai-verify/references/verification.md' = @('1.27','38 assigned','missing exporter','stop only that capture','opaque')
 }
 $assertions['references/integration.md'] += @('stalled open','Dispose late handles','resource cap','old failure evict')
+$assertions['SKILL.md'] += @('rollback trigger.{0,60}one new wrong quantity','prompts, embeddings, history and diagnostics','Project scaffolding')
+$assertions['references/integration.md'] += @('empty directory without implicit restore','deterministic fake','outside source control')
+$assertions['references/selection.md'] += @('per volume','128 MiB scratch.{0,50}68 MiB short','does not authorize reading user files','model output as untrusted')
+$assertions['references/proof.md'] += @('disconnected first launch','total errors stay flat','no answer and no fabricated citation','not abstention')
+$assertions['../windows-local-ai-migrate/SKILL.md'] += @('one new critical error stops rollout','staging scratch')
+$assertions['../windows-local-ai-migrate/references/migration.md'] += @('20 MB short','unpacked digests','disconnected first launch, restart')
+$assertions['../windows-local-ai-verify/references/verification.md'] += @('explicit no-answer','authorized revision and span','unsupported answers and missed positives')
 $missing = foreach ($name in $assertions.Keys) {
     $s = Get-Content -LiteralPath (Join-Path $root $name) -Raw
     foreach ($pattern in $assertions[$name]) {
