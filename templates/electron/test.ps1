@@ -14,3 +14,5 @@ try {
 } finally {
     $env:WINAI_MODEL, $env:WINAI_ELECTRON = $savedModel, $savedApp
 }
+# The deliberately refused request above is a successful test.
+exit 0

@@ -20,3 +20,5 @@ if ([IO.File]::ReadAllText("$PSScriptRoot/capability.txt").Trim() -eq 'search') 
     if (!$LASTEXITCODE -or !($blank -match 'Enter some text')) { throw 'Expected blank search rejection' }
     'PASS: search queries and blank input'
 }
+# Do not propagate the expected negative fixture's status to the calling shell.
+exit 0

@@ -26,15 +26,18 @@ try {
         try {
             Invoke-Checked './winai.ps1' $build
             Invoke-Checked './winai.ps1' @('run','--run-local','--smoke')
-            if ($case -eq 'dotnet search') {
-                Invoke-Checked './test.ps1' @()
-            } elseif ($goal -eq 'search') {
+            if ($goal -eq 'search' -and $framework -in 'dotnet','electron') {
+                # A fresh pwsh process masks a stale LASTEXITCODE from a child script.
+                & './test.ps1'
+                if ($LASTEXITCODE -ne 0) { throw "Unexpected direct test exit for $case" }
+            }
+            if ($goal -eq 'search' -and $framework -ne 'dotnet') {
                 # Even a regressed console launcher must not reach a live service.
                 $env:WINAI_MODEL='fixture:cloud'
                 $refusal=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
                 if ($LASTEXITCODE -ne 2 -or !($refusal -match 'Local inference unavailable for search')) { throw "Expected $framework search refusal" }
                 $env:WINAI_MODEL=''
-            } elseif ($framework -eq 'dotnet') {
+            } elseif ($case -eq 'dotnet vision') {
                 $env:WINAI_MODEL='fixture:remote'
                 $sample=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
                 if ($LASTEXITCODE -ne 2 -or !($sample -match 'Sample .*no inference')) { throw 'Live inference failure reported as success' }
