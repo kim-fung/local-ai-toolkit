@@ -19,6 +19,7 @@ $assertions = @{
     '../windows-local-ai-migrate/SKILL.md' = @('stop before loading recipes')
     '../windows-local-ai-verify/references/verification.md' = @('1.27','38 assigned','missing exporter','stop only that capture','opaque')
 }
+$assertions['references/integration.md'] += @('stalled open','Dispose late handles','resource cap','old failure evict')
 $missing = foreach ($name in $assertions.Keys) {
     $s = Get-Content -LiteralPath (Join-Path $root $name) -Raw
     foreach ($pattern in $assertions[$name]) {
