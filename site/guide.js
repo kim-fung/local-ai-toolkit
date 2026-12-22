@@ -1,12 +1,22 @@
 'use strict';
 const field = id => document.getElementById(id);
 const hosts = [['.opencode','OpenCode'],['.github','Copilot'],['.claude','Claude'],['.agents','Codex']];
+const checks = [
+  field('host-check').textContent,
+  'In GitHub Copilot CLI, inspect /skills list and request windows-local-ai from this project.',
+  'In Claude Code, inspect /skills and try /windows-local-ai for the standalone copy.',
+  'In Codex, check /skills from this project and try $windows-local-ai.'
+];
 const goals = [
   'Search authorized documents. Start with keyword search, cite supporting passages and abstain when evidence is missing. Test revocation.',
-  'Draft summaries locally. Keep manual review and check names, quantities and negations.',
+  'Draft chat replies or summaries locally. Keep manual review and check names, quantities and negations.',
   'Extract text from images. Verify required languages and exact numbers. Keep manual entry available.',
   'Describe a scene in a sentence. Test relationships, omissions and invented objects. Keep manual descriptions available.',
-  'Diagnose actual device placement. Separate availability from execution, check CPU fallback and report unknowns. Do not start tracing.'
+  'Diagnose actual device placement. Separate availability from execution, check CPU fallback and report unknowns. Do not start tracing.',
+  'Classify images locally. Check preprocessing, labels and uncertain results. Keep manual tagging available.',
+  'Plan an offline model update. Verify the asset and index versions and show how to recover after an interrupted update without restoring revoked access.',
+  'Evaluate answer quality with synthetic examples. Include unsupported questions and score missing evidence separately from incorrect answers.',
+  'Transcribe a synthetic audio clip locally. Check language support, cancellation and retention. Keep playback available and do not access the microphone.'
 ];
 const answer = field('answer');
 const statusLine = field('status');
@@ -37,9 +47,11 @@ field('clear-models').addEventListener('click', () => {
 compareModels();
 field('model-tools').hidden = false;
 
-for (const block of document.querySelectorAll('pre:not(#path)')) {
+for (const [index, block] of document.querySelectorAll('pre:not(#path)').entries()) {
   const button = document.createElement('button');
   button.textContent = block.textContent.includes('\n') ? 'Copy commands' : 'Copy command';
+  block.id ||= `command-${index}`;
+  button.setAttribute('aria-describedby', block.id);
   const message = document.createElement('span');
   message.setAttribute('role', 'status');
   const actions = document.createElement('div');
@@ -61,17 +73,20 @@ for (const block of document.querySelectorAll('pre:not(#path)')) {
 }
 function updateHost() {
   const [folder,host] = hosts[field('host').selectedIndex];
+  field('host-check').textContent = checks[field('host').selectedIndex];
   field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
   field('command').textContent = `./winai install -HostName ${host} -Project 'C:\\work\\MyApp'`;
   field('command').nextElementSibling.querySelector('span').textContent = '';
 }
 function updatePrompt() {
   const provider = field('runtime').value;
+  const goal = field('goal').selectedIndex;
+  for (const [index, example] of Array.from(field('practice').children).entries()) example.hidden = index !== goal;
   answer.textContent = [
-    'Use windows-local-ai for my Windows app.', goals[field('goal').selectedIndex],
+    'Use windows-local-ai for my Windows app.', goals[goal],
     provider ? `Keep ${provider}. If it cannot meet the requirements, explain the gap and stop before switching.` : 'Compare a suitable approach with a credible alternative. Preserve working integrations.',
     field('cold').checked ? 'First launch must work offline.' : 'Separate approved setup from disconnected use.',
-    'Keep data on this PC. Give me a test plan. Advice only: no edits, downloads, service changes or live tests.'
+    'Keep data on this PC. Give me a synthetic test with an expected result, a fallback and what remains unverified. Advice only: no edits, downloads, service changes or live tests.'
   ].join(' ');
   statusLine.textContent = '';
 }
@@ -92,6 +107,7 @@ field('copy').addEventListener('click', async () => {
 });
 updateHost();
 updatePrompt();
+for (const id of ['agent-picker','prompt-options','copy']) field(id).hidden = false;
 
 // Index only the local guide, including the text inside closed disclosures.
 const query = field('query');
@@ -129,7 +145,13 @@ field('reset').addEventListener('click', () => {
 // A filtered-out destination must still be reachable via links and browser history.
 function revealTopic(hash) {
   const target = field(hash.slice(1));
-  if (target?.parentElement === field('entries') && target.hidden) {
+  const workflow = target?.closest('#workflows > section');
+  if (workflow?.hidden) {
+    field('journey').value = workflow.id;
+    chooseWorkflow();
+    target.scrollIntoView();
+  }
+  if (target?.parentElement === field('entries') && (query.value || topic.value)) {
     query.value = topic.value = '';
     filterGuide();
     target.scrollIntoView();

@@ -20,7 +20,7 @@
 <main id="main">
   <div class="hero"><div class="wrap intro">
     <div><h1>Build local AI<br>into your <span>Windows app.</span></h1>
-      <p>Give your coding agent a concrete task, from searching private documents to reading receipts. Choose a runtime and test what stays on the PC.</p>
+      <p>Ask your coding agent to plan private search, read a receipt or draft a reply. Start with a prompt and a test case. No model required.</p>
       <div class="actions"><a class="button" href="#start">Get started <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a></div>
     </div>
     <figure><svg viewBox="0 0 480 390" role="img" aria-labelledby="schematic">
@@ -50,22 +50,26 @@
   <section class="wrap spread" id="start">
     <div><h2>Where are you starting?</h2>
       <div hidden id="chooser"><label for="journey">Choose a workflow</label>
-        <select id="journey"><option value="existing">Add AI to my app</option><option value="new-app">Create a WinUI project</option><option value="explore">Try Local AI Explorer</option></select>
+        <select id="journey" aria-controls="workflows"><option value="existing">Add AI to my app</option><option value="new-app">Create a WinUI project</option><option value="explore">Try Local AI Explorer</option><option value="integration">Plan search in .NET or Node.js</option></select>
       </div>
       <p>Use a trusted checkout. This page only prepares text. Run commands yourself in PowerShell 7 from the checkout root.</p>
+      <p><a href="#integration">Preview .NET or Node.js search</a>, <a href="#tutorials">start with your framework</a> or <a href="#routes">compare runtimes</a>.</p>
       <a href="../docs/tutorials.md">Open the tutorial index</a>
     </div>
     <div id="workflows">
-    <section id="existing"><h3>Start with one skill</h3><p>You can ask for advice without a model or inference runtime.</p><label for="host">Your coding agent</label>
+    <section id="existing"><h3>Start with one skill</h3><p>Already installed? <a href="#activation">Check activation</a> before sending project details.</p><div id="agent-picker" hidden><label for="host">Your coding agent</label>
       <select id="host"><option>OpenCode</option><option>GitHub Copilot CLI</option><option>Claude Code</option><option>Codex</option></select>
-      <p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder into your project. Check that the entry ends up here:</p>
+      </div><p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder into your project. Check that the entry ends up here:</p>
+      <noscript>OpenCode example below. For other agents, see the <a href="../docs/host-routes.md">host paths</a>.</noscript>
       <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
       <p>Keep the references and scripts together. Check the active path, avoid duplicate copies and open a fresh conversation. To uninstall a manual copy, preserve any edits and remove only that folder.</p>
       <details><summary>Prefer a managed install on Windows?</summary><p>Preview in PowerShell 7 from the checkout. Change the example path first.</p>
         <pre id="command">./winai install -HostName OpenCode -Project 'C:\work\MyApp'</pre>
         <p>Review the destination, then repeat with <code>-Apply</code> to install. Remove <code>-Apply</code> before replacing <code>install</code> with <code>doctor</code> to verify or <code>uninstall</code> to preview removal. The manager retains private history in <code>.windows-local-ai/</code>. Keep it out of source control.</p>
       </details>
-      <p><a href="../docs/host-routes.md">Check skill paths for other hosts</a></p>
+      <h3 id="activation">Check activation</h3>
+      <p id="host-check" aria-live="polite">In OpenCode, check skill permissions and request windows-local-ai by name.</p>
+      <p>Confirm the agent reads the project copy of <code>SKILL.md</code>. A listing alone doesn't prove activation. If the path differs, <a href="../docs/host-routes.md">check host paths and duplicate copies</a> before continuing.</p>
       <a href="#prompt">Write your first request</a>
     </section>
     <section id="new-app"><h3>Preview a knowledge app</h3>
@@ -81,21 +85,46 @@
         <p>Stop if required packages are missing. For a native smoke test instead of an interactive session, append <code>--smoke</code> to the run command. A successful launch does not check answer quality.</p>
       </details>
     </section>
-    <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don’t need to import a file.</p><p>No desktop build? Try the <a href="#verify">synthetic search test</a> with Node instead.</p></section>
+    <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don't need to import a file.</p><p>No desktop build? Try the <a href="#verify">synthetic search test</a> with Node instead.</p></section>
+    <section id="integration"><h3>Preview search in an existing app</h3>
+      <p>Replace <code>PATH</code> with a quoted path to a trusted local project folder outside the toolkit. Only proceed if you approve checking root filenames and reading the selected manifest. The commands don't read your source code.</p>
+      <pre>./winai analyze --project PATH --inspect-project</pre>
+      <p>Check the detected stack. If it's wrong, stop and verify the project path. Otherwise, request a search plan.</p>
+      <pre>./winai plan search --project PATH --inspect-project</pre>
+      <p>If the plan says “Advice only”, try the sibling project below. For a supported .NET or Node.js project, preview the keyword search adapter without writing files:</p>
+      <pre>./winai add search --project PATH --integrate --plan</pre>
+      <details><summary>Apply a reviewed plan</summary><p>Save your work and review the proposed file. Only if you approve the change, replace <code>--plan</code> with <code>--apply --expected-plan ID</code>, using the ID from that preview. If the plan changes, preview again and review the differences.</p><p>Apply adds the adapter under <code>WinAiSearch/</code>. You still need to connect your search action to the C# or JavaScript function named in the plan and <a href="#verify">test the result</a>.</p></details>
+      <details><summary>Keep the original project untouched</summary><p>Preview a separate .NET project beside your app. Add <code>--apply</code> only to create the reviewed sibling.</p>
+        <pre>./winai add search --framework dotnet --project PATH</pre></details>
+    </section>
     </div>
   </section>
 
   <section class="builder" id="prompt"><div class="wrap spread">
-    <div><h2>Build a first prompt</h2><p>Pick the outcome and any existing technology. The prompt asks for advice before changes.</p>
+    <div><h2>Build a first prompt</h2><p>Choose a task. Keep your runtime if it works, or ask for a comparison.</p>
+      <div hidden id="prompt-options">
       <label for="goal">What are you building?</label>
-      <select id="goal"><option>Search with sources</option><option>Chat or summaries</option><option>Read text in images</option><option>Image descriptions</option><option>Check acceleration</option></select>
+      <select id="goal"><option>Search with sources</option><option>Chat or summaries</option><option>Read text in images</option><option>Image descriptions</option><option>Check acceleration</option><option>Classify images</option><option>Update a model offline</option><option>Test answer quality</option><option>Transcribe speech</option></select>
       <label for="runtime">Existing runtime</label>
       <select id="runtime"><option value="">Help me choose</option><option>Windows ML</option><option>Foundry Local</option><option>Windows AI APIs</option><option>ONNX Runtime</option><option>Ollama</option><option>llama.cpp</option><option>LM Studio</option><option>My existing integration</option></select>
       <label class="check"><input type="checkbox" id="cold" checked> First launch must work offline</label>
+      </div>
+      <div id="practice">
+        <p><a href="../examples/local-search/README.md">Search synthetic notices</a> and check what disappears after access changes.</p>
+        <p><a href="../examples/private-notes/README.md">Review a draft</a> for missing decisions and invented details.</p>
+        <p><a href="../examples/receipt-review/README.md">Correct a receipt</a> before exporting the total.</p>
+        <p><a href="../examples/local-caption/README.md">Check a caption</a> against a drawing of a clock.</p>
+        <p><a href="../examples/performance-lab/README.md">Read timing results</a> without inferring which processor ran the model.</p>
+        <p><a href="../examples/vision-robustness/README.md">Challenge a classifier</a> by hiding part of an object.</p>
+        <p><a href="../examples/model-lifecycle/README.md">Recover an interrupted update</a> and check the index still matches.</p>
+      <p><a href="../examples/performance-dashboard/index.html">Compare measured retrieval performance</a> at matching input lengths. The recorded timings describe one test machine.</p>
+        <p><a href="../docs/frameworks.md">Read the Flutter transcription recipe</a> and check that switching clips cancels stale text.</p>
+      </div>
     </div>
     <div class="sample"><h3>Ask your agent</h3>
       <div id="answer" aria-live="polite" tabindex="0">Use windows-local-ai. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</div>
-      <button type="button" id="copy">Copy prompt</button><span role="status" id="status"></span>
+      <button type="button" id="copy" hidden>Copy prompt</button><span role="status" id="status"></span>
+      <p>Paste this into a fresh agent conversation. Look for a concrete test, a fallback and a clear statement of what remains unverified.</p>
     </div>
   </div></section>
 
@@ -118,6 +147,7 @@
     </div>
   </section>
   <section class="wrap spread" id="routes"><div><h2>Choose a runtime</h2><p>Keep a working setup when it fits. Each approach changes who owns the model, updates and offline setup.</p>
+    <p>Try a <a href="../examples/windows-ml-smoke/README.md">Windows ML prediction</a>, <a href="../examples/foundry-local-notes/README.md">Foundry Local note draft</a> or <a href="../examples/windows-ai-operations/README.md">Windows AI caption</a>. For portable apps, compare <a href="../examples/pretrained/README.md">ONNX inference</a> with <a href="../examples/local-chat/README.md">local chat adapters</a>.</p>
     <figure class="flow"><figcaption>Embedded inference</figcaption><ol><li>App</li><li>Runtime</li><li>Model</li></ol></figure>
     <figure class="flow"><figcaption>Local service</figcaption><ol><li>App</li><li>Loopback</li><li>Service + model</li></ol></figure>
     <p>In the second design, check the separate process for remote forwarding.</p></div>
@@ -146,7 +176,8 @@
   <section class="builder" id="gallery">
     <div class="wrap spread" id="explorer">
       <div><h2>Local AI Explorer</h2><p>Try search, chat and vision in one WinUI app. Start with a field log and check the result against the original line.</p>
-        <a href="../examples/local-ai-explorer/README.md">Review build instructions and model requirements</a></div>
+        <p><a href="../examples/local-ai-explorer/README.md">Review build instructions and model requirements</a></p>
+        <figure class="capture"><a href="explorer.png"><img src="explorer.png" alt="Enlarge Explorer Home showing Explore the log, Chat and Vision before any runs." width="1084" height="771"></a><figcaption>WinUI 3 · Synthetic field log · No runs yet</figcaption></figure></div>
       <div><h3>Run the demo</h3><p>Only launch after an approved local build. This command opens the prebuilt app.</p>
         <pre>./winai examples run explorer --run-local</pre>
         <ol><li>On Home, select <strong>Explore the log</strong>.</li><li>Use <strong>Find keywords</strong> to locate the next departure. Check its time in the source.</li><li>If cached inference is approved and MiniLM is available, select <strong>Run MiniLM</strong>. Does it find the same line?</li></ol>
@@ -184,7 +215,8 @@
         <details><summary>Preview project analysis <small>Choose what to inspect</small></summary>
           <p>From the checkout root, preview the scope without accessing the project path:</p>
           <pre>./winai analyze -Project 'C:\work\sample'</pre>
-          <p>Only add <code>-InspectMarkers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p></details>
+          <p>Only add <code>-InspectMarkers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p>
+          <p>To read the selected manifest instead, <a href="#integration">plan search for .NET or Node.js</a>.</p></details>
         <details><summary>Check model compatibility and diagnose quality</summary>
           <p>Run these advisory checks from the checkout root:</p>
           <pre>./winai models compatibility -Model compact -Goal search
@@ -282,5 +314,5 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.20.0-preview.1</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.27.0-preview.1</span><a href="#main">Back to top</a></div></footer>
 </body></html>
