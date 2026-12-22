@@ -7,6 +7,8 @@
 <p align="center"><strong>Build local AI into Windows apps.</strong><br>
 Coding-agent skills, a PowerShell CLI and reusable .NET and JavaScript code.</p>
 
+This is an independent project. It is not affiliated with or endorsed by Microsoft. Windows is a trademark of the Microsoft group of companies.
+
 **1.0.0-beta.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
 
 Run a search on your PC, inspect the matching notice and try a query with no answer. Then add search to an existing app or compare keyword matches with a local model. You choose when to read project files, apply changes or run inference.

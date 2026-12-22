@@ -31,6 +31,8 @@ Verification compares the installed files with managed history and the checkout.
 
 ## Choose the right ZIP
 
+The full source ZIP includes the CLI, SDK sources, documentation, starters, skills and application examples. It has no `.git` history. Run the demo and create starters from its extracted root. To install a skill manually from it, skip packaging and follow [project-local folders](#project-local-folders). The five archives below are separate maintainer builds, each with a smaller payload. None is a substitute for the complete source archive.
+
 Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
 ```powershell
