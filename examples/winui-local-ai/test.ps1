@@ -10,7 +10,7 @@ if ($Semantic) { $arguments += '--semantic' }
 $start = [datetime]::UtcNow
 $process = Start-Process "$dir/Desk.exe" -ArgumentList $arguments -PassThru
 if (!$process.WaitForExit(65000)) { $process.Kill(); throw 'UI smoke exceeded deadline' }
-if ($process.ExitCode -ne 0 -or (Get-Item "$dir/guide.png").LastWriteTimeUtc -lt $start) {
+if ($process.ExitCode -ne 0 -or (Get-Item -LiteralPath "$dir/guide.png").LastWriteTimeUtc -lt $start) {
     throw "UI smoke failed ($($process.ExitCode)). Check failure.txt in the output if present."
 }
 "PASS: native notice lookup, empty, provider failure, retry, cancellation and stale response. MiniLM requested: $Semantic"

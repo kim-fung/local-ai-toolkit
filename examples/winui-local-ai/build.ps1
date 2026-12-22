@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 # Run in a fresh pwsh process. No fetch, install, publish or registration.
 $ErrorActionPreference = 'Stop'
-Set-Location $PSScriptRoot
+Set-Location -LiteralPath $PSScriptRoot
 $local = Join-Path $PSScriptRoot '.local'
 $env:DOTNET_CLI_HOME = "$local\home"
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
@@ -16,9 +16,9 @@ $env:NUGET_CERT_REVOCATION_MODE = 'offline'
 $env:TEMP = $env:TMP = "$local\tmp"
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 if ((dotnet --version) -ne '11.0.101') { throw 'Expected x64 SDK 11.0.101' }
-$plan = Import-Csv feed.csv
+$plan = Import-Csv -LiteralPath feed.csv
 $feed = "$local\feed"
-if (@(Get-ChildItem -Force $feed).Count -ne $plan.Count) { throw 'Expected only the eight feed.csv archives' }
+if (@(Get-ChildItem -Force -LiteralPath $feed).Count -ne $plan.Count) { throw 'Expected only the eight feed.csv archives' }
 $files = foreach ($entry in $plan) {
     $file = Get-Item -LiteralPath (Join-Path $feed $entry.archive)
     if ($file.LinkType -or $file.Length -ne [long]$entry.bytes -or
@@ -31,7 +31,7 @@ dotnet nuget verify @files --all
 if ($LASTEXITCODE) { throw 'Signature verification failed' }
 dotnet restore --locked-mode --configfile NuGet.Config --disable-build-servers
 if ($LASTEXITCODE) { throw 'Locked restore failed' }
-$assets = Get-Content obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable
+$assets = Get-Content -LiteralPath obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable
 if ($assets.project.restore.sources.Count -ne 1 -or !$assets.project.restore.sources.Contains($feed) -or
     $assets.packageFolders.Count -ne 1 -or !$assets.packageFolders.Contains($env:NUGET_PACKAGES)) {
     throw 'Unexpected source or cache'
