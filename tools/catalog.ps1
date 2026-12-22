@@ -1,0 +1,85 @@
+#Requires -Version 7.0
+param(
+    [Parameter(Mandatory)][ValidateSet('search','info','recommend','providers','compare')][string]$Action,
+    [string]$Task, [string]$Memory, [string]$Model, [string]$Other,
+    [string]$Provider, [string]$Architecture, [switch]$Offline
+)
+$ErrorActionPreference = 'Stop'
+function Reject([string]$Reason) {
+    [Console]::Error.WriteLine($Reason)
+    exit 2
+}
+
+$catalog = Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.json" -Raw | ConvertFrom-Json
+if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog or unsupported schema.' }
+$rows = $catalog.entries
+if ($Task) {
+    $rows = @($rows | Where-Object task -eq $Task)
+    if (!$rows.Count) { Reject ('Choose a task: ' + (($catalog.entries.task | Sort-Object -Unique) -join ', ')) }
+}
+if ($Provider -and $Provider -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9 ._+-]{0,63}\z') { Reject 'Use a short provider name.' }
+if ($Architecture -and $Architecture -notin 'x64','arm64','x86') { Reject 'Use x64, Arm64 or x86.' }
+if ($Memory -and $Memory -notmatch '\A[1-9][0-9]{0,5}GB\z') { Reject 'Use a positive whole GB budget, for example 8GB.' }
+if ($Action -in 'compare','info') {
+    if ($Model -notin $rows.id) { Reject 'Choose a listed model ID from search.' }
+    $selected = @($rows | Where-Object id -eq $Model)
+    if ($Action -eq 'compare') {
+        if ($Other -notin $rows.id -or $Other -eq $Model) { Reject 'Choose a second, different model ID.' }
+        $selected += @($rows | Where-Object id -eq $Other)
+    } elseif ($Other) { Reject 'Use compare for two IDs.' }
+    $rows = $selected
+} elseif ($Model -or $Other) { Reject 'Use info or compare for model IDs.' }
+
+"Catalog $($catalog.version) | reviewed $($catalog.reviewed) | local metadata only; no readiness checks."
+'Keep a working incumbent. Routes are review options, not compatibility or redistribution approval.'
+if ($Provider) {
+    "Requested provider: $Provider. Keep this provider; verify the exact export and operation. No automatic switch."
+    $rows = @($rows | Where-Object route -eq $Provider)
+    if (!$rows.Count) {
+        'No matching route recorded. Check your provider documentation; absence here does not imply incompatibility.'
+        exit 0
+    }
+}
+if ($Architecture) { "Target: $Architecture. Tests on other architectures do not qualify this target." }
+if ($Offline) { 'Offline required: verify staged assets, licenses and a disconnected cold start. No entry is certified offline.' }
+if ($Memory) {
+    $budget = [long]($Memory -replace 'GB$','') * 1000000000
+    "Memory budget: $Memory (decimal). Peak fit unknown; measure with workload and runtime overhead."
+}
+if ($Action -eq 'providers') {
+    foreach ($group in ($rows | Group-Object route | Sort-Object Name)) {
+        "$($group.Name): $($group.Group.id -join ', ')"
+    }
+    'See docs/providers.md for additional runtime paths including Ollama, LM Studio and llama.cpp.'
+    exit 0
+}
+if ($Action -eq 'recommend') {
+    'Evaluate these candidates against the incumbent using the same inputs. Check task quality, latency and peak memory before changing anything.'
+    # Prioritize relevant local evidence, not vendor or file size.
+    $rows = $rows | Sort-Object @{Expression={
+        if ($_.architecture -and (!$Architecture -or $_.architecture -eq $Architecture)) { 0 }
+        elseif ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
+        else { 1 }
+    }}, id
+}
+if ($Action -eq 'compare' -and $rows[0].task -ne $rows[1].task) { 'Different tasks: these candidates are not substitutes.' }
+foreach ($row in $rows) {
+    $arch = if ($row.architecture) { $row.architecture } else { 'unverified' }
+    $status = "$($row.evidence); architecture: $arch"
+    if ($Architecture -and $Architecture -ne $arch) { $status += "; untested on $Architecture" }
+    "$($row.id) | $($row.task) | $($row.name) | $($row.route) | $status"
+    if ($Action -eq 'search' -and !$Memory) { continue }
+    $storage = if ($row.storageBytes) { "$($row.storageBytes) bytes ($($row.scope))" } else { 'unknown' }
+    "  Storage: $storage. Peak memory: unknown."
+    if ($row.nominalMillions) {
+        $bytes = [long]$row.nominalMillions * 2000000
+        $scenario = "  Estimated FP16 weights only: $bytes bytes (nominal scale, not export size or peak RAM)."
+        if ($Memory -and $bytes -gt $budget) { $scenario += ' Exceeds budget in this scenario.' }
+        $scenario
+    }
+    if ($row.memoryNote) { "  $($row.memoryNote)" }
+    "  License: $($row.license). $($row.note)"
+    "  Source: $($row.source)"
+    if ($row.report) { "  Prior test: $($row.report)" }
+}
+exit 0

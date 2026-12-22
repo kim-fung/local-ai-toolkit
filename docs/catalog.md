@@ -1,0 +1,34 @@
+# Compare local model candidates
+
+Start with the task and keep a working implementation as the baseline. These commands read a [versioned snapshot](../models/catalog/catalog.json), not a live provider catalog. They do not inspect your machine, contact endpoints, accept terms, fetch weights or run inference.
+
+```powershell
+./winai models search --task text
+./winai models info --model minilm
+./winai models recommend --task embeddings --memory 8GB --architecture x64 --offline
+./winai providers --task speech
+./winai compare --model qwen2.5-0.5b --other smollm2-135m
+```
+
+Use the first column of `search` as the ID. Tasks: `text`, `embeddings`, `classification` (images), `captioning`, `ocr`, `detection`, `speech` (transcription), `tts`, `translation`, `rerank`. Some rows describe a system capability, container or changing alias rather than downloadable weights. Hosted examples identify candidates only; they are not instructions to send data to a service.
+
+The same queries work directly, for example:
+
+```powershell
+pwsh -NoProfile -File tools/catalog.ps1 -Action recommend -Task text -Provider 'Foundry Local' -Memory 8GB -Architecture Arm64 -Offline
+```
+
+`-Provider` restricts results to the named review route, not a verified compatibility matrix. No match means no recorded route, not a reason to switch. See [provider checks](providers.md) for other engines. `-Offline` adds a disconnected first-use check to the decision, not a claim that an entry works offline. Stage approved assets, native dependencies, language packs and licenses first. Disable remote fallback and test under the deployed account.
+
+## Read the evidence
+
+- **Documented-only** means the cited source identifies the model or operation. The proposed route still needs validation. Resolve aliases to an exact revision and verify the export, configuration, preprocessing and license before use. A license label does not establish redistribution rights.
+- **Tested** refers only to the [recorded synthetic x64 runs](compatibility.md) with the [pinned graphs](../examples/pretrained/assets.json). It says nothing about other architectures, production quality, offline installation or accelerator placement. `-Architecture` accepts x64, Arm64 or x86 and flags missing target evidence.
+- **Storage** counts the named graph or selected files, not installed footprint. Budget separately for dependencies, staging and rollback. For example, the MiniLM graph alone is 90,405,214 bytes; that figure excludes its vocabulary.
+- **Estimated** FP16 weight bytes use the rounded parameter scale in a model name times two bytes per parameter. This hypothetical comparison is independent of export precision. It excludes caches, activations, buffers and runtime overhead. `-Memory 8GB` means 8,000,000,000 bytes. Measure peak host and device memory separately at the intended context length and concurrency. Unknown is not zero.
+
+`recommend` lists relevant prior tests first and places over-budget FP16 scenarios last. Ties use ID order. It does not predict performance or exclude an unknown. Compare task quality and latency on the same fixtures and retain the existing fallback.
+
+## Maintain the snapshot
+
+Keep IDs stable. Bump `version` for content changes and `schemaVersion` for incompatible structure. Record the review date, source, license caveat and exact file scope; use revision links for byte counts. Microsoft Learn pages describe the reviewed examples and can change. Recheck them before relying on a provider alias. Add an architecture and test report only for a run with matching artifacts. Run `pwsh -NoProfile -File tools/test-catalog.ps1` to check metadata and command behavior without model access.

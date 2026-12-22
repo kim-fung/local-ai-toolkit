@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "version": "0.17.0",
+  "reviewed": "2026-12-21",
+  "entries": [
+    {
+      "id": "phi-4-mini", "task": "text", "name": "Phi-4 Mini (alias)",
+      "route": "Foundry Local", "evidence": "documented-only",
+      "note": "Windows SDK guide covers x64 and Arm64 devices. Resolve the actual variant and runtime components before offline use.",
+      "license": "Review resolved variant terms",
+      "source": "https://learn.microsoft.com/windows/ai/foundry-local/get-started#prerequisites"
+    },
+    {
+      "id": "qwen2.5-0.5b", "task": "text", "name": "Qwen2.5-0.5B-Instruct community GenAI export",
+      "route": "ONNX Runtime GenAI", "evidence": "documented-only", "nominalMillions": 500,
+      "storageBytes": 877610565, "scope": "selected GenAI files in docs/next-models.md",
+      "note": "Publisher tag nxrt. Validate runtime, tokenizer and external weights; not a confirmed catalog alias.",
+      "license": "Apache-2.0 tag; verify conversion lineage",
+      "source": "https://huggingface.co/api/models/justinchuby/qwen2.5-0.5b-instruct-onnx-genai/revision/e5cc13d7232bfe2b49a9df4ef13ce60714170106?blobs=true"
+    },
+    {
+      "id": "gemma-3-12b", "task": "text", "name": "Google Gemma 3 12B",
+      "route": "Bring your own runtime", "evidence": "documented-only", "nominalMillions": 12000,
+      "note": "Hosted reference establishes model identity and text input only. Select a separate local checkpoint and verify the template.",
+      "license": "Review Gemma terms and acceptable use policy",
+      "source": "https://learn.microsoft.com/azure/databricks/machine-learning/foundation-model-apis/supported-models#foundation-model-apis-model-details"
+    },
+    {
+      "id": "llama-3.2-1b", "task": "text", "name": "meta-llama/Llama-3.2-1B-Instruct",
+      "route": "Foundry Local", "evidence": "documented-only", "nominalMillions": 1000,
+      "note": "Conversion example, not a preinstalled alias. Validate optimized output separately.",
+      "license": "Access request and authentication required; review Meta terms",
+      "source": "https://learn.microsoft.com/azure/foundry-local/how-to/how-to-compile-hugging-face-models"
+    },
+    {
+      "id": "smollm2-135m", "task": "text", "name": "SmolLM2-135M-Instruct INT8",
+      "route": "ONNX Runtime GenAI", "evidence": "documented-only", "nominalMillions": 135,
+      "storageBytes": 140524888, "scope": "selected INT8 files in docs/next-models.md",
+      "note": "Missing genai_config.json. Do not register as-is; needs a qualified export and prompt formatting.",
+      "license": "Apache-2.0 tag; recheck export terms",
+      "source": "https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-135M-Instruct/revision/12fd25f77366fa6b3b4b768ec3050bf629380bac?blobs=true"
+    },
+    {
+      "id": "minilm", "task": "embeddings", "name": "all-MiniLM-L6-v2 FP32",
+      "route": "Windows ML", "evidence": "tested", "architecture": "x64",
+      "storageBytes": 90405214, "scope": "onnx/model.onnx only",
+      "note": "Synthetic retrieval using ORT 1.28.3 from Windows ML 2.5.96. Check vocabulary, pooling and corpus recall.",
+      "license": "Apache-2.0 card; review tokenizer provenance",
+      "source": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/onnx",
+      "report": "docs/compatibility.md"
+    },
+    {
+      "id": "multilingual-e5-large", "task": "embeddings", "name": "multilingual-e5-large",
+      "route": "Bring your own runtime", "evidence": "documented-only",
+      "note": "Hosted embedding identifier only. Pin local weights, preprocessing and query/document conventions separately.",
+      "license": "Unknown for local artifact",
+      "source": "https://learn.microsoft.com/semantic-kernel/concepts/vector-store-connectors/out-of-the-box-connectors/pinecone-connector#getting-started"
+    },
+    {
+      "id": "bge-large-en-v1.5", "task": "embeddings", "name": "BAAI/bge-large-en-v1.5",
+      "route": "Bring your own runtime", "evidence": "documented-only",
+      "note": "Reference cites 512 tokens. Test chunk boundaries and retrieval on the intended corpus.",
+      "license": "Unknown for local artifact",
+      "source": "https://learn.microsoft.com/azure/databricks/agents/tutorials/ai-cookbook/quality-data-pipeline-rag#embedding"
+    },
+    {
+      "id": "mobilenetv2", "task": "classification", "name": "MobileNetV2 opset 12 image classifier",
+      "route": "Windows ML", "evidence": "tested", "architecture": "x64",
+      "storageBytes": 13964571, "scope": "mobilenetv2-12.onnx only",
+      "note": "Synthetic images using ORT 1.28.3 from Windows ML 2.5.96. Check input normalization and label order.",
+      "license": "Apache-2.0 conversion card; review ImageNet and WordNet labels",
+      "source": "https://huggingface.co/onnxmodelzoo/mobilenetv2-12/tree/23a2a25eaaa6fcd61865414c8a1acf13dda66b7a",
+      "report": "docs/compatibility.md"
+    },
+    {
+      "id": "vit-gpt2", "task": "captioning", "name": "Xenova/vit-gpt2-image-captioning FP32",
+      "route": "Transformers.js", "evidence": "documented-only",
+      "storageBytes": 960579553, "scope": "selected FP32 files in docs/next-models.md",
+      "note": "Check processor and decoder pairing. Review descriptions for unsupported details.",
+      "license": "Apache-2.0 tag; verify both parent checkpoints and notices",
+      "source": "https://huggingface.co/api/models/Xenova/vit-gpt2-image-captioning/revision/077550ae0729f9af280c9d885ea9b0380fc8e815?blobs=true"
+    },
+    {
+      "id": "textrecognizer", "task": "ocr", "name": "Microsoft.Windows.AI.Imaging.TextRecognizer",
+      "route": "Windows AI APIs", "evidence": "documented-only",
+      "note": "System OCR capability, not standalone weights. Check eligibility, readiness, scripts and confidence scores.",
+      "license": "Review Windows and SDK terms",
+      "source": "https://learn.microsoft.com/windows/ai/apis/text-recognition"
+    },
+    {
+      "id": "tinyyolo2", "task": "detection", "name": "TinyYolo2_model.onnx tutorial graph",
+      "route": "ML.NET", "evidence": "documented-only",
+      "note": "Validate bounding box decoding, labels, thresholds and suppression against reference images.",
+      "license": "Unknown; verify graph and dataset rights",
+      "source": "https://learn.microsoft.com/dotnet/machine-learning/tutorials/object-detection-onnx"
+    },
+    {
+      "id": "whisper", "task": "speech", "name": "Whisper transcription (alias)",
+      "route": "Foundry Local", "evidence": "documented-only",
+      "note": "Resolve the variant. Verify the SDK binding, audio format and word error rate per language.",
+      "license": "Review resolved variant terms",
+      "source": "https://learn.microsoft.com/azure/foundry-local/tutorials/tutorial-build-voice-to-text-note-taker"
+    },
+    {
+      "id": "windows-voice", "task": "tts", "name": "Windows.Media.SpeechSynthesis.SpeechSynthesizer",
+      "route": "Windows.Media.SpeechSynthesis", "evidence": "documented-only",
+      "note": "System voice route. Check installed voices for each locale under the deployed account.",
+      "license": "Verify Windows voice and output use terms",
+      "source": "https://learn.microsoft.com/uwp/api/windows.media.speechsynthesis.speechsynthesizer?view=winrt-28000"
+    },
+    {
+      "id": "translator-text", "task": "translation", "name": "Translator text language-pair models",
+      "route": "Azure Translator container", "evidence": "documented-only",
+      "note": "Disconnected container option, not native Windows weights. Check host support, pair coverage and license expiry.",
+      "memoryNote": "Guide lists 4 GB for text translation and recommends 2 GB per language pair (container limits, not host peak).",
+      "license": "Disconnected license file required; review eligibility and cost",
+      "source": "https://learn.microsoft.com/azure/ai-services/translator/containers/install-run"
+    },
+    {
+      "id": "bge-reranker-base", "task": "rerank", "name": "BAAI/bge-reranker-base",
+      "route": "Bring your own runtime", "evidence": "documented-only",
+      "note": "Hosted example scores query and text pairs. Validate a local export and measure ranking gain over retrieval alone.",
+      "license": "Unknown for local artifact",
+      "source": "https://learn.microsoft.com/azure/databricks/machine-learning/model-serving/model-serving-example-reranker#run-the-example"
+    }
+  ]
+}

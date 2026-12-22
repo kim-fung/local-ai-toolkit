@@ -1,0 +1,47 @@
+#Requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$data = Get-Content -Raw -LiteralPath "$root/models/catalog/catalog.json" | ConvertFrom-Json
+if ($data.schemaVersion -ne 1 -or $data.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid catalog version' }
+$ids = @{}
+foreach ($entry in $data.entries) {
+    if (!$entry.id -or $ids.ContainsKey($entry.id)) { throw 'Missing or duplicate ID' }
+    $ids[$entry.id] = $true
+    if (!$entry.name -or !$entry.route -or !$entry.license -or !$entry.note -or
+        $entry.source -notmatch '^https://(learn.microsoft.com|huggingface.co)/' -or
+        $entry.evidence -notin 'documented-only','tested') { throw "Incomplete: $($entry.id)" }
+    if ($entry.storageBytes -and (!$entry.scope -or $entry.storageBytes -lt 1 -or $entry.source -notmatch '/[a-f0-9]{40}\b')) {
+        throw "Unpinned storage: $($entry.id)"
+    }
+    if ($entry.evidence -eq 'tested' -and (!$entry.architecture -or !$entry.report -or !(Test-Path "$root/$($entry.report)" -PathType Leaf))) {
+        throw "Missing test scope: $($entry.id)"
+    }
+}
+foreach ($task in 'text','embeddings','classification','captioning','ocr','detection','speech','tts','translation','rerank') {
+    if ($task -notin $data.entries.task) { throw "Missing task: $task" }
+}
+function Check([hashtable]$Options, [string[]]$Expected, [string]$Absent, [int]$Code=0) {
+    $previous = [Console]::Error
+    try {
+        if ($Code) { [Console]::SetError([IO.TextWriter]::Null) }
+        $result = (& "$PSScriptRoot/catalog.ps1" @Options) -join "`n"
+    } finally { [Console]::SetError($previous) }
+    if ($LASTEXITCODE -ne $Code) { throw "Unexpected exit $LASTEXITCODE for $($Options.Action)" }
+    foreach ($text in $Expected) { if (!$result.Contains($text)) { throw "Missing '$text': $result" } }
+    if ($Absent -and $result.Contains($Absent)) { throw "Unexpected '$Absent': $result" }
+}
+Check @{Action='search';Task='text'} @('Phi','Qwen','Gemma','Llama','SmolLM') 'MiniLM'
+Check @{Action='info';Model='minilm'} @('90405214 bytes','Peak memory: unknown','tested; architecture: x64','Apache-2.0','Prior test:')
+Check @{Action='recommend';Task='text';Memory='8GB';Offline=$true} @('Estimated FP16','Exceeds budget','disconnected cold start','Keep a working incumbent')
+Check @{Action='recommend';Task='embeddings';Architecture='Arm64'} @('untested on Arm64','multilingual-e5','bge-large')
+Check @{Action='recommend';Provider='Ollama'} @('Requested provider: Ollama','No matching route') 'Foundry Local'
+Check @{Action='providers';Provider='Foundry Local';Task='speech'} @('Foundry Local: whisper') 'phi-4-mini'
+Check @{Action='compare';Model='minilm';Other='mobilenetv2'} @('Different tasks','90405214','13964571')
+Check @{Action='search';Memory='0GB'} -Code 2
+Check @{Action='search';Architecture='other'} -Code 2
+Check @{Action='search';Task='*'} -Code 2
+Check @{Action='info';Model='../'} -Code 2
+Check @{Action='compare';Model='minilm'} -Code 2
+Check @{Action='providers';Provider="bad`nname"} -Code 2
+"Catalog checks passed: $($ids.Count) entries."
+exit 0
