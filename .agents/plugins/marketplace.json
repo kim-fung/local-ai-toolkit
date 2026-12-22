@@ -1,6 +1,6 @@
 {
   "name": "windows-local-ai-preview",
-  "interface": { "displayName": "Windows Local AI Preview" },
+  "interface": { "displayName": "Local AI Toolkit Preview" },
   "plugins": [
     {
       "name": "windows-local-ai",

@@ -1,6 +1,6 @@
 {
   "name": "windows-local-ai-preview",
-  "owner": { "name": "windows-local-ai contributors" },
+  "owner": { "name": "Local AI Toolkit contributors" },
   "plugins": [
     {
       "name": "windows-local-ai",

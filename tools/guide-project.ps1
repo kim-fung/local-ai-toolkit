@@ -2,7 +2,7 @@
 # Advisory routes only. Never pass project arguments on to a runner.
 function Read-FirstAction {
     Write-Host @'
-Windows Local AI
+Local AI Toolkit
   1  Try search with sample notices
   2  Choose a coding agent
   3  Extend an existing app

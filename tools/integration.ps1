@@ -58,7 +58,7 @@ function Invoke-Integration {
     }
     $repo=Split-Path $PSScriptRoot
     if ($info.Root -eq $repo -or $info.Root.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Use a separate project outside the toolkit. Choose a sibling directory, for example C:\work\Reader beside C:\work\windows-local-ai.'
+        throw 'Use a separate project outside the toolkit. Choose a sibling directory, for example C:\work\Reader beside C:\work\local-ai-toolkit.'
     }
     $title=$Capability.Substring(0,1).ToUpperInvariant()+$Capability.Substring(1)
     $leaf=if ($info.Kind -eq 'dotnet') { "Local$title.cs" } else { "local-$Capability.mjs" }

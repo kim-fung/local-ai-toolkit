@@ -91,7 +91,7 @@ function Assert-Collection([string]$Base) {
     if ($root.'$schema' -isnot [string] -or $root.'$schema' -cne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
         $root.name -isnot [string] -or $root.name -cne $PluginId -or $root.version -isnot [string] -or
         $root.version -cnotmatch '\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-(?:preview|beta)\.[1-9]\d*\z' -or
-        $root.author.name -isnot [string] -or $root.author.name -cne 'windows-local-ai contributors' -or $root.description -isnot [string] -or
+        $root.author.name -isnot [string] -or $root.author.name -cne 'Local AI Toolkit contributors' -or $root.description -isnot [string] -or
         !$root.description.Trim() -or $root.keywords -isnot [array] -or !$root.keywords.Count -or
         @($root.keywords | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) { throw 'Invalid plugin identity' }
     foreach ($field in $fields) {
@@ -106,7 +106,7 @@ function Assert-Collection([string]$Base) {
             Assert-Keys $data @('name','interface','plugins') $file
             Assert-Keys $data.interface @('displayName') $file
             Assert-Keys $entry @('name','source','policy','category') $file
-            if ($data.interface.displayName -isnot [string] -or $data.interface.displayName -cne 'Windows Local AI Preview' -or
+            if ($data.interface.displayName -isnot [string] -or $data.interface.displayName -cne 'Local AI Toolkit Preview' -or
                 $entry.category -isnot [string] -or $entry.category -cne 'Developer Tools') { throw "Invalid catalog display: $file" }
             Assert-Keys $entry.source @('source','path') $file
             Assert-Keys $entry.policy @('installation','authentication') $file
