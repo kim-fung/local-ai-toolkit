@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.79.0-preview.1
+
+- Follow the [quick start](README.md#try-offline-search-without-a-model) to run a keyword search, then choose a project skill, an app integration or Local AI Explorer.
+- Keep all three Knowledge inputs inside the Explorer window when navigating or resizing.
+- Recognize the 0.69 starter launcher during validation. Keep the original project and compare it with a freshly generated copy before upgrading.
+- Check a [managed skill change](docs/project-manager.md) against its reviewed preview with `--apply --expected-plan ID`. Earlier `--apply` commands remain available without that comparison.
+- Compare [ranked passages and reviewed quotes](examples/node-semantic/README.md) on a small local catalog. The optional filter can decline valid paraphrases; the existing search defaults are unchanged.
+- Review the [distribution inventory](docs/distribution.md) and [permissions](SECURITY.md) before sharing or running a copy.
+
 ## 0.69.0-preview.1
 
 - Try the [offline demo](README.md#try-offline-search-without-a-model), then preview a .NET search project. Search starters now require all terms in a single notice, including short terms.

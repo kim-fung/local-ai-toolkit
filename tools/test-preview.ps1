@@ -31,7 +31,7 @@ try {
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName("$fixture/$file"))
         [IO.File]::Copy("$repo/$file", "$fixture/$file")
     }
-    foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/product-map.md','docs/compatibility.md') {
+    foreach ($file in 'SECURITY.md','CONTRIBUTING.md','docs/product-map.md','docs/compatibility.md') {
         Write-Fixture $file $version
     }
     Write-Fixture 'docs/install.md' "dist/$version/plugin-$version.zip"
@@ -51,6 +51,9 @@ try {
     Write-Fixture 'site/guide.js' "throw new Error('Must not run')"
     Write-Fixture 'site/guide.css' 'body {background:url("one%20two.png")}'
     Write-Fixture 'site/one two.png' 'file presence only'
+    Write-Fixture 'README.md' (@($version,'<img src="site/mark.svg" alt="">','![Home](site/explorer.png)') -join "`n")
+    Write-Fixture 'site/mark.svg' 'file presence only'
+    Write-Fixture 'site/explorer.png' 'file presence only'
     $null = & $check -FixtureRoot $fixture -ExpectedVersion $version
     try {
         $null = & $check -FixtureRoot $fixture -ExpectedVersion $other
@@ -73,6 +76,8 @@ try {
     Expect-Rejection 'docs/install.md' "-$version.zip" "-$other.zip" 'current preview'
     Expect-Rejection 'docs/preview-checks.md' $version $other 'current preview'
     Expect-Rejection 'README.md' $version 'omitted' 'current preview'
+    Expect-Rejection 'README.md' 'site/mark.svg' 'https://example.invalid/mark.svg' 'local project mark'
+    Expect-Rejection 'README.md' '![Home]' '![]' 'labeled Explorer'
     Expect-Rejection $page $version $other 'current preview'
     Expect-Rejection $page '#%53tart' '#start' 'fragment'
     Expect-Rejection $page 'id=''Start''' 'id=''Start'' id=''Start''' 'duplicate id'

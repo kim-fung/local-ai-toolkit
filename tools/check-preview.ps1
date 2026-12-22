@@ -66,6 +66,15 @@ function Resolve-GuideFile($source, $relative) {
     $target
 }
 
+# Check the two README image forms used by this project. The Markdown link
+# checker does not resolve raw HTML image attributes.
+$readme = [IO.File]::ReadAllText("$root/README.md") -replace '(?s)<!--.*?-->',''
+if ($readme -cnotmatch '<img\s+[^>]*src="site/mark\.svg"' -or
+    $readme -cnotmatch '!\[[^\]\r\n]+\]\(site/explorer\.png\)') {
+    throw 'README.md: expected the local project mark and labeled Explorer capture'
+}
+foreach ($asset in 'site/mark.svg','site/explorer.png') { $null = Resolve-GuideFile 'README.md' $asset }
+
 $page = 'site/index.html'
 $html = [IO.File]::ReadAllText("$root/$page") -replace '(?s)<!--.*?-->',''
 $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)

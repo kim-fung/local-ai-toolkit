@@ -1,14 +1,24 @@
-# <img src="site/mark.svg" width="38" height="38" alt=""> Windows Local AI
+<p align="center">
+  <img src="site/mark.svg" width="80" height="80" alt="">
+</p>
 
-Add offline search to a Windows app without changing frameworks. Try keyword search first, then compare it with a local model that searches by meaning. This source toolkit includes a PowerShell CLI, reusable adapters, app starters and optional coding agent skills.
+<h1 align="center">Windows Local AI</h1>
 
-**0.69.0-preview.1** · [MIT](LICENSE) · [Developer guide](docs/product-map.md) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Troubleshooting](docs/troubleshooting.md)
+<p align="center"><strong>Build local AI into Windows apps.</strong><br>
+Coding-agent skills, a PowerShell CLI and reusable .NET and JavaScript code.</p>
+
+**0.79.0-preview.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
+
+Start with a search that works offline. Add it to an existing app, then compare keyword matches with a local model using the same passages. You choose when to read project files, apply changes or run inference.
 
 ## Try offline search without a model
 
-**Windows + PowerShell 7.4+ + a trusted checkout.** Once you have the source, the demo runs offline without a separate SDK, model, provider, coding agent or app project.
+You need **Windows, PowerShell 7.4+ and a trusted checkout**. The demo needs no separate SDK, model download, service or coding agent.
 
-Already have a reviewed copy? Open PowerShell at its root. Otherwise, ask the person who supplied this preview for the approved source and revision. If you have repository access and permission to connect, you can obtain a copy with Git:
+<details>
+<summary>Get the source if you have repository access</summary>
+
+Cloning needs network access. If you already have a reviewed copy, open PowerShell at its root and skip this step.
 
 ```powershell
 git clone https://github.com/kim-fung/windows-local-ai.git
@@ -16,115 +26,118 @@ cd windows-local-ai
 git rev-parse HEAD
 ```
 
-Compare the revision with the one you trust and review [winai.ps1](winai.ps1) before running it. Cloning requires network access; skip it for an existing offline checkout.
+Compare the revision with the one you trust. Review [the launcher](winai.ps1) before running it.
 
-**Preview** the test without compiling or running the adapter:
+</details>
+
+From the repository root, preview the demo:
 
 ```powershell
 ./winai demo
 ```
 
-**Run** only after reviewing the [C# adapter](src/SearchAdapter/LocalSearch.cs). This compiles it in memory and searches three fictional notices:
+After reviewing the [C# search adapter](src/SearchAdapter/LocalSearch.cs), run it in memory against three fictional notices:
 
 ```powershell
 ./winai demo --run-local
 ```
 
-**Expected first two lines:**
+The first two lines should be:
 
 ```text
 garage charging: Charging is available in the garage. [notice 2]
 swimming pool: No matching notice.
 ```
 
-**Both lines mean the demo worked.** No notice contains both words in “swimming pool”. This tests keyword lookup, not model inference.
+**Both results are expected.** A match needs every query term in one notice. No notice mentions both “swimming” and “pool”. This gives you a baseline before adding a model.
 
-**Next, preview a .NET search app.** This shows the starter plan without creating files or building the app:
-
-```powershell
-./winai new search --framework dotnet
-```
-
-Follow the [starter walkthrough](docs/starters.md) to choose a destination, approve creation and validate the project. In the generated folder, `./run.ps1 -Query 'blue box'` should find the returns notice. See the **[developer map](docs/product-map.md)** for other paths.
-
-Prefer WinUI? Check the [WinUI prerequisites](templates/winui/README.md) first: building requires .NET SDK **11.0.101** and [eight local package archives](templates/winui/feed.csv) staged separately.
-
-If the demo fails, check for missing source with `./winai readiness --demo`. For automation, add `--json` to the demo command. Only a successful run reports `"verified":true`. See the [CLI reference](docs/cli.md) for exit codes.
+If the demo fails, check the source with `./winai readiness --demo`. For automation, add `--json` to the demo command and check for `"verified":true` and a successful exit.
 
 ## Choose a starting point
 
-| Use | Start here |
+| I want to… | Start here |
 |---|---|
-| Coding agent | [Try the skill in your project](#try-it-in-a-project) to plan a feature before editing. |
-| CLI | [Preview changes to an existing app](#extend-an-existing-app) or [start a WinUI 3, .NET or Electron project](docs/starters.md). |
-| Reusable source libraries | [Search authorized passages](docs/components.md) or [review a caption](docs/components.md#review-a-caption-without-saving-it) in .NET or JavaScript. |
-| WinUI 3 app | [Build Local AI Explorer](#explore-the-apps) to inspect search results and their sources. |
+| Build a small search app | Preview `./winai new search --framework dotnet`, then [create and validate a starter](docs/starters.md). In its folder, `./run.ps1 -Query 'blue box'` finds the returns notice. |
+| Work with a coding agent | [Install one project skill](#try-it-in-a-project) and ask for a plan before editing. |
+| Keep my existing app | [Preview a reversible source change](#extend-an-existing-app) or [copy the .NET or JavaScript library](docs/components.md). |
+| Compare local models | [Verify a model pack](#choose-a-runtime-and-verify-a-model-pack) and [run MiniLM on the CPU](examples/node-semantic/README.md). |
+| Explore a native Windows app | [Build Local AI Explorer](#explore-the-apps) to inspect sources, compare runs and preview integration code. |
 
-**What needs more than the checkout?** [MiniLM search](examples/node-semantic/README.md) needs separate model and runtime files. [Local chat](examples/local-chat/README.md) needs a separately running provider for real responses. The [performance dashboard](examples/performance-dashboard/index.html) shows recorded results, not a benchmark of your PC. See [compatibility](docs/compatibility.md) for what was tested.
+More options: [Developer map](docs/product-map.md) · [All examples](examples/README.md) · [Compatibility](docs/compatibility.md) · [Offline field guide](site/index.html) (open the local file in a browser)
 
-## Choose a runtime and verify a model pack
+## Explore the apps
 
-Compare [local providers](docs/providers.md), [estimate storage and memory needs](examples/deployment-preflight/README.md) or [distinguish device inventory from execution evidence](docs/platform-32.md).
+![Local AI Explorer Home with Explore the log, Playground, Chat and Vision before the first run](site/explorer.png)
 
-```powershell
-./winai runtime list
-./winai models list --json
-# Only after approving local reads, replace the example paths with your own:
-./winai models status --directory 'C:\work\models' --json
-./winai models verify --model minilm --path 'C:\work\models\minilm.onnx' --json
-```
+**Local AI Explorer** is the WinUI 3 workbench. Choose **Home → Explore the log → Find keywords** to find the ferry time and check the original line. Open **Developer** to preview starter code, or **Performance** to compare completed runs and inspect failures.
 
-The first two commands read the catalog and expected file list. They do not detect installations. `models status` checks five named files for three packs in an existing folder outside the checkout. `models verify` checks one graph. Neither downloads anything. If the vocabulary is missing, search and compact both have gaps; vision can still pass. Even when every file matches, test the runtime separately on your target. See the [catalog](docs/catalog.md) and [offline gallery](site/index.html).
+Building requires **Windows x64, .NET SDK 11.0.101 and eight separately staged archives**. [Check your local feed](examples/winui-local-ai/README.md), then [build Explorer](examples/local-ai-explorer/README.md). Launch the reviewed build with `./winai examples run explorer --run-local`. Model actions require separate choices.
+
+No build environment yet? Browse the [tutorials](docs/tutorials.md) or open the [performance dashboard](examples/performance-dashboard/index.html) locally to explore recorded results from another run.
 
 ## Try it in a project
 
-Local app inference does not guarantee local agent processing. Review your coding agent's data policies and provider settings. Use synthetic examples and avoid private files in trials.
+Use the [main skill](plugins/windows-local-ai/skills/windows-local-ai/SKILL.md) to choose an approach. Add [verification](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) or [migration](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) when needed. Review your agent's data policies separately: it may send context to a remote provider even when your app runs locally.
 
-**Choose one route per skill.** For a [manual copy](docs/install.md#project-local-folders), skip the commands below. For a managed copy, start with an existing sample project **without** that skill. From the toolkit root, replace the path and preview:
+Choose **managed installation or a [manual copy](docs/install.md#project-local-folders)** for each skill. For a managed installation, replace the example path with an existing sample project without that skill. From the toolkit root, preview the destination:
 
 ```powershell
 $project = 'C:\work\Reader'
 ./winai agents install --host-name OpenCode --project $project
 ```
 
-Review the destination and backup paths. Only if approved, install and verify the files:
+Review the files and backup paths. If you approve, replace `ID` with the **Plan ID** from that preview. If the plan changes, stop and review a fresh preview.
 
 ```powershell
-./winai agents install --host-name OpenCode --project $project --apply
+./winai agents install --host-name OpenCode --project $project --apply --expected-plan ID
 ./winai agents verify --host-name OpenCode --project $project
 ```
 
-File verification does not prove activation. Confirm the active path in your host and start a fresh conversation:
+Verification checks files. Confirm which copy your host loads, then try this in a fresh conversation with synthetic data:
 
-> Use windows-local-ai. Help users find articles by meaning on a flight. Keep the existing app working without a model. Give me an approach, an alternative and a test before editing or downloading anything.
+> Use windows-local-ai. Help readers find articles by meaning on a flight. Keep search working without a model. Give me an approach, an alternative and a test before editing or downloading anything.
 
-For other hosts, use the [folder matrix](docs/host-routes.md). `VSCode` and `VisualStudio` map to `Copilot`; install only once. [Verification](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) and [migration](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) are optional skills. [Update, roll back or uninstall](docs/install.md#verify-update-or-remove).
+See [host folders](docs/host-routes.md) and [update, rollback and removal](docs/install.md#verify-update-or-remove). `VSCode` and `VisualStudio` share the `Copilot` destination. Install once.
 
 ## Extend an existing app
 
-Keep the app **outside this toolkit**. For example, use `C:\work\Reader` alongside `C:\work\windows-local-ai`, never inside it. The CLI refuses in-place edits under its own checkout.
+Keep the app outside this checkout. The first command gives general advice. The second reads one project manifest and root filenames, then shows the proposed adapter, its source hash and an approval ID. Both leave the project unchanged.
 
 ```powershell
 ./winai plan search --project 'C:\work\Reader'
 ./winai add search --project 'C:\work\Reader' --integrate --plan
 ```
 
-The first command prints generic advice. The second reads one project manifest and root filenames and shows a proposed adapter, its source hash and an approval ID. Neither writes files. The [integration walkthrough](docs/integration.md) explains how to apply, connect the caller, test and undo. Without `--integrate`, `add` previews a separate companion project.
+Follow the [integration walkthrough](docs/integration.md) to apply, connect the caller, test and undo. Without `--integrate`, `add` previews a separate companion project. For a new app, choose a [.NET, Electron or WinUI starter](docs/starters.md).
 
-For new apps, preview `./winai new knowledge --framework winui`, `./winai new chat --framework dotnet` or `./winai new search --framework electron`. Check [prerequisites](docs/starters.md) first: the WinUI build needs a local package feed that isn't bundled.
+The [source libraries](docs/components.md) handle changing permissions and cancelled requests. Use them to search authorized passages or [review a caption without saving it](docs/components.md#review-a-caption-without-saving-it). For [live chat](examples/local-chat/README.md), supply a separately running provider.
 
-## Explore the apps
+## Choose a runtime and verify a model pack
 
-![Local AI Explorer Home with Explore the log, Playground, Chat and Vision before the first run](site/explorer.png)
+Review the catalog and expected files without probing your device:
 
-[Build Local AI Explorer](examples/local-ai-explorer/README.md) with the required local package feed, then open it with `./winai examples run explorer --run-local`. Choose **Home → Explore the log → Find keywords** to find the ferry time without a model. Use **Developer** to preview starter code. Model actions require separate choices. See [tutorials](docs/tutorials.md) and [performance dashboard](examples/performance-dashboard/index.html) for limitations.
+```powershell
+./winai runtime list
+./winai models list --json
+```
+
+To check files you already have, replace these paths with an approved local folder outside the checkout:
+
+```powershell
+./winai models status --directory 'C:\work\models' --json
+./winai models verify --model minilm --path 'C:\work\models\minilm.onnx' --json
+```
+
+`status` checks five files across three packs. A missing vocabulary affects search and compact; vision can still pass. `verify` checks one graph. Neither downloads files. Matching bytes establish file integrity only. Test runtime availability, placement and output quality separately on your target.
+
+[Model catalog](docs/catalog.md) · [Local providers](docs/providers.md) · [Storage and memory](examples/deployment-preflight/README.md) · [Device evidence](docs/platform-32.md)
 
 ## Get help
 
-Run `./winai help` or open [site/index.html](site/index.html) locally for the offline guide. If a step fails, check the [troubleshooting guide](docs/troubleshooting.md) with a synthetic example. This preview [does not accept submissions](CONTRIBUTING.md). See [Security](SECURITY.md) before sharing any details.
+Run `./winai help` for common commands or `./winai help --all` for the full list. Use a synthetic example with the [troubleshooting guide](docs/troubleshooting.md). This preview [does not accept submissions](CONTRIBUTING.md). Read [Security](SECURITY.md) before sharing details.
 
 ## License
 
-Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Separately acquired models, runtimes, datasets and other third-party materials have their own terms. See [NOTICE.md](NOTICE.md). NOTICE.md is not a complete third-party attribution inventory; check the terms of anything you obtain or redistribute. Review agent suggestions, generated code and model output before relying on them.
+Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Models, runtimes, datasets and other third-party materials have separate terms. [NOTICE.md](NOTICE.md) is a scope notice; [distribution review](docs/distribution.md) remains open. Review agent suggestions, generated code and model output before relying on them.
 
 [Changes](CHANGELOG.md) · [Scope and limitations](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

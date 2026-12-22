@@ -3,7 +3,7 @@
 From a **trusted local source tree**, run these with PowerShell 7.4 or later. Review the scripts before running them. Do not run tools from an untrusted checkout.
 
 ```powershell
-pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 0.69.0-preview.1
+pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 0.79.0-preview.1
 pwsh -NoProfile -File tools/test-preview.ps1
 ```
 
@@ -12,6 +12,8 @@ The first command prints the version and link count on success. A mismatch stops
 The second command changes one item at a time in a temporary fixture and expects specific failures. It removes the fixture afterward. `-FixtureRoot` is an internal test input, not an interface for inspecting unknown repositories. Neither check launches the CLI, runs starter code, opens a browser, fetches links or executes page scripts.
 
 ## What must agree
+
+- The README uses the local project mark and includes a description for the Explorer screenshot. The check verifies paths and presence; review the rendered images separately.
 
 - The CLI and starter print the same preview in their literal `--version` branches. The [model catalog](../models/catalog/catalog.json) uses only its three numeric components.
 - Both plugin manifests and the two versioned marketplaces agree. The third marketplace has a local source and policy instead of a version. The [collection checks](../tools/collection.ps1) also enforce the plugin file list and byte-for-byte copies of `LICENSE` and `NOTICE.md` in the plugin and each skill.
