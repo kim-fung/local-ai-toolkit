@@ -22,6 +22,15 @@ public sealed partial class Shell
         {
             Check(history.Count==0 && !Manual.IsOn);
             await Capture(stage);
+            stage="empty guide destination";
+            Export(GuidePath,Guide.Text,Status);
+            Check(Status.Text.StartsWith("Could not save"));
+            stage="relative report destination";
+            ReportPath.Text="relative.md";
+            Status.Text="";
+            Export(ReportPath,"Synthetic attempt",Status);
+            Check(Status.Text.StartsWith("Could not save"));
+            ReportPath.Text="";
             stage="failed worker scratch cleanup";
             string? name=null;
             bool failed=false;
@@ -69,7 +78,11 @@ public sealed partial class Shell
             UseText(); Query.Text="snow";
             await Search(false);
             Check(Citations.Text.StartsWith("No match"));
+            stage="sample preserves unsaved draft";
+            Draft.Text="Unsubmitted synthetic note";
             LoadSample();
+            Check(Draft.Text=="Unsubmitted synthetic note" && sources.Count==2 && sources[1].Text==Log);
+            Draft.Text="";
             Query.Text="rain departure";
             await Search(false);
             Check(Citations.Text.Contains("[1] Pasted text") && Citations.Text.Contains("[2] Field log.txt"));
@@ -160,6 +173,9 @@ public sealed partial class Shell
             stage="starter previews and exports";
             Go(7);
             Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs") && Guide.Text.Contains("cites Notice 1"));
+            stage="WinUI rebuild before post-edit smoke";
+            var rebuild=Guide.Text.IndexOf("\"$app/build.ps1\" -Feed $feed",StringComparison.Ordinal);
+            Check(rebuild>=0 && Guide.Text.IndexOf("\"$app/test.ps1\"",rebuild,StringComparison.Ordinal)>rebuild);
             await Capture("developer");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
             await Capture("developer-narrow");
@@ -169,6 +185,12 @@ public sealed partial class Shell
             Capability.SelectedIndex=1;
             RuntimeChoice.SelectedIndex=1;
             Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("WINAI_MODEL"));
+            stage="Ollama shell initializes project path";
+            var sections=Guide.Text.Split("In a fresh shell:");
+            Check(sections.Length==2);
+            var fresh=sections[1];
+            var project=fresh.IndexOf("$app = Read-Host",StringComparison.Ordinal);
+            Check(project>=0 && fresh.IndexOf("\"$app/run.ps1\" -RunLocal",StringComparison.Ordinal)>project);
             Framework.SelectedIndex=1;
             Check(Guide.Text.Contains("Program.cs") && Guide.Text.Contains("new chat --framework dotnet"));
             RuntimeChoice.SelectedIndex=2;

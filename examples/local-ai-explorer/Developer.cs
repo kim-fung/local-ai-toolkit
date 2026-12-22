@@ -31,6 +31,17 @@ public sealed partial class Shell
             _ => ("desk.cjs", "test.cjs", "Call answer from main.cjs only. Preserve sender checks and the isolated preload. Run tests with Node 22+; they simulate responses without starting Electron.")
         };
         var build = framework == "winui" ? "./winai build --project $app --feed (Resolve-Path ./examples/winui-local-ai/.local/feed).Path --apply\n" : "";
+        var retest = framework == "winui" ? """
+            After editing, use the generated project's scripts. The checkout CLI checks pristine starter inputs, and test.ps1 runs the existing binary without rebuilding. Rebuild first and stop if the build fails:
+
+            ```powershell
+            $app = Read-Host 'Absolute path to the generated project'
+            $feed = Read-Host 'Absolute path to the approved WinUI feed'
+            pwsh -NoProfile -File "$app/build.ps1" -Feed $feed
+            if ($LASTEXITCODE -ne 0) { throw 'Build failed. Do not smoke-test an older binary.' }
+            pwsh -NoProfile -File "$app/test.ps1"
+            ```
+            """ : "After editing, rerun the generated project's test.ps1 directly.";
         var command = $"./winai new {goal} --framework {framework} --destination $app";
         var check = (framework,goal) switch {
             ("electron",_) => "The built-in question should return ‘Printing is on level two’. Search for parking and expect no match.",
@@ -49,6 +60,7 @@ public sealed partial class Shell
             Optional after offline tests: independently verify a local-only, non-forwarding service on 127.0.0.1:11434 and an installed model (image-capable for vision or OCR). Review logging. Use synthetic data only. In a fresh shell:
 
             ```powershell
+            $app = Read-Host 'Absolute path to the generated project'
             $env:WINAI_MODEL = Read-Host 'Installed name:tag'
             pwsh -NoProfile -File "$app/run.ps1" -RunLocal
             ```
@@ -72,9 +84,11 @@ public sealed partial class Shell
 
                 {integration}
 
-                The CLI sets capability.txt to {goal}. Test the unchanged starter first, then rerun tests after edits. Smoke checks offline behavior, not model quality.
+                The CLI sets capability.txt to {goal}. Test the unchanged starter first. Smoke checks offline behavior, not model quality.
 
                 Offline acceptance check: {check}
+
+                {retest}
 
                 {launch}
 
@@ -115,7 +129,7 @@ public sealed partial class Shell
             writer.Write(content);
             status.Text = "Saved a new Markdown file.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             status.Text = "Could not save. Choose a new .md name in an existing, writable local folder without links. Check for a partial file before retrying.";
         }

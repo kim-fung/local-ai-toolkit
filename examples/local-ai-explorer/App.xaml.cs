@@ -347,7 +347,7 @@ public sealed partial class Shell : Window
     {
         sources.Add(value with {Path=$"[{sources.Count+1}] {value.Name}"});
         SourceName.Text = string.Join("\n",sources.Select(s=>$"{s.Name}   ·   {s.Text.Length:N0} characters"));
-        Draft.Text = Citations.Text = "";
+        Citations.Text = "";
     }
     void LoadSample()
     {
@@ -361,6 +361,7 @@ public sealed partial class Shell : Window
         if (string.IsNullOrWhiteSpace(Draft.Text)) { Status.Text = "Paste text first."; return; }
         if (!CanAdd()) return;
         AddSource(new("Pasted text",Draft.Text.ReplaceLineEndings("\n")));
+        Draft.Text = "";
         Status.Text = "Text loaded for this session.";
     }
     Task ImportFile()
@@ -369,7 +370,7 @@ public sealed partial class Shell : Window
         if (!CanAdd()) return Task.CompletedTask;
         return Run("File import",false,async token => {
             var file = await Task.Run(()=>Source.Read(path),token);
-            return () => AddSource(file);
+            return () => { AddSource(file); Draft.Text = ""; };
         });
     }
     void RemoveSource()
