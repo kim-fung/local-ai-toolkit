@@ -37,6 +37,16 @@ function Get-ContractHash($Config) {
     Get-Digest ([Text.Encoding]::UTF8.GetBytes(($Config | ConvertTo-Json -Compress)))
 }
 
+function Get-RollbackBinding($Previous,$Epoch) {
+    if ($Previous -ceq 'none') {return 'none'}
+    if (!$Previous.EndsWith("-$Epoch")) {return 'stale'}
+    $export=$Previous.Split('-')[0]
+    $task=if ($export -eq 'compact') {'Compact'} else {'Retrieval'}
+    $contract=Get-ContractHash (Get-Encoder $export @(Select-Assets $task))
+    if ($Previous -cne "$export-$contract-$Epoch") {return 'stale'}
+    'current'
+}
+
 function Get-Pair($Folder,$Export,$Pins,$Catalog) {
     $index=Read-Snapshot "$Folder/index.bin"
     $config=Get-Encoder $Export $Pins
@@ -83,12 +93,12 @@ function Assert-ReadableIndex($Base,$Docs,$Folder,$Contract,$Epoch) {
         $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
         $src="$PSScriptRoot/../document-search"
         $references=Get-ChildItem -LiteralPath $refs -Filter '*.dll' | ForEach-Object {"-r:$($_.FullName)"}
-        & $hostExe $compiler -nologo -noconfig -nostdlib @references "-out:$work/Validate.dll" `
-            "$PSScriptRoot/Validate.cs" "$src/Fixtures.cs" "$src/Search.cs" "$src/Store.cs"
+        $diagnostics=& $hostExe $compiler -nologo -noconfig -nostdlib @references "-out:$work/Validate.dll" `
+            "$PSScriptRoot/Validate.cs" "$src/Fixtures.cs" "$src/Search.cs" "$src/Store.cs" 2>&1
         if ($LASTEXITCODE) {throw 'Index validator compilation failed'}
         '{"runtimeOptions":{"tfm":"net11.0","framework":{"name":"Microsoft.NETCore.App","version":"11.0.1"}}}' |
             Set-Content -LiteralPath "$work/Validate.runtimeconfig.json"
-        $result=& $hostExe "$work/Validate.dll" $Contract
+        $result=& $hostExe "$work/Validate.dll" $Contract 2>&1
         if ($LASTEXITCODE -or $result -cne 'validated') {throw 'Store.Read rejected catalog, rows or vectors'}
     } finally {
         $env:DOTNET_CLI_TELEMETRY_OPTOUT=$prior

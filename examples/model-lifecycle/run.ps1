@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding(PositionalBinding=$false)]
 param(
+    [switch]$Preview,
     [ValidateSet('Status','Stage','Validate','Activate','Rollback','Search')][string]$Action='Status',
     [ValidateSet('FP32','Compact')][string]$Model,
     [ValidatePattern('\A[a-zA-Z0-9-]{1,40}\z')][string]$Store='demo',
@@ -11,25 +12,31 @@ param(
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
-. "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../document-search/storage.ps1"
-. "$PSScriptRoot/pack.ps1"
 
 $writer=$null
 $reader=$null
 $pending=$null
 try {
+    if ($Preview) {
+        if ($Apply -or $RunLocal) {throw 'omit -Apply and -RunLocal for preview'}
+        Get-ModelHint $Model
+        'Stage needs a matching working index and -Apply. Search reads the active pair with -RunLocal.'
+        return
+    }
     $mutate=$Action -in 'Stage','Activate','Rollback'
-    if ($mutate -ne $Apply.IsPresent) {throw 'Stage, Activate and Rollback require -Apply; omit it for read-only actions'}
+    if ($mutate -ne $Apply.IsPresent) {throw "Stage, Activate and Rollback require -Apply; omit it for read-only actions. $(Get-ModelHint $Model)"}
     if (($Action -eq 'Search') -ne $RunLocal.IsPresent) {throw 'Search requires -RunLocal; omit it for other actions'}
     if ($Action -ne 'Search' -and $PSBoundParameters.ContainsKey('Probe')) {throw '-Probe is for Search only'}
     if (($Action -in 'Stage','Validate','Activate') -ne [bool]$Model) {throw 'Specify -Model only for Stage, Validate or Activate'}
     if ($SimulateFailure -and $Action -notin 'Activate','Rollback') {throw 'Failure control requires a switch operation'}
+    . "$PSScriptRoot/../pretrained/assets.ps1"
+    . "$PSScriptRoot/pack.ps1"
     $base=Get-DocumentBase
     $root=Resolve-AssetRoot "$base/packs-$Store"
     $docs=Resolve-AssetRoot "$base/documents-$Store"
     if (![IO.Directory]::Exists($root)) {
-        if ($Action -eq 'Status') {Write-Output 'active=none staged=none'; return}
+        if ($Action -eq 'Status') {Write-Output 'active=none staged=none rollbackBinding=none'; return}
         if ($Action -ne 'Stage') {throw 'Stage a pair first'}
     }
 
@@ -71,7 +78,7 @@ try {
     if (!$Model -and $target -eq 'none') {
         if ($Action -eq 'Search') {throw 'No active pair'}
         if ($Action -eq 'Rollback') {throw 'No previous pair'}
-        Write-Output "active=none staged=$($folders -join ',')"
+        Write-Output "active=none staged=$($folders -join ',') rollbackBinding=none"
         return
     }
     $export=if ($Model) {$Model.ToLowerInvariant()} else {$target.Split('-')[0]}
@@ -114,7 +121,8 @@ try {
     if ($target -cnotin $folders) {throw 'No staged pair for current catalog; rebuild and stage'}
     Assert-Pack $folder $export $pins $catalog
     if ($Action -eq 'Status') {
-        Write-Output "integrity=checked active=$active previous=$previous staged=$($folders -join ',')"
+        $binding=Get-RollbackBinding $previous $epoch
+        Write-Output "integrity=checked active=$active previous=$previous rollbackBinding=$binding rollbackValidation=unchecked staged=$($folders -join ',')"
         return
     }
     if ($Action -eq 'Search') {
@@ -159,11 +167,14 @@ try {
     $pending=$null
     Write-Output "active=$target previous=$active"
 } catch {
-    [Console]::Error.WriteLine("BLOCKED: $($_.Exception.Message)")
+    [Console]::Error.WriteLine("BLOCKED: $(Get-StorageError $_)")
     exit 2
 } finally {
     try {
         if ($pending -and (Test-Path -LiteralPath $pending)) {Remove-Item -LiteralPath $pending -Recurse -Force}
+    } catch {
+        [Console]::Error.WriteLine('BLOCKED: temporary cleanup failed')
+        exit 2
     } finally {
         if ($writer) {$writer.Dispose()}
         if ($reader) {$reader.Dispose()}

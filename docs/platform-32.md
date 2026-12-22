@@ -4,6 +4,8 @@ For a quick example with **no machine inspection**, run `pwsh -NoProfile -File e
 
 ## Historical 0.32 baseline
 
+The 9.672/9.752 ms comparison on this page was documented in `9d8bb27` on 2026-12-21. The linked runtime report records another observation. Neither pair establishes a performance ranking; exact execution revisions and raw traces are unavailable here.
+
 **Five of ten evidence pairs observed on Windows x64. All ten release decisions remain on hold.** The useful result is the missing evidence per target. In particular, a direct CPU comparison worked; a Windows ML catalog session, packaged app and accelerator were not tested.
 
 ## Reproduce the preflight

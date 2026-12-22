@@ -4,17 +4,35 @@ Compare search methods on fictional campus notices, then try updating an index a
 
 ## Run from the repository root
 
-Windows x64 PowerShell 7, SDK 11.0.101, runtime 11.0.1 and the cached DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) are required even for the model-free controls. The launcher compiles C# with the shared [Retrieval.cs](../pretrained/Retrieval.cs) source. No restore, acquisition or remote inference. Without `-RunLocal` the launcher exits 2.
+Windows x64 PowerShell 7, SDK 11.0.101, runtime 11.0.1 and the cached DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) are required even for the model-free controls. The launcher compiles C# with the shared [Retrieval.cs](../pretrained/Retrieval.cs) source. No restore, acquisition or remote inference. `-Preview` shows the fixed location without inspecting models or stores. Otherwise omitting `-RunLocal` exits 2.
 
 ```powershell
 $run = './examples/document-search/run.ps1'
+& $run -Preview                     # Lexical: no model files
+& $run -Preview -Model FP32         # Retrieval check only
+& $run -Preview -Model Compact      # Compact check only
 & $run -RunLocal -Action SelfTest
 pwsh -NoProfile -File ./examples/document-search/test.ps1 -RunLocal
 ```
 
 Both launchers and their tests use [storage.ps1](storage.ps1) to resolve the same Windows base, `$env:TEMP/windows-local-ai`, even if `TMP` differs. Keep `TEMP` fixed on a trusted local volume. The [model lifecycle walkthrough](../model-lifecycle/README.md) shows how to stage each model with its own validated index and switch between them while retaining this store's current catalog.
 
-For actual inference, use only the already staged `$env:TEMP/windows-local-ai/models` pack. See the [asset manifest and terms](../pretrained/assets.json). The launcher checks the selected graph and `vocab.txt` before and after copying. Compact requires AVX2. Both request CPU EP with ORT 1.28.3 and disable ORT telemetry; no provider placement trace. The cached managed assembly produces Roslyn warning CS1701 (System.Runtime 8 versus 11) here.
+## Stage and verify local models
+
+Document inference and lifecycle Stage read **only** `$env:TEMP/windows-local-ai/models` on Windows. Verifying another folder does not select it. Neither `TMP` nor `-Store` changes this path. With separate permission to write, copy the approved regular files directly into that private directory, without links, subfolders or overwrites. Stop on a conflict. See the [asset manifest and terms](../pretrained/assets.json). Do not copy a ledger or point `TEMP` at a different catalog.
+
+With permission to inspect the staged files, run **one** matching read-only check and require exit 0 before building. No download is needed or requested.
+
+```powershell
+# FP32: minilm.onnx + vocab.txt
+pwsh -NoProfile -File ./examples/artifact-doctor/run.ps1 -Task Retrieval -RunLocal
+# Compact: minilm-avx2.onnx + vocab.txt
+pwsh -NoProfile -File ./examples/artifact-doctor/run.ps1 -Task Compact -RunLocal
+# Both exports and the shared vocabulary (lifecycle walkthrough)
+pwsh -NoProfile -File ./examples/artifact-doctor/run.ps1 -Task Compare -RunLocal
+```
+
+The launcher checks the selected graph and `vocab.txt` before and after copying. Compact requires AVX2. Both request CPU EP with ORT 1.28.3 and disable ORT telemetry; no provider placement trace. The cached managed assembly produces Roslyn warning CS1701 (System.Runtime 8 versus 11) here.
 
 ```powershell
 & $run -RunLocal -Action Evaluate -Model FP32

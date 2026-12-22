@@ -17,6 +17,8 @@ Use the existing x64 .NET SDK 11.0.101, runtime and reference pack 11.0.1, the [
 
 ## One observed Windows x64 run
 
+This table records the observation documented in revision `bd14847` on 2026-12-21. The [platform baseline](platform-32.md) records a different run, documented in `9d8bb27`. These are documentation revisions. The original execution commits, machine identities and raw traces are unavailable here. Keep each pair together and repeat the comparison on the intended machine before selecting a runtime.
+
 | Direct ORT C# call path | Session ms | First ms | Cold ms | Warm median (range) ms | Staged dependency DLL bytes |
 |---|---:|---:|---:|---:|---:|
 | [Windows ML 2.5.96 → ORT 1.28.3](https://learn.microsoft.com/windows/ai/new-windows-ml/onnx-versions) | 54.755 | 28.996 | 274.201 | 10.202 (9.667–11.696) | 24,264,824 |
