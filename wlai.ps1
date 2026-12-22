@@ -159,6 +159,10 @@ try {
         'documents: retrieval evaluation on synthetic campus notices; fixed staged pack for FP32/Compact'
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         'knowledge: retrieve evidence and generate an answer locally (default Medium)'
+        'Separate applications (see examples/README.md for prerequisites and commands):'
+        '  Desktop: knowledge-explorer, receipt-review'
+        '  Terminal: private-notes, image-organizer, chat-console'
+        '  Browser: examples/performance-dashboard/index.html'
         exit 0
     }
     if ($words[0] -eq 'models' -or $options.Directory -or $options.Destination) {

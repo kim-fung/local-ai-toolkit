@@ -20,7 +20,8 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 - [Knowledge assistant](knowledge/README.md): retrieve an authorized passage, check the answer and citation, then revoke access. Compare with [held-out retrieval results](retrieval-quality/README.md) before generalizing.
 - [Local chat adapters](local-chat/README.md): test an existing Ollama, llama.cpp or LM Studio integration against simulated responses, including cancellation and missing models.
-- [Foundry Local notes](foundry-local-notes/README.md): exercise a synthetic workflow and separately check the managed SDK binding.
+- [Foundry Local notes](foundry-local-notes/README.md): exercise a synthetic workflow and separately check managed compilation and native library loading.
+- [Direct GenAI](genai-direct/README.md): run one fixed Qwen3 copy task with the native GenAI libraries, without initializing a Foundry manager.
 
 ## Want to run pretrained inference?
 

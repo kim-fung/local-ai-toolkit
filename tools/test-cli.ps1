@@ -93,6 +93,7 @@ exit 2
     Check 0 'Windows AI APIs.*Tesseract' @('recommend','-Goal','ocr')
     Check 0 '(?s)^Start with Ollama.*ask before switching.*Foundry Local' @('recommend','-Goal','chat','-Provider','Ollama')
     Check 0 'knowledge:.*Medium' @('examples','list')
+    Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
     Check 0 'Dry run:.*generation-quality/run.ps1.*Medium.*-RunLocal' @('evaluate','generation')
