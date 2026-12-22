@@ -14,31 +14,64 @@ if (($Action -ne 'runtime' -and $PSBoundParameters.ContainsKey('Json')) -or
     ($Action -eq 'runtime' -and @($PSBoundParameters.Keys | Where-Object { $_ -notin 'Action','Json' }).Count)) {
     Reject 'Use -Action runtime with optional -Json only. Other actions do not support -Json.'
 }
-$catalog = Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.json" -Raw | ConvertFrom-Json
-if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog or unsupported schema.' }
-$rows = $catalog.entries
-$failedQuality='vit-gpt2-ort','qwen3-4b-gguf'
-if ($Action -eq 'runtime') {
-    if ($catalog.version -isnot [string] -or $catalog.version -cnotmatch '\A\d+\.\d+\.\d+\z' -or
-        $catalog.reviewed -isnot [string] -or $catalog.entries -isnot [array]) { throw 'Incomplete runtime catalog.' }
+function Assert-Fields([Text.Json.JsonElement]$Element, [string[]]$Allowed) {
+    $keys=@{}
+    foreach ($property in $Element.EnumerateObject()) {
+        if ($property.Name -cnotin $Allowed -or $keys.ContainsKey($property.Name)) { throw 'Unexpected or duplicate catalog field.' }
+        $keys[$property.Name]=$true
+    }
+}
+function Read-Catalog([string]$Text) {
+    # Check decoded keys before ConvertFrom-Json can silently collapse duplicates.
+    $document=[Text.Json.JsonDocument]::Parse($Text,[Text.Json.JsonDocumentOptions]::new())
+    try {
+        Assert-Fields $document.RootElement @('schemaVersion','version','reviewed','entries')
+        $fields='id','route','task','evidence','quality','availability','architecture','report','name','license','source','note','storageBytes','scope','nominalMillions','memoryNote'
+        foreach ($item in $document.RootElement.GetProperty('entries').EnumerateArray()) { Assert-Fields $item $fields }
+    } finally { $document.Dispose() }
+    $catalog=$Text | ConvertFrom-Json -NoEnumerate
+    $legacy=$catalog.schemaVersion -eq 1 -and $Action -eq 'runtime'
+    if ($catalog.schemaVersion -isnot [long] -or (!$legacy -and $catalog.schemaVersion -ne 2) -or
+        $catalog.version -isnot [string] -or $catalog.version -cnotmatch '\A[0-9]+\.[0-9]+\.[0-9]+\z' -or
+        $catalog.reviewed -isnot [string] -or $catalog.entries -isnot [array] -or !$catalog.entries.Count) { throw 'Invalid catalog or unsupported schema.' }
     $null=[datetime]::ParseExact($catalog.reviewed,'yyyy-MM-dd',[cultureinfo]::InvariantCulture)
     $seen=@{}
-    foreach ($entry in $rows) {
-        foreach ($key in 'id','route','task','evidence') {
-            if ($entry.$key -isnot [string] -or !$entry.$key.Trim()) { throw 'Incomplete runtime entry.' }
+    foreach ($entry in $catalog.entries) {
+        $keys=$entry.PSObject.Properties.Name
+        foreach ($key in $keys) {
+            if ($key -in 'storageBytes','nominalMillions') {
+                if ($entry.$key -isnot [long] -or $entry.$key -lt 1) { throw 'Invalid catalog size.' }
+            } elseif ($entry.$key -isnot [string] -or !$entry.$key.Trim() -or $entry.$key -match '\p{Cc}') { throw 'Invalid catalog text.' }
         }
-        if ($seen.ContainsKey($entry.id) -or $entry.evidence -cnotin 'tested','documented-only') { throw 'Invalid runtime entry.' }
+        if (!$entry.id -or !$entry.route -or !$entry.task -or $seen.ContainsKey($entry.id) -or
+            $entry.evidence -cnotin 'tested','documented-only') { throw 'Invalid catalog entry.' }
         $seen[$entry.id]=$true
-        if ($entry.evidence -ceq 'tested' -and ($entry.architecture -isnot [string] -or !$entry.architecture.Trim() -or
-            $entry.report -isnot [string] -or !$entry.report.Trim())) { throw 'Missing test evidence.' }
+        # Older runtime-only records can describe documentation, never infer a test outcome.
+        if ($legacy) {
+            if ($entry.evidence -ne 'documented-only' -or 'quality' -in $keys -or 'availability' -in $keys) { throw 'Unsupported legacy evidence.' }
+        } elseif (!$entry.name -or !$entry.license -or !$entry.note -or $entry.source -cnotmatch '\Ahttps://(learn\.microsoft\.com|huggingface\.co)/\S+\z' -or
+            $entry.quality -cnotin 'failed','not assessed here' -or $entry.availability -cnotin 'unknown','unavailable as-is') {
+            throw 'Incomplete catalog evidence.'
+        }
+        if ($entry.evidence -eq 'tested') {
+            if ($entry.architecture -notin 'x64','Arm64','x86' -or $entry.report -cnotmatch '\A(?:docs|examples)/(?:[\w-]+/)*[\w-]+\.md\z') { throw 'Missing test evidence.' }
+        } elseif ($entry.architecture -or $entry.report -or $entry.quality -eq 'failed') { throw 'Unsupported test claim.' }
+        if (([bool]$entry.storageBytes -ne [bool]$entry.scope) -or ($entry.storageBytes -and $entry.source -cnotmatch '/[a-f0-9]{40}\b') -or
+            $entry.nominalMillions -gt 4611686018427) { throw 'Invalid catalog storage or scale.' }
     }
+    $catalog
+}
+try { $catalog=Read-Catalog (Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.json" -Raw) }
+catch { throw 'Restore the reviewed catalog and scripts together.' }
+$rows=$catalog.entries
+if ($Action -eq 'runtime') {
     $checks=@{
         'Windows ML'='Check target Windows build, provider and exact ONNX operations.'
         'Windows AI APIs'='Check device eligibility and feature availability for this operation.'
         'Windows.Media.SpeechSynthesis'='Check the required voice and language on the target.'
         'ONNX Runtime'='Match native libraries, execution provider and graph operators.'
         'ONNX Runtime GenAI'='Match the GenAI build, export configuration and tokenizer.'
-        'Foundry Local'='Resolve the alias and verify the approved service and model revision.'
+        'Foundry Local'='Verify the model revision and hosting mode. SDK 2.5.0 supports in-process hosting; zero-network startup remains unverified.'
         'llama.cpp'='Match GGUF revision, backend, context budget and chat template.'
         'whisper.cpp'='Match the engine, model format, language and audio input.'
         'Transformers.js'='Check backend support and stage the tokenizer and processor locally.'
@@ -49,8 +82,8 @@ if ($Action -eq 'runtime') {
         $check=$checks[$group.Name]
         if (!$check) { $check='Identify an approved engine and validate the exact export and operation.' }
         $examples=@(foreach ($row in $group.Group) {
-            $quality=if ($row.id -in $failedQuality) { 'failed' } else { 'not assessed here' }
-            [ordered]@{id=$row.id;task=$row.task;evidence=$row.evidence;architecture=$row.architecture;report=$row.report;quality=$quality}
+            [ordered]@{id=$row.id;task=$row.task;evidence=$row.evidence;architecture=$row.architecture;report=$row.report;
+                quality=($row.quality ?? 'not assessed here');availability=($row.availability ?? 'unknown')}
         })
         [ordered]@{route=$group.Name;check=$check;examples=$examples}
     })
@@ -65,7 +98,7 @@ if ($Action -eq 'runtime') {
             foreach ($example in $route.examples) {
                 $scope=if ($example.report) { " | $($example.architecture) fixture: $($example.report)" }
                 if ($example.quality -eq 'failed') { $scope+=' | prior quality gate FAILED' }
-                "  $($example.id) ($($example.task)): $($example.evidence)$scope"
+                "  $($example.id) ($($example.task)): $($example.evidence)$scope | availability: $($example.availability)"
             }
         }
     }
@@ -124,20 +157,21 @@ if ($Action -eq 'providers') {
 }
 if ($Action -eq 'recommend') {
     'Evaluate these candidates against the incumbent using the same inputs. Check task quality, latency and peak memory before changing anything.'
-    # A run is evidence of execution only; preserve any recorded quality failure.
+    'Review order only, not a fallback chain. Availability unknown is not a pass. No automatic fallback.'
+    # Neither a fixture architecture nor a hypothetical FP16 size qualifies the actual export.
     $rows = $rows | Sort-Object @{Expression={
-        if ($_.id -in $failedQuality) { 3 }
-        elseif ($Memory -and [long]$_.nominalMillions * 2000000 -gt $budget) { 2 }
-        elseif ($_.architecture -and (!$Architecture -or $_.architecture -eq $Architecture)) { 0 }
-        else { 1 }
+        if ($_.quality -eq 'failed') { 2 }
+        elseif ($_.availability -eq 'unavailable as-is') { 1 }
+        else { 0 }
     }}, id
 }
 if ($Action -eq 'compare' -and $rows[0].task -ne $rows[1].task) { 'Different tasks: these candidates are not substitutes.' }
 foreach ($row in $rows) {
     $arch = if ($row.architecture) { $row.architecture } else { 'unverified' }
     $status = "$($row.evidence); architecture: $arch"
-    if ($row.id -in $failedQuality) { $status+='; prior quality gate FAILED' }
-    elseif ($row.evidence -eq 'tested') { $status+='; limited fixture evidence only' }
+    if ($row.quality -eq 'failed') { $status+='; prior quality gate FAILED' }
+    else { $status+='; quality: not assessed here' }
+    $status+="; availability: $($row.availability)"
     if ($Architecture -and $Architecture -ne $arch) { $status += "; untested on $Architecture" }
     "$($row.id) | $($row.task) | $($row.name) | $($row.route) | $status"
     if ($Action -eq 'search' -and !$Memory) { continue }
@@ -145,10 +179,10 @@ foreach ($row in $rows) {
     "  Storage: $storage. Peak memory: unknown."
     if ($row.nominalMillions) {
         $bytes = [long]$row.nominalMillions * 2000000
-        $scenario = "  Estimated FP16 weights only: $bytes bytes (nominal scale, not export size or peak RAM)."
+        $scenario = "  Estimated FP16 weights only: $bytes bytes (nominal scale, not export size or a bound on peak RAM)."
         if ($Memory -and $bytes -gt $budget) { $scenario += ' Exceeds budget in this scenario.' }
         $scenario
-    }
+    } elseif ($Memory) { '  FP16 estimate unknown: no nominal parameter count.' }
     if ($row.memoryNote) { "  $($row.memoryNote)" }
     "  License: $($row.license). $($row.note)"
     "  Source: $($row.source)"
