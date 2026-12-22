@@ -33,7 +33,15 @@ select { width:100%; padding:.68rem; font:inherit; color:inherit; background:whi
 .check { display:flex; align-items:center; gap:.5rem; min-height:44px }
 input { width:1.3rem; height:1.3rem; accent-color:#1951cc }
 pre,code { font: .96rem/1.6 Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
-pre { padding:1rem; background:#eef5ff; border-left:4px solid #007965 }
+pre,.request { padding:1rem; background:#eef5ff; border-left:4px solid #007965 }
+.request { margin-bottom:1rem; user-select:all }
+.jump { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem }
+.jump select { flex:1 1 13rem; min-width:0 }
+.jump a { display:inline-flex; align-items:center; min-height:44px }
+#tutorials details[id] { scroll-margin-top:1.25rem }
+#tutorials details[open] summary { color:#006655 }
+.evidence { margin-top:1rem; border-block:1px solid #bfd1e6 }
+.evidence .chart { margin:1rem 0 }
 .sample { background:#102f54; color:#fff; padding:clamp(1.35rem,3vw,2.7rem); border-radius:8px }
 .sample h3 { color:#8cecd2 }
 #answer { margin:1.5rem 0; font-size:1.15rem; user-select:all }

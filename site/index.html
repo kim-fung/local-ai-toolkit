@@ -56,6 +56,10 @@
       <div hidden id="chooser"><label for="journey">I want to</label>
         <select id="journey" aria-controls="workflows"><option value="existing">Install the skill</option><option value="new-app">Create a WinUI app</option><option value="integration">Extend an existing app</option><option value="explore">Try Local AI Explorer</option><option value="compare">Compare results</option></select>
       </div>
+      <div id="stack-picker" hidden>
+        <label for="stack">Framework example</label>
+        <div class="jump"><select id="stack"></select><a id="recipe" href="#tutorials">View example</a></div>
+      </div>
       <p>This page prepares text only. For CLI tasks, use PowerShell 7 at the root of a trusted full checkout. Review paths before running commands.</p>
       <p><a href="#tutorials">Find your framework</a>, <a href="#models">compare models</a> or <a href="#routes">choose a runtime</a>.</p>
       <a href="../docs/tutorials.md">Open the tutorial index</a>
@@ -107,7 +111,7 @@
       <ol><li>Start with the <a href="#verify">synthetic search test</a> or the <a href="#gallery">Explorer field log</a>. Write down the expected source and a question with no answer.</li>
         <li>Keep the input and permissions fixed. Compare keyword results with an approved local model. Record the passage, any unsupported answer and elapsed time.</li>
         <li>In your own test app, revoke access to a synthetic document and repeat. If restricted text appears, stop and check permissions before tuning the model.</li></ol>
-      <p><strong>0.33 preview:</strong> qualification is still open. A successful demo does not establish answer quality, offline operation or hardware placement in your app.</p>
+      <p><strong>0.39 preview:</strong> qualification is still open. A successful demo does not establish answer quality, offline operation or hardware placement in your app.</p>
     </section>
     </div>
   </section>
@@ -154,6 +158,14 @@
         <tr><th scope="row">Qwen3 1.7B</th><td>Chat</td><td>Medium · CPU v2</td></tr>
         <tr><th scope="row">Qwen3.5 2B Text</th><td>Chat</td><td>Hybrid · CPU v1</td></tr>
       </tbody></table>
+      <details class="evidence"><summary>How often did search accept a wrong answer?</summary>
+        <p>In the 0.9 preview retrieval test, both hybrid searches ranked the right passage first on 57 of 64 answerable questions. Both failed the acceptance test.</p>
+        <figure class="chart"><figcaption>False accepts on 32 unanswerable questions</figcaption>
+          <label>FP32 <meter min="0" max="32" value="14"></meter>14</label>
+          <label>Compact <meter min="0" max="32" value="13"></meter>13</label>
+        </figure>
+        <p>FP32 also rejected 18 of 64 answerable questions and compact rejected 20. Try a notice that gives a departure time but no fare. Ask for the fare. Expect “not stated” even when the notice ranks first. For drafts, check the <a href="#verify">chat results</a>.</p>
+      </details>
       <p>Check the <a href="../examples/pretrained/README.md">vision and retrieval assets</a> or <a href="../examples/cached-qwen/README.md">Qwen prerequisites</a>. For other variants, read the <a href="../models/catalog/catalog.json">model catalog (JSON)</a>. Verify licensing, memory and output on your target device.</p>
       <details><summary>Plan for an 8 GB memory budget</summary><p>Compare chat candidates from the local catalog. A recommendation does not confirm that a model is installed or fits alongside your app.</p><pre>./winai models recommend --task chat --memory 8GB</pre></details>
     </div>
@@ -213,7 +225,7 @@
       <div id="filters" hidden>
         <label for="query">Search these guides and examples</label>
         <input type="search" id="query" autocomplete="off" aria-describedby="hint">
-        <p id="hint">Try “receipt-review”, “CLI” or “latency”.</p>
+        <p id="hint">Try “Flutter”, “receipt-review”, “CLI” or “latency”.</p>
         <label for="topic">Show</label>
         <select id="topic"><option value="">All topics</option></select>
         <div class="results"><span id="count" role="status"></span><button type="button" id="reset">Clear filters</button></div>
@@ -242,28 +254,64 @@
       </section>
       <section id="tutorials">
         <h3>Framework tutorials</h3>
-        <details><summary>Walk through WinUI search</summary><p>In the office guide, start with keywords and note the first notice. With an approved cached MiniLM model, repeat the same question. Compare the passage with the original notice, then try Cancel and check that no stale answer replaces the next result. See the <a href="../examples/winui-local-ai/README.md">WinUI prerequisites</a>.</p></details>
+        <p>Choose your stack and copy the request into your coding agent. These are test plans, not installed app results. Use synthetic data. Compare the suggested wiring with the <a href="../docs/frameworks.md">framework cookbook</a>.</p>
+        <details id="winui"><summary>Walk through WinUI search</summary>
+          <p class="request">Use windows-local-ai. Plan local search in WinUI 3 behind ISearch. Start with a fictional parking notice. Show how to cancel query A while query B runs. Only B may update the view. Advice only, no file access, downloads or execution.</p>
+          <p>In the office guide, start with keywords and note the first notice. With an approved cached MiniLM model, repeat the same question. Compare the passage with the original notice, then try Cancel and check that no stale answer replaces the next result. See the <a href="../examples/winui-local-ai/README.md">WinUI prerequisites</a>.</p></details>
         <details><summary>WinUI 3 <small>Plan a new native Windows app</small></summary>
           <ol><li>Choose MSIX or unpackaged deployment. Test the build you intend to ship outside Visual Studio. For a framework-dependent build, confirm the target PC has the matching Windows App SDK runtime.</li><li>Check whether the chosen AI API requires package identity. For MSIX, compare the running process’s identity with the package manifest. Check a separate worker independently. Don’t assume an unpackaged executable has identity.</li><li>If identity is missing, keep manual editing available. Test that path separately from a missing model or unsupported device.</li></ol>
           <p>Already using WPF? Keep the existing app and try the <a href="../examples/desktop-ocr/README.md">receipt OCR example</a>.</p></details>
-        <details><summary>WPF <small>Read a receipt with OCR</small></summary>
+        <details id="wpf"><summary>WPF <small>Read a receipt with OCR</small></summary>
+          <p class="request">Use windows-local-ai. Sketch a WPF receipt scanner with one ScanSession per view. Test a late 12.50 result after switching to a blank receipt. Keep manual entry if Windows OCR is unavailable. Advice only, no file access, downloads or execution.</p>
           <ol><li>Check package identity in the process doing Windows OCR and confirm the printed language is installed. Otherwise keep manual entry.</li><li>Give each view a scan session. Clear it on the dispatcher before decoding a new image. Ignore old decodes and pass only the current grayscale image to the worker.</li><li>Switch from a synthetic receipt showing <code>12.50</code> to a blank one mid-scan. The old amount must never become available to copy. Reselect the receipt and compare every digit.</li></ol>
           <p><a href="../examples/desktop-ocr/README.md">Connect the scan session</a></p></details>
-        <details><summary>Electron <small>Suggest image alt text</small></summary>
+        <details id="electron"><summary>Electron <small>Suggest image alt text</small></summary>
+          <p class="request">Use windows-local-ai. Design a local Electron caption worker with narrow preload calls. Test two windows with synthetic images. Neither may cancel the other’s request. Preserve saved alt text on failure. Advice only, no file access, downloads or execution.</p>
           <ol><li>Expose describe and cancel through preload. Send asset and request IDs. Check the frame and ownership in the main process before starting a worker.</li><li>Invalidate the request when the selection changes. Only publish a suggestion for the current image. Leave saved text alone until the author accepts.</li><li>With Node installed, run the simulated service tests from the checkout root. Expect cancellation and worker failure cases to pass without a model.</li></ol>
           <pre>node --test examples/electron-image-service/service.test.cjs examples/electron-image-service/caption.test.cjs</pre>
           <p><a href="../examples/electron-image-service/README.md">Inspect the worker tests</a>. Repeat with the packaged app before trusting the integration.</p></details>
-        <details><summary>Node.js <small>Classify a support ticket</small></summary>
+        <details id="node"><summary>Node.js <small>Classify a support ticket</small></summary>
+          <p class="request">Use windows-local-ai. Plan a Node.js ticket classifier using an in-memory chat provider. Test “printer” and a provider timeout. Show when to route to manual review instead of retrying. Advice only, no file access, downloads or execution.</p>
           <p>With Node installed, run the local chat tests from the checkout root. The replies come from memory.</p>
           <pre>node --test examples/local-chat/chat.test.mjs</pre>
           <p>Follow the <a href="../examples/local-chat/README.md">chat adapter example</a> with the deterministic provider. Expect <code>printer</code> to return <code>support</code>. Check the missing model case: stop before chat and let the operator choose a verified model. Never retry a timed-out action automatically.</p></details>
         <details><summary>WinUI 3 <small>Stream a summary in two windows</small></summary>
           <ol><li>Give each window its own request ID and dispatcher queue. Stream a synthetic note into an editable draft.</li><li>On navigation, invalidate the ID and cancel. Check the ID again inside the callback. If posting fails, release resources on the worker side.</li><li>Close one window mid-stream. Only the surviving window should finish, with no text from the other note.</li></ol>
           <p><a href="../docs/frameworks.md">Check the installed host</a></p></details>
-        <details><summary>.NET MAUI <small>Keep descriptions editable across platforms</small></summary>
+        <details id="maui"><summary>.NET MAUI <small>Keep descriptions editable across platforms</small></summary>
+          <p class="request">Use windows-local-ai. Plan a .NET MAUI photo describer for a drawing of a clock. Keep Windows dependencies out of other targets. Show how to preserve my caption when a late result arrives after navigation. Advice only, no file access, downloads or execution.</p>
           <ol><li>Inject a photo describer into the page model. Register Windows dependencies only for the Windows build. Keep the existing provider elsewhere.</li><li>Cancel on page departure. Reopen the photo while the previous request drains and ignore its late result.</li><li>Test a second target without the Windows binaries. When no provider is available, the original description should still be editable.</li></ol>
           <p><a href="../docs/frameworks.md">Compare platform boundaries</a></p></details>
-        <details><summary>More frameworks <small>Find the right integration point</small></summary><p>Use the <a href="../docs/frameworks.md">framework cookbook</a> for WinForms file classification, Tauri sidecars, Flutter transcription, Python batch embeddings, .NET console summaries and native C++ inference. These are implementation recipes, not installed application test results.</p></details>
+        <details id="winforms"><summary>WinForms <small>Classify a file</small></summary>
+          <p class="request">Use windows-local-ai. Sketch a WinForms image classifier. Post labels back to the owning form only while its job is current. Show a missing label map test with a synthetic image. Advice only, no file access, downloads or execution.</p>
+          <p>Expect a missing asset message, not a guessed label. Restore the matching map in the test build and close the form during inference. Check for clean exit without a late dialog.</p></details>
+        <details id="tauri"><summary>Tauri 2 <small>Recover an interrupted index</small></summary>
+          <p class="request">Use windows-local-ai. Plan a Tauri 2 document indexer. Authorize the window in Rust and use app-owned IDs. Test a missing sidecar while updating a fictional timetable. Advice only, no file access, downloads or execution.</p>
+          <p>Start with a complete index of public departures. Interrupt the next build. Search should still return authorized entries from the previous index. Check the installed helper and architecture before retrying.</p></details>
+        <details id="flutter"><summary>Flutter desktop <small>Transcribe a clip</small></summary>
+          <p class="request">Use windows-local-ai. Plan offline Flutter transcription through a Windows plugin. Switch from a synthetic “north” clip to “south” mid-decode. Show how Dart rejects late partials by request ID. No microphone. Advice only, no file access, downloads or execution.</p>
+          <p>Only “south” should appear after the switch. Test a bundle without plugin registration. Keep playback available and report transcription unavailable. Check registration before replacing the model.</p></details>
+        <details id="python"><summary>Python <small>Cancel batch embeddings</small></summary>
+          <p class="request">Use windows-local-ai. Plan a bounded Python embedding queue. With one worker and two synthetic batches, cancel the queued batch and then the active one. Explain when capacity returns. Advice only, no file access, downloads or execution.</p>
+          <p>Check a stop flag between items. Discard late vectors and release the worker slot only after it finishes. Simulate a storage error and confirm the original index remains active.</p></details>
+        <details id="dotnet"><summary>.NET console <small>Summarize piped notes</small></summary>
+          <p class="request">Use windows-local-ai. Design a .NET console summary command for “Meeting moved to Friday”. Keep progress off standard output. Test cancellation after the first token and a missing cache. Advice only, no file access, downloads or execution.</p>
+          <p>Expect a nonzero exit with no partial summary or input in diagnostics. Check cache access under the deployed account before reading notes. See the <a href="../examples/foundry-local-notes/README.md">notes adapter</a>.</p></details>
+        <details id="cpp"><summary>Native C++ <small>Cancel one ONNX classification</small></summary>
+          <p class="request">Use windows-local-ai. Outline native C++ ONNX inference for two synthetic images. Give each run its own options and input lifetime. Cancel one. Show how to drain both before unloading. Advice only, no file access, downloads or execution.</p>
+          <p>Compare the surviving label to its single-run reference. If both jobs stop, check for shared cancellation state. Distinguish a missing provider from user cancellation.</p></details>
+        <details id="avalonia"><summary>Avalonia <small>Search notes in two windows</small></summary>
+          <p class="request">Use windows-local-ai. Plan an Avalonia view model for local note search. Share an index of fictional notices but scope each query to its window. Test closing one during a search. Advice only, no file access, downloads or execution.</p>
+          <p>Recheck ownership on the UI dispatcher. The second window should still find its notice. On a target without the Windows runtime, offer keyword search.</p></details>
+        <details id="blazor"><summary>Blazor <small>Keep a selection on the PC</small></summary>
+          <p class="request">Use windows-local-ai. Map where selected text travels in Blazor Hybrid versus interactive server rendering. Plan a local summary of “Gate opens at six”. Reject any route that sends it off this PC. Advice only, no file access, downloads or execution.</p>
+          <p>Trace the synthetic selection from input event to worker in the proposed design. If a remote server receives it, keep manual editing instead. Check navigation cancels the draft.</p></details>
+        <details id="webview"><summary>WebView2 <small>Describe a selected image</small></summary>
+          <p class="request">Use windows-local-ai. Plan WebView2 captioning for a drawing of a boat. Bind each asset ID to a document and validate origin and ownership in the host. Test same-origin navigation during inference. Advice only, no file access, downloads or execution.</p>
+          <p>The new document must receive no old reply. Revoke the old job on navigation and require a fresh selection before retrying.</p></details>
+        <details id="react-native"><summary>React Native Windows <small>Label a photo after remount</small></summary>
+          <p class="request">Use windows-local-ai. Design a React Native Windows classifier with a native module that resolves a selected asset ID. Remount the screen with the same synthetic image during inference. Advice only, no file access, downloads or execution.</p>
+          <p>Detach the old listener and invalidate its job. Only a fresh request may show a label. Check module registration separately from missing weights.</p></details>
       </section>
       <section id="examples">
         <h3>Example gallery</h3>
@@ -324,6 +372,8 @@
       </section>
       <section id="help">
         <h3>Troubleshooting</h3>
+        <details><summary>The plan ID changed or the CLI refused a write</summary><p>Stop before applying. Compare the project path, feature and proposed files with the <a href="#integration">integration preview</a>. If the manifest or destination changed, review a fresh plan. Never reuse an old ID. For an unsupported project, keep the original untouched and preview a sibling instead.</p></details>
+        <details><summary>Copy is blocked in my browser</summary><p>Select the text directly, then use Copy from the context menu or press Ctrl+C. Paste into a plain text editor first. Check the target path and permission flags before using a command. No browser settings need to change.</p></details>
         <details><summary>The CLI does not recognize a command</summary><p>Check that you are at the root of the full checkout, not inside the copied skill or a source selection. Compare <code>./winai help</code> with the local <a href="../docs/cli.md">CLI guide</a>. To check host names without inspecting your machine, run:</p><pre>./winai agents list</pre></details>
         <details><summary>The agent cannot find the skill</summary><p>Compare the active project path with <a href="#start">the selected host’s path</a>. Check for duplicate copies and missing references. Open a fresh conversation and ask which file was used. Discovery alone does not prove activation.</p></details>
         <details><summary>Offline launch fails with a missing model</summary><p>Check the exact model revision and cache access under the installed app’s account. Keep input editable. If approved files are present, correct the configuration with permission and retry disconnected. Otherwise report the missing prerequisite instead of downloading or switching services.</p></details>
@@ -338,5 +388,5 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.33.0-preview.2 · MIT</span><a href="#main">Back to top</a></div></footer>
+<footer><div class="wrap bar"><span>Windows Local AI · Independent local preview · 0.39.0-preview.1 · MIT</span><a href="#main">Back to top</a></div></footer>
 </body></html>

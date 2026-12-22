@@ -27,6 +27,19 @@ field('journey').addEventListener('change', chooseWorkflow);
 chooseWorkflow();
 field('chooser').hidden = false;
 
+const stack = field('stack');
+for (const example of document.querySelectorAll('#tutorials details[id]')) {
+  const title = example.querySelector('summary').firstChild.textContent.trim();
+  stack.add(new Option(title, example.id));
+}
+function updateRecipe() {
+  // Keep the fragment relative so the same-hash recovery handler binds below.
+  field('recipe').setAttribute('href', `#${stack.value}`);
+}
+stack.addEventListener('change', updateRecipe);
+updateRecipe();
+field('stack-picker').hidden = false;
+
 const modelQuery = field('model-query');
 function compareModels() {
   const words = modelQuery.value.trim().toLowerCase().split(/\s+/);
@@ -47,9 +60,9 @@ field('clear-models').addEventListener('click', () => {
 compareModels();
 field('model-tools').hidden = false;
 
-for (const [index, block] of document.querySelectorAll('pre:not(#path)').entries()) {
+for (const [index, block] of document.querySelectorAll('pre:not(#path), .request').entries()) {
   const button = document.createElement('button');
-  button.textContent = block.textContent.includes('\n') ? 'Copy commands' : 'Copy command';
+  button.textContent = block.matches('.request') ? 'Copy prompt' : block.textContent.includes('\n') ? 'Copy commands' : 'Copy command';
   block.id ||= `command-${index}`;
   button.setAttribute('aria-describedby', block.id);
   const message = document.createElement('span');
@@ -151,14 +164,23 @@ function revealTopic(hash) {
     chooseWorkflow();
     target.scrollIntoView();
   }
-  if (target?.parentElement === field('entries') && (query.value || topic.value)) {
+  const example = target?.matches('#tutorials details[id]');
+  if ((example || target?.parentElement === field('entries')) && (query.value || topic.value)) {
     query.value = topic.value = '';
     filterGuide();
+    target.scrollIntoView();
+  }
+  if (example) {
+    stack.value = target.id;
+    updateRecipe();
+    target.open = true;
+    target.querySelector('summary').focus({preventScroll:true});
     target.scrollIntoView();
   }
 }
 window.addEventListener('hashchange', () => revealTopic(location.hash));
 window.addEventListener('pageshow', () => {
+  updateRecipe();
   chooseWorkflow();
   compareModels();
   updateHost();
