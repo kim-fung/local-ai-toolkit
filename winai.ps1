@@ -5,7 +5,20 @@ $usage=@'
 ./winai <command> [options]
 Automation: pwsh -NoProfile -File ./winai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
-  help
+  help | --version                         (-RunLocal and --run-local are equivalent)
+  new [CAPABILITY]                         [--framework winui|dotnet|electron] [--destination PATH] [--apply]
+  add CAPABILITY                           --project PATH [--framework NAME] [--apply] (separate sibling project)
+  build                                    --project PATH [--feed PATH] [--apply]
+  run                                      --project PATH [--run-local] [--smoke]
+  validate                                 --project PATH
+  setup | devices [--inspect] | explain [--goal NAME] [--provider NAME]
+  export                                   --destination NEW.json [--apply] (blank redacted report)
+  agents list | agents check [--host-name NAME]
+  agents install | agents verify           --project PATH --host-name NAME [--skill ID] (install accepts --apply)
+  models search | models recommend         [--task NAME] [--memory 8GB] [--provider NAME] [--architecture x64] [--offline]
+  models info                              --model ID
+  providers                                [--task NAME] [--provider NAME]
+  compare                                  --model ID --other ID
   guide                                    [-Goal existing|install|winui|search|vision|chat|performance|release]
   init                                     [-Goal NAME] [-Provider NAME] [-HostName HOST]
   analyze                                  -Project PATH [-InspectMarkers]
@@ -20,7 +33,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   models list
   models verify vision|search|compact|all  -Directory PATH
   examples list
-  examples run winui                       [-RunLocal] (open prebuilt Office guide)
+  examples run winui|explorer              [-RunLocal] (open prebuilt WinUI 3 app)
   examples run vision|search               -Directory PATH [-RunLocal]
   examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
   examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
@@ -41,12 +54,21 @@ function Reject-Usage([string]$Reason) {
 }
 
 try {
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.20.0-preview.1'; exit 0 }
+    if ($args.Count -gt 1 -and $args[-1] -eq '--help' -and !($args[0..($args.Count-2)] -notmatch '^[a-z]+$')) { $usage; exit 0 }
     $words=@()
     $i=0
     while ($i -lt $args.Count -and $args[$i] -cmatch '\A[A-Za-z]+\z') {
         $words+=$args[$i++].ToLowerInvariant()
     }
     $command=$words -join ' '
+    $aliases=@{'agents install'='install';'agents verify'='doctor';'explain'='recommend'}
+    if ($aliases.ContainsKey($command)) { $command=$aliases[$command] }
+    $capability=$null
+    if ($words.Count -eq 2 -and $words[0] -in 'new','add') {
+        $capability=$words[1]
+        $command=$words[0]
+    }
     if (!$args.Count -or $command -eq 'help' -or ($args.Count -eq 1 -and $args[0] -in '--help','-h')) {
         if ($command -eq 'help' -and $i -ne $args.Count) { Reject-Usage 'Unexpected help option' }
         $usage
@@ -54,9 +76,25 @@ try {
     }
     $required=@()
     $optional=@()
+    $flags=@()
     $grant=''
     $tasks=@{vision='Vision';search='Retrieval';compact='Compact';all='All'}
     switch ($command) {
+        'new' { $optional='Framework','Destination'; $grant='Apply' }
+        'add' { $required=@('Project'); $optional=@('Framework'); $grant='Apply' }
+        'build' { $required=@('Project'); $optional=@('Feed'); $grant='Apply' }
+        'run' { $required=@('Project'); $grant='RunLocal'; $flags=@('Smoke') }
+        'validate' { $required=@('Project') }
+        'setup' {}
+        'devices' { $grant='Inspect' }
+        'export' { $required=@('Destination'); $grant='Apply' }
+        'agents list' {}
+        'agents check' { $optional=@('HostName') }
+        { $_ -in 'models search','models recommend','providers' } {
+            $optional='Task','Memory','Provider','Architecture'; $flags=@('Offline')
+        }
+        'models info' { $required=@('Model') }
+        'compare' { $required='Model','Other' }
         { $_ -in 'install','doctor','update','rollback','uninstall' } {
             $required='Project','HostName'
             $optional=@('Skill')
@@ -75,7 +113,7 @@ try {
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
         'evaluate retrieval' { $grant='RunLocal' }
         'examples list' {}
-        'examples run winui' { $grant='RunLocal' }
+        { $_ -in 'examples run winui','examples run explorer' } { $grant='RunLocal' }
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
         }
@@ -96,10 +134,15 @@ try {
     $options=@{}
     while ($i -lt $args.Count) {
         $token=$args[$i++]
-        if ($token -cnotmatch '\A-([A-Za-z]+)\z') { Reject-Usage 'Expected a named option' }
-        $key=$Matches[1]
+        if ($token -cmatch '\A-([A-Za-z]+)\z') { $key=$Matches[1] }
+        elseif ($token -cmatch '\A--([A-Za-z]+(?:-[A-Za-z]+)*)\z') {
+            $key=$Matches[1]
+            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages'}
+            if ($longNames.ContainsKey($key)) { $key=$longNames[$key] }
+            elseif ($key.Contains('-')) { Reject-Usage 'Unknown long option' }
+        } else { Reject-Usage 'Expected a named option' }
         if ($options.ContainsKey($key)) { Reject-Usage "Duplicate -$key" }
-        if ($key -eq $grant) { $options[$key]=$true; continue }
+        if ($key -eq $grant -or $key -in $flags) { $options[$key]=$true; continue }
         if ($key -notin ($required+$optional)) { Reject-Usage "Unsupported option -$key" }
         if ($i -ge $args.Count -or $args[$i] -match '\A\s*(?:-|\z)|[\r\n]') { Reject-Usage "Missing value for -$key" }
         $options[$key]=$args[$i++]
@@ -110,6 +153,32 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
+    if ($command -in 'new','add','build','run','validate','export') {
+        . "$PSScriptRoot/tools/starter.ps1"
+        Invoke-Starter -Action $command -Capability $capability @options
+        exit $LASTEXITCODE
+    }
+    if ($command -in 'models search','models info','models recommend','compare','providers') {
+        & "$PSScriptRoot/tools/catalog.ps1" -Action $words[-1] @options
+        exit $LASTEXITCODE
+    }
+    if ($command -in 'agents list','agents check') {
+        & "$PSScriptRoot/tools/agents.ps1" -Action $words[1] @options
+        exit $LASTEXITCODE
+    }
+    if ($command -eq 'setup') {
+        'Use PowerShell 7 in this trusted checkout. Choose a local, private destination with an existing parent.'
+        '1. ./winai agents list  |  ./winai readiness  |  ./winai models search'
+        '2. ./winai new knowledge --framework winui --destination C:\work\Guide'
+        '3. Review the plan before --apply. Follow the generated README for build prerequisites.'
+        'No installation, device inspection or download performed.'
+        exit 0
+    }
+    if ($command -eq 'devices') {
+        if (!$options.Inspect) { 'Dry run: --inspect reads local Windows device hints. Inventory cannot prove placement.'; exit 0 }
+        & "$PSScriptRoot/plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1" -Inspect
+        exit $LASTEXITCODE
+    }
     if ($command -in 'init','analyze','diagnose','models compatibility','qualify') {
         . "$PSScriptRoot/tools/guide-project.ps1"
         switch ($command) {
@@ -167,14 +236,18 @@ try {
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         'knowledge: retrieve evidence and generate an answer locally (default Medium)'
         'Separate applications (see examples/README.md for prerequisites and commands):'
-        '  Desktop: winui-local-ai (WinUI 3; preview with ./winai examples run winui), knowledge-explorer and receipt-review (WPF)'
+        '  Desktop: local-ai-explorer (./winai examples run explorer), winui-local-ai (./winai examples run winui), knowledge-explorer and receipt-review (WPF)'
         '  Terminal: private-notes, image-organizer, chat-console'
         '  Browser: examples/performance-dashboard/index.html'
         exit 0
     }
-    if ($command -eq 'examples run winui') {
+    if ($command -in 'examples run winui','examples run explorer') {
+        $explorer=$command -eq 'examples run explorer'
+        $app=if ($explorer) { 'local-ai-explorer' } else { 'winui-local-ai' }
+        $binary=if ($explorer) { 'Explorer' } else { 'Desk' }
+        $title=if ($explorer) { 'Local AI Explorer' } else { 'Office guide' }
         if (!$options.RunLocal) {
-            'Dry run: open the prebuilt WinUI 3 Office guide with synthetic notices. Review examples/winui-local-ai/README.md and build locally first. Add -RunLocal to launch. No installation or download.'
+            "Dry run: open the prebuilt WinUI 3 $title. Review examples/$app/README.md and build locally first. Add -RunLocal to launch. No installation or download."
             exit 0
         }
         if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
@@ -182,23 +255,23 @@ try {
             exit 2
         }
         $folder=$PSScriptRoot
-        foreach ($part in 'examples','winui-local-ai','bin','Release','net11.0-windows10.0.26100.0') {
+        foreach ($part in 'examples',$app,'bin','Release','net11.0-windows10.0.26100.0') {
             $folder=Join-Path $folder $part
             $item=Get-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
             if (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                'BLOCKED: missing or linked WinUI build directory. See examples/winui-local-ai/README.md.'
+                "BLOCKED: missing or linked WinUI build directory. See examples/$app/README.md."
                 exit 2
             }
         }
-        foreach ($name in 'Desk.exe','Desk.dll','Microsoft.ui.xaml.dll','Microsoft.UI.Xaml.Controls.dll') {
+        foreach ($name in "$binary.exe","$binary.dll",'Microsoft.ui.xaml.dll','Microsoft.UI.Xaml.Controls.dll') {
             $file=Get-Item -LiteralPath (Join-Path $folder $name) -Force -ErrorAction SilentlyContinue
             if (!$file -or $file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                'BLOCKED: incomplete WinUI build. See examples/winui-local-ai/README.md.'
+                "BLOCKED: incomplete WinUI build. See examples/$app/README.md."
                 exit 2
             }
         }
-        Start-Process -FilePath (Join-Path $folder 'Desk.exe') -WorkingDirectory $folder
-        'Started Office guide. Choose Find notice for keyword search. MiniLM is optional.'
+        Start-Process -FilePath (Join-Path $folder "$binary.exe") -WorkingDirectory $folder
+        "Started $title. Models are optional."
         exit 0
     }
     if ($words[0] -eq 'models' -or $options.Directory -or $options.Destination) {

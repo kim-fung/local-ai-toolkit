@@ -29,6 +29,12 @@ try {
         } finally { Pop-Location }
     }
     Check 0 'minilm-avx2.onnx' @('models','list')
+    Check 0 'Memory budget: 8GB' @('models','recommend','--task','chat','--memory','8GB')
+    Check 0 'Requested provider: Ollama' @('providers','--task','text','--provider','Ollama')
+    Check 0 'minilm' @('models','info','--model','minilm')
+    Check 0 'smollm2-135m' @('compare','--model','qwen2.5-0.5b','--other','smollm2-135m')
+    Check 0 'Gemini' @('agents','list')
+    Check 0 'Untested host' @('agents','check','--host-name','VisualStudio')
     Check 0 'search: MiniLM' @('examples','list')
     Check 0 'No service' @('guide','-Goal','chat')
     Check 0 'without weights' @('guide','-Goal','search')
@@ -108,6 +114,8 @@ exit 2
     Check 0 'knowledge:.*Medium' @('examples','list')
     Check 0 'Dry run:.*WinUI 3.*-RunLocal' @('examples','run','winui')
     Check 2 'BLOCKED:.*WinUI' @('examples','run','winui','-RunLocal')
+    Check 0 'Dry run:.*Local AI Explorer.*-RunLocal' @('examples','run','explorer')
+    Check 2 'BLOCKED:.*WinUI' @('examples','run','explorer','--run-local')
     Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
@@ -176,6 +184,8 @@ exit 0
     foreach ($name in 'install','update','uninstall','rollback') {
         Check 0 "fixture $name Claude sample True" @($name,'-Project',$data,'-HostName','Claude','-Skill','sample','-Apply')
     }
+    Check 0 'fixture install Claude sample True' @('agents','install','--project',$data,'--host-name','Claude','--skill','sample','--apply')
+    Check 0 'fixture doctor Claude sample False' @('agents','verify','--project',$data,'--host-name','Claude','--skill','sample')
     Check 0 'Dry run:.*-RunTests' @('test')
     Check 1 'fixture skip=True' @('test','-RunTests')
     Check 0 'Dry run:.*-RunBenchmark' @('benchmark')

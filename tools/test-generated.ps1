@@ -1,0 +1,35 @@
+#Requires -Version 7.0
+# Independent process and external working directory per starter. No user input or live endpoint.
+param([switch]$WinUI)
+$ErrorActionPreference='Stop'
+$repo=Split-Path $PSScriptRoot
+$cli=Join-Path $repo 'winai.ps1'
+$root=Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/g-'+[guid]::NewGuid().ToString('N').Substring(0,12))
+$null=New-Item -ItemType Directory -Path $root
+function Invoke-Checked([string]$File, [string[]]$Tokens) {
+    & "$PSHOME/pwsh" -NoProfile -NonInteractive -File $File @Tokens
+    if ($LASTEXITCODE) { throw "Starter command failed: $Tokens ($LASTEXITCODE)" }
+}
+$oldModel,$oldElectron=$env:WINAI_MODEL,$env:WINAI_ELECTRON
+try {
+    $env:WINAI_MODEL=$env:WINAI_ELECTRON=''
+    $cases=[ordered]@{dotnet='vision';electron='search'}
+    if ($WinUI) { $cases.winui='knowledge' }
+    foreach ($framework in $cases.Keys) {
+        $dir=(New-Item -ItemType Directory -Path "$root/$framework app").FullName
+        Invoke-Checked $cli @('new',$cases[$framework],'--framework',$framework,'--destination',$dir,'--apply')
+        Invoke-Checked $cli @('validate','--project',$dir)
+        $build=@('build','--apply')
+        if ($framework -eq 'winui') { $build+=@('--feed',"$repo/examples/winui-local-ai/.local/feed") }
+        Push-Location -LiteralPath $dir
+        try {
+            Invoke-Checked './winai.ps1' $build
+            Invoke-Checked './winai.ps1' @('run','--run-local','--smoke')
+        } finally { Pop-Location }
+        Invoke-Checked $cli @('validate','--project',$dir)
+    }
+    "PASS: $($cases.Count) independent external builds and smoke checks; no live model."
+} finally {
+    $env:WINAI_MODEL,$env:WINAI_ELECTRON=$oldModel,$oldElectron
+    Remove-Item -LiteralPath $root -Recurse -Force
+}

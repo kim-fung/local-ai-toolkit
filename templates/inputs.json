@@ -1,0 +1,17 @@
+{
+  "dotnet": [
+    ".gitattributes", ".gitignore", "Program.cs", "README.md", "build.ps1",
+    "capability.txt", "run.ps1", "test.ps1"
+  ],
+  "electron": [
+    ".gitattributes", "README.md", "build.ps1", "capability.txt", "desk.cjs",
+    "index.html", "main.cjs", "preload.cjs", "renderer.js", "run.ps1",
+    "style.css", "test.cjs", "test.ps1"
+  ],
+  "winui": [
+    ".gitattributes", ".gitignore", "App.xaml", "App.xaml.cs", "Desk.csproj",
+    "GuideWindow.xaml", "NuGet.Config", "Providers.cs", "README.md", "Sign.cs",
+    "Smoke.cs", "build.ps1", "capability.txt", "feed.csv", "packages.lock.json",
+    "run.ps1", "test.ps1"
+  ]
+}

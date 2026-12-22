@@ -1,0 +1,54 @@
+# Create a local AI project
+
+Use a trusted checkout, PowerShell 7 and a short, private path on a fixed local drive. The destination's parent must exist. Use a new directory or an empty one, outside this checkout and away from synced folders, inherited build customizations and other writers. No administrator privileges, service, model or global installer are required for the default samples.
+
+## Generate a WinUI 3 library desk
+
+Run the following from the checkout root. Replace the paths first. The first command previews; the second writes source without restoring packages.
+
+```powershell
+$app = 'C:\work\LibraryDesk'
+./winai new knowledge --framework winui --destination $app
+./winai new knowledge --framework winui --destination $app --apply
+./winai validate --project $app
+```
+
+Read the generated README and scripts. The [WinUI template](../templates/winui/README.md) expects Windows x64, SDK 11.0.101, the matching .NET runtime and the eight reviewed NuGet archives listed in its `feed.csv`. A checkout with the [Office guide feed](../examples/winui-local-ai/README.md) already staged can use the following path. A new checkout has no such packages. Stop if prerequisites are missing.
+
+```powershell
+$feed = (Resolve-Path -LiteralPath './examples/winui-local-ai/.local/feed').Path
+./winai build --project $app --feed $feed --apply
+./winai run --project $app --run-local --smoke
+./winai run --project $app --run-local
+```
+
+Ask when the library opens. The built-in rules should return the weekday hours and cite Notice 1. The smoke command opens and closes the native window automatically. It does not call an inference service. The interactive launch grants permission to start the sample with its built-in behavior. Live model requests are a separate choice described in the generated README.
+
+## Work independently
+
+Each generated app has its own small `winai.ps1` with `build`, `test` and `run`. After generation you can move the entire source folder and use these commands from inside it, with a separately staged feed for WinUI. Review build scripts again after edits. The checkout validator compares only the expected starter input files and selected capability. It rejects edits to those files; it does not audit extra files, inherited build targets, runtime binaries, models or licenses.
+
+```powershell
+Set-Location -LiteralPath $app
+./winai --help
+./winai test --apply
+./winai run --run-local
+```
+
+## Other capabilities and frameworks
+
+| Framework | Capabilities | Default check |
+|---|---|---|
+| `winui` | knowledge, search, chat, vision, ocr | App-local WinUI window with fictional library data and synthetic signs |
+| [dotnet](../templates/dotnet/README.md) | chat, search, knowledge, vision | Console, installed .NET compiler, no package restore |
+| [electron](../templates/electron/README.md) | chat, search | Node checks with simulated responses; provide an approved Electron executable separately for a native window |
+
+`./winai new` prompts for a task. Without `--destination` a new project defaults to `WinAI-<task>` beside the checkout. Without `--framework` it defaults to WinUI. `./winai add search --project 'C:\work\Reader' --framework dotnet` previews a companion project in `C:\work\Reader-winai-search`. Confirm with `--apply`. A sibling avoids adding generated C# to the existing project's recursive build inputs. Review the companion and integrate the provider at your app's existing service boundary; `add` does not edit the existing project or its dependencies.
+
+Generation never replaces a nonempty destination. A new folder is staged then renamed. Existing empty folders preserve their permissions. If a collision interrupts a move into an empty folder, inspect the partial files and retry in a fresh location. The generator leaves transferred files intact to avoid deleting concurrent edits. Preserve any changes before removing an unwanted project.
+
+## Add a coding agent separately
+
+Back in the **full checkout**, preview `./winai agents install --host-name OpenCode --project $app`. Only after reviewing the destination add `--apply`. Then use `./winai agents verify --host-name OpenCode --project $app`. Confirm the active host path and use the [host-specific instructions](host-routes.md). The generated launcher does not manage host files. Try this first request:
+
+> Trace the current answer path and its source. Add a no-answer test for a question the fictional notices cannot answer. Keep keyword search available without a model. Do not install packages or send data.
