@@ -23,6 +23,8 @@ garage charging: Charging is available in the garage. [notice 2]
 swimming pool: No matching notice.
 ```
 
+The miss is intentional. The demo checks keyword search only. Each approved run starts a fresh local PowerShell child process without a profile, compiles the selected adapter in memory, checks both results and exits. After restoring the trusted source, retry in the same terminal. The readiness and preview commands skip compilation.
+
 ### Automation and recovery
 
 Use `pwsh -NoProfile -NonInteractive -File ./winai.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `winai-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.

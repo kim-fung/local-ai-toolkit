@@ -89,14 +89,25 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
         $detail='Check the trusted source and local compilation policy in a fresh PowerShell 7 session. Do not bypass policy. See docs/cli.md.'
         $next='./winai readiness --demo'
         try {
-            # Check the selected source even when another checkout loaded the same type.
-            Add-Type -LiteralPath $path -WarningAction SilentlyContinue -ErrorAction Stop
-            $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
-            $hit=[WinAi.Integration.LocalSearch]::Find('garage charging',$rows)
-            $miss=[WinAi.Integration.LocalSearch]::Find('swimming pool',$rows)
-            if ($hit -ne 1 -or $null -ne $miss) { throw 'Unexpected demo result' }
+            # A persistent shell can retain an earlier checkout's compiled type or
+            # reject a restored source. Isolate compilation and both probes together.
+            $reply=@(& "$PSHOME/pwsh" -NoProfile -NonInteractive -Command {
+                param($Source)
+                $ErrorActionPreference='Stop'
+                try {
+                    Add-Type -LiteralPath $Source -WarningAction SilentlyContinue
+                    $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
+                    $hit=[WinAi.Integration.LocalSearch]::Find('garage charging',$rows)
+                    $miss=[WinAi.Integration.LocalSearch]::Find('swimming pool',$rows)
+                    if ($hit -isnot [int] -or $hit -ne 1 -or $null -ne $miss) { exit 1 }
+                    $rows[$hit]
+                } catch { exit 1 }
+            } -Args $path 2>&1)
+            if ($LASTEXITCODE -ne 0 -or $reply.Count -ne 1 -or $reply[0] -cne 'Charging is available in the garage.') {
+                throw 'Unexpected demo result'
+            }
             $status='verified'
-            $detail="garage charging: $($rows[$hit]) [notice 2]`nswimming pool: No matching notice.`nKeyword lookup only. No model, user files or network."
+            $detail="garage charging: $($reply[0]) [notice 2]`nswimming pool: No matching notice.`nKeyword lookup only. No model, user files or network."
             $next='./winai new search --framework dotnet'
         } catch { # Never return exception text, even for malformed source.
         }

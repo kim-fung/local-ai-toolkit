@@ -163,9 +163,16 @@ param($cli,$source)
 $ErrorActionPreference='Stop'
 $first=& $cli demo --run-local --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$first.verified) { throw 'First session lookup failed' }
-[IO.File]::WriteAllText($source,'privateSentinel invalid source after load')
-$second=& $cli demo --run-local --json | ConvertFrom-Json
-if ($LASTEXITCODE -ne 1 -or $second.verified -or $second.status -cne 'execution_failed') { throw 'Stale assembly accepted' }
+$original=[IO.File]::ReadAllBytes($source)
+foreach ($changed in 'privateSentinel invalid source after load','public class UnrelatedDemoType {}') {
+    try {
+        [IO.File]::WriteAllText($source,$changed)
+        $second=& $cli demo --run-local --json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 1 -or $second.verified -or $second.status -cne 'execution_failed') { throw 'Stale assembly accepted' }
+    } finally { [IO.File]::WriteAllBytes($source,$original) }
+    $restored=& $cli demo --run-local --json | ConvertFrom-Json
+    if ($LASTEXITCODE -or !$restored.verified) { throw 'Restored session lookup failed' }
+}
 'Changed source rejected'
 '@
     [IO.File]::WriteAllText("$scratch/reuse.ps1",$reuse)
