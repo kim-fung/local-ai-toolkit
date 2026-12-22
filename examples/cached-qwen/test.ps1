@@ -8,9 +8,21 @@ $pins=Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/pins.psd1"
 if($pins.Count -ne 3){throw 'Unexpected model count'}
 $root=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/qwen-controls-$([guid]::NewGuid())"
 $prior=$env:USERPROFILE
+$priorTemp=$env:TEMP
 try {
     New-Item -ItemType Directory -Path $root | Out-Null
     $env:USERPROFILE=$root
+    if ($IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64') {
+        $env:TEMP=$root
+        $pack=New-Item -ItemType Directory -Path "$root/windows-local-ai/models"
+        foreach ($mode in 'Knowledge','Conversation') {
+            $output=& $runner -Model Medium -Mode $mode -RunLocal
+            if ($LASTEXITCODE -ne 2 -or $output -notmatch 'missing or unverified MiniLM') {throw 'MiniLM guard failed'}
+            [IO.File]::WriteAllText("$pack/minilm.onnx",'invalid synthetic asset')
+            [IO.File]::WriteAllText("$pack/vocab.txt",'invalid synthetic asset')
+        }
+        $env:TEMP=$priorTemp
+    }
     foreach($id in 'Small','Medium','Hybrid'){
         $entry=$pins[$id]
         if($entry.Folder -cnotmatch '^qwen[0-9a-z.-]+/v[1-9]$'){throw 'Unexpected layout'}
@@ -29,6 +41,7 @@ try {
         if($LASTEXITCODE -ne 2 -or $output -notmatch 'unverified'){throw 'Invalid digest accepted'}
     }
 } finally {
+    $env:TEMP=$priorTemp
     $env:USERPROFILE=$prior
     if(Test-Path -LiteralPath $root){Remove-Item -LiteralPath $root -Recurse -Force}
 }

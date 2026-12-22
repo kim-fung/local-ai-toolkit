@@ -31,6 +31,8 @@ The loader reads only the listed files under the current profile's standard `.fo
 
 ## How generation works
 
+The [knowledge console](../knowledge/README.md) also uses this staging path and decoder, with separate `Knowledge` and `Conversation` modes for fixed MiniLM retrieval and Qwen generation. Use its launcher for the Medium default. Only these two modes require the additional pinned MiniLM assets. `Generate` retains the three original requests without provisional output.
+
 The example calls ONNX Runtime 1.28.3 supplied by Windows ML 2.5.96. It requests CPU, disables ORT telemetry after initialization and uses greedy decoding with a 64-token cap. A 90-second cooperative budget applies per prompt, checked around calls. It cannot interrupt a hung native call or bound staging, compilation or initialization. There was no trace or network isolation test. The included tokenizer implements only the ASCII fixture path with byte-level BPE and fixed chat delimiters. It validates a few vocabulary anchors. The later variants use the empty thinking block from the locally reviewed templates. No Jinja or model code is evaluated. This does not establish parity with another tokenizer or product's generation settings.
 
 Each request resets attention history and decoder state, including the convolution and recurrent states in Hybrid. Inputs, output ordering, state pairing and tensor lifetimes are explicit. Only the last logit row drives the next token. Stop tokens are excluded from decoded text. Unexpected special tokens, unsupported output characters, empty responses and truncation stop generation.

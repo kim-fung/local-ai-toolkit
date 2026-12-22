@@ -16,6 +16,20 @@ internal static class Generate
 
     public static int Run(InferenceSession session, Tokenizer tokenizer, int width)
     {
+        bool exact=false;
+        foreach (var fixture in Fixtures)
+        {
+            var (text,count,first,total)=Complete(session,tokenizer,width,fixture.Request);
+            Console.WriteLine(FormattableString.Invariant($"{fixture.Name} generated={count} firstMs={first:F1} totalMs={total:F1} | {text}"));
+            if(fixture.Name=="copy") exact=text=="MAPLE";
+        }
+        Console.WriteLine($"Completed three synthetic generations; exact copy={exact}. Review summaries separately.");
+        return exact ? 0 : 1;
+    }
+
+    public static (string Text,int Count,double FirstMs,double TotalMs) Complete(
+        InferenceSession session, Tokenizer tokenizer, int width, string request, Action<string> provisional=null)
+    {
         string[] state=session.InputMetadata.Keys.Where(n=>n.StartsWith("past_key_values.",StringComparison.Ordinal)).ToArray();
         string[] outputs=["logits", ..state.Select(n=>n.Replace("past_key_values.","present."))];
         bool positions=session.InputMetadata.ContainsKey("position_ids");
@@ -23,11 +37,9 @@ internal static class Generate
             !outputs.All(session.OutputMetadata.ContainsKey) || session.OutputMetadata.Count!=outputs.Length ||
             session.OutputMetadata["logits"].ElementType!=typeof(float) || session.OutputMetadata["logits"].Dimensions[^1]!=width)
             throw new InvalidDataException("Unsupported decoder");
-        using var options=new RunOptions();
-        bool exact=false;
-        foreach (var fixture in Fixtures)
+        using (var options=new RunOptions())
         {
-            var input=tokenizer.Format(fixture.Request);
+            var input=tokenizer.Format(request);
             var watch=Stopwatch.StartNew();
             var answer=new List<int>();
             long offset=0;
@@ -84,6 +96,7 @@ internal static class Generate
                     if(step==0) first=watch.Elapsed.TotalMilliseconds;
                     if(tokenizer.Stop(best))break;
                     answer.Add(best);
+                    provisional?.Invoke(tokenizer.Decode(answer));
                     offset+=input.Length;
                     input=[best];
                 }
@@ -96,10 +109,7 @@ internal static class Generate
             if(answer.Count==Limit)throw new InvalidDataException("Incomplete generation");
             string text=tokenizer.Decode(answer);
             if(watch.Elapsed.TotalSeconds>90)throw new TimeoutException();
-            Console.WriteLine(FormattableString.Invariant($"{fixture.Name} generated={answer.Count} firstMs={first:F1} totalMs={watch.Elapsed.TotalMilliseconds:F1} | {text}"));
-            if(fixture.Name=="copy") exact=text=="MAPLE";
+            return (text,answer.Count,first,watch.Elapsed.TotalMilliseconds);
         }
-        Console.WriteLine($"Completed three synthetic generations; exact copy={exact}. Review summaries separately.");
-        return exact ? 0 : 1;
     }
 }
