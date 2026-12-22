@@ -1,0 +1,71 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using WinAi.Integration;
+
+static async Task Reject<T>(Func<Task> run) where T : Exception
+{
+    try { await run(); }
+    catch (T) { return; }
+    throw new Exception($"Expected {typeof(T).Name}");
+}
+
+static async Task Check<T, U>(
+    Func<T, Func<T, CancellationToken, Task<U>>?, CancellationToken, Task<(bool Supported, U? Value)>> run,
+    T input, T empty, T oversized, U output, params U[] invalid) where U : class
+{
+    using var source = new CancellationTokenSource();
+    var token = source.Token;
+    var missing = await run(input, null, token);
+    if (missing.Supported || missing.Value != null) throw new Exception("Invented result");
+    await Reject<ArgumentException>(() => run(empty, null, token));
+    await Reject<ArgumentException>(() => run(oversized, null, token));
+    var calls = 0;
+    Task<U> Provide(T data, CancellationToken received)
+    {
+        if (!Equals(data, input) || received != token) throw new Exception("Wrong arguments");
+        calls++;
+        return Task.FromResult(output);
+    }
+    var result = await run(input, Provide, token);
+    if (!result.Supported || calls != 1) throw new Exception("Provider not called once");
+    if (output is float[] expected)
+    {
+        if (result.Value is not float[] copy || copy == expected || !copy.AsSpan().SequenceEqual(expected))
+            throw new Exception("Expected independent vector");
+    }
+    else if (!Equals(result.Value, output)) throw new Exception("Changed output");
+    foreach (var bad in invalid)
+        await Reject<InvalidOperationException>(() => run(input, (_, _) => Task.FromResult(bad), token));
+    await Reject<InvalidOperationException>(() => run(input, (_, _) => Task.FromResult<U>(null!), token));
+    await Reject<NotSupportedException>(() => run(input, (_, _) => throw new NotSupportedException(), token));
+    await Reject<OperationCanceledException>(() => run(input, async (_, _) =>
+    {
+        await Task.Yield();
+        source.Cancel();
+        return output;
+    }, token));
+    await Reject<OperationCanceledException>(() => run(input, Provide, token));
+    if (calls != 1) throw new Exception("Called after cancellation");
+}
+
+#if Classification
+await Check<ReadOnlyMemory<byte>, LocalClassification.Prediction>(LocalClassification.ClassifyAsync,
+    new byte[] { 1 }, default, new byte[8388609], new("circle", 0.8),
+    new(" ", 1), new(new string('a', 129), 1), new("a", double.NaN), new("a", -1), new("a", 1.1));
+#endif
+#if Caption
+await Check<ReadOnlyMemory<byte>, string>(LocalCaption.CaptionAsync,
+    new byte[] { 2 }, default, new byte[8388609], "A circle", " ", new string('a', 2049));
+#endif
+#if Transcription
+await Check<ReadOnlyMemory<byte>, string>(LocalTranscription.TranscribeAsync,
+    new byte[] { 3 }, default, new byte[16777217], "Hello", " ", new string('a', 32769));
+#endif
+#if Embeddings
+await Check<string, float[]>((text, provider, token) => LocalEmbeddings.EmbedAsync(text, 2, provider, token),
+    "circle", " ", new string('a', 8193), new float[] { 1, -2 },
+    new float[] { 1 }, new float[] { 1, float.NaN }, new float[] { float.PositiveInfinity, 0 });
+await Reject<ArgumentException>(() => LocalEmbeddings.EmbedAsync("a", 0));
+await Reject<ArgumentException>(() => LocalEmbeddings.EmbedAsync("a", 8193));
+#endif
