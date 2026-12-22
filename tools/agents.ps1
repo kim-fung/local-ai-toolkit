@@ -60,5 +60,5 @@ foreach ($name in $routes.Keys) {
     }
 }
 if ($Action -eq 'check') {
-    'Use one complete skill folder per ID. File verification does not prove discovery or activation. See docs/agents.md.'
+    'Use one complete skill folder per ID. File verification does not prove discovery or activation. See docs/host-routes.md.'
 }

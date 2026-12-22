@@ -13,6 +13,7 @@ function Reject([string]$Reason) {
 $catalog = Get-Content -LiteralPath "$PSScriptRoot/../models/catalog/catalog.json" -Raw | ConvertFrom-Json
 if ($catalog.schemaVersion -ne 1 -or !$catalog.entries) { throw 'Invalid catalog or unsupported schema.' }
 $rows = $catalog.entries
+if ($Task -eq 'chat') { $Task='text' }
 if ($Task) {
     $rows = @($rows | Where-Object task -eq $Task)
     if (!$rows.Count) { Reject ('Choose a task: ' + (($catalog.entries.task | Sort-Object -Unique) -join ', ')) }

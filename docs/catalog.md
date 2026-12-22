@@ -4,13 +4,14 @@ Start with the task and keep a working implementation as the baseline. These com
 
 ```powershell
 ./winai models search --task text
+./winai models recommend --task chat --memory 8GB
 ./winai models info --model minilm
 ./winai models recommend --task embeddings --memory 8GB --architecture x64 --offline
 ./winai providers --task speech
 ./winai compare --model qwen2.5-0.5b --other smollm2-135m
 ```
 
-Use the first column of `search` as the ID. Tasks: `text`, `embeddings`, `classification` (images), `captioning`, `ocr`, `detection`, `speech` (transcription), `tts`, `translation`, `rerank`. Some rows describe a system capability, container or changing alias rather than downloadable weights. Hosted examples identify candidates only; they are not instructions to send data to a service.
+Use the first column of `search` as the ID. Tasks: `text` (alias `chat`), `embeddings`, `classification` (images), `captioning`, `ocr`, `detection`, `speech` (transcription), `tts`, `translation`, `rerank`. Some rows describe a system capability, container or changing alias rather than downloadable weights. Hosted examples identify candidates only; they are not instructions to send data to a service.
 
 The same queries work directly, for example:
 
