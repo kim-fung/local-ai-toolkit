@@ -1,0 +1,51 @@
+<Window x:Class="Desk.StudioWindow" Title="Local AI Image Studio"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" RowDefinitions="*,Auto">
+  <ScrollViewer x:Name="Viewport">
+   <StackPanel Padding="24,18" Spacing="16" MaxWidth="1350" x:Name="Workspace">
+    <TextBlock Text="Local AI Image Studio" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
+    <StackPanel x:Name="StartPanel" Spacing="12" MaxWidth="670" HorizontalAlignment="Left">
+     <TextBlock Text="Open a batch" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,24,0,0"/>
+     <TextBlock Text="Paste a trusted local folder outside this checkout. Import reads 1–200 PNG or JPEG files, without subfolders. Exact copies share your edits." TextWrapping="Wrap"/>
+     <TextBox x:Name="Folder" Header="Image folder" PlaceholderText="C:\Drawings"/>
+     <CheckBox x:Name="Classify" Content="Classify the batch with local MobileNet"/>
+     <TextBlock Text="Classification suggests labels from center crops. No model runs by default. You can request a caption later for one image at a time." TextWrapping="Wrap"/>
+     <Button x:Name="Import" Content="Import images" Style="{ThemeResource AccentButtonStyle}"/>
+     <TextBlock Text="One batch per window. Export before closing. Temporary previews and the index are removed on normal exit." TextWrapping="Wrap"/>
+    </StackPanel>
+    <Grid x:Name="Batch" Visibility="Collapsed" ColumnSpacing="24" RowSpacing="16" RowDefinitions="Auto,Auto">
+     <Grid.ColumnDefinitions><ColumnDefinition x:Name="Rail" Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel Spacing="8">
+      <TextBox x:Name="Search" Header="Search this batch" PlaceholderText="Name, tag, alt text or guess"/>
+      <CheckBox x:Name="Copies" Content="Exact duplicates only"/>
+      <TextBlock x:Name="Count" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+      <ListView x:Name="Files" MaxHeight="275" AutomationProperties.Name="Images"/>
+      <TextBlock Text="Reviewed images" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,14,0,0"/>
+      <TextBlock x:Name="Summary" TextWrapping="Wrap"/>
+      <TextBox x:Name="Destination" Header="Existing output folder" PlaceholderText="C:\work\Exports"/>
+      <Button x:Name="Export" Content="Export alt-text.json" Style="{ThemeResource AccentButtonStyle}"/>
+      <TextBlock Text="Includes every reviewed file, even when filtered. Existing exports stay untouched." TextWrapping="Wrap"/>
+     </StackPanel>
+     <StackPanel x:Name="Editor" Grid.Column="1" Spacing="8">
+      <TextBlock x:Name="Names" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+      <Border Background="{ThemeResource LayerFillColorAltBrush}" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1" Padding="12">
+       <Image x:Name="Preview" Height="215" Stretch="Uniform" AutomationProperties.Name="Selected image preview"/>
+      </Border>
+      <TextBlock x:Name="Labels" TextWrapping="Wrap"/>
+      <Button x:Name="Caption" Content="Suggest caption with local ViT-GPT2"/>
+      <TextBlock x:Name="Guess" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+      <TextBox x:Name="Tags" Header="Your tags, comma separated" MaxLength="500"/>
+      <TextBox x:Name="Alt" Header="Your alt text" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxLength="2000"/>
+      <TextBlock Text="Check the whole image and transcribe meaningful text manually. OCR is off in this unpackaged app." TextWrapping="Wrap"/>
+      <CheckBox x:Name="Reviewed" Content="I reviewed this description for every copy"/>
+     </StackPanel>
+    </Grid>
+   </StackPanel>
+  </ScrollViewer>
+  <Grid Grid.Row="1" Padding="24,12" ColumnDefinitions="*,Auto" ColumnSpacing="10" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+   <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Text="Ready to import. Original images stay unchanged."/>
+   <Button x:Name="Cancel" Content="Cancel" Visibility="Collapsed" Grid.Column="1"/>
+  </Grid>
+ </Grid>
+</Window>
