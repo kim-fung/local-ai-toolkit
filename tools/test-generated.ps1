@@ -32,6 +32,9 @@ try {
                 $env:WINAI_MODEL=''
             }
         } finally { Pop-Location }
+        foreach ($name in 'LICENSE','NOTICE.md') {
+            if ((Get-FileHash -LiteralPath "$dir/$name").Hash -cne (Get-FileHash -LiteralPath "$repo/$name").Hash) { throw "$framework build or smoke did not preserve $name" }
+        }
         Invoke-Checked $cli @('validate','--project',$dir)
     }
     "PASS: $($cases.Count) independent external builds and smoke checks; no live model."

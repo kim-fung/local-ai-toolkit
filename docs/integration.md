@@ -1,6 +1,6 @@
 # Add a local feature to an existing app
 
-Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private project on a fixed local drive. Use a clean branch, pause writers and avoid synced folders, links or remote mounts. The example uses a fictional Reader project. Replace the path before running it.
+Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private project on a fixed local drive **outside the toolkit directory**. If the toolkit is `C:\work\windows-local-ai`, put Reader at `C:\work\Reader`, not under the toolkit. Use a clean branch, pause writers and avoid synced folders, links or remote mounts. Replace the example path before running it.
 
 ## 1. Inspect only what you approve
 
@@ -76,4 +76,6 @@ $undo = Read-Host 'Reviewed removal plan ID'
 ./winai add search --project $app --integrate --undo --apply --expected-plan $undo
 ```
 
-Only an unchanged, single-file integration from the current template can be moved aside automatically. A customized file or a new toolkit revision may require manual reconciliation. Keep the backup until the original search passes offline after restart. Use a fresh removal plan after each reinstall.
+Starting with `0.33.0-preview.2`, each copyable C# and JavaScript adapter includes the full [MIT license](../LICENSE) in a leading comment. Preserve that notice with copies or substantial portions. See [NOTICE.md](../NOTICE.md) for scope.
+
+Automatic removal requires a single unchanged adapter. For an exact `0.33.0-preview.1` copy without the license comment, request a fresh removal plan **before** editing or replacing the file. Review the installed file's hash and backup path. If the copy is not recognized, reconcile it manually; do not strip comments or discard changes to force a match. Keep the backup until the original search passes offline after restart. Use a fresh removal plan after each reinstall.

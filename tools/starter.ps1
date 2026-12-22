@@ -24,7 +24,8 @@ function Get-StarterPath([string]$Path, [switch]$AllowMissing) {
 }
 
 function Get-StarterFiles([string]$Framework) {
-    $root=Join-Path (Split-Path $PSScriptRoot) 'templates'
+    $repo=Split-Path $PSScriptRoot
+    $root=Join-Path $repo 'templates'
     $inputs=Get-Content -LiteralPath "$root/inputs.json" -Raw | ConvertFrom-Json -AsHashtable
     if (!$inputs.Contains($Framework)) { throw 'No starter manifest for this framework.' }
     $directory=Get-StarterPath "$root/$Framework"
@@ -33,14 +34,19 @@ function Get-StarterFiles([string]$Framework) {
         if ($name -cnotmatch '\A[.a-zA-Z0-9_-]+(?:/[.a-zA-Z0-9_-]+)*\z' -or $name -match '(^|/)\.{1,2}(/|$)|\.(exe|dll|nupkg|gguf|onnx|zip)$' -or $plan.Contains($name)) { throw 'Invalid starter inventory.' }
         $file=Join-Path $directory $name
         if ($name.Contains('/')) { $null=Get-StarterPath (Split-Path $file) }
-        $info=Get-Item -Force -LiteralPath $file
-        if ($info.PSIsContainer -or $info.LinkType -or $info.Length -gt 1MB -or $info.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Invalid template input: $name" }
         $plan[$name]=$file
     }
     foreach ($name in 'README.md','build.ps1','run.ps1','test.ps1','capability.txt') {
         if (!$plan.Contains($name)) { throw "Missing template input: $name" }
     }
-    $plan['winai.ps1']="$PSScriptRoot/project-entry.ps1"
+    # Shared files come from the checkout, never a per-framework copy.
+    $plan.Add('winai.ps1',"$PSScriptRoot/project-entry.ps1")
+    $plan.Add('LICENSE',"$repo/LICENSE")
+    $plan.Add('NOTICE.md',"$repo/NOTICE.md")
+    foreach ($name in $plan.Keys) {
+        $info=Get-Item -Force -LiteralPath $plan[$name]
+        if ($info.PSIsContainer -or $info.LinkType -or $info.Length -gt 1MB -or $info.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Invalid template input: $name" }
+    }
     $plan
 }
 
