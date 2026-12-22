@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>MiniLM performance lab · Windows Local AI</title>
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="recorded.js"></script>
+  <script defer src="report.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <h1>MiniLM performance lab</h1>
+    <p>Compare FP32 and Compact embeddings from the same run. No model runs or network requests.</p>
+    <div class="actions">
+      <button id="import">Open worker file</button>
+      <input type="file" id="file" accept=".txt" hidden>
+      <button id="reset" disabled>Restore recorded run</button>
+      <span>Sanitized <code>workers.txt</code> only · 64 KiB max</span>
+    </div>
+    <p id="source" role="status"></p>
+    <p id="error" role="alert"></p>
+    <noscript>Enable JavaScript to compare runs or read the saved ranges in the benchmark README.</noscript>
+  </div></header>
+  <main class="wrap">
+    <div class="controls">
+      <label>Warm input<select id="tokens"><option value="10">10 tokens</option><option value="130">130 tokens</option></select></label>
+      <label>Concurrency limit<select id="limit"><option value="1">1 call</option><option value="2">2 calls</option></select></label>
+      <label>Workers<select id="pair"><option value="0">All four pairs</option><option value="1">Pair 1</option><option value="2">Pair 2</option><option value="3">Pair 3</option><option value="4">Pair 4</option></select></label>
+    </div>
+    <p id="scope" aria-live="polite"></p>
+    <section>
+      <h2>Warm requests</h2>
+      <p>20 calls per worker after four warm-ups. Each metric starts at zero and has its own scale.</p>
+      <div id="warm"></div>
+      <p id="overlap"></p>
+    </section>
+    <section>
+      <h2>Cold start and memory</h2>
+      <p>Cold time includes session setup and the first short embedding, excluding process launch. Peak memory spans all workloads. Neither changes with warm input or concurrency.</p>
+      <div id="cold"></div>
+    </section>
+    <details>
+      <summary>What can change between runs?</summary>
+      <p>Pairs alternate which export runs first. File caches, scheduling, JIT and background load can still shift results. These repeated synthetic inputs do not establish retrieval quality or hardware placement.</p>
+      <p>Warm p50 and p95 are the 10th and 19th sorted times, excluding dispatch wait. Only one sample lies above rank 19. Throughput uses elapsed wall time including dispatch. Peak working set includes shared pages and runtime overhead.</p>
+      <p>Check that imported workers share one protocol. File validation cannot confirm origin or conditions.</p>
+    </details>
+    <footer><a href="../inference-bench/README.md">Benchmark protocol</a> · <a href="../inference-bench/workers.txt">Recorded rows</a> · <a href="README.md">Import guide</a></footer>
+  </main>
+</body>
+</html>
