@@ -4,6 +4,20 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 ## Start with an application
 
+| App | First exercise | Boundary |
+|---|---|---|
+| [Knowledge Explorer](knowledge-explorer/README.md) | Search a few synthetic Markdown files, inspect the highlighted line and remove its source. | WPF; collections last one session. MiniLM is optional. |
+| [Private notes](private-notes/README.md) | Compare decisions across two sets of notes and fix a label. | Terminal; manual mode or a pinned local Qwen model. |
+| [Receipt review](receipt-review/README.md) | Correct a decimal, reconcile the total and export a reviewed draft. | WPF; controlled receipt. Classic OCR requires package identity. |
+| [Image organizer](image-organizer/README.md) | Import a batch, find exact duplicates and edit tags. | Local index; removing a record leaves originals intact. |
+| [Streaming chat](chat-console/README.md) | Test cancellation, then select an approved local endpoint and model. | Terminal; launch and manage the provider separately. |
+| [Performance dashboard](performance-dashboard/index.html) | Compare cold startup, latency and memory on the same workload. | Offline browser; [recorded results and import format](performance-dashboard/README.md). |
+
+### Smaller experiments
+
+- [Generate captions](local-caption/README.md) from two synthetic pictures. Check for unsupported details even when the object is correct.
+- [Bound startup and disposal](worker-lifecycle/README.md) when a superseded request keeps a native worker busy.
+
 - [Knowledge assistant](knowledge/README.md): retrieve an authorized passage, check the answer and citation, then revoke access. Compare with [held-out retrieval results](retrieval-quality/README.md) before generalizing.
 - [Local chat adapters](local-chat/README.md): test an existing Ollama, llama.cpp or LM Studio integration against simulated responses, including cancellation and missing models.
 - [Foundry Local notes](foundry-local-notes/README.md): exercise a synthetic workflow and separately check the managed SDK binding.

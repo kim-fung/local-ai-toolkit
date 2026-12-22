@@ -1,5 +1,6 @@
 #Requires -Version 7.4
-param([switch]$CheckInventory, [switch]$CheckBindings, [switch]$SkipExamples)
+param([switch]$CheckInventory, [switch]$CheckBindings, [switch]$SkipExamples,
+      [switch]$CheckLoopback, [switch]$BuildDesktop)
 
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
@@ -7,6 +8,8 @@ $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
 $repo = Split-Path $PSScriptRoot
+if ($SkipExamples -and ($CheckLoopback -or $BuildDesktop)) { throw 'Explicit example checks conflict with SkipExamples' }
+if ($BuildDesktop -and !$IsWindows) { throw 'Desktop examples require Windows' }
 function Run-Check([string]$Label, [string]$Command, [string[]]$Arguments) {
     Write-Output "== $Label =="
     & $Command @Arguments
@@ -44,6 +47,9 @@ try {
     Run-Script 'examples/retrieval-quality/test.ps1'
     if ($SkipExamples) { Write-Output 'SKIPPED: Node and .NET examples.' }
     else {
+        Run-Script 'examples/private-notes/test.ps1'
+        Run-Check 'Recorded performance dashboard' 'node' @('examples/performance-dashboard/test.cjs')
+        if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }
         Run-Check 'Local chat adapters' 'node' @('--test','examples/local-chat/chat.test.mjs')
         Run-Check 'Worker startup and disposal' 'node' @('--test','examples/worker-lifecycle/session.test.mjs')
         Run-Check 'Local caption boundary' 'node' @('--test','examples/electron-image-service/service.test.cjs','examples/electron-image-service/caption.test.cjs')
@@ -59,6 +65,7 @@ try {
         Run-Check 'Synthetic note lifecycle' 'dotnet' @('run','--project','examples/foundry-local-notes/tests','--configuration','Release')
     }
     if ($CheckBindings) {
+        if ($IsWindows) { Run-Script 'examples/local-caption/test.ps1' }
         Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect')
     }
     Run-Script 'tools/test-packages.ps1'
