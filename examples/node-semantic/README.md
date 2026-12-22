@@ -1,19 +1,42 @@
 # Offline semantic search from CommonJS
 
-Start in a **Node host**, not an Electron renderer. This is a synthetic first-use
-example, not a file indexer, a packaged Electron app or a model installer.
-From the checkout root, with PowerShell 7 and Node on PATH (tested with Node 26):
+From the checkout root, use PowerShell 7 and Node on PATH (tested with Node 26).
+Start in a **Node host**, not an Electron renderer. Run the guards and lexical
+searches on synthetic data first. This needs no model, SDK, restore or network:
 
 ```powershell
 pwsh -NoProfile -File examples/node-semantic/test.ps1
-pwsh -NoProfile -File examples/node-semantic/test.ps1 -RunLocal
 ```
 
-The first command only runs guards and real lexical searches. No model, SDK,
-package restore or network is needed. The second repeats those checks and opts
-into **local CPU inference**. It must print both `fixture 1 -> 1` (a paraphrase
-that lexical search misses) and `fixture 2 -> abstain` (whales). A missing pack
-is a blocked run, not a lexical success. There is no remote fallback.
+## Verify and run the same MiniLM pack
+
+For **local CPU inference** use Windows x64, x64 PowerShell, a private local
+TEMP, SDK 11.0.101 and .NET runtime and reference pack 11.0.1 under Program Files.
+The default NuGet cache must already contain the [pinned DLLs](../ort-runtime.ps1)
+from Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0.
+Review the [manifest and terms](../pretrained/assets.json). Use an approved FP32
+all-MiniLM-L6-v2 graph (`minilm.onnx`) and vocabulary (`vocab.txt`) together in
+an existing absolute folder on a fixed local drive outside the checkout, without
+links or cloud placeholders. Nothing is downloaded or installed.
+
+Replace the example directory once. Verification can print the directory.
+Run the second command only after verification succeeds and you approve execution:
+
+```powershell
+$pack = 'C:\Evaluation\search'
+./winai models verify search -Directory $pack
+pwsh -NoProfile -File examples/node-semantic/test.ps1 -RunLocal -Directory $pack
+```
+
+`-Directory` alone is refused. `-RunLocal` without `-Directory` still uses
+`%TEMP%\windows-local-ai\models`. An explicit directory never falls back to it.
+The launcher repeats the lexical checks, verifies originals and temporary copies,
+then compiles the encoder and runs the fixtures. Expect exit 0 with `fixture 1 -> 1`
+(a paraphrase lexical search misses) and `fixture 2 -> abstain` (whales).
+`BLOCKED:` (exit 2) is not a lexical success. For a missing graph or vocabulary,
+check the folder and filenames. For size or digest mismatch, stop and consult the
+pack owner. For missing runtime DLLs or SDK, check the prerequisites above.
+There is no remote fallback.
 
 ## Recheck access before showing a result
 
@@ -124,7 +147,7 @@ for hangs and abrupt host shutdown.
   Ship reviewed scripts and native runtime outside the renderer bundle and ASAR;
   keep process startup and environment under host control.
 
-## Copy and offline prerequisites
+## Copy into another project
 
 In a monorepo preserve these relative paths, including case, or update the
 worker import and PowerShell helper references together. Resolve from the module
@@ -134,14 +157,8 @@ for `-RunLocal` also take `examples/ort-runtime.ps1` and
 `examples/pretrained/{assets.ps1,assets.json,Retrieval.cs}` from the same reviewed
 revision. Preserve applicable licenses. No other example or UI project is needed.
 
-Local mode requires Windows x64, x64 PowerShell, SDK 11.0.101 and .NET 11.0.1
-under Program Files, the existing default NuGet cache pins from `ort-runtime.ps1`
-(Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0),
-and approved FP32 all-MiniLM-L6-v2 `minilm.onnx` and `vocab.txt` already in
-`%TEMP%\windows-local-ai\models`. Review the manifest terms before use.
-The launcher verifies originals and temporary copies, reuses the pinned runtime
-helper and `Retrieval.Encoder`, and removes its temporary directory on normal exit.
-If verification fails, stop and consult the pack owner; don't loosen pins.
+The launcher reuses the pinned runtime helper and `Retrieval.Encoder` and
+removes its temporary directory on normal exit.
 
 The cosine floor **0.45** is illustrative, not a confidence probability. For a
 new corpus label representative paraphrases, confusing near misses and no-answer
