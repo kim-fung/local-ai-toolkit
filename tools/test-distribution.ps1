@@ -77,6 +77,7 @@ try {
     }
     $null = Read-Report 2 $options
     $changes = @(
+        'THIRD-PARTY-NOTICES.md',
         'docs/dependency-notices.md','docs/package-licenses.md','docs/gpt2-license.txt','models/catalog/catalog.json','site/explorer.png',
         'docs/branding/social-preview.png','docs/branding/social-preview.svg',
         'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',

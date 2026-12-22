@@ -7,20 +7,20 @@ $inventory = [ordered]@{}
 $routes = @()
 # Scope fingerprints, not evidence of permission. Check the starter list before following it.
 $expected = @{
-    'windows-local-ai'='D26E3CA56C7CF91E6CB1A4C566A3E3830F0338F6FCED1BFEB20182D1CD88AD61'
+    'windows-local-ai'='5E1C64F22CEAABF6BF989A666E401853984EB0289E870FCEE5641293550B6DA0'
     sdk='7356EA0AB3F1BF9B41AAEAB49EAE6D5A065BFF3E8A1130A91EFCA2609186735D'
-    'windows-local-ai-verify'='3F2374D21D9AA71E4C3B328CEB31FDD6D6B4C88B51442B406C230A460538346F'
-    'windows-local-ai-migrate'='111A5FF7FC5FD8E6A451AE617458975D84B4D6F58FE709E452810CF73BD6BFD7'
-    plugin='A10C1032485EB3FFD69C1C6E7DE269E2D05A6C64D60C8BF14C64B1DDD9946C9A'
-    catalog='63574847B20002348FC7A34E5C863EC98FEE271C2BF6F877E8AC8F202F71BE3B'
+    'windows-local-ai-verify'='2AD1A919BBB9C8572B0D861945DD8D0408121EA3868D8A4E4BF81CF615425442'
+    'windows-local-ai-migrate'='67CD3215A08877B1DB7A320FAAC950F1F15DF3FB41342E05ABB94415737FD812'
+    plugin='7CD679B2DDA4B2DF07018D759E1E37495CEB1CAB619FFA6D64D892F051517222'
+    catalog='692DB1E45E509D9AAFA47A72CEEBFA5F82DF757CBD37B41760699BBAC5C0A82F'
     models='1AB522356E2E104B437EA1DA02F5912CFEA737CE0E7426186C246F7FCE363EEF'
     guide='EC4D0835DC72B874E12CDD67FE9B231BC2951B0C9B851EAAA9DBA24DB0BFDCCB'
-    starters='AA22991DB669028F9078F7012160845B631E33628BD506C9CE101A6555D3D166'
+    starters='8B0E82BA750227399538F849935344FCE1C0201EC92438C3B0E8C79353FB8D0A'
     dotnet='2B52F155186E75144E1B9FB5486223BED3D03C73798BBC404789E07AEF0A5F2B'
     electron='A547B241B16E0C6F3CB02AAC4D9CF89F103646D674CDCC873CA5A207D2F5AA2C'
     winui='6F144B0005F6BAB7DF70E8AFCE4C51C9CB4E0B2EBFDF3ABD14C3821D64DF2D14'
-    source='778BC88569FBEE864496037CB7328712F2B5240BC3D4771A1DE293240EDD991F'
-    register='1401900020B4A013090BF11F1A48BF2DCABC6A678AEC559CA826B2BBF6264567'
+    source='723035F9D8696BCA9951B39EEA5ECB7ED97E29AFC8D6CB6B59DD93832048C5C7'
+    register='E88647DCED9E9512445ECA8CFB5F9CD61C27B7D9A2C89AF4DFBDEBAC9DAB3F5E'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -109,7 +109,7 @@ try {
     ) 'Compare the full export with the selected SDK, adapter, example, dependency and security inputs and review outstanding notices.'
     $routes += Route source @($inventory.Keys)
     $problem = 'Review drift: compare the inventory with docs/dependency-notices.md and repeat the affected reviews.'
-    Add-Review register @('docs/dependency-notices.md') 'Reconcile all open rights and notice questions with the reviewed scope.'
+    Add-Review register @('docs/dependency-notices.md','THIRD-PARTY-NOTICES.md') 'Reconcile all open rights and notice questions with the reviewed scope.'
     Assert-Keys $inventory @($expected.Keys) 'review groups'
     foreach ($key in $inventory.Keys) {
         if ($inventory[$key].sha256 -cne $expected[$key]) { $problem += " Changed group: $key."; throw 'Review drift' }

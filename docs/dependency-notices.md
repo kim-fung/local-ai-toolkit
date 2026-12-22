@@ -12,7 +12,7 @@ Additional local experiments use [Foundry Local native packages](foundry-build.m
 
 The [allowlist](../tools/collection.ps1) and [packager](../tools/package-all.ps1) describe three standalone skills, a plugin and a catalog archive. Original material travels with the MIT license and scope notice at each delivery root, including the nested standalone folders. The skill archives exclude examples, model files, runtime binaries and this page. The separate source exports carry their own root copies. Generated starters receive both texts. Individual integration adapters carry the MIT grant inline. If copying substantial portions of an example or template by hand, include the license as well.
 
-The tracked inputs below contain no confirmed third-party binary or model weights. They **do** carry snippets, prompt formatting, screenshots, package metadata and some recorded model output. A link identifies a source; it does not establish permission to reproduce its contents. No upstream attribution bundle was verified. Do not ship an unresolved item under the project MIT notice alone.
+The [third-party notices](../THIRD-PARTY-NOTICES.md) identify the reviewed Microsoft code references and GPT-2 convention. The shared notice includes the Microsoft MIT terms for possible adaptations. The earlier versions of each example still require an origin review. These credits do not establish permission for unrelated prose, images, prompt templates, model outputs or separately installed assets.
 
 ## Included reference license and attribution
 

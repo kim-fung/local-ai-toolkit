@@ -152,6 +152,6 @@ Run `./lait help` for common commands or `./lait help --all` for the full list. 
 
 ## License
 
-Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Models, runtimes, datasets and other third-party materials have separate terms. [NOTICE.md](NOTICE.md) is a scope notice; [distribution review](docs/distribution.md) remains open. Review agent suggestions, generated code and model output before relying on them.
+Original project material is available under the [MIT License](LICENSE). Preserve the applicable [copyright and permission notices](NOTICE.md) with copies or substantial portions. See [third-party notices](THIRD-PARTY-NOTICES.md) for example sources and licenses. Models, runtimes and datasets retain their own terms. The [distribution review](docs/distribution.md) remains open. Review agent suggestions, generated code and model output before relying on them.
 
 [Changes](CHANGELOG.md) · [Scope and limitations](ROADMAP.md) · [Project artwork](docs/branding/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
