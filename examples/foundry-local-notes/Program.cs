@@ -19,7 +19,7 @@ catch (Exception)
     return 4;
 }
 
-// Source-based v2.5.0 binding; build and device behavior unverified.
+// The managed API check excludes the native runtime. Device behavior remains unverified.
 sealed class NativeModel : ILocalModel, IDisposable
 {
     const string Folder = @"C:\ProgramData\FoundryNotes\cpu-v1";

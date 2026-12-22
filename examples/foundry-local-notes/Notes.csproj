@@ -6,6 +6,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <!-- Managed API check only. Keep its lock and outputs separate from runnable builds. -->
+  <PropertyGroup Condition="'$(CheckManagedApi)' == 'true'">
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/managed.lock.json</NuGetLockFilePath>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CheckManagedApi)' == 'true'">
+    <PrunePackageReference Include="Microsoft.AI.Foundry.Local.Runtime" Version="2.5.0" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Remove="tests/**" />
     <PackageReference Include="Microsoft.AI.Foundry.Local" Version="[2.5.0]" />
