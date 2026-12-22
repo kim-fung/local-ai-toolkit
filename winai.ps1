@@ -38,7 +38,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   models list
   models verify vision|search|compact|all  -Directory PATH
   examples list
-  examples run winui|explorer              [-RunLocal] (open prebuilt WinUI 3 app)
+  examples run winui|explorer|assistant|studio|meeting  [--run-local] (open prebuilt WinUI 3 app)
   examples run vision|search               -Directory PATH [-RunLocal]
   examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
   examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
@@ -130,7 +130,7 @@ try {
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
         'evaluate retrieval' { $grant='RunLocal' }
         'examples list' {}
-        { $_ -in 'examples run winui','examples run explorer' } { $grant='RunLocal' }
+        { $_ -in 'examples run winui','examples run explorer','examples run assistant','examples run studio','examples run meeting' } { $grant='RunLocal' }
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
         }
@@ -215,7 +215,7 @@ try {
     }
     if ($command -eq 'setup') {
         'Use PowerShell 7 in this trusted checkout. Choose a local, private destination with an existing parent.'
-            '1. Try ./winai demo --run-local for a synthetic keyword search. See ./winai agents list for project skills.'
+        '1. Try ./winai demo --run-local for a synthetic keyword search. See ./winai agents list for project skills.'
         '2. ./winai new knowledge --framework winui --destination C:\work\Guide'
         '3. Review the plan before --apply. Follow the generated README for build prerequisites.'
         'No installation, device inspection or download performed.'
@@ -288,16 +288,21 @@ try {
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         'knowledge: retrieve evidence and generate an answer locally (default Medium)'
         'Separate applications (see examples/README.md for prerequisites and commands):'
+        '  Native workspaces: assistant (document library), studio (image review), meeting (transcripts)'
         '  Desktop: local-ai-explorer (./winai examples run explorer), winui-local-ai (./winai examples run winui), knowledge-explorer and receipt-review (WPF)'
         '  Terminal: private-notes, image-organizer, chat-console'
         '  Browser: examples/performance-dashboard/index.html'
         exit 0
     }
-    if ($command -in 'examples run winui','examples run explorer') {
-        $explorer=$command -eq 'examples run explorer'
-        $app=if ($explorer) { 'local-ai-explorer' } else { 'winui-local-ai' }
-        $binary=if ($explorer) { 'Explorer' } else { 'Desk' }
-        $title=if ($explorer) { 'Local AI Explorer' } else { 'Office guide' }
+    $windowsApps=@{
+        'examples run winui'=@('winui-local-ai','Desk','Office guide')
+        'examples run explorer'=@('local-ai-explorer','Explorer','Local AI Explorer')
+        'examples run assistant'=@('knowledge-assistant','Assistant','Knowledge assistant')
+        'examples run studio'=@('image-studio','Studio','Image studio')
+        'examples run meeting'=@('meeting-assistant','Meeting','Meeting notes')
+    }
+    if ($windowsApps.ContainsKey($command)) {
+        $app,$binary,$title=$windowsApps[$command]
         if (!$options.RunLocal) {
             "Dry run: open the prebuilt WinUI 3 $title. Review examples/$app/README.md and build locally first. Add -RunLocal to launch. No installation or download."
             exit 0

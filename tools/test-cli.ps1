@@ -129,6 +129,10 @@ exit 2
     Check 2 'BLOCKED:.*WinUI' @('examples','run','winui','-RunLocal')
     Check 0 'Dry run:.*Local AI Explorer.*-RunLocal' @('examples','run','explorer')
     Check 2 'BLOCKED:.*WinUI' @('examples','run','explorer','--run-local')
+    foreach ($app in 'assistant','studio','meeting') {
+        Check 0 'Dry run:.*WinUI 3.*-RunLocal' @('examples','run',$app)
+        Check 2 'BLOCKED:.*WinUI' @('examples','run',$app,'--run-local')
+    }
     Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')

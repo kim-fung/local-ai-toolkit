@@ -4,6 +4,10 @@ $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$false
 $repo=Split-Path $PSScriptRoot
 $cli=Join-Path $repo 'winai.ps1'
+. "$PSScriptRoot/starter.ps1"
+. "$PSScriptRoot/inspect-project.ps1"
+. "$PSScriptRoot/integration.ps1"
+function Reject-Usage([string]$Reason) { throw $Reason }
 $scratch=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/i-$([guid]::NewGuid().ToString('N').Substring(0,12))"
 $null=New-Item -ItemType Directory -Path $scratch
 $count=0
@@ -67,7 +71,10 @@ function Check($code,$pattern,[string[]]$tokens) {
     if ($LASTEXITCODE -ne $code -or $output -notmatch $pattern -or $output -match 'PRIVATE-CANARY') { throw "Wrong result for $($tokens[0]) ($LASTEXITCODE)" }
     $script:count++
     if ($pattern -eq 'Plan ID: ([A-F0-9]{64})') {
-        if ($tokens -contains '--undo' -and ($output -match 'Import find|Call WinAi' -or $output -notmatch 'Move WinAiSearch/ to:')) { throw 'Wrong undo instructions' }
+        if ($tokens -contains '--undo') {
+            $name=$tokens[1].Substring(0,1).ToUpperInvariant()+$tokens[1].Substring(1)
+            if ($output -match 'Import find|Call WinAi' -or !$output.Contains("Move WinAi$name/ to:")) { throw 'Wrong undo instructions' }
+        }
         return [regex]::Match($output,$pattern).Groups[1].Value
     }
 }
@@ -186,8 +193,66 @@ Console.WriteLine("reader OK");
         }
         Run-App $language $dir $false
         if ([IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents -or (Test-Path -LiteralPath "$dir/WinAiSearch")) { throw 'Incumbent changed' }
+        $approved=@{}
+        $addedPaths=@{}
+        foreach ($goal in 'chat','summarize','knowledge','ocr','extraction','classification','caption','transcription','embeddings') {
+            $parameters=@{Action='add';Capability=$goal;Project=$dir;Integrate=$true}
+            $preview=(Invoke-Integration @parameters -Plan) -join "`n"
+            $hash=[regex]::Match($preview,$plan).Groups[1].Value
+            if (!$hash -or $approved.ContainsKey($hash)) { throw 'Duplicate or missing feature plan' }
+            $approved[$hash]=$parameters
+            if ($goal -eq 'chat') {
+                $public=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli add chat --project $dir --integrate --plan --json | ConvertFrom-Json
+                if ($LASTEXITCODE -or $public.planId -cne $hash -or !$public.inspected) { throw 'CLI and internal plans differ' }
+                Check 1 'Stale' @('add','ocr','--integrate','--project',$dir,'--apply','--expected-plan',$hash)
+            }
+            $null=Invoke-Integration @parameters -Apply -ExpectedPlan $hash
+            $fileName=if ($language -eq 'node') { "local-$goal.mjs" } else { "Local$($goal.Substring(0,1).ToUpperInvariant())$($goal.Substring(1)).cs" }
+            $added=Join-Path $dir ("WinAi"+$goal.Substring(0,1).ToUpperInvariant()+$goal.Substring(1)+"/$fileName")
+            if (!(Test-Path -LiteralPath $added -PathType Leaf)) { throw "Missing $goal" }
+            $addedPaths[$goal]=$added
+            if ($BuildFixtures -and $language -eq 'node') {
+                node --check $added
+                if ($LASTEXITCODE) { throw "Invalid $fileName" }
+            }
+            $count++
+        }
+        Run-App $language $dir $false
+        foreach ($parameters in $approved.Values) {
+            $preview=(Invoke-Integration @parameters -Plan -Undo) -join "`n"
+            $hash=[regex]::Match($preview,$plan).Groups[1].Value
+            if (!$hash) { throw 'Missing undo plan' }
+            $backup=[regex]::Match($preview,'Move WinAi\w+/ to: (.+?)\. Remove any caller').Groups[1].Value
+            $original=$addedPaths[$parameters.Capability]
+            $bytes=[IO.File]::ReadAllBytes($original)
+            $digest=(Get-FileHash -LiteralPath $original).Hash
+            [IO.File]::AppendAllText($original,'// changed by test')
+            try {
+                $null=Invoke-Integration @parameters -Undo -Apply -ExpectedPlan $hash
+                throw 'Unexpected removal'
+            } catch { if ($_.Exception.Message -notlike 'Changed integration*') { throw } }
+            if (![IO.File]::ReadAllText($original).EndsWith('// changed by test')) { throw 'Lost edit' }
+            [IO.File]::WriteAllBytes($original,$bytes)
+            $null=Invoke-Integration @parameters -Undo -Apply -ExpectedPlan $hash
+            if (!$backup -or (Get-FileHash -LiteralPath (Join-Path $backup (Split-Path $original -Leaf))).Hash -ne $digest) { throw 'Backup bytes differ' }
+            $count++
+        }
+        Run-App $language $dir $false
+        if ((Get-ChildItem -LiteralPath $dir -Filter 'WinAi*') -or [IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents) { throw 'Feature rollback changed incumbent' }
     }
     $fixture="$scratch/dotnet reader"
+    [IO.File]::WriteAllText("$fixture/Reader.csproj",'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><Choose><When Condition="true"><PropertyGroup><LangVersion>9.0</LangVersion></PropertyGroup></When></Choose></Project>')
+    Check 1 'not eligible' @('add','chat','--integrate','--project',$fixture,'--plan')
+    $full=(New-Item -ItemType Directory -Path "$scratch/full").FullName
+    [IO.File]::WriteAllText("$full/package.json",'{}')
+    foreach ($i in 1..511) { [IO.File]::WriteAllText("$full/$i.txt",'') }
+    Check 1 'not eligible' @('add','chat','--integrate','--project',$full,'--plan')
+    Remove-Item -LiteralPath "$full/511.txt"
+    $argsForFull=@('add','chat','--integrate','--project',$full)
+    $fullId=Check 0 $plan ($argsForFull+'--plan')
+    Check 0 'Added the chat' ($argsForFull+'--apply'+'--expected-plan'+$fullId)
+    $fullUndo=Check 0 $plan ($argsForFull+'--undo'+'--plan')
+    Check 0 'Removed the unchanged' ($argsForFull+'--undo'+'--apply'+'--expected-plan'+$fullUndo)
     [IO.File]::WriteAllText("$fixture/Reader.csproj",'<!DOCTYPE Project [<!ENTITY a "PRIVATE-CANARY">]><Project/>')
     Check 1 'Cannot parse' @('analyze','--project',$fixture,'--inspect-project')
     [IO.File]::WriteAllText("$fixture/package.json",'{}')

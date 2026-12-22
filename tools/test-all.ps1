@@ -26,6 +26,7 @@ try {
     Run-Script 'tools/test-guidance.ps1'
     Run-Script 'tools/test-context.ps1'
     Run-Script 'tools/test-measure-samples.ps1'
+    if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/platform-qualification/test.ps1' }
     Run-Script 'examples/windows-runtime-compare/test.ps1'
     if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/runtime-lab/test.ps1' }
     Run-Script 'tools/test-cli.ps1'
@@ -56,11 +57,18 @@ try {
         Run-Script 'src/test.ps1'
         Run-Script 'tools/test-generated.ps1'
         Run-Script 'tools/test-integration.ps1' @('-BuildFixtures')
+        Run-Script 'tools/test-feature-adapters.ps1' @('-BuildFixtures')
+        Run-Script 'tools/test-media-adapters.ps1' @('-BuildFixtures')
+        Run-Script 'examples/node-semantic/test.ps1'
+        if ($IsWindows) { Run-Script 'cli/test.ps1' }
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
         if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/larger-model/test.ps1' }
         if ($BuildWinUI) {
             Run-Script 'examples/winui-local-ai/build.ps1'
             Run-Script 'examples/local-ai-explorer/build.ps1'
+            Run-Script 'examples/meeting-assistant/build.ps1'
+            Run-Script 'examples/image-studio/build.ps1'
+            Run-Script 'examples/knowledge-assistant/build.ps1'
         }
         Run-Check 'Recorded performance dashboard' 'node' @('examples/performance-dashboard/test.cjs')
         if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }

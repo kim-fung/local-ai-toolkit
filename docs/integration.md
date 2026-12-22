@@ -1,4 +1,4 @@
-# Add local search to an existing app
+# Add a local feature to an existing app
 
 Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private project on a fixed local drive. Use a clean branch, pause writers and avoid synced folders, links or remote mounts. The example uses a fictional Reader project. Replace the path before running it.
 
@@ -17,11 +17,19 @@ Both commands above leave the project untouched and unread. `analyze --inspect-m
 ./winai plan search --project $app --inspect-project
 ```
 
-Read the report for framework, target, architecture, packaging, known dependency names and likely entry points. Static manifest hints cannot identify the runtime actually used by a deployed feature. Verify that call separately. `plan` accepts `search`, `knowledge`, `chat`, `vision`, `ocr` or `speech`. Only `search` supports the controlled edit below. Without `--integrate`, `add` still creates a [separate companion](starters.md).
+Read the report for framework, target, architecture, packaging, known dependency names and likely entry points. Static manifest hints cannot identify the runtime actually used by a deployed feature. Verify that call separately. Use `--json` with analysis or preview for a `winai-preview-1` record. Treat `messages` and the plan ID as local project information; do not forward them automatically.
+
+Choose one capability. Replace `search` consistently in all plan, apply and removal commands. `vision` and `speech` are broad advice-only goals. Without `--integrate`, `add` still creates a [separate companion](starters.md) for supported starter types.
+
+| Capability | Adapter behavior and caller requirements |
+|---|---|
+| `search` | Keyword lookup or caller-supplied embeddings. Follow the example below. |
+| `chat`, `summarize`, `knowledge`, `ocr`, `extraction` | [Text and document adapters](../src/FeatureAdapters/README.md). Choose a deterministic/manual route or explicitly supply an approved local callback. Verify output before publication. |
+| `classification`, `caption`, `transcription`, `embeddings` | [Media and vector adapters](../src/MediaAdapters/README.md). Provide a local implementation and verify the model contract. Missing capability must stay visible. |
 
 ## 2. Review and apply one source addition
 
-For Node and Electron choose a non-workspace package root. For C#, choose an SDK-style .NET 8+ project with ordinary default compilation, a single supported target and no custom includes, imports or exclusions in the project file. Review inherited build properties separately. Unsupported or ambiguous inputs require manual integration.
+For Node and Electron choose a non-workspace package root. In a monorepo select one leaf package first and review inherited workspace scripts. If its manifest declares workspaces, copy the reviewed module into a disposable project and wire it manually. For C#, choose an SDK-style .NET 8+ project with ordinary default compilation and a single supported target. Custom imports, compile items and exclusions require manual review, except the starter's `.local` exclusion. Use C# 12 or newer for the additional adapters. Review inherited build properties separately. The CLI cannot attest that a new source file will be included in the evaluated build.
 
 ```powershell
 ./winai add search --project $app --integrate --plan
@@ -51,6 +59,8 @@ import { find } from './WinAiSearch/local-search.mjs';
 const allowed = ['West wing', 'East stairs'];
 const hit = await find('stairs east', allowed); // 1
 ```
+
+CommonJS callers can use `const { find } = await import('./WinAiSearch/local-search.mjs')` inside an async function. In Electron the main process should verify the sending frame and authorize passages before submitting a bounded request to an isolated worker. Keep raw document access, model paths and generic IPC out of the renderer. See the [Node semantic bridge](../examples/node-semantic/README.md) for a separate MiniLM exercise. Start with keyword lookup and compare the additional worker's accuracy, memory and latency before turning it on.
 
 The default requires every whitespace-separated term as a case-insensitive substring. For semantic matching, pass one approved local encoder for the entire request and a calibrated inclusive cosine threshold. Use `Find(query, allowed, encode, minimum, cancellation)` with a `double[]` encoder or `await find(query, allowed, {encode, minimum, signal})` with an array, Float32Array or Float64Array encoder. Never mix revisions. Invalid vectors and inconsistent widths fail. Scores within `1e-12` tie; the earliest passage wins. Cancel between calls and suppress late UI updates; a token alone cannot stop blocking native code. Run costly work off the UI thread. This small-snapshot adapter re-encodes each passage per request; benchmark before considering it for larger corpora.
 

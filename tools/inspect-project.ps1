@@ -14,7 +14,8 @@ function Read-ProjectSummary([string]$Project) {
     $bytes=[IO.File]::ReadAllBytes($file.FullName)
     $digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
     $framework='Node.js'; $kind='node'; $target='unknown'; $arch='unknown'; $package='unknown'
-    $canAdd=$true; $dependencies=@()
+    # Reserve the final root entry for the new folder so the same bounded reader can undo it.
+    $canAdd=$entries.Count -lt 512; $dependencies=@(); $modernSyntax=$true
     try {
         $raw=[Text.UTF8Encoding]::new($false,$true).GetString($bytes).TrimStart([char]0xfeff)
         if ($name -ieq 'package.json') {
@@ -54,8 +55,10 @@ function Read-ProjectSummary([string]$Project) {
             if ($props.WindowsPackageType -in 'None','MSIX') { $package=$props.WindowsPackageType }
             $dependencies=@($doc.SelectNodes('//PackageReference') | ForEach-Object { $_.GetAttribute('Include') })
             # Support only the ordinary modern SDK compile glob. Never edit build files.
-            $canAdd=$doc.DocumentElement.GetAttribute('Sdk') -in 'Microsoft.NET.Sdk','Microsoft.NET.Sdk.Web','Microsoft.NET.Sdk.WindowsDesktop' -and
-                $target -match '\Anet(?:[89]|[1-9]\d+)\.' -and !$doc.SelectSingleNode('//EnableDefaultCompileItems|//EnableDefaultItems|//Compile|//TargetFrameworks|//Import|//DefaultItemExcludes|//TargetFramework[@Condition]|//PropertyGroup[@Condition]/TargetFramework') -and
+            $customExclusions=@($doc.SelectNodes('//DefaultItemExcludes') | Where-Object { $_.InnerText.Trim() -cne '$(DefaultItemExcludes);.local/**' })
+            $modernSyntax=!$props.LangVersion -or $props.LangVersion -match '^(latest|preview|default|(?:1[2-9]|[2-9]\d+)(\.0)?)$'
+            $canAdd=$canAdd -and $doc.DocumentElement.GetAttribute('Sdk') -in 'Microsoft.NET.Sdk','Microsoft.NET.Sdk.Web','Microsoft.NET.Sdk.WindowsDesktop' -and
+                $target -match '\Anet(?:[89]|[1-9]\d+)\.' -and !$customExclusions.Count -and !$doc.SelectSingleNode('//Choose|//EnableDefaultCompileItems|//EnableDefaultItems|//Compile|//TargetFrameworks|//Import|//TargetFramework[@Condition]|//PropertyGroup[@Condition]/TargetFramework|//LangVersion[@Condition]|//PropertyGroup[@Condition]/LangVersion') -and
                 (!$props.LangVersion -or $props.LangVersion -match '^(latest|preview|default|(?:[89]|[1-9]\d+)(\.0)?)$')
         }
     } catch { throw 'Cannot parse the selected UTF-8 manifest safely. No project code was executed.' }
@@ -68,7 +71,7 @@ function Read-ProjectSummary([string]$Project) {
     }
     $providers=@(foreach ($key in $known.Keys) { if ($dependencies -match $known[$key]) { $key } })
     $signals=@('Program.cs','App.xaml','MainWindow.xaml','main.js','main.cjs','index.js','src','tests','test','package-lock.json','packages.lock.json','Directory.Build.props','Directory.Build.targets' | Where-Object { $_ -in $names })
-    [pscustomobject]@{Root=$root;ManifestName=$name;Digest=$digest;Framework=$framework;Kind=$kind;Target=$target;Architecture=$arch;Packaging=$package;Providers=$providers;Signals=$signals;CanAdd=$canAdd}
+    [pscustomobject]@{Root=$root;ManifestName=$name;Digest=$digest;Framework=$framework;Kind=$kind;Target=$target;Architecture=$arch;Packaging=$package;Providers=$providers;Signals=$signals;CanAdd=$canAdd;ModernSyntax=$modernSyntax}
 }
 
 function Show-ProjectSummary($Summary) {
