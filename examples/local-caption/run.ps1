@@ -8,11 +8,7 @@ try {
     $mode='guards'
     if ($Real) {
         $mode='real'
-        foreach ($name in $files.Keys) {
-            CheckFile "$root/$name" $files[$name]
-            [IO.File]::Copy("$root/$name","$work/$name",$false)
-            CheckFile "$work/$name" $files[$name]
-        }
+        Copy-CaptionAssets $work
     }
-    Invoke-CachedRuntime -Work $work -Sources "$PSScriptRoot/Caption.cs" -AppArgs $mode
+    Invoke-CachedRuntime -Work $work -Sources "$PSScriptRoot/Caption.cs","$PSScriptRoot/Synthetic.cs" -AppArgs $mode
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }

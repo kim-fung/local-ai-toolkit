@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-static class Caption
+static partial class Caption
 {
     const int Size = 224, End = 50256;
     static void Require(bool valid, string reason)
@@ -72,8 +72,9 @@ static class Caption
         return best;
     }
 
-    static string Generate(InferenceSession encoder, InferenceSession decoder, string[] vocab, DenseTensor<float> image)
+    static string Generate(InferenceSession encoder, InferenceSession decoder, string[] vocab, DenseTensor<float> image, Action checkCancel)
     {
+        checkCancel();
         using var features = encoder.Run(new[] {NamedOnnxValue.CreateFromTensor("pixel_values",image)});
         var state = features.Single(f => f.Name=="last_hidden_state").AsTensor<float>();
         Require(state.Dimensions.SequenceEqual(new[] {1,197,768}),"encoder shape");
@@ -81,6 +82,7 @@ static class Caption
         var pieces = new StringBuilder();
         while (ids.Count <= 24)
         {
+            checkCancel();
             var tokens = new DenseTensor<long>(ids.ToArray(),new[] {1,ids.Count});
             using var outputs = decoder.Run(new[] {
                 NamedOnnxValue.CreateFromTensor("input_ids",tokens),
@@ -103,10 +105,13 @@ static class Caption
         return clock ? time && !sign : sign && !time && Has(@"\bred\b") && Has(@"\bblue\b");
     }
 
-    static int Main(string[] args)
+    delegate string GenerateCaption(DenseTensor<float> image);
+
+    static int Run(Func<GenerateCaption,int> execute, Action checkCancel)
     {
         try
         {
+            checkCancel();
             Require(Channel(0xff8000,0)==1 && Channel(0xff8000,2)==-1 && Math.Abs(Channel(0xff8000,1)-1f/255)<1e-6,"RGB normalization");
             Require(Image(false)[0,2,0,0]==Channel(0x73b6ee,2),"channel order");
             Require(Decode("aĠcafÃ©") == "a café" && Best(new float[]{-5,-1,-1})==1,"token controls");
@@ -114,8 +119,7 @@ static class Caption
             Require(Hit("a clock",true) && !Hit("clockwise",true) && !Hit("a clock",false)
                 && Hit(example,false) && !Hit(example,true) && !Hit("stop sign",false),"content controls");
             Console.WriteLine("PASS: synthetic RGB, byte decoding, greedy selection and content controls");
-            if (args.SequenceEqual(new[]{"guards"})) return 0;
-            Require(args.SequenceEqual(new[]{"real"}),"unknown mode");
+            if (execute == null) return 0;
             byte[] Read(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,name));
             var mapping = JsonSerializer.Deserialize<Dictionary<string,int>>(Read("vocab.json"));
             var vocab = mapping.OrderBy(p=>p.Value).Select(p=>p.Key).ToArray();
@@ -129,15 +133,7 @@ static class Caption
             options.AppendExecutionProvider_CPU();
             using var encoder = new InferenceSession(Read("encoder_model_quantized.onnx"),options);
             using var decoder = new InferenceSession(Read("decoder_model_quantized.onnx"),options);
-            int hits = 0;
-            foreach (bool clock in new[]{true,false})
-            {
-                string caption = Generate(encoder,decoder,vocab,Image(clock));
-                Console.WriteLine($"{(clock ? "clock" : "stop sign")}: {caption}");
-                if (Hit(caption,clock)) hits++;
-            }
-            Console.WriteLine($"Content hits: {hits}/2");
-            return hits==2 ? 0 : 1;
+            return execute(image => Generate(encoder,decoder,vocab,image,checkCancel));
         }
         catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
     }

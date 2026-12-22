@@ -29,6 +29,22 @@ Only `Import -RunLocal` classifies new or previously manual entries. It uses the
 
 `MobileNet` lists five ImageNet guesses, **not captions or confirmed tags**. The decoder ignores EXIF orientation, flattens alpha over white and center-crops to 224×224. Even a blank image gets guesses. `Description` and `Tags` are yours alone. Search matches a literal case-insensitive substring in paths, guesses, tags or description. No query lists all records.
 
+## Generate a provisional caption for one image
+
+This separate action requires the already staged [local ViT-GPT2 pack](../local-caption/README.md) and cached CPU runtime. It does not download anything. Import, classification, edits and search never trigger captioning. The standalone `local-caption` command still accepts only its built-in synthetic drawings.
+
+```powershell
+& $app Search -Library $lib | Format-List Id, Paths, Description, ProvisionalCaption
+$id = Read-Host 'Full Id of one image you want captioned'
+$path = Read-Host 'Exact absolute path from that record (without quotes)'
+& $app Caption -Library $lib -Id $id -ImageFile $path -AllowUserImage
+& $app Search -Library $lib | Where-Object Id -eq $id | Format-List Description, ProvisionalCaption
+```
+
+Only opt in for a trusted image you are comfortable processing locally. The path must belong to the selected record and its bytes must still match the ID. The worker receives one temporary RGB crop, not the original image path. It verifies the pinned assets before and after copying. Temporary crops, model copies, captions and runtime files under `%TEMP%\windows-local-ai` are removed on handled exits.
+
+`ProvisionalCaption` is a **searchable, unverified model guess** stored in plain text in the library, shared by exact duplicates. Repeating the action replaces that guess only. It can invent details or miss content outside the crop. It never becomes a human `Description` or a tag; use `Edit` separately to write your own description. Missing or corrupt assets, changed images and cancellation leave the index unchanged. Use the same `Cancel` action below; captioning checks between generation steps, not during a single inference call.
+
 ## Batch and removal
 
 - Import 1–200 files per folder, nonrecursively, up to 20 MB and 24 megapixels each. Decode only trusted inputs; the pixel limit is checked after opening. Invalid files abort the batch. Reimport to add paths or update changed bytes. Exact byte matches share one record; re-encoded or visually similar files do not. Missing paths are not pruned. Changed bytes get their own record; annotations on the old content disappear if it loses its last path.
@@ -40,6 +56,7 @@ Only `Import -RunLocal` classifies new or previously manual entries. It uses the
 ```powershell
 ./examples/image-organizer/test.ps1
 ./examples/image-organizer/test.ps1 -RunLocal -Directory $pack
+./examples/image-organizer/test.ps1 -RunCaption
 ```
 
 The default exercises local indexing, deduplication, edits, search, rollback, cancellation and confirmed deletion without a model. The separate live check compiles the worker, classifies synthetic PNG/JPEG inputs and requires a clock in the drawn clock’s top five. This is a regression check, not a general accuracy or installed-package claim.

@@ -14,8 +14,17 @@ $files=[ordered]@{
 }
 function CheckFile($path,$spec) {
     Assert-LocalRuntimePath $path
+    if (![IO.File]::Exists($path)) { Block 'missing local asset' }
     $item=Get-Item -LiteralPath $path -Force
     if ($item.LinkType -or $item.PSIsContainer -or $item.Length -ne $spec[0]) { Block 'unexpected file type or size' }
     $digest=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
     if ($digest -ne $spec[1]) { Block 'digest mismatch' }
+}
+function Copy-CaptionAssets([string]$Destination) {
+    Assert-LocalRuntimePath $Destination
+    foreach ($name in $files.Keys) {
+        CheckFile "$root/$name" $files[$name]
+        [IO.File]::Copy("$root/$name","$Destination/$name",$false)
+        CheckFile "$Destination/$name" $files[$name]
+    }
 }

@@ -1,5 +1,5 @@
 #Requires -Version 7.5
-param([switch]$RunLocal,[string]$Directory)
+param([switch]$RunLocal,[string]$Directory,[switch]$RunCaption)
 $ErrorActionPreference='Stop'
 if ($RunLocal -and !$Directory) {throw 'Supply -Directory for live tests'}
 . "$PSScriptRoot/../pretrained/assets.ps1"
@@ -51,7 +51,41 @@ try {
         }
     } 'Cancelled'
     Reject {& $app Delete -Library $lib -Id $dial.Id} 'ConfirmDelete'
+    Reject {& $app Caption -Library $lib -Id $dial.Id -ImageFile $png} 'AllowUserImage'
+    Reject {& $app Caption -Library $lib -Id $dial.Id -AllowUserImage} 'ImageFile'
+    Reject {& $app Import -Library $lib -Folder $folder -ManualOnly -AllowUserImage} 'only for Caption'
+    $selection=@{Library=$lib;Id=$dial.Id;AllowUserImage=$true}
+    Reject {& $app Caption @selection -ImageFile (Join-Path $folder 'green.jpg')} 'exact indexed'
+    $copy=Join-Path $folder 'copy.png'
+    Copy-Item "$folder/green.jpg" $copy -Force
+    Reject {& $app Caption @selection -ImageFile $copy} 'Image changed'
+    Copy-Item $png $copy -Force
+    Reject {
+        & $app Caption @selection -ImageFile $png 6>&1 | ForEach-Object {
+            if ("$_" -eq 'Preparing one provisional caption...') {& $app Cancel -Library $lib}
+        }
+    } 'Cancelled'
+    # Exercise the real worker against an isolated missing/corrupt pack without touching cached models.
+    $fake=Join-Path $root 'fixture/examples'
+    foreach ($part in 'image-organizer','pretrained','local-caption/.assets') {$null=[IO.Directory]::CreateDirectory("$fake/$part")}
+    foreach ($name in 'image-organizer/run.ps1','image-organizer/caption-worker.ps1','pretrained/assets.ps1','local-caption/assets.ps1','ort-runtime.ps1') {
+        Copy-Item -LiteralPath "$PSScriptRoot/../$name" -Destination "$fake/$name"
+    }
+    foreach ($reason in 'missing local asset','digest mismatch') {
+        if ($reason -eq 'digest mismatch') {[IO.File]::WriteAllBytes("$fake/local-caption/.assets/preprocessor_config.json",[byte[]]::new(378))}
+        $err=Join-Path $root 'worker-errors.txt'
+        Reject {& "$fake/image-organizer/run.ps1" Caption @selection -ImageFile $png 2>$err} 'Caption unavailable'
+        if ([IO.File]::ReadAllText($err) -notmatch $reason) {throw "Expected worker refusal: $reason"}
+    }
     if ((Get-FileHash "$lib/images.json").Hash -ne $before.Hash) {throw 'Partial write'}
+    if ($RunCaption) {
+        & $app Caption @selection -ImageFile $png
+        $hit=& $app Search -Library $lib -Query 'clock'
+        if ($hit.Id -ne $dial.Id -or $hit.ProvisionalCaption -notmatch '\bclock\b' -or $hit.Description -ne 'Lunch break' -or
+            $hit.Tags.Count -ne 2 -or $hit.MobileNet.Count -or $hit.Paths.Count -ne 2) {throw 'Expected separate provisional clock caption'}
+        if ((& $app Search -Library $lib -Query 'green.jpg').PSObject.Properties['ProvisionalCaption']) {throw 'Unselected image captioned'}
+        "Live provisional caption: $($hit.ProvisionalCaption)"
+    }
     if ($RunLocal) {
         & $app Import -Library $lib -Folder $folder -RunLocal -Directory $Directory
         $hit=& $app Search -Library $lib -Query 'clock'
