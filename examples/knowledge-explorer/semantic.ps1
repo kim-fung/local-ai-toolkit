@@ -1,0 +1,20 @@
+#Requires -Version 7.0
+$ErrorActionPreference='Stop'
+function Block($reason) { exit 2 }
+if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { exit 2 }
+. "$PSScriptRoot/../pretrained/assets.ps1"
+. "$PSScriptRoot/../ort-runtime.ps1"
+$root=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+$work=Join-Path $env:TEMP "windows-local-ai/explorer-$([guid]::NewGuid())"
+Assert-LocalRuntimePath $work
+New-Item -ItemType Directory -Path $work | Out-Null
+try {
+    foreach ($item in (Select-Assets Retrieval)) {
+        $source=Join-Path $root $item.name
+        $copy=Join-Path $work $item.name
+        Assert-Asset $item $source
+        [IO.File]::Copy($source,$copy,$false)
+        Assert-Asset $item $copy
+    }
+    Invoke-CachedRuntime -Work $work -Sources "$PSScriptRoot/Worker.cs","$PSScriptRoot/../pretrained/Retrieval.cs"
+} finally { Remove-Item -LiteralPath $work -Recurse -Force }
