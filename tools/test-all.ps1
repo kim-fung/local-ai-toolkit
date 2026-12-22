@@ -85,9 +85,9 @@ try {
         if ($CheckLoopback) { Run-Check 'Chat transport fixtures' 'node' @('--test','examples/chat-console/chat.test.mjs') }
         if ($IsWindows -and $PSVersionTable.PSVersion -ge [version]'7.5') { Run-Script 'examples/image-organizer/test.ps1' }
         if ($BuildDesktop) {
-            Run-Check 'Knowledge Explorer' 'dotnet' @('build','examples/knowledge-explorer','-c','Release')
+            Run-Check 'Knowledge Explorer' 'dotnet' @('build','examples/knowledge-explorer','-c','Release','--disable-build-servers')
             Run-Check 'Receipt Review offline restore' 'dotnet' @('restore','examples/receipt-review','--configfile','examples/receipt-review/NuGet.Config')
-            Run-Check 'Receipt Review' 'dotnet' @('build','examples/receipt-review','--no-restore')
+            Run-Check 'Receipt Review' 'dotnet' @('build','examples/receipt-review','--no-restore','--disable-build-servers')
         }
         Run-Check 'Local chat adapters' 'node' @('--test','examples/local-chat/chat.test.mjs')
         Run-Check 'Worker startup and disposal' 'node' @('--test','examples/worker-lifecycle/session.test.mjs')
