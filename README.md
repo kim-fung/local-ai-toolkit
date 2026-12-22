@@ -7,20 +7,20 @@
 <p align="center"><strong>Build local AI into Windows apps.</strong><br>
 Coding-agent skills, a PowerShell CLI and reusable .NET and JavaScript code.</p>
 
-**0.99.0-preview.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
+**1.0.0-beta.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
 
-Start with a search that works offline. Add it to an existing app, then compare keyword matches with a local model using the same passages. You choose when to read project files, apply changes or run inference.
+Run a search on your PC, inspect the matching notice and try a query with no answer. Then add search to an existing app or compare keyword matches with a local model. You choose when to read project files, apply changes or run inference.
 
-**Source preview.** The first workflow covers Windows x64, PowerShell and a .NET search starter. The [support matrix](docs/compatibility.md) distinguishes local tests from experimental integrations. There is no published installer, hosted service or bundled model.
+**Source-only beta candidate · unreleased.** The first workflow covers Windows x64, PowerShell, a .NET search starter and reviewed search integration. The [support matrix](docs/compatibility.md) distinguishes local tests from experimental integrations. No installer, hosted service or model is included. [Upgrading from a preview?](docs/upgrade.md)
 
 ## Try offline search without a model
 
 You need **Windows, PowerShell 7.4+ and a trusted checkout**. The demo needs no separate SDK, model download, service or coding agent.
 
 <details>
-<summary>Get the source if you have repository access</summary>
+<summary>Get and verify the source</summary>
 
-Cloning needs network access. If you already have a reviewed copy, open PowerShell at its root and skip this step.
+If you already have a reviewed copy, open PowerShell at its root and skip this step. Otherwise, obtain the approved revision from the owner. Cloning needs repository access and a network connection.
 
 ```powershell
 git clone https://github.com/kim-fung/windows-local-ai.git
@@ -28,7 +28,7 @@ cd windows-local-ai
 git rev-parse HEAD
 ```
 
-Compare the full revision with the one supplied independently by the project owner. If you received a source archive instead, compare its SHA-256 with the owner's approved digest before extraction. A checksum inside the same download cannot establish its origin. Review [the launcher](winai.ps1) before running it.
+Compare the full revision with the one supplied independently by the project owner. If you received a source archive instead, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with your actual filename. Compare the result with the approved digest before extraction. A checksum inside the same download cannot establish its origin. Review [the launcher](winai.ps1) before running it.
 
 </details>
 

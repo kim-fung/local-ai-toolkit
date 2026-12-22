@@ -3,7 +3,7 @@
 From a **trusted local source tree**, run these with PowerShell 7.4 or later. Review the scripts before running them. Do not run tools from an untrusted checkout.
 
 ```powershell
-pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 0.99.0-preview.1
+pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 1.0.0-beta.1
 pwsh -NoProfile -File tools/test-preview.ps1
 ```
 
@@ -15,7 +15,7 @@ The second command changes one item at a time in a temporary fixture and expects
 
 - The README uses the local project mark and includes a description for the Explorer screenshot. The check verifies paths and presence; review the rendered images separately.
 
-- The CLI and starter print the same preview in their literal `--version` branches. The [model catalog](../models/catalog/catalog.json) uses only its three numeric components.
+- The CLI and starter print the same candidate in their literal `--version` branches. A `preview.N` or `beta.N` suffix is required, with a positive integer and no leading zero. The [model catalog](../models/catalog/catalog.json) uses only the three numeric components before the suffix.
 - Both plugin manifests and the two versioned marketplaces agree. The third marketplace has a local source and policy instead of a version. The [collection checks](../tools/collection.ps1) also enforce the plugin file list and byte-for-byte copies of `LICENSE` and `NOTICE.md` in the plugin and each skill.
 - Current preview references in the README, security and contributing notes, product map, compatibility guide, install examples and guide page agree with the first numbered changelog heading. Older changelog entries and migration history in other documents are not current targets.
 - The [offline guide](../site/index.html) uses relative files with matching case, unique HTML IDs and valid links to those IDs. The check reads static `href` and `src` attributes and simple `url(...)` references in linked CSS. The empty `data:,` icon is allowed. Links outside the tree, remote URLs, linked target files, CSS imports and fragments on other documents are rejected. Use `tools/check-docs.ps1` separately for Markdown links.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta.1 — unreleased
+
+- Prepare a source-only beta for Windows x64. Start with the [offline demo](README.md#try-offline-search-without-a-model), [edit a .NET search starter](docs/starters.md) or [review a search integration](docs/integration.md).
+- Recognize the 0.99 launcher and preserve existing projects. Read the [upgrade notes](docs/upgrade.md) before changing a managed skill or adapting a generated app.
+- The Electron starter waits for desktop exit and rejects chat model names marked `remote` or `cloud`. The .NET vision example includes a reproducible red test image.
+- The Windows ML and Foundry guides separate setup from request handling. The cached Qwen example uses an explicit scanner for its limited ASCII fixtures.
+- Treat the version as a candidate identifier. Distribution remains subject to [review and approval](docs/distribution.md).
+
 ## 0.99.0-preview.1
 
 - Start with [offline search](README.md#try-offline-search-without-a-model), edit a .NET starter and check a real miss. Search results stay tied to original notices.

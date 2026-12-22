@@ -4,7 +4,9 @@ This page describes the current preview. It is not a schedule or a commitment to
 
 ## Scope
 
-Windows Local AI helps developers add offline search, chat, OCR, image description and transcription to Windows apps. It includes coding agent skills, a CLI, adapters, starters and examples. You keep your framework and choose your runtime.
+The source-only beta focuses on **Windows x64, the PowerShell demo, the .NET keyword search starter and reviewed search integration**. [Start with a known match and an intentional miss](README.md#try-offline-search-without-a-model). No model installation is required for this path.
+
+The repository also includes coding-agent skills, reusable SDK examples and Local AI Explorer. Treat host activation, native deployment, other starters, model-backed chat, OCR, image description, transcription and accelerated inference as experiments. Check the [evidence for each route](docs/compatibility.md) before adopting it.
 
 ## Limitations
 
