@@ -18,3 +18,5 @@
 | “Can our existing app keep working offline if we replace the encoder?” | Use this independent preview's [migration assessment](../plugins/windows-local-ai/skills/windows-local-ai-migrate/references/migration.md) to compare the incumbent and candidate. | Retain the matching old encoder and index, check access revocation and retrieval quality, then rehearse rollback. Use [verification](../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md) for observed results. |
 
 If a specialist workflow answers the whole question, stop there. The reason to use this collection is to connect decisions across the model, host and installed release, especially when keeping an existing engine is a valid outcome. A skill is guidance, not a runtime, an installation grant or proof of device support.
+
+**Evidence scope, 2026-12-21:** Microsoft Learn and indexed OpenVINO, Transformers.js and ONNX Runtime material inform the runtime choices. Recheck current repository rules and documentation before relying on external skill routes. No listing, endorsement, live host qualification or redistribution permission is implied.

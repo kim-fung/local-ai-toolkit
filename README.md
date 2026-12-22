@@ -2,7 +2,7 @@
 
 Build offline search, chat, OCR, image descriptions and transcription into Windows apps with your coding agent. Keep your existing framework and runtime, or compare Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime and other [local providers](docs/providers.md).
 
-**0.49.0-preview.1 · Local preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
+**0.49.0-preview.1 · Preview · [MIT](LICENSE)** · [Offline guide](site/index.html) · [CLI reference](docs/cli.md) · [Examples](examples/README.md) · [Compatibility](docs/compatibility.md)
 
 ## Choose a starting point
 
@@ -77,6 +77,6 @@ The coding agent has its own data policies. Local app inference does not guarant
 
 ## License
 
-Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Separately acquired models, runtimes, datasets and other third-party materials have their own terms. See [NOTICE.md](NOTICE.md). Official publication and third-party review are still pending.
+Original project material is available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Separately acquired models, runtimes, datasets and other third-party materials have their own terms. See [NOTICE.md](NOTICE.md). NOTICE.md is not a complete third-party attribution inventory; check the terms of anything you obtain or redistribute. Review agent suggestions, generated code and model output before relying on them.
 
-[Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Reporting concerns](SECURITY.md)
+[Changes](CHANGELOG.md) · [Scope and limitations](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

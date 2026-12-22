@@ -58,13 +58,12 @@ foreach ($file in $files) {
         if (!$targets.Add($dir)) { break }
     }
     if ($file -notmatch '\.md$') { continue }
-    $public = $true
     $source = if ($null -eq $Snapshot) { [IO.File]::ReadAllText($path) } else { $Snapshot[$file] }
     $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $anchors[$file] = $ids
     if (!$source) { continue }
     $doc = ConvertFrom-Markdown -InputObject $source
-    if ($public) { Check-SdkClaims $file $doc }
+    Check-SdkClaims $file $doc
     foreach ($node in [Markdig.Syntax.MarkdownObjectExtensions]::Descendants($doc.Tokens)) {
         if ($node -is [Markdig.Syntax.HeadingBlock]) {
             $slug = Get-HeadingSlug $node
@@ -74,7 +73,7 @@ foreach ($file in $files) {
                 $suffix++
                 $id = "$slug-$suffix"
             }
-        } elseif ($public -and $node -is [Markdig.Syntax.Inlines.LinkInline] -and
+        } elseif ($node -is [Markdig.Syntax.Inlines.LinkInline] -and
             $node.Url -and $node.Url -notmatch '^(?:[a-z][a-z0-9+.-]*:|//)') {
             $links.Add([pscustomobject]@{ File=$file; Line=$node.Line+1; Url=$node.Url })
         }

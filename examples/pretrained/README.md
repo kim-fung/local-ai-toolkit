@@ -22,6 +22,8 @@ pwsh -NoProfile -File examples/pretrained/test.ps1
 | `Compare` | Both MiniLM exports and one vocabulary | 113,683,511 |
 | `All` (acquisition only) | Three graphs and two text assets | 127,679,757 |
 
+To reuse an existing approved pack in the local sample cache, preview what is missing. No network call occurs:
+
 ```powershell
 $assets = Join-Path $env:TEMP 'windows-local-ai/models'
 pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task Vision

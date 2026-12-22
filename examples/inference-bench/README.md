@@ -15,6 +15,7 @@ Requires Windows x64 with AVX2, SDK 11.0.101, .NET 11.0.1 and the [cached runtim
 - `coldMs` starts inside the worker before reading the verified copies and ends after the first short embedding. It includes runtime initialization, `sessionMs` (constructor), encoder setup and `firstMs` (first encode). Excludes staging, compilation and process launch. File caches may already be warm.
 - Batch one: repeat the synthetic eight-piece question once or 16 times, plus two special tokens. Each worker runs both lengths sequentially and with up to two simultaneous calls sharing the session. Length and load order vary across pairs. `observed` counts peak overlapping request scopes; scheduling can serialize calls.
 - Each case discards four warm-ups and measures 20 calls. Nearest-rank p50/p95 include tokenization, inference, pooling and validation, excluding dispatch wait. Requests/s divides 20 by elapsed wall seconds including dispatch. The p95 is only the 19th sorted sample. Compare corresponding rows across pairs and inspect spread before drawing conclusions.
+- `peakWorkingSetMiB` covers the worker through all cases, including retained graph bytes, runtime and shared pages. It cannot isolate model allocations or individual cases.
 
 ## Recorded run
 
@@ -37,5 +38,7 @@ The [redacted worker rows](workers.txt) retain only `pair=` lines in execution o
 | Compact | 10 | 2 | 2.770–3.817 | 2.934–4.126 | 513.05–713.37 |
 | Compact | 130 | 1 | 31.221–31.847 | 32.763–36.922 | 31.08–31.81 |
 | Compact | 130 | 2 | 31.069–33.965 | 31.332–38.580 | 57.30–64.21 |
+
+**Run-to-run variability:** an earlier summary reported 704.11–734.13 requests/s for Compact at 10 tokens and limit two, versus 513.05–713.37 here. The earlier run predates sorted sample output and is excluded from the tables and saved rows. These runs do not isolate the cause of the variation.
 
 Synthetic repetition, shared machine load, JIT, cache state and scheduling limit generalization. These observations establish no deployment threshold or retrieval quality guarantee. Check [retrieval behavior](../pretrained/retrieval.md) separately before switching exports or rebuilding an index.

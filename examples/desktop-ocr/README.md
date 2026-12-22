@@ -6,10 +6,12 @@ Use this source example to add **Read text** to an existing WPF window. It retur
 
 1. Include **only** `ScanSession.cs` and `WindowsOcr.cs` in the app (C# 12+, nullable enabled). Keep WPF and a Windows SDK target such as `net11.0-windows10.0.26100.0`. `Checks.csproj` is a portable test runner, not an application dependency. Use an already approved installed entry point with [package identity in the process doing OCR](https://learn.microsoft.com/uwp/api/windows.media.ocr). For an identity-free process keep manual entry; do not try this route or silently change packaging.
 2. Own one `new ScanSession(WindowsOcr.RecognizeAsync)` per view. Access it **only on the WPF dispatcher**. The Windows adapter does setup and recognition on a worker. The session resumes on the captured context; it is not a concurrent collection or a property-notification framework.
+3. Call `scan.Clear()` immediately when selection changes, before any asynchronous decode, and on close. Reject late decodes using the view's selection generation. Validate the file and decoded budget before allocation. Supply an oriented, opaque WPF `BitmapSource` converted to `PixelFormats.Gray8`, with no row padding. For example, given `gray` in that format:
 
    ```csharp
    int w = gray.PixelWidth, h = gray.PixelHeight;
    if (!GrayImage.Fits(w, h)) {
+       scan.Replace(w, h, []); // InvalidImage, no buffer allocation
    } else {
        byte[] rows = new byte[w * h];
        gray.CopyPixels(rows, w, 0);
@@ -55,3 +57,5 @@ pwsh -NoProfile -File examples/desktop-ocr/check.ps1 -Inspect
 ```
 
 The first builds with cleared package sources and an empty locked dependency graph. A fake identity query checks both calls, invalid lengths, missing identity and unsupported responses without invoking Windows. A cancellation-ignoring synthetic provider holds completion while the checks issue 1,000 cancel/retry cycles. They check that no second call starts, no retry waits or runs automatically, late success and failure are discarded, and explicit retry works after release. Other checks cover replacement, duplicate requests, snapshot isolation, blank text, readiness and language errors, failure, bounds and copy eligibility. A source-name check guards against direct clipboard calls; it does not observe the clipboard.
+
+`-Inspect` additionally compiles both service files against local .NET 11 references and the default user cache's `microsoft.windows.sdk.net.ref/10.0.26100.87/lib/net9.0` projections. Missing prerequisites return 2. The raw compiler reports CS1701 for older framework references; the check leaves these warnings visible. Do not distribute the inspection DLL. Neither check runs Windows OCR, builds the WPF host, proves runtime binding, identity, language availability, accuracy, cancellation timing or offline behavior of the installed app, or verifies keyboard, accessibility, clipboard or human acceptance.

@@ -139,6 +139,7 @@ and approved FP32 all-MiniLM-L6-v2 `minilm.onnx` and `vocab.txt` already in
 `%TEMP%\windows-local-ai\models`. Review the manifest terms before use.
 The launcher verifies originals and temporary copies, reuses the pinned runtime
 helper and `Retrieval.Encoder`, and removes its temporary directory on normal exit.
+If verification fails, stop and consult the pack owner; don't loosen pins.
 
 The cosine floor **0.45** is illustrative, not a confidence probability. For a
 new corpus label representative paraphrases, confusing near misses and no-answer

@@ -56,6 +56,7 @@ Expect both `rights` and `memory` blockers and exit 2. Reducing context leaves t
 
 The [script](preflight.ps1) uses one fixed application policy. Apply these checks independently:
 
+- **Model and rights:** match `SampleReader-1`. Check the exact revision and terms with the owner. Require separate affirmative decisions for intended use and bundling. If redistribution is unresolved, stop packaging.
 - **Network:** require `bundled` delivery and `RequiresNetwork = $false`. Check setup, first launch and inference on a clean offline target. Include runtime dependencies and any activation step.
 - **Assets and permission:** require `reader.onnx`, `reader.data`, `tokenizer.json`, `config.json`, `NOTICE` and `<target>/ReaderCPU-2.dll`. If `permission` fails, verify the normal app identity can read each packaged file without elevation. Check runtime loading separately.
 - **Target and graph:** the fictional `ReaderCPU-2` profile accepts INT8 quantize/dequantize (`int8-qdq`) graphs at opset 17 or 18 on x64 and 17 on Arm64. Verify native dependencies, OS support, actual graph loading and expected output on each target.

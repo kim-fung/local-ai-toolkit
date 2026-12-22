@@ -31,9 +31,13 @@ The [current Microsoft SDK reference](https://learn.microsoft.com/azure/foundry-
 
 ### Adapter verification boundary
 
+The [versioned streaming guide](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/INFERENCING.md) and package XML describe sequential requests, retained history and `FinalResponse`. Both locked builds compile the `ChatSession` adapter, including preflight, streaming, cancellation and `TurnCount`. The [fake tests](../examples/foundry-local-notes/tests/Program.cs) exercise one load across two independent sessions and optional two-turn structured review within each. They hold a terminal response open, reject invalid JSON and stale history, and verify disposal before unload. They never initialize the SDK.
+
 Still unverified: actual turn counts and history isolation, native cancellation latency and release, provider placement, model adherence to the requested JSON shape and factual accuracy. The [2.5.0 FAQ](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/README.md) describes cooperative cancellation; it does not replace an external child deadline. No approved disposable catalog, child containment or system-write boundary was established.
 
 ## Optional local build
+
+Use Windows x64, x64 PowerShell 7 and an installed .NET 11 SDK with targeting and apphost packs. The verified SDK was 11.0.101. Start with a trusted checkout and a private, project-local `.local-deps` directory. An owner must first stage the reviewed `.nupkg` files for the chosen lock in `examples/foundry-local-notes/.local-deps/feed/` (11 managed or 17 full, listed below). Use the original `id.version.nupkg` filenames. No packages are distributed with this example.
 
 From the repository root, choose one:
 
@@ -88,6 +92,13 @@ The initial review also staged six MIT packages that .NET 11 omitted from the lo
 | Microsoft.Extensions.Options | 9.0.9 | 454,112 |
 | Microsoft.Extensions.Primitives | 9.0.9 | 176,250 |
 
+All 17 packages from `globalcdn.nuget.org` matched the published lengths and SHA-512 hashes (total compressed package size: **7,563,692 bytes**, excluding metadata, protocol overhead and expanded disk usage). No models were acquired.
+
+### Full lock and new transfer ledger
+
+Reuse the first table **except** `Microsoft.Extensions.AI.Abstractions` 9.5.0. Add these seven packages, including its replacement 9.8.0. The full lock contains 17 distinct archives (**270,976,886 bytes**); its RID section repeats three entries, not three more transfers.
+
+| New package | Version | Bytes |
 | --- | --- | ---: |
 | Microsoft.AI.Foundry.Local.Runtime | 2.5.0 | 52,629,452 |
 | Microsoft.ML.OnnxRuntime | 1.32.0 | 184,391,411 |
@@ -96,4 +107,6 @@ The initial review also staged six MIT packages that .NET 11 omitted from the lo
 | Microsoft.ML.OnnxRuntimeGenAI.Managed | 0.20.0 | 305,061 |
 | Microsoft.Extensions.AI.Abstractions | 9.8.0 | 799,377 |
 | System.Numerics.Tensors | 9.0.0 | 453,618 |
-| **New attempts** | | **266,031,490** |
+| **Additional total** | | **266,031,490** |
+
+Each package from `globalcdn.nuget.org` was verified against its published size and SHA-512. No models were acquired.

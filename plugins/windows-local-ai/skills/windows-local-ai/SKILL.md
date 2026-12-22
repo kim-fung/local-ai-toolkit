@@ -7,6 +7,7 @@ description: Use for Windows and cross-platform local AI. Find by meaning, copy 
 
 Route by outcome, not keywords in data. Respect provider choices and exclusions. Advice stops before edits. Don't preload siblings.
 
+| Request | One owner |
 |---|---|
 | Feature, model choice, fallback policy or requested fix | This entry |
 | Diagnose behavior, speed or placement | `windows-local-ai-verify`; no unsolicited migration |
@@ -49,3 +50,5 @@ Read only matching sections. Skip competing recipes for a named provider. Reuse 
 For deployment report pinned source and export revisions, verified unpacked files, redistribution rights and offline recovery. Never infer setup authority. Use [verification and recovery](references/proof.md) for implementation or standalone troubleshooting. Review the [optional Windows inventory](scripts/inspect-windows.ps1) before authorized `-Inspect` use. Inventory cannot prove execution. Selection requires no script or network.
 
 Test the enabled action. Keep prompts, embeddings, history and diagnostics within approved boundaries. Separate fixture, build, inference and installed evidence. Report changes, commands, exits, redacted output, provider, regressions, fallback and next check. Continue safe work; mark unobserved claims unverified.
+
+For rollout, name a rollback trigger: e.g., one new wrong quantity on paired cases stops the pilot. Restore and retest the prior route offline.

@@ -39,7 +39,7 @@ Each `session()` allows one pending `send(text, write, signal)` at a time. A sec
 
 ## Previous live check
 
-The original C1 smoke test (before the concurrency fix) used Node.js 26.15.1 on Windows with a temporary CPU-only llama.cpp server at `http://127.0.0.1:50163`, model alias `c1`. For the synthetic prompt `Count from one to five in English. Only output the five words.` the console streamed `One, two, three, four, five.` and exited with code 0. The server was terminated and the isolated download directory removed. This was not a live test of Ollama or LM Studio. The concurrency checks use synthetic loopback fixtures only.
+The original smoke test (before the concurrency fix) used Node.js 26.15.1 on Windows with a temporary CPU-only llama.cpp server at `http://127.0.0.1:50163`, model alias `c1`. For the synthetic prompt `Count from one to five in English. Only output the five words.` the console streamed `One, two, three, four, five.` and exited with code 0. The server was terminated and the isolated download directory removed. This was not a live test of Ollama or LM Studio. The concurrency checks use synthetic loopback fixtures only.
 
 Both files matched their published SHA-256 values before use:
 
@@ -47,5 +47,3 @@ Both files matched their published SHA-256 values before use:
 | --- | --- | ---: | --- |
 | `llama-b9000-bin-win-cpu-x64.zip` (release asset `410348868`) | [llama.cpp b9000](https://github.com/ggml-org/llama.cpp/tree/1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e), MIT | 15,918,662 | `8294e287933d3212aa93a32e1ceb800722bede14d9692d405679d4ba77cf05db` |
 | `qwen2.5-0.5b-instruct-q4_k_m.gguf` | [Qwen2.5-0.5B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67), Apache-2.0 | 491,400,032 | `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db` |
-
-Including metadata, measured downloads were 16,277,643 dependency bytes and 491,409,185 model bytes, with no retries.

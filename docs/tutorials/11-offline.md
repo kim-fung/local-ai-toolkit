@@ -1,5 +1,7 @@
 # 11. Preflight an offline package for two architectures
 
+Act as the release owner for a fictional text reader. The [deployment preflight](../../examples/deployment-preflight/README.md) reads synthetic manifests, not your machine. Run each line separately and inspect `$LASTEXITCODE` immediately.
+
 **Checked — model-free, two deliberate refusals:**
 
 ```powershell

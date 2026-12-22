@@ -14,6 +14,8 @@ Requests two and three mirror the [notes example](../foundry-local-notes/README.
 
 ## Run from the repository root
 
+Windows x64, PowerShell 7, the [cached development prerequisites](../windows-ml-smoke/README.md#local-prerequisites-and-limits) and one of the exact local model revisions are required. Use an owner-controlled temporary volume with private permissions, adequate memory and space for a copy of the selected export (allow at least 2 GiB of temporary disk). Stop other writers. Respect the license and organization policy for the installed assets. These commands cannot provision missing files.
+
 ```powershell
 # Offline tests with fake missing and altered cache files. No actual cache access.
 pwsh -NoProfile -File examples/cached-qwen/test.ps1
@@ -39,8 +41,12 @@ Each request resets attention history and decoder state, including the convoluti
 
 ## Recorded findings
 
+The criteria and fixture texts were fixed before generation. The first Small trial printed `Maple` and exited 1 before the summaries. The harness was corrected to collect the remaining samples without changing that failure or the prompts. The following observations repeated after adding deadline and shape guards:
+
 | Model | Copy | Garden | Orbit |
 |---|---|---|---|
 | Small: Qwen2.5 0.5B | `Maple` (case miss) | Facts retained, two sentences instead of one | Facts and one-sentence format retained |
 | Medium: Qwen3 1.7B | `MAPLE` | Facts and one-sentence format retained | Facts and one-sentence format retained |
 | Hybrid: Qwen3.5 2B text | `MAPLE` | Facts and one-sentence format retained | Facts and one-sentence format retained |
+
+Medium returned “Mira chose tulips for April, the team rejected roses, and the delivery date remains open.” Hybrid returned “Mina postponed the satellite test, and while June 8 is proposed as a date, it has not been confirmed.” No cross-note contamination was apparent in these examples. This is an assistant review of two synthetic notes per model. It is not human acceptance, model ranking or evidence of broader factual accuracy.

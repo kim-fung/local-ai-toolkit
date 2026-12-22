@@ -15,7 +15,7 @@ Both use the [cached compiler and runtime](../ort-runtime.ps1) (SDK 11.0.101, .N
 
 ## Held-out measurements
 
-[Protocol](PROTOCOL.md) and [fixtures](Fixtures.cs) defined before inference. Ten centers × 32 tasks = 320 notices. Training selected 75% semantic + 25% lexical for both hybrids. Calibration chose the thresholds and margins below. Evaluation used 16 separate intents, 64 answerable rows and 32 rejection cases. The lexical baseline is identical across exports.
+[Protocol](PROTOCOL.md) and [fixtures](Fixtures.cs) were frozen before inference. Ten centers × 32 tasks = 320 notices. Training selected 75% semantic + 25% lexical for both hybrids. Calibration chose the thresholds and margins below. Evaluation used 16 separate intents, 64 answerable rows and 32 rejection cases. The lexical baseline is identical across exports.
 
 | Scorer | Hits @1 / @3 / @5 of 64 | MRR | Wrong target if always returned |
 |---|---:|---:|---:|

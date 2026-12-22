@@ -13,7 +13,7 @@ pwsh -NoProfile -File tools/test-host-discovery.ps1 -Client OpenCode -Executable
 pwsh -NoProfile -File tools/test-host-discovery.ps1 -Client Copilot -Executable copilot -RunLocal
 ```
 
-The last command checks both opt-in gates. Without `-RunLocal`, discovery exits 2 before executable lookup. Each opted-in run uses a new temporary tree. Copilot queries its catalog directly with a temporary profile, `COPILOT_OFFLINE=true`, disabled updates and telemetry, and a process-only plugin mount.
+Without `-RunLocal`, discovery exits 2 before executable lookup. Each opted-in run uses a new temporary tree. Copilot queries its catalog directly with a temporary profile, `COPILOT_OFFLINE=true`, disabled updates and telemetry, and a process-only plugin mount.
 
 OpenCode uses the existing service and its normal inherited discovery policy. Only the OpenCode branch closes its temporary locations between changes, checks for a unique marker and waits for three consistent catalog snapshots on empty controls. Initial indexing exceeded the old 12-second limit; the retry loop now allows 60 seconds per catalog, excluding any overrun by an individual CLI call.
 
@@ -28,6 +28,10 @@ The 0.20 entries passed the same temporary lifecycle checks on both clients. The
 ## 0.14 recheck · 2026-12-22 UTC
 
 OpenCode 2.6.6 and Copilot CLI 1.0.114-0 repeated the temporary project lifecycle with the new manifests. Copilot also passed temporary plugin mount and removal. Both still listed entries missing a guide. No prompt was submitted. The `./winai` checkout command is separate from host registration.
+
+## 0.13 development recheck · 2026-12-22 UTC
+
+The revised skills passed the same project lifecycle on OpenCode 2.6.6 and Copilot CLI 1.0.114-0. Both hosts still listed a folder with a missing guide. Both checks also passed with the integrated 0.13 manifests; no activation prompt was sent.
 
 ## 0.9 recheck · 2026-12-22 UTC
 

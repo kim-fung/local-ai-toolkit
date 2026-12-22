@@ -1,3 +1,4 @@
+# Verification worksheet
 
 Use only approved evidence. A missing diagnostic is an unknown, not a reason to acquire tools. Keep individual traces local, redact paths and identifiers, and retain only agreed results.
 
@@ -5,6 +6,7 @@ Use only approved evidence. A missing diagnostic is an unknown, not a reason to 
 
 1. **Match the artifact.** Record target class, installed build, process and helper boundaries, active configuration, runtime/provider versions, model revision, preprocessing, precision, shapes and cache state. Compare packaged assets with those actually loaded. Separate capability, availability, readiness and a completed call. If logs disagree, match the same launch, session and request by time and a temporary nonpersonal label; don't combine evidence across versions.
 2. **Check meaning.** Define pass criteria before timing. For classification, compare decoded labels and scores to trusted outputs within task-specific tolerance; check resizing, channel order, normalization and label mapping. For OCR, score held-out fields including punctuation and blank pages. For summaries, review facts and omissions on unseen synthetic notes, not just fluency. Include difficult cases, repeats, malformed input and cancellation. Count attempts, acceptable outputs, failures, timeouts and cancellations separately. Repeat after quantization or fallback. A fast wrong answer fails.
+3. **Locate execution.** For each relevant shape, line up the requested policy, available providers, selected device, graph assignment and executed operator or partition events with the completed call. Separate host decode, copies, synchronization and postprocessing. Distinguish a graph split from abandoning a session and retrying elsewhere. If a trace shows NPU convolution and CPU graph resize, report mixed, not all-NPU. That may meet a convolution-only requirement but fails full placement. If only the provider is visible, device attribution remains open. Never infer internal placement of fused operations, or compute time shares from node counts.
 4. **Challenge locality.** In an approved sandbox compare empty start, provisioned start and cached restart with external networking denied. Separately review authorized connected observations for attempted traffic, destinations and deferred uploads after reconnect. Include service processes, remote sessions, redirected capture, catalog requests and synced exports. Offline success alone cannot exclude attempted egress. Without suitable observations leave the privacy claim open.
 5. **Check recovery.** Use prearranged fixtures, never damage a working cache. Check missing or incompatible assets, memory pressure and unavailable devices. Expect an actionable error, no retry loop, and at most one approved readiness recheck for transient loss. Only previously qualified, policy-compatible local fallback counts; measure its slowest target. Verify no silent truncation, no retries after cancellation and no repeated tool effects. Mark partial output incomplete. Retest a fresh request after authorized restoration of the known-good revision and current permissions.
 
@@ -31,6 +33,8 @@ If evidence is missing, offer the linked Microsoft capture procedure to an autho
 ## Time equivalent work
 
 For missing passages check ranking, chunk boundaries, model pairing and access. Otherwise compare prompt, output and resolved citations against that revision. Recheck after access changes and in a fresh conversation. A fallback quote cannot verify free-form generation.
+
+Before attributing a difference to quantization, pair the exact original and export revisions, tokenizer and evaluation corpus. Compare corresponding-vector cosine, query-to-document similarity drift, score margins and ranking changes against predeclared tolerances. Evaluate access controls on both indexes. Don't use elapsed time alone to pick an export. Separate session construction from first request and warm reuse, and disclose which preprocessing and allocation costs were included. A process peak includes the runtime, host and buffers.
 
 Separate fitting, export and startup. Check class order, metadata, input types and shapes. Test held-out challenges against independent labels and a numeric reference: engines can agree on wrong predictions. Report failures and silent path changes alongside timings.
 
@@ -65,3 +69,7 @@ Synthetic arithmetic example:
 ```
 
 **Manual alternative and output:** Validate the same conditions. Within each `cohort`, `route` and `phase`, sort milliseconds ascending. Report `countSamples`, `minMs`, `medianMs` (average the middle pair for even counts), `p95Ms` (one-based rank ceiling of 0.95 times count) and `maxMs`. For at least two serial warm samples, `requestsPerSecond` is 1000 times count divided by total milliseconds, not the mean of individual rates. Otherwise or for arithmetic overflow report unknown (null). Example warm median 200 ms, p95 300 ms, 5 requests/s; cold 900 ms, rate unknown. Missing groups are unmeasured, not zero.
+
+## Optional primary sources
+
+Reviewed 2026-12-21. For Windows ML with ONNX Runtime 1.27 or later, [Windows ML rundown logs](https://learn.microsoft.com/windows/ai/new-windows-ml/logs) describe provider-wide assigned counts repeated across devices; do not sum them. Interpret existing approved evidence only. For the PowerShell 7 helper, [.NET JSON document parsing](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/use-dom) describes the read-only document model. Recheck version-sensitive details when the deployed runtime changes; no live lookup is needed for this worksheet.

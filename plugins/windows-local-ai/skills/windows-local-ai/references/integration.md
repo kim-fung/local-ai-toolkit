@@ -12,13 +12,21 @@ For a project integration plan cite actual files and symbols from action through
 2. Record source, revision, integrity, storage, license, update and rollback policy. Explain setup connectivity, progress and explicit repair. Never accept terms for the user.
 3. Load asynchronously off the UI thread. Reuse sessions within supported concurrency. On cancel, switch or close, invalidate results, cancel supported operations and drain before releasing buffers and sessions. Bound memory and retries. Preserve input on recoverable failure.
 
+## Bound startup separately from inference
+
+Give startup a deadline and a resource owner. A shared pending load can strand every later action. On timeout detach waiters, invalidate the attempt and expose manual operation. Keep abandoned loads within the resource cap until they settle or termination is confirmed. Dispose late handles exactly once. Never let an old failure evict a newer session. Test a stalled open, cancellation during setup, a superseding action, late success and late rejection. Count allocations, active sessions and releases, including after close.
+
 ## Choose the boundary already present in the app
 
 For embedded generation distinguish **graph execution**, **generation runtime** and **product SDK**. A graph alone lacks orchestration: verify exact token IDs, chat template, masks, positions, decoder state, stop tokens, context limits and cleanup. A direct test on cached weights cannot certify SDK registration or the installed app. Never invoke a CLI, start a service or query a potentially networked catalog merely to discover a cache. If ordinary startup may not provision, test a missing provider separately from missing weights under the intended account. Expect manual operation without acquisition in both cases. Require separately approved repair.
 
 Use both exact-format and meaning checks. Ask for a case-sensitive identifier and summarize a note that rejects one option and leaves a date unconfirmed. Grade casing, negation, names, unresolved facts and leakage independently. Reject partial generations; never execute model-produced commands.
 
+For a model-backed feature, separate acquisition, verification and inference. Preview missing assets and the transfer total. Require explicit download approval. Stage into a new local directory; bound each response, verify digests and refuse conflicting copies. Interrupted staging must leave the active version usable. Use only a complete verified set at runtime. In the handoff name the pinned source and export, unpacked asset locations, license decision, and what happens with one sidecar missing. Confirm a fresh process works without an automatic repair or transfer.
+
 For a repair, follow the active feature flag through the packaged entry point, including any portable path. A smoke test with the flag off can stay green through a broken rollout. Add an adverse case that fails before the fix, or describe it precisely when tests are out of scope. Keep changes inside the requested boundary.
+
+For overlapping work, scope ownership to the document, window or account. Use a fresh generation on every request, even for the same input. Revoke it on edits, replacement, cancellation, navigation, permission changes and close. Clear an obsolete preview immediately. Before each new native call and again on publication, check current owner, generation and consent. A stale error must not clear another request's busy state. Release native resources even when dropping results. With synthetic providers, hold readiness and generation separately, complete two calls in reverse order and repeat with a late rejection. Check a second window still works.
 
 Follow the applicable row only. These are integration patterns, not a compatibility certification. Prefer a small adapter over changing UI frameworks, deploying a second service or requiring a new installer. For optional capabilities, prevent the unsupported branch from loading native libraries at startup.
 

@@ -24,6 +24,8 @@ Measure cold initialization and warm runs separately. Report sample count, laten
 
 ## Test the failure path
 
+Deliver a per-architecture manifest: pinned source/export, unpacked paths, sizes, trusted digests, dependencies, rights, owner and repair steps. Under the intended account verify installed assets, disconnected first launch, cached restart, interrupted update and rollback. Reject missing sidecars. On success, timeout, error and cancellation verify descendants exit and scratch files are removed. Redact residual paths.
+
 For an approved pretrained trial, freeze inputs, preprocessing and expected outputs before opening the model. Test a known positive, a confusable alternative and an out-of-domain negative. A closed-set classifier ranks a class even on nonsense; report false positives. For retrieval, compare a lexical baseline, independently checked tokens, normalized vectors and rankings on paraphrases. Check access before scoring and after rollback. Report model error separately from artifact, numerical and integration failures. A shared top result does not imply interchangeable vectors.
 
 Trace a defect to the first diverging step. Compare one known input at the application boundary, immediately before inference, at raw output and after decoding. Use independently derived expectations. For images use an asymmetric fixture that exposes channel, stride and layout errors. Check the input buffer remains valid for the incumbent. For a classifier verify revision, output name, number and order of labels, finite values, score semantics and the business threshold. Test the representable values on either side of the threshold. Never treat a missing prediction as a negative prediction.
@@ -40,6 +42,8 @@ Count calls as well as outputs. A successful answer can conceal a prohibited att
 
 ## Restore a working path without a migration specialist
 
+Specify a rollback threshold before rollout. Example: one newly wrong quantity on the paired acceptance set triggers rollback even if total errors stay flat. Report regressions separately from fixes.
+
 Before changing a provider, capture the old configuration, runtime, model, tokenizer, processor and compatible state as one known-good revision. Keep it available through rollout. Never overwrite the only working index. Pin each reader to a matching encoder and index generation. Replay authorized updates, deletions and revocations before switching back. If compatibility, current rights or access checks fail, keep the feature unavailable.
 
 Stop new work, drain or cancel in-flight requests and fence late responses. Reconcile any possible tool effects against durable records. Restore the compatible revision and route together, without restoring old permissions. Run the installed build against a synthetic known answer, a denied request and an offline restart. Record any unresolved effects and the exact condition for trying the candidate again.
@@ -55,3 +59,5 @@ For search, reserve queries with **no relevant answer**. Report ranking before f
 Report compilation, model load, correctness and device execution separately. Source cannot prove behavior. On target changes recheck deployment gates, including OS support, and withdraw incompatible setup advice.
 
 Keep evaluation inputs outside fitting. Check raw predictions against independent answers including a difficult boundary. Record provenance, split, transform, classes and revision. Synthetic fixtures show wiring and reproducibility; quality needs representative data. Time training, session creation, first prediction and steady state separately.
+
+For OCR compare exact held-out words, decimals, dates and geometry where needed; a blank must stay blank. For descriptions check subjects and actions with a blind human and flag inventions. For summaries check factual retention and cross-request leakage. For retrieval use labeled ranking and access-revocation tests. For speech measure error by language and latency. For custom graphs compare independent reference tensors and tolerances. Never infer human acceptance from an automated check.

@@ -19,6 +19,7 @@ An adjacent checksum detects accidental change. For an independently supplied re
 | Filename before `-0.49.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
+| `windows-local-ai-verify` | Diagnosis workflow, worksheet and optional arithmetic script | Same parent, in its own folder |
 | `windows-local-ai-migrate` | Switching and rollback workflow | Same parent, in its own folder |
 | `windows-local-ai-plugin` | `windows-local-ai/plugin.json`, Claude manifest and three skills | A fresh plugin staging directory; load its `windows-local-ai` child |
 | `windows-local-ai-catalog` | Three hidden catalog directories and `plugins/windows-local-ai/` | A fresh catalog root; keep hidden directories and relative paths together |

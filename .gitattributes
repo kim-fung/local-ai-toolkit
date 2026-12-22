@@ -1,3 +1,5 @@
+* text=auto eol=lf
+*.png binary
 .gitattributes text eol=lf
 .gitignore text eol=lf
 LICENSE text eol=lf
@@ -6,3 +8,6 @@ LICENSE text eol=lf
 *.json text eol=lf
 *.ps1 text eol=lf
 *.yml text eol=lf
+
+examples/**/packages.lock.json text eol=crlf
+examples/**/managed.lock.json text eol=crlf

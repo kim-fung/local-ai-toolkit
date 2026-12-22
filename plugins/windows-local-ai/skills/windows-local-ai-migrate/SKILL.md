@@ -22,6 +22,8 @@ Keep local-only data local, including history, retrieval, embeddings, tools and 
 
 ## Change and prove
 
+Map each required change to files, test, rollback owner and trigger: e.g., one new critical error stops rollout. If the destination conflicts with a hard limit, report the blocker; don't substitute or restore an excluded provider.
+
 Check an independent manifest per architecture: verify unpacked assets, staging scratch and rollback space, peak memory at supported concurrency and redistribution rights. Reject partial upgrades pairing new processors or labels with old weights. Preserve unaffected targets.
 
 Use the [migration guide](references/migration.md) for contract tests, interrupted operations, indexes and release checks. For a matching stack only, load the [worked transitions](references/transitions.md) for Ollama to Foundry Local or standalone ONNX Runtime to Windows ML. Pin the baseline, isolate the adapter behind a reversible switch and preserve other platforms. Bind each operation to one route and compatible state. Test old, new and restored builds with safe inputs. Require real installed output, cancellation, recovery, comparable quality and performance, and evidence for any placement claim. Preserve rollback assets without restoring revoked access.

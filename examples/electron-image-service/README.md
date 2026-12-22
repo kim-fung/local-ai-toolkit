@@ -19,6 +19,8 @@ verifyWindows: root => verifiedInstallations.get(root),
 verifyCpu: root => verifiedInstallations.get(root)
 ```
 
+`verifiedInstallations` is a trusted host snapshot prepared before startup, keyed by each pack's own root. No accelerator implementation or verifier ships here. Only Windows x64 and arm64 consult `verifyWindows`. The Windows pilot consults `verifyCpu` synchronously only when fallback is explicitly allowed and the Windows route could not start at selection time. Qualify the CPU pack separately against the deployment gates below and the editor's quality and latency budgets. Each lookup expects this shape for an arm64 process:
+
 ```js
 { platform: 'win32', arch: 'arm64', protocol: 1, verified: true, localOnly: true, ready: true }
 ```
@@ -27,9 +29,13 @@ verifyCpu: root => verifiedInstallations.get(root)
 | --- | --- |
 | No opt-in, missing decoder, relative path, `..`, ASAR ancestor or Windows path without a drive letter | Disabled before either pack loads |
 | Windows preference and matching approved, ready snapshot | Use `resources/caption-windows/<arch>/node.exe` and adjacent `worker.cjs` |
+| Windows pilot (`preferWindows: true`) with missing, throwing, mismatched or unready Windows snapshot, or unsupported architecture | Required (`allowCpu: false`), omitted or nonboolean policy: `unavailable` before CPU load or decode. Preferred (`allowCpu: true`): load CPU only with a matching, verified, local-only, ready snapshot for `resources/caption`. Missing or failed CPU verification disables captioning. |
+| Windows preference off, Mac or other portable host | CPU remains the primary route after opt-in when `allowCpu` is omitted or `true`. Other values disable it. No pilot lookups. The approved `resources/caption/caption.cjs` uses `node.exe` on Windows and `node` elsewhere. |
 | No eligible pack or CPU factory fails to load | Authorized requests return `unavailable` without decoding. Manual editing remains available. |
 
 For Windows support include `caption.cjs` beside `host.cjs` in the base app as the shared child supervisor. Keep the standalone CPU pack layout below unchanged. Protocol 1 uses one child per request: receive one `{width, height, rgb}` copy via advanced IPC, return one nonblank string (maximum 500 UTF-16 units), dispose and exit successfully. Exit on parent disconnect. Both routes use the same preview bounds, abort handling, 60-second deadline and two service slots held until close. A launch error, provider loss or bad reply after selection yields `unavailable`; no second provider receives the image. Reassess the pack on an approved restart. The `windows` label identifies the chosen adapter only.
+
+**Required acceleration:** `allowCpu: false` blocks switching workers. The Windows worker must also enforce the placement requirement internally and fail on provider loss. Record observed operator placement separately from the selected route using request-correlated traces. Without evidence, placement is **unknown**; keep a strict deployment disabled until qualified.
 
 **Deployment gates:** Before recording `verified`, validate the signed release manifest against the actual immutable root, executable, scripts, native dependencies, model revision, redistribution rights and target architecture. Check canonical paths and reject redirection outside the installation. The path checks in this example are lexical only. Record `localOnly` and `ready` only after offline policy checks and a bounded, isolated capability check for that build and machine. Invalidate stale evidence on changes. Keep platform-specific imports inside the optional child. Exclude the Windows pack from Mac builds. Do not supply the test overrides `platform`, `arch`, `load` or `spawnWorker` in production.
 
@@ -116,3 +122,5 @@ Ignore `undefined` and treat `ok.caption` as untrusted plain text for human revi
 - [ ] Validate handle ownership, file type, byte and decoded pixel limits before expensive processing. With approved synthetic fixtures, reject corrupt/oversize input and compare two text-free scenes with similar objects but different actions. Check subject/action accuracy, not just labels.
 - [ ] Switch rapidly, cancel, saturate both slots and terminate a stuck worker. Check responsiveness, stale replies, slot recovery and preservation of edits.
 - [ ] With authorization, trace attempted egress and repeat with networking denied on clean first use and cached restart. Check missing assets, refused provisioning, logs and crash reporting. Verify actual execution with request-correlated traces, not the CPU option alone.
+
+Official docs consulted (2026-12-21, upstream not host-pinned): [Electron IPC](https://www.electronjs.org/docs/latest/tutorial/ipc), [sender validation](https://www.electronjs.org/docs/latest/tutorial/security), [WebContents](https://www.electronjs.org/docs/latest/api/web-contents), [WebPreferences](https://www.electronjs.org/docs/latest/api/structures/web-preferences), [Node test runner](https://nodejs.org/api/test.html), [strict assertions](https://nodejs.org/api/assert.html).

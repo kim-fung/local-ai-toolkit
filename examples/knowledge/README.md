@@ -30,6 +30,8 @@ The optional synthetic conversation must resolve the follow-up from a validated 
 
 ## Scope and evidence
 
+Criteria were fixed before inference. The console embeds four sentences from two approved notices using the shared [MiniLM encoder](../pretrained/Retrieval.cs). The archive notice is excluded before embedding. Current permissions and revisions filter rows before scoring and are checked again before publication. Synthetic changes occur synchronously between decoding and publication. Only the previous validated subject resolves “it”; the new question retrieves fresh evidence and decoder state starts empty. This exercises a single-process policy with fixed attributes and no general question understanding. Four separately injected candidate strings test rejection independently of model behavior.
+
 `PROVISIONAL` lines show cumulative matching prefixes without citations. They remain visible after cancellation; never use them as final answers. Cancellation is scripted at a token boundary, and cannot stop a hung native call. A later failure does not erase earlier console output. The experiment does not establish general accuracy, concurrent access safety, device placement or network isolation.
 
 Observed locally: Small, Medium and Hybrid each passed nine knowledge checks (five decoder calls), rejected all four injected candidates and passed seven conversation checks (four decoder calls including cancellation). MiniLM cosine was 0.8342 for garden location, 0.8096 for music location and 0.8041 for garden time. Each compilation emitted CS1701 about the runtime assembly reference (8.0 versus 11.0). These observations apply only to the pinned assets and synthetic fixtures.

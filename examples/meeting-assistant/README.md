@@ -20,7 +20,7 @@ The draft quotes the first two sentences, then matches English questions/pending
 
 ## Optional local speech test
 
-Requires `System.Speech` in PowerShell, an installed offline US English desktop voice and a CPU compatible with the pinned Windows x64 executable. Only use approved, independently reviewed assets. No installer or fetcher is provided. With separate authorization, stage these exact files over verified HTTPS; reserve bytes before any transfer including retries. The adapter rejects incorrect sizes and SHA-256 hashes **before** extracting just the CLI and four DLLs.
+Requires `System.Speech` in PowerShell, an installed offline US English desktop voice and a CPU compatible with the pinned Windows x64 executable. Only use approved, independently reviewed assets. No installer or fetcher is provided. With separate authorization, stage these exact files over verified HTTPS. The adapter rejects incorrect sizes and SHA-256 hashes **before** extracting just the CLI and four DLLs.
 
 | Private file | Immutable source and terms | Bytes | SHA-256 |
 |---|---|---:|---|
@@ -48,3 +48,9 @@ pwsh -NoProfile -File ./test.ps1 -SpeechOnly
 The test runs two ordinary library transcriptions and five separate synthetic WAVs: library, negation, names, counts and a corrected meeting day. It uses a temporary private copy of the assets under `.local` (allow about 100 MB free). It rejects extra paths, conflicting modes, a wrong runtime digest, a short model and a missing model, then verifies recovery and preservation of the previous transcript. It removes its temporary copy and test results in `finally`. `-EvaluateSynthetic` returns objects, not transcript files. Only the ordinary `-TranscribeSynthetic` mode intentionally retains a new text file per call; remove it when done. An interrupted process or cleanup error can leave temporary files. Inspect `.local` before sharing anything.
 
 The scorer removes segment timestamps, joins segments with spaces, lowercases invariantly and splits on runs outside ASCII `a-z` and `0-9`, dropping empty tokens. Punctuation (including apostrophes and hyphens) separates words. No number conversion, spelling aliases or filler removal. Word error rate (WER) is the minimum number of word insertions, deletions and substitutions divided by reference words. Corpus WER sums edits and reference counts before division. It can exceed 100%. Empty normalized text fails rather than silently scoring a missing result. The test checks the scoring arithmetic and reports WER, not a quality pass. Review the actual words: digits can inflate WER while one wrong name can matter more than the average suggests.
+
+## Evidence and limits
+
+`test.ps1` runs the native window with synthetic inputs, checks import, search, editing, unsaved choices, native close cancellation, failed export and import recovery, Markdown content, narrow layout and speech opt-in guards. `-Actual` generates two transcripts, checks the first is unchanged and imports the second by its returned filename to check the action and question. App-only XAML renders appear beside Meeting.exe: `meeting.png`, `unsaved.png`, `invalid.png`, `narrow.png`, and `speech.png` with `-Actual`. No desktop capture. These tests call control handlers in process, not physical input. Keyboard traversal, touch, screen reader and human acceptance remain unverified.
+
+Existing WinUI feed reused without transfer. No binaries or screenshots committed.

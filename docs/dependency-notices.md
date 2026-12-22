@@ -1,5 +1,9 @@
 # Dependency and notice review
 
+Original material is licensed under [MIT](../LICENSE), credited to `Copyright (c) 2026 Windows Local AI contributors`. The [scope notice](../NOTICE.md) does not replace third-party notices. This inventory records dependency and notice checks, not legal clearance.
+
+Additional local experiments use [Foundry Local native packages](foundry-build.md), [ViT-GPT2 caption assets](../examples/local-caption/README.md) and [local chat](../examples/chat-console/README.md). Review the exact native binaries, transitive notices, upstream model and conversion, tokenizer, training data and selected quantization separately. These assets and temporary runtimes are excluded from both the skills and local export.
+
 ## What would leave the repository?
 
 The [allowlist](../tools/collection.ps1) and [packager](../tools/package-all.ps1) describe three standalone skills, a plugin and a catalog archive. Original material travels with the MIT license and scope notice at each delivery root, including the nested standalone folders. The skill archives exclude examples, model files, runtime binaries and this page. The separate source exports carry their own root copies. Generated starters receive both texts. Individual integration adapters carry the MIT grant inline. If copying substantial portions of an example or template by hand, include the license as well.
@@ -8,7 +12,7 @@ The tracked inputs below contain no confirmed third-party binary or model weight
 
 ## Material already in source
 
-The 0.34 review used tracked evidence only. Paths below are relative to the full checkout; the export recipes select different subsets. For the five fenced C# samples, `tools/sdk-contracts.json` maps each guide to upstream references, example calls and versions. It is evidence of API research, **not** a line-by-line authorship record. The guides travel inside `plugins/windows-local-ai/skills/windows-local-ai/references/`, including when that skill is packaged alone. The migration and verification siblings do not carry these five blocks.
+Paths below are relative to the repository root; packaging recipes select different subsets. For the five fenced C# samples, `tools/sdk-contracts.json` maps each guide to upstream references, example calls and versions. It is evidence of API research, **not** a line-by-line authorship record. The guides travel inside `plugins/windows-local-ai/skills/windows-local-ai/references/`, including when that skill is packaged alone. The migration and verification siblings do not carry these five blocks.
 
 | Included item | Source trail and unresolved action |
 |---|---|
@@ -17,6 +21,7 @@ The 0.34 review used tracked evidence only. Paths below are relative to the full
 | `windows-ai-apis.md` — classic and modern OCR | Trace `OcrEngine` language checks separately from `TextRecognizer` readiness and `ImageBuffer` conversion against the linked Windows API references and samples. Windows SDK reference assemblies and Windows App SDK AI bindings do not establish snippet origin. |
 | `examples/cached-qwen/Tokenizer.cs` — `Format` | Fixed system/user/assistant turns, `im_start` / `im_end` markers and an empty thinking block except for `qwen2`. The example reports using locally reviewed templates. `pins.psd1` identifies Qwen2.5 0.5B v4, Qwen3 1.7B v2 and Qwen3.5 2B v1 exports, including tokenizer and GenAI config hashes, **not** an independently sourced template revision or grant. Trace the formatting and BPE implementation separately. |
 | Other Qwen prompt construction | `examples/genai-direct/Program.cs` encodes the MAPLE request with an empty thinking prefix; `examples/larger-model/run.ps1` uses a user turn without the system message for Qwen3-4B. Compare these literals with each actual conversion's template, not just the base card. Check published responses such as the Garden and Orbit excerpts in the cached trial separately from the synthetic prompts. |
+| `site/office-guide.png` and `site/explorer.png` | Unmodified app captures from `winui-local-ai` Release `guide.png` (fictional parking notice; layout crop only) and `local-ai-explorer` Release `home.png` (synthetic starter). Confirm capture authority, visible OS controls, icons, font and brand use, and absence of private data before reuse. These are not skill assets. |
 | `templates/dotnet/Program.cs` | The inline `image` is described as a generated solid-red test PNG, not a gallery capture. The starter copies it into generated code. Retain a reproducible generator or creation record; the encoded bytes alone cannot establish authorship. |
 
 For each unresolved snippet or template, retain a dated comparison with the exact upstream file, revision, applicable code or content license, modifications and required credit. If that cannot be established, remove or independently replace it and repeat the review. Put required notices inside **every** affected standalone folder as well as any enclosing distribution; a link to this page outside the archive is not sufficient.
@@ -24,6 +29,8 @@ For each unresolved snippet or template, retain a dated comparison with the exac
 ## Inputs to review separately
 
 The [meeting example](../examples/meeting-assistant/README.md) records the specific whisper.cpp executable and Whisper Tiny English model, sources, terms, sizes and digests. Neither the runtime ZIP nor the model is included. If a future package bundles them, review the binary distribution and underlying model notices separately. The same principle applies to the optional PDF wheel, native libraries and SDK packages. Do not treat the project copyright as ownership of another party's artifacts.
+
+The [WinUI 3 feed](../examples/winui-local-ai/feed.csv) records eight exact archives and their terms. The [larger-model trial](../examples/larger-model/README.md) used MIT llama.cpp binaries and Apache-2.0 Qwen3-4B GGUF weights. Verify obligations for the individual packages, native dependencies and conversions before any redistribution.
 
 The [Qwen trial](../examples/cached-qwen/README.md) includes project-authored inference code and a manifest of locally observed digests. No cached weights, tokenizer files, original model templates, service binaries or runtime DLLs belong in a release. Before any third-party delivery, review each upstream model, export terms, template and tokenizer rights, permitted cache reuse and local implementation provenance independently. Success on the developer's machine grants no redistribution rights.
 
@@ -35,6 +42,7 @@ The [pretrained walkthrough](../examples/pretrained/README.md) uses an external 
 | [Foundry notes](../examples/foundry-local-notes/Notes.csproj) | The [2.5.0 NuGet license](https://www.nuget.org/packages/Microsoft.AI.Foundry.Local/2.5.0/License) shows MIT. The [product terms](https://github.com/microsoft/foundry-local/blob/a4c4f444f/LICENSE) distinguish SDK and CLI. Review native dependencies, providers, third-party notices and each model separately. Do not assume CLI redistribution rights from SDK terms. |
 | [Binding checks](binding-checks.md) and [Windows ML smoke example](../examples/windows-ml-smoke/README.md) | [Windows ML 2.5.96](https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning/2.5.96/License) and [WindowsAppSDK.AI 2.7.0](https://www.nuget.org/packages/Microsoft.WindowsAppSDK.AI/2.7.0/License) specify distributable code and conditions in section 3. Check the exact deployed versions, SDK references, ONNX Runtime, provider terms and accompanying notices. Keep cached references and temporary outputs out of releases. |
 | [Electron caption example](../examples/electron-image-service/README.md) | The proposed app stages Node, `@huggingface/transformers` 3.8.1, `onnxruntime-node` 1.21.0, `sharp`, libvips and model assets. Resolve the complete tree per platform, including Electron and native codecs where shipped. Check source availability or relinking obligations where applicable. Review the original model and conversion, tokenizer, processor and external weights individually. |
+| Development tooling | Git, PowerShell, Node and .NET are tooling inputs. Record pins and applicable terms. Reassess any bundled runtime or generated output when preparing an app or source distribution. |
 
 ### What the dependency records actually identify
 
@@ -47,13 +55,8 @@ These are references, previously observed inputs or optional acquisitions, **not
 | Speech | The meeting trial pins whisper.cpp v1.8.2 x64 asset 304492409 and `ggml-tiny.en.bin` revision `5359861c` (MIT reported for both). Check the extracted whisper and ggml DLLs, model conversion and Windows synthesized voice usage independently. |
 | Local chat and captioning | `examples/chat-console/README.md` identifies llama.cpp b9000 and Qwen2.5-0.5B-Instruct Q4_K_M revision `9217f5db`; the larger trial uses Qwen3-4B Q4_K_M `bc640142`. `examples/local-caption/assets.ps1` pins two quantized graphs and four JSON files from Xenova ViT-GPT2 `077550ae`, derived from nlpconnect. The Electron proposal names FP32 graphs, not these quantized bytes. Check each conversion and native dependency. |
 | Pretrained pack and catalog | `assets.json` pins MobileNetV2 `23a2a25e`, labels `c5cae0f1`, and MiniLM `1110a243` (FP32, AVX2 and vocabulary). The graphs, both GGUF trials and caption cards above report Apache-2.0: verify license copies, attribution, change notices and any applicable upstream NOTICE. Do not extend that label to the datasets or to other `models/catalog/catalog.json` entries such as Gemma and Llama. Aliases and links are not pinned installations. |
-| Manual validation job | Checkout v7.0.1, setup-dotnet v6.1.0 and setup-node v7.2.0 are commit-pinned in the workflow; requested SDK 11.0.101 and Node 26.15.1. These pins do not cover the entire runner image or grant redistribution rights. No hosted run was requested. |
 
 For MIT components, preserve the **upstream** copyright and permission text with copies or substantial portions. For any CC BY 4.0 content, verify attribution, source, license link and change indication. Check exceptions, separately licensed files and any source or relinking obligations against what will actually be installed.
-
-## Repeat the local check
-
-`-Review` prints candidate CSV only; it is **not** verification. Compare changed rows and source diffs, expand the selector for new embedded assets, record origins and unresolved obligations here, then update only reviewed rows. Selected files are pinned in full, including the catalog version, workflow and meeting evidence. Text hashes normalize CRLF to LF; media hashes use exact bytes. The test and ledger are checkout tools, not required contents of a source subset or skill.
 
 ## Evidence needed to lift the hold
 

@@ -16,6 +16,8 @@ Replace the example path with the absolute path to a trusted directory containin
 
 The build checks sizes and SHA-256, verifies NuGet signatures with offline revocation, then restores the locked graph using only that directory and project-private `.local` caches. It checks the resolved source and package folder before building Release without restore. No live vulnerability audit or online revocation check. Protect the source, feed and cache from modification during and between builds. This is an unpackaged app with **app-local Windows App SDK**, not a self-contained .NET distribution. Keep the entire output directory intact. No registration, installer or publishing step.
 
+`run.ps1` never builds. `test.ps1` runs `run.ps1 -Smoke`: it opens the real window, checks all five rule paths, image encoding, the configured flow, cancellation, stale replies, failure and recovery, saves the sample window as `bin/Release/net11.0-windows10.0.26100.0/smoke.png`, then exits. Smoke takes precedence over `-RunLocal`: the script forwards only `--smoke`, without requiring a model. The app independently hides and disables **Ask model** and does not attach its handler even if passed both `--local` and `--smoke`. Smoke checks programmatic UI state, not human acceptance or model quality.
+
 ## Try the configured task
 
 The generator sets `capability.txt` once; the build copies it into the output. The unmodified template uses `knowledge`.

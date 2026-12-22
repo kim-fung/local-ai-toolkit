@@ -77,3 +77,5 @@ Observed locally with the staged exports:
 | FP32 hybrid | 16–18, 31–36 | 59 | 66–70, 72 |
 | Compact semantic | 3, 9, 31, 46–48 | none | 66–72 |
 | Compact hybrid | 16–18, 31–36, 38 | 59 | 66–70, 72 |
+
+Both semantic variants accepted over half the negatives. A high rank alone is weak evidence that a notice answers a question. Use separate calibration and independent evaluation sets before relying on any cutoff elsewhere.

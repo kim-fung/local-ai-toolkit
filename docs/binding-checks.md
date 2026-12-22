@@ -10,6 +10,8 @@ The check reads exactly two `csharp` fences in order from each guide under `plug
 
 ## Local inputs and differences
 
+
+
 The script selects the highest stable 11.0 SDK and 11.0 `Microsoft.NETCore.App.Ref` pack under `%ProgramFiles%\dotnet`. It invokes the SDK's Roslyn `csc.exe` directly with `-noconfig -nostdlib -target:library`, all `ref/net11.0` assemblies and these fixed references from `$HOME/.nuget/packages`:
 
 | Cached package | Managed references | Difference from guide |

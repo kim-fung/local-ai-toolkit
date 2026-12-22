@@ -41,3 +41,7 @@ Keep WinUI events and rendering in `App.xaml.cs`. Adapt `ISearch` in `Search.cs`
 pwsh -NoProfile -File test.ps1
 pwsh -NoProfile -File test.ps1 -Semantic  # explicit opt-in; requires real ranking
 ```
+
+Both open the native window, exercise controls and handlers, then close. They check ready, keyword hit, empty, delayed stale success after replacement, provider failure and recovery. The second also cancels a semantic request and requires a fresh real MiniLM hit. Inspect `guide.png` beside the executable (overwritten, app content only); a failed probe may leave `failure.txt`. These aren't physical keyboard, touch, screen reader, high contrast, scale or human acceptance tests.
+
+**Observed 2026-12-21:** both passed; Release build had zero warnings/errors and 99,792,493 bytes before capture. Verified Microsoft author and NuGet.org repository signatures on the eight pre-existing archives (144,141,681 bytes total). App SDK components carry Microsoft Windows App SDK terms, SDK tools/reference packs Windows SDK terms and WebView2 its bundled license. Review terms before use or redistribution.

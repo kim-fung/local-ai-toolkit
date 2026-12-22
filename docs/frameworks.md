@@ -4,6 +4,8 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 
 ## Reproduce a late result
 
+1. Give each request an owner and a fresh ID. With a controllable test provider, start A and hold its completion. Cancel A, then select B. Invalidate A immediately and request provider cancellation where supported. If work is serialized, let B wait for A to drain.
+2. Deliver A's success after cancellation. Repeat with a late error and with the owner closed. Check ownership **inside** the callback that applies the result. A must never replace B, clear B's busy state or surface an error after close. Only B may publish, once. Keep A's resources alive until its worker settles.
 3. Repeat with the installed release on each target architecture, using public or synthetic fixtures. Test first launch offline with the model absent, then a cached run after approved setup. Preserve input and offer explicit recovery. Never silently download or send input to a remote service.
 
 ## WPF
@@ -46,6 +48,8 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 
 ## Tauri 2
 
+**Index a document.** Expose narrow Rust commands for indexing and cancellation. Authorize the calling window, resolve an app-owned document ID and keep a per-owner job handle in Rust. For an existing sidecar, send cancellation to that job and discard unfinished index writes on exit.
+
 **Check:** For `bundle.externalBin` entry `binaries/indexer`, check the [sidecar input](https://v2.tauri.app/develop/sidecar/) for an x64 MSVC build: `binaries/indexer-x86_64-pc-windows-msvc.exe`. Launch from the installer output. Test a build missing the helper at runtime: search must retain the previous complete index. Verify a denied window cannot start work.
 
 ## Flutter desktop
@@ -82,6 +86,8 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 
 **Stream a draft from a local service.** Keep endpoint selection in the trusted process. For an existing Ollama or LM Studio service, map the configured model to a verified local artifact. Normalize the chosen protocol's stream into draft fragments, completion and failure. Give each request its own cancellation handle and leave the shared server running.
 
+**Check:** Split a multibyte character across two chunks and deliver two messages in one chunk. Verify the text appears once and in order. Disconnect before the completion marker; retain the editable draft and mark it incomplete. Cancel a second request while the first drains and verify each releases its own resources.
+
 ## Python
 
 **Embed a batch.** Put a bounded admission queue ahead of an executor. Track the future and a stop flag per batch. [Future.cancel()](https://docs.python.org/3/library/concurrent.futures.html) can fail for a running call; check the flag between items, discard late vectors and release capacity only when the worker finishes.
@@ -93,3 +99,7 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 **Run an ONNX classifier.** Let a worker own input storage and a separate `Ort::RunOptions` per run. Keep the session and options alive through completion. Where the pinned API supports it, request [SetTerminate](https://onnxruntime.ai/docs/api/c/struct_ort_1_1_run_options.html) from another thread. Sharing options could terminate other runs. Distinguish cancellation from unrelated runtime errors.
 
 **Check:** Verify the installed DLL architecture and model path. For Windows ML, record the [runtime deployment mode](https://learn.microsoft.com/windows/ai/new-windows-ml/distributing-your-app). Exercise a missing optional provider and confirm the declared fallback or explicit unavailability. Cancel one of two independent runs; verify the other returns its expected label and drain both before unloading.
+
+## Record the result
+
+Use the [verification worksheet](../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md). Record build, architecture, model revision, fixture, expected and observed output, cancellation timing, worker completion, fallback and remaining gaps. Report device placement separately; a correct label alone leaves placement unknown.

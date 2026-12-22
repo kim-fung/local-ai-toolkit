@@ -28,6 +28,8 @@ pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task V
 
 Preview by omitting `-Download`. Unknown options (including `-WhatIf`) stop at parameter binding, before inspection or reservation.
 
+Review sources, redirects, terms, permitted use, retention and connectivity first. The examples below illustrate a hypothetical **14,027,921-byte cumulative grant** for Vision including one extra label attempt. No previous grant or example command confers permission. Use the approved total (maximum 250,000,000), and include **all** prior charges under that grant, even failed trials elsewhere. If the total is unknown, stop and reconcile it with the owner.
+
 First transfer only, assuming zero previous charges and explicit permission:
 
 ```powershell
@@ -35,6 +37,8 @@ pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task V
 ```
 
 `-Download` requires fresh preflight and both byte counts every time. `-StartAuthorization` creates `.acquisition-v1` once in the selected directory. Use one directory and ledger for the entire grant across tasks and attempts. Keep the ledger even if removing assets. The script checks the whole missing set fits, then exclusively holds the ledger during transfers. Before each request for a new file it flushes a reservation for that file's full manifest length. A failure, interruption or bad digest retains that charge. Unattempted files cost nothing. Existing verified files are reused. There is no automatic retry. The budget covers attempted artifact payloads; transport overhead, redirects and error bodies require separate network controls.
+
+**Partial retry example:** the 13,964,571-byte graph succeeded and the 31,675-byte labels failed halfway. The ledger now reports 13,996,246 charged and 31,675 remaining. Verify the directory again, then only with renewed retry permission use the recorded total and omit `-StartAuthorization`:
 
 ```powershell
 pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task Vision

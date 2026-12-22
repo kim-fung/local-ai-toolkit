@@ -23,6 +23,8 @@ The [image organizer](../image-organizer/README.md#generate-a-provisional-captio
 
 The [revision metadata](https://huggingface.co/api/models/Xenova/vit-gpt2-image-captioning/revision/077550ae0729f9af280c9d885ea9b0380fc8e815?blobs=true) supplied sizes, LFS SHA-256 for the graphs and Git blob IDs for the four JSON files before initial acquisition. After checking those blob IDs, we pinned SHA-256 for all six files in [assets.ps1](assets.ps1). These checks establish byte identity, not a security audit or publisher signature. Only data is downloaded, no remote scripts or custom operators.
 
+The ignored `.assets/` holds 244,535,005 model bytes (243,731,399 graph bytes plus 803,606 JSON bytes) and `reservations.txt`. Each missing file's full size is charged and flushed before its request, even on failure; no application retries. The 1,500,000,000-byte cap counts reserved asset payloads, not protocol overhead. Existing valid files cost nothing; mismatches stop rather than overwrite. Keep the ledger intact across attempts. Allow space for a second verified copy and runtime DLLs during inference. Each run removes its temporary directory on normal exit or handled failure. Use a trusted, fixed local checkout.
+
 ## What counts as a hit
 
 The generated RGB rasters already have the pinned 224×224 size. Channels are planar, divided by 255, then normalized with mean and standard deviation 0.5. ViT returns 197×768 features. The uncached GPT-2 decoder starts at 50256, greedily selects the final position's highest logit and must emit EOS (50256) within 24 steps. GPT-2 byte decoding uses the inverse vocabulary and strict UTF-8; no input text or BPE merges are needed. Only pixels, hidden states and generated IDs reach the graphs.

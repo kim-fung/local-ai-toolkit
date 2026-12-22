@@ -9,6 +9,7 @@ Use two independent tests. A correct notice can still produce an invented answer
 ./winai evaluate generation -Model Medium
 ```
 
+1. Before looking at scores, decide how to handle missing evidence. For this exercise, reject any unsupported commitment. Read the [retrieval protocol](../../examples/retrieval-quality/README.md) and [generation answer key](../../examples/generation-quality/Corpus.cs). Don't tune on the final cases.
 2. If all pinned inputs are present and compilation and inference are approved separately, append `-RunLocal` to one preview at a time. Record top-1 hits on answerable queries **and** false accepts on unsupported ones. Retrieval exit 0 means the experiment finished, not that it qualified.
 3. For [generation](../../examples/generation-quality/README.md), require eight passes, including `UNKNOWN` when the note doesn't support an answer. Separate forbidden claims from formatting mismatches. A failed quality gate returns 1. Don't retry until a lucky answer appears.
 

@@ -101,5 +101,5 @@ try {
         Run-Script 'tools/test-windows-bindings.ps1' @('-Inspect')
     }
     Run-Script 'tools/test-packages.ps1'
-    Write-Output 'Selected offline checks passed. No live host, model or release verdict.'
+    Write-Output 'Offline checks passed. Live hosts, models and deployment require separate testing.'
 } finally { Pop-Location }

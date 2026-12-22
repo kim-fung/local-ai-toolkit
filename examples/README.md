@@ -27,6 +27,7 @@ Run commands from the repository root in a trusted checkout. Each example states
 - [Runtime lab](runtime-lab/README.md): measure cold load, session reuse, concurrency and cancellation.
 - [Windows CPU comparison](../docs/windows-runtime-compare.md): compare two pinned ORT distributions on the same three images.
 
+
 - [Qwen3-4B note evaluation](larger-model/README.md): six of eight frozen questions passed; an unsupported question still received a forbidden answer.
 
 - [Generate captions](local-caption/README.md) from two synthetic pictures. Check for unsupported details even when the object is correct.

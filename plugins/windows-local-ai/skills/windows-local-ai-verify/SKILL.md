@@ -16,8 +16,11 @@ Own the diagnosis. “Does our classifier use the NPU?” calls for evidence. �
 
 ## Test only the authorized scope
 
+Choose checks by claim in the [verification worksheet](references/verification.md). Stop at the earliest decisive mismatch per claim. Hand explicit repairs to implementation.
+
 1. **Wrong output:** check artifact identity, raw inputs, inference, decoding and final behavior in order. Pair a failing example with a near match that should pass. Test malformed and held-out inputs. A CLI demo does not qualify the app.
 2. Trace the same request from requested device through selection and assignment to actual execution. Distinguish CPU preprocessing from CPU graph partitions. Report mixed execution, fallback reason and opaque partitions explicitly. Inventory, activity graphs, successful session creation and faster timings cannot establish placement.
+3. Compare equivalent-quality runs on matched targets against the incumbent and CPU reference where available. Repeat after idle and immediately with identical synthetic input. Separate queue time, load, preprocessing, first visible output and completion. A cached file may need loading again. Check abandoned startup and held resources before suggesting warm-up. With specific permission, the optional [offline sample calculator](scripts/measure-samples.ps1) reads one local JSON file; otherwise use the worksheet arithmetic. Neither approach proves acceleration.
 4. Distinguish first use from cached restart. Check attempted egress as well as disconnected operation. Use authorized isolated failure cases only. On cancellation or denial stop; after partial output reconcile side effects before any explicit restart. Require bounded recovery, no duplicate actions, no silent cloud transfer and a usable rest of the app. If a required accelerator is lost, expect unavailable rather than hidden CPU fallback.
 
 ## Return one finding per claim

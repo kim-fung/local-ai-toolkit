@@ -40,6 +40,9 @@ Start with a correct baseline. Compare the same task end to end, including prepr
 
 For each path, distinguish provider discovery, successful session creation and observed execution. If only some nodes run on the accelerator, report the split and transfer cost. If traces are unavailable, report placement unknown. See the [2026 landscape](landscape-2026.md) for specialist tools and handoffs.
 
+## Plan the handoff
+
+1. **Before deployment:** record the process owner, target architecture, model source, license, version, integrity check, storage budget and rollback unit. Separate runtime, driver, model and tokenizer rights. Obtain approval before acquisition, installation or settings changes.
 2. **First launch:** if the PC must work offline from day one, account for every required asset in the approved image or app payload. On a clean disconnected profile, a missing dependency should produce an actionable status and preserve input. Test cached use separately after authorized provisioning.
 3. **During inference:** follow the [framework recipe](frameworks.md). Use a known fixture, cancel mid-operation and simulate an unavailable engine. Check observed network activity across the app and helpers as well as disconnected behavior. Record any unobserved traffic or placement as unknown.
 4. **On change:** compare outputs against the same fixtures, including errors and cancellations. Keep the previous working configuration recoverable. For embeddings, keep the old index paired with its encoder until the replacement passes retrieval and access checks.

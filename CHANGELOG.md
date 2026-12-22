@@ -1,20 +1,13 @@
 # Changelog
 
-- 0.49.0-preview.1
-- 0.39.0-preview.3
-- 0.39.0-preview.2
-- 0.39.0-preview.1
-- 0.33.0-preview.2
-- 0.33.0-preview.1
-- 0.27.0-preview.1
-- 0.20.0-preview.1
-- 0.14.0-preview.1
-- 0.13.0-preview.1
-- 0.9.0-preview.1
-- 0.8.0-preview.1
-- 0.7.0-preview.1
-- 0.6.0-preview.1
-- 0.5.0-preview.1
-- 0.4.0-preview.1
-- 0.3.0-preview.1
-- 0.2.0-preview.1
+## 0.49.0-preview.1
+
+Preview release under the [MIT License](LICENSE).
+
+- Coding agent skills for planning, verifying and migrating local AI features.
+- A PowerShell CLI with a model-free keyword demo, project previews and local model file verification.
+- Reversible search and feature adapters for existing .NET and Node projects.
+- WinUI 3, .NET and Electron starters.
+- Sample applications, including Local AI Explorer, tutorials and an offline guide.
+
+See [compatibility](docs/compatibility.md) for what has been checked and [scope and limitations](ROADMAP.md) before relying on a feature. If you customized a generated project or integration, keep your copy and review a fresh preview before updating it.

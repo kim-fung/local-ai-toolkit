@@ -7,6 +7,8 @@ Two small Windows x64 CPU checks inform this preview:
 - [Node search](../examples/node-semantic/README.md): MiniLM alone matched 5 of 10 synthetic labels. Exact identifier constraints plus MiniLM matched 9. Both returned a location for a price question. Ask for a specific supported field or show the source for review.
 - [Meeting Notes](../examples/meeting-assistant/README.md): Whisper tiny.en made 5 word errors across 63 reference words from one synthetic voice. Four involved number formatting; one changed a name. Verify names, dates and quantities before acting on a transcript. This sample gives no accuracy estimate for real meetings.
 
+**Target: `0.49.0-preview.1` · Local preview only.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./winai --version` before comparing results.
+
 | Route | Preview scope | Evidence limit |
 |---|---|---|
 | [Checkout CLI](cli.md) | Windows, PowerShell 7, trusted checkout. Use `winai.ps1`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
@@ -18,12 +20,15 @@ Two small Windows x64 CPU checks inform this preview:
 
 For an unlisted combination, treat support as **unverified**. Use [target qualification](target-qualification.md) to record the exact operation and environment rather than extending a neighboring result.
 
+Versions identify the observed setup or an explicitly labeled target. No minimum version, installed app certification or accelerator coverage follows from these checks.
+
 **Observed** means a real host or runtime performed the named operation. **Compiled** means the source built against cached references. **Simulated** means a double or fictional input exercised the workflow. **Guide only** means the target still needs a trial. Read each label against its specific operation.
 
 ## Can my agent read the skill?
 
 | Host | Project parent | Evidence and next check |
 |---|---|---|
+| OpenCode 2.6.6 | `.opencode/skills/` | **Observed** managed install, discovery, manual replacement and restoration, nine guide reads and managed removal. Current prompt activation remains unverified. |
 | GitHub Copilot CLI 1.0.114-0 | `.github/skills/` | **Observed** project catalog changes and temporary plugin mount/removal. Verify body and guide reads separately. |
 | VS Code Copilot, Visual Studio Copilot, GitHub cloud agent | `.github/skills/` | **Guide only**. Confirm the active harness or evaluated revision. Test desktop behavior on the target machine. |
 | Claude Code / Codex | `.claude/skills/` / `.agents/skills/` respectively | **Guide only**. Confirm the selected source and request the skill explicitly. |

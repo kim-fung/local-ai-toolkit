@@ -21,6 +21,8 @@ Inspect the input shape without writing a file:
 
 ## Prepare matched observations
 
+Use the [verification worksheet](../../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md) to agree on the experiment first. Keep the protocol and expected trial list separately. Use only approved, redacted evidence. With permission for the input and local temporary storage:
+
 ```powershell
 pwsh -NoProfile -File examples/performance-lab/compare.ps1 -Path 'C:\bench\matched.json'
 ```

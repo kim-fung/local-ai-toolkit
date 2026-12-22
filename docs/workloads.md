@@ -30,6 +30,7 @@ Use these prompts in a project you own. Add “advice only” for a recommendati
 | Segmentation | “Select the foreground object from my click.” | Input coordinates after scaling, mask overlap and edge precision. Distinguish an interactive mask from an automatic matte. |
 | Image manipulation | “Remove an object locally and let users undo it.” | Mask polarity, unchanged regions, restoration, moderation and channel support. Do not promise secure redaction. |
 | Classification | “Tag locally using our existing ONNX classifier.” | Label vocabulary, single vs multiple tags, preprocessing and golden scores on representative inputs. |
+| Custom inference | “Our model has dynamic shapes. Can we run every graph operation on the NPU?” | Supported shapes, partition evidence, fused internals and behavior when the NPU disappears. |
 
 ## Choose an example by project type
 
@@ -56,3 +57,5 @@ Use the [framework cookbook](frameworks.md) to pick the integration point, repro
 If the job is model preparation, documentation lookup or package identity rather than app integration, see [which specialist skill to use](landscape-2026.md#which-skill-owns-the-task).
 
 > Show the route and closest alternative, what changed, commands and exit statuses, what the installed app actually returned, requested versus observed hardware, fallback and remaining checks. Redact sensitive details. If evidence is unavailable, give me the smallest next test.
+
+Adding a feature to an existing app still starts with the main skill. “Could this graph qualify for the NPU?” is selection. “Did the installed graph run there?” uses the [verification worksheet](../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md). “Should we change encoders?” is a [migration assessment](../plugins/windows-local-ai/skills/windows-local-ai-migrate/references/migration.md); it does not authorize changes. For rollout examples, read the [worked transitions](../plugins/windows-local-ai/skills/windows-local-ai-migrate/references/transitions.md). Initial reasoning requires no network call.
