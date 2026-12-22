@@ -19,6 +19,17 @@ New-Item -ItemType Directory -Path $data | Out-Null
 Push-Location -LiteralPath $scratch
 try {
     Check 0 'No downloads' @()
+    Check 0 'Dry run:.*synthetic' @('demo')
+    Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice' @('demo','--run-local')
+    Check 0 '"inspected":false' @('plan','chat','--project',$data,'--json')
+    Check 0 '"schema":"winai-preview-1"' @('analyze','--project',$data,'--json')
+    Check 2 'USAGE' @('add','chat','--project',$data,'--apply','--json')
+    Check 2 'USAGE' @('demo','--run')
+    foreach ($choice in 1..9) {
+        $preview=($choice | & pwsh -NoProfile -File $cli menu 2>&1) -join "`n"
+        if ($LASTEXITCODE -or $preview -notmatch 'Choices show guidance' -or $preview -match 'FAILED:|USAGE:') { throw "Menu choice $choice failed" }
+        $cases++
+    }
     Check 0 '(?s)^\./winai .*RunBenchmark' @('help')
     if ($IsWindows) {
         Push-Location -LiteralPath $repo

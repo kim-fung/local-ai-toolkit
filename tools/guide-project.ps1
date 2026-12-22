@@ -1,5 +1,36 @@
 #Requires -Version 7.0
 # Advisory routes only. Never pass project arguments on to a runner.
+function Read-FirstAction {
+    Write-Host @'
+Windows Local AI
+  1  Try search with sample notices
+  2  Choose a coding agent
+  3  Extend an existing app
+  4  Start a new Windows project
+  5  Explore the desktop workbench
+  6  Find a model
+  7  Check my environment
+  8  Troubleshoot a problem
+  9  Preview a benchmark
+  ?  All commands
+Choices show guidance or previews. Press Enter to leave.
+'@
+    switch (Read-Host 'Choose 1–9 or ?') {
+        '' { return }
+        '1' { 'demo' }
+        '2' { 'agents','list' }
+        '3' { 'guide','--goal','existing' }
+        '4' { 'new','knowledge','--framework','winui' }
+        '5' { 'examples','run','explorer' }
+        '6' { 'models','search' }
+        '7' { 'readiness' }
+        '8' { 'diagnose' }
+        '9' { 'benchmark' }
+        '?' { 'help' }
+        default { Reject-Usage 'Unknown menu choice' }
+    }
+}
+
 function Show-TargetPlan([string]$Target) {
     $plans=@{
         winui=@('Launch the approved WinUI 3 build outside the checkout. Confirm process architecture, Windows App SDK delivery and package identity where required.',

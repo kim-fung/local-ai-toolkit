@@ -6,10 +6,13 @@ $usage=@'
 Automation: pwsh -NoProfile -File ./winai.ps1 <command> [options]
 For noninteractive use, supply -Goal with guide or recommend.
   help | --version                         (-RunLocal and --run-local are equivalent)
+  menu | demo [--run-local]                guided previews or a synthetic offline search
   new [CAPABILITY]                         [--framework winui|dotnet|electron] [--destination PATH] [--apply]
   add CAPABILITY                           --project PATH [--framework NAME] [--apply] (separate sibling project)
   plan CAPABILITY                          --project PATH [--inspect-project]
-  add search                               --project PATH --integrate [--undo] (--plan | --apply --expected-plan ID)
+  add CAPABILITY                           --project PATH --integrate [--undo] (--plan | --apply --expected-plan ID)
+    Integrated: search, chat, summarize, knowledge, ocr, extraction,
+                classification, caption, transcription, embeddings. Use --json on read-only plans.
   build                                    --project PATH [--feed PATH] [--apply]
   run                                      --project PATH [--run-local] [--smoke]
   validate                                 --project PATH
@@ -23,7 +26,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   compare                                  --model ID --other ID
   guide                                    [-Goal existing|install|winui|search|vision|chat|performance|release]
   init                                     [-Goal NAME] [-Provider NAME] [-HostName HOST]
-  analyze                                  --project PATH [--inspect-markers | --inspect-project]
+  analyze                                  --project PATH [--inspect-markers | --inspect-project] [--json]
   diagnose                                 [-Issue setup|assets|quality|speed|skill]
   models compatibility                     -Model vision|search|compact|Small|Medium|Hybrid -Goal vision|search|chat|knowledge
   recommend                                [-Goal chat|search|knowledge|vision|ocr|speech|onnx] [-Provider NAME]
@@ -56,7 +59,17 @@ function Reject-Usage([string]$Reason) {
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.27.0-preview.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'winai 0.33.0-preview.1'; exit 0 }
+    if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
+        . "$PSScriptRoot/tools/guide-project.ps1"
+        $explicitMenu=$args.Count -gt 0
+        try { $selection=Read-FirstAction } catch {
+            if ($explicitMenu) { Reject-Usage 'The menu needs interactive input' }
+            $usage; exit 0
+        }
+        if (!$selection) { exit 0 }
+        $args=@($selection)
+    }
     if ($args.Count -gt 1 -and $args[-1] -eq '--help' -and !($args[0..($args.Count-2)] -notmatch '^[a-z]+$')) { $usage; exit 0 }
     $words=@()
     $i=0
@@ -83,12 +96,13 @@ try {
     $tasks=@{vision='Vision';search='Retrieval';compact='Compact';all='All'}
     switch ($command) {
         'new' { $optional='Framework','Destination'; $grant='Apply' }
-        'add' { $required=@('Project'); $optional='Framework','ExpectedPlan'; $grant='Apply'; $flags='Plan','Integrate','Undo' }
-        'plan' { $required=@('Project'); $grant='InspectProject' }
+        'add' { $required=@('Project'); $optional='Framework','ExpectedPlan'; $grant='Apply'; $flags='Plan','Integrate','Undo','Json' }
+        'plan' { $required=@('Project'); $grant='InspectProject'; $flags=@('Json') }
         'build' { $required=@('Project'); $optional=@('Feed'); $grant='Apply' }
         'run' { $required=@('Project'); $grant='RunLocal'; $flags=@('Smoke') }
         'validate' { $required=@('Project') }
         'setup' {}
+        'demo' { $grant='RunLocal' }
         'devices' { $grant='Inspect' }
         'export' { $required=@('Destination'); $grant='Apply' }
         'agents list' {}
@@ -105,7 +119,7 @@ try {
         }
         'models list' {}
         'init' { $optional='Goal','Provider','HostName' }
-        'analyze' { $required=@('Project'); $grant='InspectMarkers'; $flags=@('InspectProject') }
+        'analyze' { $required=@('Project'); $grant='InspectMarkers'; $flags='InspectProject','Json' }
         'diagnose' { $optional=@('Issue') }
         'models compatibility' { $required='Model','Goal' }
         'guide' { $optional=@('Goal') }
@@ -156,13 +170,34 @@ try {
 
     # Scripts may throw, exit explicitly, or return normally without setting a status.
     $global:LASTEXITCODE=0
+    if ($command -eq 'demo') {
+        if (!$options.RunLocal) { 'Dry run: ./winai demo --run-local exercises the C# search adapter with three synthetic notices. No model or network.'; exit 0 }
+        if (!('WinAi.Integration.LocalSearch' -as [type])) { Add-Type -LiteralPath "$PSScriptRoot/src/SearchAdapter/LocalSearch.cs" }
+        $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
+        foreach ($q in 'garage charging','swimming pool') {
+            $hit=[WinAi.Integration.LocalSearch]::Find($q,$rows)
+            if ($null -eq $hit) { "${q}: No matching notice." } else { "${q}: $($rows[$hit]) [notice $($hit+1)]" }
+        }
+        'Keyword lookup only. No model, user files or network. Next: ./winai plan search --project PATH'
+        exit 0
+    }
+    if ($options.Json) {
+        if ($options.Apply -or ($command -eq 'add' -and !($options.Integrate -and $options.Plan))) { Reject-Usage 'JSON is for analysis and read-only plans' }
+        $options.Remove('Json')
+        $jsonOutput=$true
+    } else { $jsonOutput=$false }
     if ($command -eq 'plan' -or ($command -eq 'analyze' -and $options.InspectProject) -or
         ($command -eq 'add' -and ($options.Integrate -or $options.Plan -or $options.Undo -or $options.ExpectedPlan))) {
         if ($options.InspectMarkers -or $options.Framework) { Reject-Usage 'Use a single inspection scope. Integration detects the framework.' }
         . "$PSScriptRoot/tools/starter.ps1"
         . "$PSScriptRoot/tools/inspect-project.ps1"
         . "$PSScriptRoot/tools/integration.ps1"
-        Invoke-Integration -Action $command -Capability $capability @options
+        $lines=@(Invoke-Integration -Action $command -Capability $capability @options)
+        if ($jsonOutput) {
+            $id=$null
+            foreach ($line in $lines) { if ($line -cmatch '^Plan ID: ([A-F0-9]{64})$') { $id=$Matches[1] } }
+            [ordered]@{schema='winai-preview-1';command=$command;capability=$capability;inspected=[bool]($options.InspectProject -or $options.Integrate);planId=$id;messages=$lines} | ConvertTo-Json -Compress
+        } else { $lines }
         exit 0
     }
     if ($command -in 'new','add','build','run','validate','export') {
@@ -180,7 +215,7 @@ try {
     }
     if ($command -eq 'setup') {
         'Use PowerShell 7 in this trusted checkout. Choose a local, private destination with an existing parent.'
-        '1. ./winai agents list  |  ./winai readiness  |  ./winai models search'
+            '1. Try ./winai demo --run-local for a synthetic keyword search. See ./winai agents list for project skills.'
         '2. ./winai new knowledge --framework winui --destination C:\work\Guide'
         '3. Review the plan before --apply. Follow the generated README for build prerequisites.'
         'No installation, device inspection or download performed.'
@@ -198,7 +233,12 @@ try {
                 . "$PSScriptRoot/tools/advise.ps1"
                 Show-ProjectPlan @options
             }
-            'analyze' { Show-ProjectMarkers @options }
+            'analyze' {
+                $lines=@(Show-ProjectMarkers @options)
+                if ($jsonOutput) {
+                    [ordered]@{schema='winai-preview-1';command='analyze';capability=$null;inspected=[bool]$options.InspectMarkers;planId=$null;messages=$lines} | ConvertTo-Json -Compress
+                } else { $lines }
+            }
             'diagnose' { Show-DiagnosticPlan @options }
             'qualify' { Show-TargetPlan @options }
             'models compatibility' { Show-ModelFit @options }
