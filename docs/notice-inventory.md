@@ -11,6 +11,8 @@ Exit zero means the inventory was produced. Neither format grants clearance. Mis
 
 ## Read the results
 
+The [version-specific license register](package-licenses.md) records a separate review of public publisher listings. The offline counts below deliberately measure evidence present in locks and feed metadata alone. `missing` means those inputs contain no pointer, even when the registry supplies one.
+
 The nine locks contain **12 direct and 64 transitive occurrences** across 16 targets. A package repeated under a runtime target counts again. In JSON, `targets` includes empty graphs; `packages` groups case-insensitive package IDs by exact `resolved` version. Each `uses` entry identifies the project, lock path, target and dependency type. Requested ranges are not resolved versions.
 
 | Local evidence | What to compare |

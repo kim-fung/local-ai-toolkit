@@ -22,6 +22,32 @@ foreach ($row in $report.packages) {
     $index.Add("$($row.id)@$($row.version)", $row)
     if ($row.noticeReview -cne 'required') { throw 'Missing notice hold' }
 }
+
+# Compare the review register with the exact offline package identities. No network.
+$remaining = $index.Clone()
+foreach ($line in Get-Content -LiteralPath "$repo/docs/package-licenses.md") {
+    if (!$line.StartsWith('| [')) { continue }
+    if ($line -cnotmatch '^\| \[([A-Za-z0-9.-]+)\]\(https://www\.nuget\.org/packages/\1/([0-9.]+)\) \| \2 \| (MIT expression|MIT file|WebView2 file|Windows SDK link|Windows SDK file|Windows App SDK file) \|$') {
+        throw 'Review license register format, name, evidence and version link.'
+    }
+    $key = "$($Matches[1])@$($Matches[2])"
+    $label = $Matches[3]
+    if (!$remaining.ContainsKey($key)) { throw "Unexpected or repeated license entry: $key" }
+    # Categories from the reviewed listings. Never infer a new version's terms.
+    $category = switch -Regex ($key) {
+        '^Microsoft\.Web\.WebView2@1\.0\.3719\.77$' { 'WebView2 file'; break }
+        '^Microsoft\.Windows\.SDK\.BuildTools\.MSIX@1\.7\.251221100$' { 'Windows SDK file'; break }
+        '^Microsoft\.Windows\.SDK\.(BuildTools@10\.0\.28000\.3231|NET\.Ref@10\.0\.26100\.87)$' { 'Windows SDK link'; break }
+        '^Microsoft\.WindowsAppSDK\.(Base|Foundation|InteractiveExperiences|WinUI)@2\.7\.0$' { 'Windows App SDK file'; break }
+        '^Microsoft\.(AI\.Foundry\.Local(\.Runtime)?@2\.5\.0|ML\.OnnxRuntime(\.Managed)?@1\.32\.0|ML\.OnnxRuntimeGenAI\.(Foundry|Managed)@0\.20\.0)$' { 'MIT file'; break }
+        '^(Betalgo\.Ranul\.OpenAI@9\.1\.0|System\.Numerics\.Tensors@9\.0\.0|Microsoft\.Bcl\.AsyncInterfaces@9\.0\.0)$' { 'MIT expression'; break }
+        '^Microsoft\.Extensions\.(AI\.Abstractions@9\.[58]\.0|(Configuration(\.Binder)?|Diagnostics|Http|Options\.ConfigurationExtensions)@9\.0\.0|(DependencyInjection|Logging)@9\.0\.9)$' { 'MIT expression'; break }
+        default { throw "Review new package license: $key" }
+    }
+    if ($label -cne $category) { throw "Review changed license evidence: $key" }
+    $remaining.Remove($key)
+}
+if ($remaining.Count) { throw 'License register omits a locked or feed package version.' }
 $old = $index['Microsoft.Extensions.AI.Abstractions@9.5.0']
 $new = $index['Microsoft.Extensions.AI.Abstractions@9.8.0']
 $web = $index['Microsoft.Web.WebView2@1.0.3719.77']

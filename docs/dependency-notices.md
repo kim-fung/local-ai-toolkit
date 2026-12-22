@@ -4,6 +4,8 @@ Original material is licensed under [MIT](../LICENSE), credited to `Copyright (c
 
 **Publication hold.** All unresolved provenance, rights and notice questions below block the affected delivery routes. Run the [offline distribution check](distribution.md) to see the open actions. Private testing, matching file hashes and passing package checks do not resolve them. Obtain explicit release approval for the exact artifact and destination after review.
 
+The [license register](package-licenses.md) checks the exact 26 package/version listings separately from this source review. For samples, review [Microsoft Learn's terms](https://learn.microsoft.com/legal/termsofuse) and each linked repository's license at the revision used. Identify which material was independently written, copied or adapted before assigning a notice. A package's license cannot settle authorship of a documentation snippet.
+
 Additional local experiments use [Foundry Local native packages](foundry-build.md), [ViT-GPT2 caption assets](../examples/local-caption/README.md) and [local chat](../examples/chat-console/README.md). Review the exact native binaries, transitive notices, upstream model and conversion, tokenizer, training data and selected quantization separately. These assets and temporary runtimes are excluded from both the skills and local export.
 
 ## What would leave the repository?
