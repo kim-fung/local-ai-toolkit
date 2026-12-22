@@ -28,6 +28,8 @@ For a repair, follow the active feature flag through the packaged entry point, i
 
 For overlapping work, scope ownership to the document, window or account. Use a fresh generation on every request, even for the same input. Revoke it on edits, replacement, cancellation, navigation, permission changes and close. Clear an obsolete preview immediately. Before each new native call and again on publication, check current owner, generation and consent. A stale error must not clear another request's busy state. Release native resources even when dropping results. With synthetic providers, hold readiness and generation separately, complete two calls in reverse order and repeat with a late rejection. Check a second window still works.
 
+Define fallback by outcome. Default to blank. Only explicit unavailability permits a current, authorized manual suggestion. Never substitute after refusal, cancellation, incomplete output or exceptions. Test these separately.
+
 Follow the applicable row only. These are integration patterns, not a compatibility certification. Prefer a small adapter over changing UI frameworks, deploying a second service or requiring a new installer. For optional capabilities, prevent the unsupported branch from loading native libraries at startup.
 
 | Project signals | Change and verification boundary |

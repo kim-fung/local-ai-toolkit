@@ -31,6 +31,7 @@ $assertions['../windows-local-ai-verify/references/verification.md'] += @('expli
 $assertions['SKILL.md'] += @('(?m)^description: .*by meaning.*scanned text.*describe photos','Honor no-model requests','file-level changes','excluded provider on failure or rollback')
 $assertions['references/selection.md'] += @('Use only X.{0,80}fallback and recovery','deterministic rule without a model','candidate extraction from authoritative validation')
 $assertions['references/integration.md'] += @('project integration plan.{0,50}actual files and symbols','test and undo step','Stop before edits for planning only')
+$assertions['references/integration.md'] += @('Only explicit unavailability','refusal, cancellation, incomplete output or exceptions')
 $assertions['references/proof.md'] += @('per-architecture manifest','intended account','descendants exit','scratch files are removed')
 $assertions['references/proof.md'] += @('request ID, account and index revision','both authorized snapshots','not approved')
 $assertions['../windows-local-ai-migrate/SKILL.md'] += @('explicit migration is a requirement','named change even at parity','don.t substitute or restore an excluded provider')
