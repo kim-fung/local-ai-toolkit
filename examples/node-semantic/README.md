@@ -91,6 +91,67 @@ async function showPrice(session) {
 
 Fixture 0 supplies a location quote with record key and source offset. Fixture 1 supplies printer instructions. Fixture 9 has no approved price, so the host declines even when ranking returns a location. The field is an explicit input. This does not infer intent from free text. For a changing corpus, bind reviewed fields to the authorized record and snapshot revision, recheck access at display time and discard stale replies. Never treat a model score as evidence that a particular field is present.
 
+## Opt in to conservative question lookup
+
+Use `groundedLookup` **after** hybrid ranking when you want to show only a
+reviewed location or set of instructions. In the trusted staged host, keep the
+same question, request and authorized snapshot throughout. For example:
+
+```js
+const { createCatalogue, questions, groundedLookup } = require('./search.cjs');
+const { beginCitation } = require('./reader.cjs');
+// Create once per caller with the verified session, not a renderer-supplied path.
+const catalogue = createCatalogue(session);
+async function lookup(id, initial, readLive) {
+  const display = beginCitation(initial);
+  const { active, index } = initial;
+  const candidate = await catalogue.search(id);
+  const result = groundedLookup(questions[id], candidate);
+  if (result.status !== 'hit') return result; // abstain, unavailable or cancelled
+  const evidence = display({ id: active, index, source: result.source, quote: result.quote }, readLive());
+  return evidence ? { status: 'hit', ...evidence } : { status: 'cancelled' };
+}
+```
+
+Use the original catalogue keys (`EV-105`, `PR-104`) and full `records` strings
+in the host's authorized `allowed` map, not array positions. Fixture 0 can show
+EV-105; fixture 9 returns `{ status: 'abstain' }` even when ranking selects it.
+Suppress cancelled results and clear stale output. This example ranks public
+fixtures only; filter private data **before** ranking as well as before display.
+
+The filter accepts a small grammar of whole English questions, an optional
+matching `KEY. ` prefix and a matching reviewed field in the top record. It
+doesn't infer entailment, switch sources, accept bare keys or fill missing facts.
+It can reject a valid paraphrase. For example, “Where are the charging stations?”
+can return a location, while “What is the location of the electric vehicle
+charging points?” falls outside the grammar. Prefer `citedField` for explicit
+form choices. Keep ranked passages separate from confirmed facts in free-text search.
+Neither filter changes `createCatalogue` or `createSearch`.
+
+The model-free command tests this policy with simulated candidates. `-RunLocal`
+also runs [two frozen sets](lookup-cases.cjs) after the ten historical pairs.
+`createCandidates(session).search(id)` ranks `lookupQuestions[id]` (0–19);
+`check.cjs` compares each hybrid candidate with its filtered result. On the
+cached FP32 CPU run, **each** ten-question set had the following counts:
+
+| Policy | Correct hits | Missed positives | False accepts | Correct abstentions | Wrong IDs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hybrid | 4 | 0 | 3 | 3 | 0 |
+| Grounded | 3 | 1 | 0 | 6 | 0 |
+
+Both sets include unrelated, negative, unsupported-field and key-mismatch
+questions. The filter missed the charger deck and stuck sheet paraphrases
+(row 8 in each set). Both remain labelled as positives. All six observed
+grounded hits fit two narrow question templates: where to charge an electric
+car and how to clear a printer jam. These hand-written examples on two records
+do not establish general paraphrase recognition or accuracy on other sources.
+
+The original acceptance minimum was two correct hits per set. After observing
+three, the regression checks require at least three per set, both source IDs,
+no false accepts and no wrong IDs. Simulated and local runs check each hit's
+field, exact quote and zero-based offset against independent expectations and
+the original record, including its key prefix.
+
 ## What crosses the boundary
 
 The ordinary lexical and MiniLM smoke queries now use the [JavaScript passage search library](../../docs/components.md) inside the worker. Each worker receives one request for a fixed public fixture, so its account and revision stay constant. The paired catalogue comparison still uses the original ranker. For an application with changing permissions, check current authorization again in the host before displaying any reply.

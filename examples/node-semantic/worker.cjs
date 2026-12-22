@@ -1,7 +1,7 @@
 'use strict';
 const { spawn } = require('node:child_process');
 const { join } = require('node:path');
-const { probes, passages, questions, records, hybrid, validateSession } = require('./search.cjs');
+const { probes, passages, questions, lookupQuestions, records, hybrid, validateSession } = require('./search.cjs');
 
 function encodeBatch(session, texts, signal) {
   signal.throwIfAborted();
@@ -46,13 +46,14 @@ function encodeBatch(session, texts, signal) {
 
 const controller = new AbortController();
 process.once('disconnect', () => controller.abort());
-process.once('message', async ({ id, session, catalogue }) => {
+process.once('message', async ({ id, session, catalogue, lookup }) => {
   process.once('message', () => controller.abort());
   const { signal } = controller;
   try {
     validateSession(session);
     if (catalogue !== undefined && (!session || !['semantic', 'hybrid'].includes(catalogue))) throw new Error('Invalid catalogue');
-    const query = (catalogue ? questions : probes)[id];
+    if (lookup !== undefined && (lookup !== true || catalogue !== 'hybrid')) throw new Error('Invalid lookup');
+    const query = (lookup ? lookupQuestions : catalogue ? questions : probes)[id];
     const snapshot = catalogue ? records : passages;
     if (!Number.isInteger(id) || !query) throw new Error('Invalid fixture');
     const { find } = await import('../../src/SearchAdapter/local-search.mjs');

@@ -1,6 +1,70 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { beginCitation } = require('./reader.cjs');
+const { development, acceptance } = require('./lookup-cases.cjs');
+const { groundedLookup, createCandidates, lookupQuestions } = require('./search.cjs');
+
+const sets = [
+  ['development', development, ['EV-105','PR-104','EV-105',null,null,null,null,null,'EV-105',null]],
+  ['acceptance', acceptance, ['EV-105','PR-104','EV-105',null,null,null,null,null,'PR-104',null]]
+];
+
+// Independent of citedField and its fact table. Offsets include the catalogue key.
+const evidence = {
+  'EV-105': { index: 1, field: 'location', start: 50, quote: 'the lower level of the parking garage' },
+  'PR-104': { index: 0, field: 'instructions', start: 8,
+    quote: 'Open the rear printer cover and gently remove any jammed paper.' }
+};
+function assertEvidence(result, target) {
+  assert.ok(evidence[target], `Unexpected hit for target ${target}`);
+  const { index, field, start, quote } = evidence[target];
+  assert.equal(result.field, field);
+  assert.equal(result.quote, quote);
+  assert.equal(result.start, start);
+  assert.ok(records[index].startsWith(`${target}. `));
+  assert.equal(records[index].slice(result.start, result.start + quote.length), quote);
+}
+function assertHit(result, target) {
+  assert.equal(result.status, 'hit');
+  assert.equal(result.source, target);
+  assertEvidence(result, target);
+}
+
+async function compare(session) {
+  const candidates = createCandidates(session);
+  let id = 0;
+  for (const [name, queries, targets] of sets) {
+    const counts = () => ({ hits:0, falseAccepts:0, refusals:0, misses:0, wrongIds:0 });
+    const hybrid = counts(), grounded = counts(), sources = new Set();
+    function score(row, actual, target) {
+      if (target === null) row[actual === null ? 'refusals' : 'falseAccepts']++;
+      else if (actual === null) row.misses++;
+      else if (actual === target) row.hits++;
+      else row.wrongIds++;
+    }
+    assert.equal(queries.length, targets.length);
+    for (const [i, query] of queries.entries()) {
+      const hit = await candidates.search(id++);
+      assert.equal(hit.status, 'ok');
+      const baseline = hit.index === null ? null : records[hit.index].split('.')[0];
+      const result = groundedLookup(query, hit);
+      assert.ok(['hit','abstain'].includes(result.status));
+      const actual = result.status === 'hit' ? result.source : null;
+      if (result.status === 'hit') {
+        assertHit(result, targets[i]);
+        assert.equal(actual, baseline);
+        sources.add(actual);
+      }
+      score(hybrid, baseline, targets[i]);
+      score(grounded, actual, targets[i]);
+      console.log(`${name} ${i}: hybrid ${baseline}, grounded ${actual}, expected ${targets[i]}`);
+    }
+    console.log(name, { hybrid, grounded });
+    assert.equal(grounded.wrongIds + grounded.falseAccepts, 0);
+    assert.ok(grounded.hits >= 3 && sources.size === 2);
+  }
+  await assert.rejects(candidates.search(id), /Invalid fixture/);
+}
 const { createSearch, createCatalogue, hybrid, citedField, questions, records } = require('./search.cjs');
 
 async function check() {
@@ -33,10 +97,40 @@ async function check() {
     assert.equal(display({...reply,quote:' '},{...state,allowed:{x:'Plan not approved.'}}),null);
     console.log('PASS display: full context, live account, revision, cancellation, passage and revocation checks');
     const hit = { status: 'ok', mode: 'hybrid', index: 1 };
+    assert.deepEqual(lookupQuestions, [...development,...acceptance]);
+    assert.equal(new Set([...lookupQuestions,...questions]).size, 20 + questions.length);
+    for (const query of lookupQuestions) assert.match(query, /^[a-zA-Z0-9 .,?!'-]{1,120}$/);
+    assert.throws(() => createCandidates(), /Invalid catalogue/);
+    for (const [, queries, targets] of sets) {
+      const sources = new Set();
+      let hits = 0;
+      for (const [i, target] of targets.entries()) {
+        if (target === null) continue;
+        const { index } = evidence[target];
+        const result = groundedLookup(queries[i], {...hit,index});
+        if (result.status === 'hit') {
+          assertHit(result, target);
+          sources.add(target);
+          hits++;
+        } else assert.deepEqual(result, {status:'abstain'});
+        assert.deepEqual(groundedLookup(queries[i], {...hit,index:1-index}), {status:'abstain'});
+      }
+      assert.ok(hits >= 3 && sources.size === 2);
+    }
+    const unsupported = sets.flatMap(([, queries, targets]) => queries.filter((_, i) => targets[i] === null));
+    for (const query of [...unsupported, questions[9], 'EV-105', '', null]) {
+      for (const index of [0,1,null]) assert.deepEqual(groundedLookup(query,{...hit,index}), {status:'abstain'});
+    }
+    assertHit(groundedLookup(questions[4], hit), 'EV-105');
+    for (const status of ['cancelled','unavailable']) {
+      assert.deepEqual(groundedLookup(development[0], {status}), {status});
+    }
+    assert.deepEqual(groundedLookup(development[0], {...hit,index:null}), {status:'abstain'});
+    assert.deepEqual(groundedLookup(development[0], {...hit,mode:'semantic'}), {status:'abstain'});
+    console.log('PASS grounded lookup: reviewed questions, original IDs, unsupported and stale results');
     const location = citedField(hit, 'location');
     assert.equal(location.key, 'EV-105');
-    assert.equal(location.quote, 'the lower level of the parking garage');
-    assert.equal(records[1].slice(location.start, location.start + location.quote.length), location.quote);
+    assertEvidence(location, 'EV-105');
     for (const field of ['price', 'hours', 'instructions', '__proto__', undefined]) assert.equal(citedField(hit, field), null);
     for (const change of [{status:'cancelled'}, {status:'unavailable'}, {index:null}, {index:0}, {index:2}, {index:'1'}, {mode:'semantic'}]) {
       assert.equal(citedField({...hit,...change}, 'location'), null);
@@ -107,6 +201,7 @@ async function check() {
         const field = id === 0 ? 'location' : id === 1 ? 'instructions' : 'price';
         const citation = citedField(result, field);
         assert.equal(citation?.key ?? null, id === 0 ? 'EV-105' : id === 1 ? 'PR-104' : null);
+        if (citation) assertEvidence(citation, id === 0 ? 'EV-105' : 'PR-104');
         const reply = citation && {id:state.active,index:state.index,source:citation.key,quote:citation.quote};
         assert.deepEqual(display(reply,state),citation ? {source:citation.key,passage:records[target]} : null);
         assert.equal(display(reply,{...state,allowed:{}}),null);
@@ -118,6 +213,7 @@ async function check() {
     if (id < 2 || id === 5 || id === 9) assert.equal(results[1], results[0]);
     if (id !== 9) assert.equal(results[1], target); // Unpriced charging is a diagnostic, not an entailment test.
   }
+  await compare(process.argv[3]);
 }
 // An unresolved Promise alone cannot keep Node alive. Fail closed on early exit.
 process.exitCode = 1;
