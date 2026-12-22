@@ -1,4 +1,4 @@
-# Windows local AI development landscape, 2026
+# Local AI development for Windows, 2026
 
 **Start with the failure you need to prevent.** A good model benchmark does not show that a packaged app can find its weights, keep a document on the PC or cancel work when its window closes. Conversely, a working app does not justify changing runtimes just because a new backend is available.
 

@@ -4,6 +4,8 @@ Start with a non-sensitive sample repository. Choose **one** route for a host. I
 
 ## Choose an installation method
 
+The GitHub repository is `kim-fung/local-ai-toolkit`. Skill, plugin and catalog IDs and ZIP filenames still use `windows-local-ai` for compatibility. [Existing checkouts and skills](upgrade.md#existing-checkouts-and-skills) explains the change.
+
 Use PowerShell 7.4+ on Windows at the root of a [trusted checkout](../README.md#try-offline-search-without-a-model). The skill supplies instructions, not the CLI or a model. Choose **one** method for `windows-local-ai`:
 
 - **Managed:** Follow the commands below. No manual copying or ZIP is needed. The [project manager](project-manager.md) tracks changes for rollback.

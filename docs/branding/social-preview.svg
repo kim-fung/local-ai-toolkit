@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
-  <title id="title">Windows Local AI</title>
-  <desc id="description">Coding-agent skills for building local AI into Windows apps.</desc>
+  <title id="title">Local AI Toolkit</title>
+  <desc id="description">Coding-agent skills and tools for Windows apps.</desc>
 
   <rect width="1280" height="640" fill="#eef5ff"/>
   <!-- Extend the mark's 7:4 diagonals into a folded, full-bleed backdrop. -->
@@ -23,7 +23,7 @@
   </g>
 
   <g font-family="'Segoe UI', Arial, sans-serif" fill="#103758">
-    <text font-size="120" font-weight="700" letter-spacing="-4.5"><tspan x="74" y="235">Windows</tspan><tspan x="70" y="352" fill="#1951cc">Local AI</tspan></text>
-    <text font-size="37" font-weight="600" letter-spacing="-0.75"><tspan x="78" y="437">Coding-agent skills for building</tspan><tspan x="78" y="486">local AI into Windows apps.</tspan></text>
+    <text font-size="120" font-weight="700" letter-spacing="-4.5"><tspan x="70" y="235">Local AI</tspan><tspan x="77" y="352" fill="#1951cc">Toolkit</tspan></text>
+    <text font-size="34" font-weight="400" letter-spacing="-0.5"><tspan x="78" y="433">Coding-agent skills and tools</tspan><tspan x="78" y="477">for Windows apps.</tspan></text>
   </g>
 </svg>

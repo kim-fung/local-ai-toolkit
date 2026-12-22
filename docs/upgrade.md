@@ -2,6 +2,19 @@
 
 Keep the previous trusted checkout available until the replacement passes your checks. Review the [changelog](../CHANGELOG.md), [scope](../ROADMAP.md) and the full revision or independently supplied archive digest. Avoid extracting over an existing project. No background upgrade, model acquisition or system-wide installation is required.
 
+## Existing checkouts and skills
+
+Windows Local AI was renamed **Local AI Toolkit** in the same GitHub repository. Keep your local folder, history and edits. From an existing Git checkout, inspect `git remote -v`. If `origin` points to the old `kim-fung/windows-local-ai` repository over HTTPS and you approve changing it, run:
+
+```powershell
+git remote set-url origin https://github.com/kim-fung/local-ai-toolkit.git
+git remote -v
+```
+
+For SSH use `git@github.com:kim-fung/local-ai-toolkit.git`. Leave forks and mirrors pointed at their own destinations. Check any separate push URL and local destination guards before using Git. Do not rely on redirects. No Git operation is needed for an extracted source ZIP.
+
+Both checkouts may say `1.0.0-beta.1` during private rehearsal. Compare the full revision or independently verified ZIP digest. The original `windows-local-ai`, `windows-local-ai-verify` and `windows-local-ai-migrate` identifiers, plugin and catalog IDs, ZIP prefixes, `.windows-local-ai/` history and local model folders stay unchanged. Do not install duplicate copies under the new repository name. The updated notice changes every skill's fingerprint. An older intact managed copy can report a checkout difference; use a reviewed update, then verify. For manual copies keep a backup and replace the complete folder. Existing generated projects keep working from their own scripts. A difference in `NOTICE.md` alone may reflect the rename; compare all files before migrating.
+
 ## 1. Check the new source
 
 At the new checkout root, in PowerShell 7.4+ on Windows x64:

@@ -2,10 +2,10 @@
   <img src="site/mark.svg" width="80" height="80" alt="">
 </p>
 
-<h1 align="center">Windows Local AI</h1>
+<h1 align="center">Local AI Toolkit</h1>
 
-<p align="center"><strong>Build local AI into Windows apps.</strong><br>
-Coding-agent skills, a PowerShell CLI and reusable .NET and JavaScript code.</p>
+<p align="center"><strong>Coding-agent skills and tools for Windows apps.</strong><br>
+Plan a feature, try it offline and integrate it with the PowerShell CLI or reusable .NET and JavaScript code.</p>
 
 This is an independent project. It is not affiliated with or endorsed by Microsoft. Windows is a trademark of the Microsoft group of companies.
 
@@ -25,8 +25,8 @@ You need **Windows, PowerShell 7.4+ and a trusted checkout**. The demo needs no 
 If you already have a reviewed copy, open PowerShell at its root and skip this step. Otherwise, obtain the approved revision from the owner. Cloning needs repository access and a network connection.
 
 ```powershell
-git clone https://github.com/kim-fung/windows-local-ai.git
-cd windows-local-ai
+git clone https://github.com/kim-fung/local-ai-toolkit.git
+cd local-ai-toolkit
 git rev-parse HEAD
 ```
 
@@ -84,6 +84,8 @@ Building requires **Windows x64, .NET SDK 11.0.101 and eight separately staged a
 No build environment yet? Browse the [tutorials](docs/tutorials.md) or open the [performance dashboard](examples/performance-dashboard/index.html) locally to explore recorded results from another run.
 
 ## Try it in a project
+
+Local AI Toolkit keeps the original `windows-local-ai` skill IDs so existing projects can update and roll back. If you have an older installation, [check the migration steps](docs/upgrade.md) before copying or installing anything.
 
 Use the [main skill](plugins/windows-local-ai/skills/windows-local-ai/SKILL.md) to choose an approach. Add [verification](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) or [migration](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) when needed. Review your agent's data policies separately: it may send context to a remote provider even when your app runs locally.
 

@@ -1,4 +1,4 @@
-# Windows Local AI: where to start
+# Local AI Toolkit: where to start
 
 Start at the root of a [trusted checkout](../README.md#try-offline-search-without-a-model) on Windows in PowerShell 7.4+. No model, provider or separate SDK is needed for these three steps:
 

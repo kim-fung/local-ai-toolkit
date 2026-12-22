@@ -1,6 +1,6 @@
 # Add a local feature to an existing app
 
-Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private project on a fixed local drive **outside the toolkit directory**. If the toolkit is `C:\work\windows-local-ai`, put Reader at `C:\work\Reader`, not under the toolkit. Use a clean branch, pause writers and avoid synced folders, links or remote mounts. Replace the example path before running it.
+Start in a trusted checkout with PowerShell 7.4 or newer. Choose one private project on a fixed local drive **outside the toolkit directory**. If the toolkit is `C:\work\local-ai-toolkit`, put Reader at `C:\work\Reader`, not under the toolkit. Use a clean branch, pause writers and avoid synced folders, links or remote mounts. Replace the example path before running it.
 
 ## 1. Inspect only what you approve
 

@@ -1,6 +1,6 @@
 # Contributing
 
-Windows Local AI is a preview (`1.0.0-beta.1`). Please wait for maintainers to announce the opening of submissions before filing issues or sending pull requests, even if GitHub shows a submission button. For security or privacy concerns, follow [SECURITY.md](SECURITY.md) and keep the details private. The notes below help you change your own copy. The [MIT License](LICENSE) allows that; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
+Local AI Toolkit is a preview (`1.0.0-beta.1`). Please wait for maintainers to announce the opening of submissions before filing issues or sending pull requests, even if GitHub shows a submission button. For security or privacy concerns, follow [SECURITY.md](SECURITY.md) and keep the details private. The [MIT License](LICENSE) permits changes to your copy; keep the copyright and permission notice. See [NOTICE.md](NOTICE.md) for third-party terms.
 
 ## Where to make a change
 

@@ -2,6 +2,8 @@
 
 ## 1.0.0-beta.1 — unreleased
 
+- The project is now **Local AI Toolkit**. The repository moved in place to `kim-fung/local-ai-toolkit`. Existing launchers, skill IDs, installation history and model directories stay the same. See the [rename checklist](docs/upgrade.md#existing-checkouts-and-skills).
+
 - Prepare a source-only beta for Windows x64. Start with the [offline demo](README.md#try-offline-search-without-a-model), [edit a .NET search starter](docs/starters.md) or [review a search integration](docs/integration.md).
 - Recognize the 0.99 launcher and preserve existing projects. Read the [upgrade notes](docs/upgrade.md) before changing a managed skill or adapting a generated app.
 - The Electron starter waits for desktop exit and rejects chat model names marked `remote` or `cloud`. The .NET vision example includes a reproducible red test image.

@@ -1,4 +1,4 @@
-# Windows local AI tutorials
+# Local AI Toolkit tutorials
 
 Start with the outcome you need. For a first desktop app, try **1**. For a headless exercise without model files, try **5** or **11**. If you already have a provider, start at **12**.
 
