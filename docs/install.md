@@ -34,12 +34,12 @@ Verification compares the installed files with managed history and the checkout.
 Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
 ```powershell
-pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.79.0-preview.1 -ConsistencyOnly
+pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/0.89.0-preview.1 -ConsistencyOnly
 ```
 
 An adjacent checksum detects accidental change. For an independently supplied release, replace `-ConsistencyOnly` with `-ExpectedListHash <trusted SHA-256 of SHA256SUMS>`. Obtain that digest through a separate trusted channel before extracting. This verifies bytes, not publisher rights.
 
-| Filename before `-0.79.0-preview.1.zip` | Contains | Extract to |
+| Filename before `-0.89.0-preview.1.zip` | Contains | Extract to |
 |---|---|---|
 | `windows-local-ai` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `windows-local-ai-verify` | Diagnosis workflow, worksheet and optional arithmetic script | Same parent, in its own folder |
@@ -48,6 +48,8 @@ An adjacent checksum detects accidental change. For an independently supplied re
 | `windows-local-ai-catalog` | Three hidden catalog directories and `plugins/windows-local-ai/` | A fresh catalog root; keep hidden directories and relative paths together |
 
 The standalone ZIP already includes the skill ID folder. Check for exactly one folder level between `skills` and `SKILL.md`. The plugin ZIP and catalog ZIP are **not** standalone skill ZIPs.
+
+**Optional offline rehearsal on Windows:** From the clean checkout, run `pwsh -NoProfile -File tools/test-archive-adoption.ps1`. It builds and checks its own release, then extracts all three standalone skills into a disposable project's `.opencode/skills/` folder. It verifies the files including `LICENSE` and `NOTICE.md`, checks that managed installation refuses manual copies and confirms that verification detects changed and missing files. It cleans up without starting a host. This checks the folder layout, not host discovery.
 
 ## Project-local folders
 
@@ -66,9 +68,12 @@ $project = 'C:\Projects\MyApp'   # change this first
 $id = 'windows-local-ai'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/0.79.0-preview.1/$id-0.79.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/0.89.0-preview.1/$id-0.89.0-preview.1.zip" -DestinationPath $parent -ErrorAction Stop
 pwsh -NoProfile -File tools/verify-installed.ps1 -Folder (Join-Path $parent $id)
+if ($LASTEXITCODE) { throw 'Review the extracted files before continuing.' }
 ```
+
+For either companion, repeat the same steps with `$id` set to `windows-local-ai-verify` or `windows-local-ai-migrate`. Each verified folder is a sibling, not a subfolder of `windows-local-ai`.
 
 | Surface | Parent | Recovery check |
 |---|---|---|

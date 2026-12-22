@@ -17,6 +17,12 @@ Without `-RunLocal`, discovery exits 2 before executable lookup. Each opted-in r
 
 OpenCode uses the existing service and its normal inherited discovery policy. Only the OpenCode branch closes its temporary locations between changes, checks for a unique marker and waits for three consistent catalog snapshots on empty controls. Initial indexing exceeded the old 12-second limit; the retry loop now allows 60 seconds per catalog, excluding any overrun by an individual CLI call.
 
+## 0.89 preview recheck · 2026-12-22 UTC
+
+On Windows x64, OpenCode 2.6.6 and Copilot CLI 1.0.114-0 discovered the three project skills, recognized a changed entry, restored the original copy and stopped listing it after managed removal. OpenCode also returned the entry bodies and supporting guides. Copilot listed the temporary plugin and removed it after unmounting. Both hosts still listed a copy with a missing reference, which the local file check rejected.
+
+Use `./winai agents verify` with the project and host for managed installations. For manual copies, follow the [folder verification steps](install.md#project-local-folders). No model prompt was submitted; discovery alone leaves activation and advice quality unverified.
+
 ## 0.27 recheck · 2026-12-22 UTC
 
 OpenCode 2.6.6 and Copilot CLI 1.0.114-0 passed the disposable project tests with the 0.27 entries. Copilot also mounted and removed the temporary plugin. A stale or missing guide did not prevent the entry from appearing in either host. Check payload integrity separately. No prompt was submitted.
