@@ -88,6 +88,12 @@ function createCandidates(session) {
   return service(session, (id, session, signal) => run(id, session, signal, 'hybrid', true), lookupQuestions.length);
 }
 
+function createIntentCandidates(session) {
+  if (session === undefined) throw new Error('Invalid catalogue configuration');
+  return service(session, (id, session, signal) => run(id, session, signal, 'hybrid', 'intent'),
+    require('./intent-cases.cjs').length);
+}
+
 function service(session, dispatch, count) {
   validateSession(session);
   let current;
@@ -145,5 +151,5 @@ function run(id, session, signal, catalogue, lookup) {
 }
 
 module.exports = { createSearch, createCatalogue, hybrid, citedField, records, questions, validateSession,
-  createCandidates, lookupQuestions, groundedLookup,
+  createCandidates, createIntentCandidates, lookupQuestions, groundedLookup,
   probes: Object.freeze(probes), passages: Object.freeze(passages) };

@@ -67,9 +67,88 @@ async function compare(session) {
 }
 const { createSearch, createCatalogue, hybrid, citedField, questions, records } = require('./search.cjs');
 
+async function compareIntent(session) {
+  const prompts = require('./intent-cases.cjs');
+  const { createIntentCandidates } = require('./search.cjs');
+  const { review } = require('./review.cjs');
+  const ev = { source:'EV-105', field:'location' }, pr = { source:'PR-104', field:'instructions' };
+  const choices = [ev,ev,ev,pr,pr,pr,undefined,undefined,
+    {...ev,field:'price'},{...pr,field:'toner'},ev,ev,ev,pr,ev,pr];
+  const changes = [{allowed:{}},{cancelled:true},{index:'v2'},{active:'new'}];
+  const state = {active:'demo',index:'v1',account:'A',cancelled:false,
+    allowed:{'EV-105':records[1],'PR-104':records[0]}};
+  const fake = index => ({ search: async () => ({status:'ok',mode:'hybrid',index}) });
+  const service = session && createIntentCandidates(session);
+  assert.equal(prompts.length, choices.length);
+  assert.equal(new Set(prompts).size,prompts.length);
+  // The revocation control reuses a historical bare key, not a paraphrase.
+  assert.deepEqual(prompts.filter(q => [...lookupQuestions,...questions].includes(q)),['EV-105']);
+  let candidates = 0, grammar = 0, confirmed = 0, negativeCandidates = 0;
+  for (const [id, query] of prompts.entries()) {
+    assert.match(query, /^[a-zA-Z0-9 .,?!'-]{1,120}$/);
+    const choice = choices[id];
+    const index = [1,1,1,0,0,0,1,null,1,0,null,null,1,0,1,0][id];
+    let hit;
+    const present = await review({async search(request) {
+      hit = await (service || fake(index)).search(request);
+      return hit;
+    }},id,state);
+    assert.equal(hit.status,'ok');
+    const live = {...state,...changes[id-12]};
+    const candidate = present(live);
+    const answer = present(live,choice);
+    const old = groundedLookup(query,hit);
+    if (session) console.log(`intent ${id}: raw ${hit.index}, ${candidate.status}, grammar ${old.status}, ${answer.status}`);
+    if (id >= 12 || hit.index === null) assert.deepEqual(candidate,{status:'abstain'});
+    else {
+      const source = hit.index === 1 ? ev.source : pr.source;
+      assert.deepEqual(candidate,{status:'candidate',source,passage:records[hit.index],revision:'v1'});
+      if (id < 6 && source === choice.source) candidates++;
+      if (id >= 6) negativeCandidates++;
+    }
+    if (old.status === 'hit') {
+      assert.ok(id < 6);
+      assertHit(old,choice.source);
+      grammar++;
+    }
+    if (id < 6 && candidate.source === choice.source) {
+      assert.equal(answer.status,'confirmed-field');
+      assert.equal(answer.source,choice.source);
+      assert.equal(answer.passage,candidate.passage);
+      assert.equal(answer.revision,'v1');
+      assertEvidence(answer,choice.source);
+      confirmed++;
+    } else assert.deepEqual(answer,choice ? {status:'abstain'} : candidate);
+  }
+  console.log(session ? 'CPU intent' : 'Synthetic intent (scripted indices)',
+    {candidates,grammar,confirmed,negativeCandidates});
+  assert.equal(candidates,6);
+  assert.equal(confirmed,6);
+  if (session) {
+    await assert.rejects(service.search(prompts.length), /Invalid fixture/);
+    return;
+  }
+  const present = await review(fake(1),0,state);
+  for (const change of [...changes,{account:'B'},{allowed:{'EV-105':'edited'}}]) {
+    for (const choice of [undefined,ev]) assert.deepEqual(present({...state,...change},choice),{status:'abstain'});
+  }
+  for (const choice of [null,pr,{...ev,source:pr.source},{...ev,field:'instructions'},
+    {...ev,quote:'invented'},Object.create(ev),[ev],'location']) {
+    assert.deepEqual(present(state,choice),{status:'abstain'});
+  }
+  for (const status of ['cancelled','unavailable']) {
+    const show = await review({search:async () => ({status,index:1,mode:'hybrid'})},0,state);
+    assert.deepEqual(show(state,ev),{status});
+  }
+  const denied = await review(fake(1),0,{...state,allowed:{}});
+  assert.deepEqual(denied(state,ev),{status:'abstain'});
+  for (const index of [0,null,'1',2]) assert.deepEqual((await review(fake(index),0,state))(state,ev),{status:'abstain'});
+}
+
 async function check() {
   const lexical = createSearch();
   if (process.argv.length === 2) {
+    await compareIntent();
     const state = {active:'r1',account:'A',index:'v1',cancelled:false,allowed:{x:'Plan not approved.'}};
     const display = beginCitation(state);
     const reply = {id:'r1',index:'v1',source:'x',quote:'approved'};
@@ -214,6 +293,7 @@ async function check() {
     if (id !== 9) assert.equal(results[1], target); // Unpriced charging is a diagnostic, not an entailment test.
   }
   await compare(process.argv[3]);
+  await compareIntent(process.argv[3]);
 }
 // An unresolved Promise alone cannot keep Node alive. Fail closed on early exit.
 process.exitCode = 1;

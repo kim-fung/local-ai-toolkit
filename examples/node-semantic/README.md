@@ -75,6 +75,71 @@ This is not a general identifier parser or an answer generator. Both methods
 can retrieve a location for a price question. The last row reports that risk
 and tests parity, not correctness. See `check.cjs` for labels and assertions.
 
+## Search first, confirm a selected field separately
+
+Use [review](review.cjs) in the trusted host with a hybrid catalogue service.
+Show a `candidate` as the entire original passage, **not an answer**. Only on
+a separate user choice ask for a reviewed field on that source. For example:
+
+```js
+const { review } = require('./review.cjs');
+function searchFloor(service, readLiveState, invalidate) {
+  const initial = readLiveState();
+  const request = initial.active;
+  // Fixture 0: Which floor has the electric car chargers?
+  return {
+    result: review(service, 0, initial).then(present => ({
+      candidate: () => present(readLiveState()),
+      onSelection: choice => present(readLiveState(), choice)
+    })),
+    cancel() {
+      if (readLiveState().active !== request) return; // don't cancel a replacement
+      invalidate(request); // synchronously clear the live ID and mark cancelled
+      service.cancel();
+    }
+  };
+}
+```
+
+Create `service` once per host search stream with `createIntentCandidates(session)`
+from `search.cjs` using the verified staging session. Assign a fresh active ID
+before each `const job = searchFloor(service, readLiveState, invalidate)`.
+Call `job.cancel()` even while `job.result` is pending. After `await job.result`,
+the same cancellation invalidates both display callbacks. Clear any old output.
+
+`readLiveState()` supplies the reader state above with authorized catalogue
+keys mapped to exact `records` strings (including the key prefix). Keep these
+callbacks in the host. Recheck immediately before display, never cache the
+returned data.
+
+The JSDoc `FieldChoice` is `{source:'EV-105', field:'location'}` or
+`{source:'PR-104', field:'instructions'}`. Never default a choice from the
+top hit. `confirmed-field` includes source, revision, passage, field, verbatim
+quote and zero-based UTF-16 `start` within the passage. Highlight in context.
+Missing selection stays candidate-only; unsupported or mismatched selections,
+no match or failed live checks abstain. Suppress output on `cancelled` or
+`unavailable` too. Only fixed public records are ranked here; for private
+data restrict the ranking corpus **before** dispatch as well.
+
+**Explicit intent is additional information.** Selecting location confirms
+what the record says about location, even if the original question asked
+about price. It does not establish relevance, real-world truth or an answer
+to that question. A choice cannot recover a missed record.
+
+The separate [16 fixtures](intent-cases.cjs) exercise this distinction. With
+scripted indices and again on local FP32 CPU MiniLM, all six paraphrases had
+the right candidate, zero matched the unchanged grammar and six returned the
+reviewed field with the correct supplied choice. CPU ranking also surfaced a
+passage for the overnight price question, but no price. Neither run confirmed
+any of the other ten cases (ambiguous, unsupported, no match, revoked,
+cancelled or stale). The ambiguous cases supplied **no choice** and the
+unsupported cases requested **price or toner**. These outcomes depend on the
+supplied choice, not automatic rejection of ambiguous or unsupported queries.
+Four controls change host state after a hit; one reuses
+a historical bare key. These are small authored examples, not blind evaluation,
+user-choice measurements or improved free-text accuracy. The scripted run
+tests presentation, not retrieval quality.
+
 ## Show a cited field or decline
 
 When the application knows the requested field from a form, keep that choice separate from ranking. For example, in the same trusted Node host:

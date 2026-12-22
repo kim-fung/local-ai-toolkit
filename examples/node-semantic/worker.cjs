@@ -52,8 +52,9 @@ process.once('message', async ({ id, session, catalogue, lookup }) => {
   try {
     validateSession(session);
     if (catalogue !== undefined && (!session || !['semantic', 'hybrid'].includes(catalogue))) throw new Error('Invalid catalogue');
-    if (lookup !== undefined && (lookup !== true || catalogue !== 'hybrid')) throw new Error('Invalid lookup');
-    const query = (lookup ? lookupQuestions : catalogue ? questions : probes)[id];
+    if (lookup !== undefined && (![true, 'intent'].includes(lookup) || catalogue !== 'hybrid')) throw new Error('Invalid lookup');
+    const fixtures = lookup === 'intent' ? require('./intent-cases.cjs') : lookup ? lookupQuestions : catalogue ? questions : probes;
+    const query = fixtures[id];
     const snapshot = catalogue ? records : passages;
     if (!Number.isInteger(id) || !query) throw new Error('Invalid fixture');
     const { find } = await import('../../src/SearchAdapter/local-search.mjs');
