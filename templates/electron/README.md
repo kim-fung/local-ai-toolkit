@@ -11,7 +11,7 @@ Use PowerShell 7 and Node 22+ on Windows. No install or package manager is neede
 ./run.ps1
 ```
 
-Build checks source files only. Test and smoke run plain Node checks with simulated replies, never a desktop window or model. For a window, set `$env:WINAI_ELECTRON` to the absolute local path of a trusted, current `electron.exe` before running `./run.ps1`. Otherwise Node prints the selected example. Set `capability.txt` to `chat` or `search`. Edit the three synthetic notices and sample question in `desk.cjs`. Offline chat uses simple rules; search matches words of at least four letters.
+Build checks source files only. Test and smoke run plain Node checks with simulated replies, never a desktop window or model. For a window, set `$env:WINAI_ELECTRON` to the absolute local path of a trusted, current `electron.exe` before running `./run.ps1`. Otherwise Node prints the selected example. Set `capability.txt` to `chat` or `search`. Edit the three synthetic notices and sample question in `desk.cjs`. Offline chat uses simple rules. Offline search returns original notices containing every whitespace-separated term, ignoring case. Try `blue box` or part of a word.
 
 The sandboxed renderer gets only setup and question methods through the isolated preload. The main process checks the sending frame and owns the model choice. Replies render as text. Do not load remote pages or expose raw IPC.
 

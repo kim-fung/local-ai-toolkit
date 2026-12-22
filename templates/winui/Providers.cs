@@ -26,6 +26,13 @@ public sealed class Rules : IProvider
     public Task<string> AnswerAsync(Request request, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (request.Goal == "search")
+        {
+            var words = request.Question.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return Task.FromResult("Enter some text");
+            var results = Notices.Where(note => words.All(word => note.Contains(word, StringComparison.OrdinalIgnoreCase))).ToArray();
+            return Task.FromResult(results.Length == 0 ? "No match. Try hours, returns or printing." : string.Join("\n", results));
+        }
         var terms = request.Question.ToLowerInvariant().Split([' ', '?', '.', ','], StringSplitOptions.RemoveEmptyEntries)
             .Where(term => term.Length > 3 && term is not ("where" or "what" or "does" or "when" or "library"));
         var hits = Notices.Where(note => terms.Any(t => note.Contains(t, StringComparison.OrdinalIgnoreCase))).ToArray();
@@ -36,7 +43,6 @@ public sealed class Rules : IProvider
             "chat" when request.Question.StartsWith("hello", StringComparison.OrdinalIgnoreCase) =>
                 "Hello! Ask me about hours, returns or printing.",
             _ when hits.Length == 0 => "No match. Try hours, returns or printing.",
-            "search" => string.Join("\n", hits),
             "knowledge" => hits[0] + $"\nSource: Notice {Array.IndexOf(Notices, hits[0]) + 1}",
             "chat" => "Here's what I found: " + hits[0].Split(": ")[1],
             _ => throw new ArgumentException(nameof(request))

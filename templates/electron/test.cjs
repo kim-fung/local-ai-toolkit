@@ -4,7 +4,12 @@ const { answer, goal, example } = require('./desk.cjs');
 async function test() {
   assert.match(await answer(goal, example), /Printing is on level two/);
   assert.match(await answer('chat', 'hello'), /Hello!/);
-  assert.match(await answer('search', 'returns printing'), /blue box\.\nPrinting/);
+  for (const [query, expected] of [
+    ['box', 'Returns go in the blue box.'], ['two', 'Printing is on level two.'],
+    ['  OX\t BLu  ', 'Returns go in the blue box.']
+  ]) assert.equal(await answer('search', query), `Sample (no inference): ${expected}`);
+  assert.match(await answer('search', 'returns printing'), /No match/);
+  await assert.rejects(answer('search', '  '), /single line/);
   assert.match(await answer('search', 'parking'), /No match/);
   for (const value of [null, {}, '  ', 'a\nb', 'x'.repeat(241)]) {
     await assert.rejects(answer('chat', value), /single line/);

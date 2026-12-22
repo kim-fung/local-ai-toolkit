@@ -16,6 +16,26 @@ $app = 'C:\work\ElectronDemo'
 
 Creation and validation do not launch Electron. Repeating creation against the populated folder is refused. For intentional edits use the generated project's own reviewed build and test scripts. Keep your changes if checkout validation reports a difference.
 
+## Try a .NET search query
+
+Built-in keyword search looks for **all terms in the same notice**, in any order, ignoring case. Try keywords rather than a full question. For a console example, use an installed stable .NET SDK 9 or newer and its matching reference pack. From the checkout:
+
+```powershell
+$app = 'C:\work\SearchDesk'
+./winai new search --framework dotnet --destination $app
+# After approving the write:
+./winai new search --framework dotnet --destination $app --apply
+./winai validate --project $app
+# Review the generated README and scripts before running. The first run builds locally.
+Push-Location -LiteralPath $app
+try {
+    ./run.ps1 -Query 'LEVEL printing'  # [B] Printing is on level two.
+    ./run.ps1 -Query 'blue printing'   # No match. The terms are in different notices.
+} finally { Pop-Location }
+```
+
+`-Query` belongs to the generated .NET search project's `run.ps1`, not `./winai run`. These examples use synthetic notices without a model.
+
 ## Generate a WinUI 3 library desk
 
 Run the following from the checkout root. Replace the paths first. The first command previews; the second writes source without restoring packages.
@@ -44,7 +64,9 @@ Each generated app has its own small `winai.ps1` with `build`, `test` and `run`.
 
 Starting with `0.33.0-preview.2`, generation copies the checkout's [LICENSE](../LICENSE) and [NOTICE.md](../NOTICE.md) into every starter. Keep them with the generated source. Preserve the MIT copyright and permission notice when distributing copies or substantial portions, including in packaged apps. Check dependencies and models separately.
 
-**Upgrading an older starter:** The current checkout compares the launcher and both notice files byte for byte. A launcher from another preview can therefore fail validation even if you never edited it. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Alternatively, keep using the original project's local launcher after reviewing it. Checkout validation does not rewrite older projects.
+**Upgrading an older starter:** New projects record the checkout launcher's version as `generatorVersion` in `winai-project.json`. That field is not proof of origin. The checkout compares the expected files, including the launcher and both notice files, byte for byte (the capability is checked separately). `Starter version drift` identifies a known older launcher, even if the marker predates version tracking. Other listed differences may be template changes or your edits. `Starter changed` means the files differ without a recognized older launcher; it does not establish who changed them.
+
+Checkout validation, approved builds and approved runs stop on mismatches, including missing or inconsistent version metadata. Nothing is migrated automatically. Keep the original folder. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Alternatively, after reviewing the original project's scripts, use its own launcher from that folder:
 
 ```powershell
 Set-Location -LiteralPath $app

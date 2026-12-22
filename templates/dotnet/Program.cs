@@ -13,18 +13,25 @@ var goal = args[0];
 var question = goal switch {
     "chat" => "Welcome a reader to the library.",
     "vision" => "What color fills this square?",
-    "search" => "printing",
+    "search" => args.Length > 2 ? args[2] : "printing",
     "knowledge" => "Where do returns go?",
     _ => throw new ArgumentException("Unknown capability")
 };
-var matches = notes.Where(n => question.Split(' ').Any(t => t.Length > 4 && n.Contains(t, StringComparison.OrdinalIgnoreCase))).ToArray();
+var terms = goal == "search" ? question.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) : question.Split(' ');
+if (goal == "search" && (terms.Length == 0 || terms.Any(t => t.Any(char.IsControl)))) {
+    Console.Error.WriteLine("Enter some text to search.");
+    return 1;
+}
+var matches = notes.Where(n => goal == "search"
+    ? terms.All(t => n.Contains(t, StringComparison.OrdinalIgnoreCase))
+    : terms.Any(t => t.Length > 4 && n.Contains(t, StringComparison.OrdinalIgnoreCase))).ToArray();
 var sample = goal switch {
     "chat" => "Welcome! Ask about printing or returns.",
     "vision" => "Red (known fixture label, not classification).",
-    "search" => string.Join("\n", matches),
+    "search" => matches.Length == 0 ? "No match." : string.Join("\n", matches),
     _ => matches.Length == 0 ? "No source." : "Source: " + matches[0]
 };
-Console.WriteLine($"{goal}: {question}");
+Console.WriteLine($"{goal}: {string.Join(" ", terms)}");
 if (args[1] == "smoke") {
     var expected = goal switch { "chat" => "Welcome!", "vision" => "Red", "search" => "[B] Printing", _ => "Source: [A] Returns" };
     if (!sample.StartsWith(expected, StringComparison.Ordinal) || Convert.FromBase64String(image)[0] != 137) return 1;

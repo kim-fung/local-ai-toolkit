@@ -4,6 +4,8 @@ $PSNativeCommandUseErrorActionPreference=$false
 $repo=Split-Path $PSScriptRoot
 $scratch=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/starter test $([guid]::NewGuid().ToString('N'))"
 $cli="$repo/winai.ps1"
+$version=(Get-Content -Raw -LiteralPath "$repo/plugins/windows-local-ai/plugin.json" | ConvertFrom-Json).version
+$versionPattern=[regex]::Escape($version)+'$'
 $count=0
 function Check($expected,$pattern,[string[]]$tokens) {
     $result=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @tokens 2>&1
@@ -14,7 +16,7 @@ $null=New-Item -ItemType Directory -Path $scratch
 try {
     $project=Join-Path $scratch 'existing [app]'
     $null=New-Item -ItemType Directory -Path $project
-    Check 0 '0\.59\.0-preview\.1$' @('--version')
+    Check 0 "^winai $versionPattern" @('--version')
     Check 0 'CAPABILITY' @('new','--help')
     Check 0 'No installation' @('setup')
     Check 0 'cannot prove placement' @('devices')
@@ -53,8 +55,10 @@ try {
         Check 0 'Created' $create
         Check 1 'new or empty' $create
         Check 0 "Matched $framework chat" @('validate','--project',$folder)
+        $marker=Get-Content -Raw -LiteralPath "$folder/winai-project.json" | ConvertFrom-Json
+        if ($marker.generatorVersion -cne $version) { throw "Incorrect $framework generator version" }
         $cli="$folder/winai.ps1"
-        Check 0 'winai starter 0\.59\.0-preview\.1$' @('--version')
+        Check 0 "^winai starter $versionPattern" @('--version')
         Check 0 'Dry run' @('run')
         Check 2 'Invalid' @('run','--apply')
         if ($framework -ne 'winui') { Check 2 'Only WinUI' @('build','--feed',$scratch) }
@@ -74,8 +78,28 @@ try {
     Check 0 'Matched dotnet search' @('validate','--project',"$project-winai-search")
     if ((Get-FileHash -LiteralPath "$project/run.ps1").Hash -ne $before) { throw 'Add modified the original' }
     $legacy="$project-winai-search"
-    $launcher=[IO.File]::ReadAllText("$legacy/winai.ps1").Replace('0.59.0-preview.1','0.33.0-preview.1')
+    $markerPath="$legacy/winai-project.json"
+    $marker=Get-Content -Raw -LiteralPath $markerPath | ConvertFrom-Json
+    $old='0.59.0-preview.1'
+    $marker.generatorVersion=$old
+    $marker | ConvertTo-Json | Set-Content -LiteralPath $markerPath
+    Check 1 'mismatched generatorVersion' @('validate','--project',$legacy)
+    $marker.PSObject.Properties.Remove('generatorVersion')
+    $marker | ConvertTo-Json | Set-Content -LiteralPath $markerPath
+    Check 1 'Missing.*generatorVersion' @('validate','--project',$legacy)
+    $launcher=[IO.File]::ReadAllText("$legacy/winai.ps1").Replace($version,$old)
     [IO.File]::WriteAllText("$legacy/winai.ps1",$launcher)
+    Check 1 'version drift: launcher 0\.59.*new folder' @('validate','--project',$legacy)
+    Add-Content -LiteralPath "$legacy/Program.cs" -Value '// different template'
+    foreach ($action in 'build','run') {
+        $grant=if ($action -eq 'build') { '--apply' } else { '--run-local' }
+        Check 1 'version drift.*Program.cs.*winai.ps1' @($action,'--project',$legacy,$grant)
+    }
+    [IO.File]::Copy("$repo/templates/dotnet/Program.cs","$legacy/Program.cs",$true)
+    $marker | Add-Member -NotePropertyName generatorVersion -NotePropertyValue $version
+    $marker | ConvertTo-Json | Set-Content -LiteralPath $markerPath
+    Check 1 'version drift' @('validate','--project',$legacy)
+    Add-Content -LiteralPath "$legacy/winai.ps1" -Value '# same version text, different launcher'
     Check 1 'Starter changed: winai.ps1' @('validate','--project',$legacy)
     [IO.File]::Copy("$repo/tools/project-entry.ps1","$legacy/winai.ps1",$true)
     Remove-Item -LiteralPath "$legacy/LICENSE"

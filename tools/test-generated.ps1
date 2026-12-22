@@ -13,11 +13,12 @@ function Invoke-Checked([string]$File, [string[]]$Tokens) {
 $oldModel,$oldElectron=$env:WINAI_MODEL,$env:WINAI_ELECTRON
 try {
     $env:WINAI_MODEL=$env:WINAI_ELECTRON=''
-    $cases=[ordered]@{dotnet='vision';electron='search'}
-    if ($WinUI) { $cases.winui='knowledge' }
-    foreach ($framework in $cases.Keys) {
-        $dir=(New-Item -ItemType Directory -Path "$root/$framework app").FullName
-        Invoke-Checked $cli @('new',$cases[$framework],'--framework',$framework,'--destination',$dir,'--apply')
+    $cases=@('dotnet vision','dotnet search','electron search')
+    if ($WinUI) { $cases+=@('winui knowledge','winui search') }
+    foreach ($case in $cases) {
+        $framework,$goal=$case.Split(' ')
+        $dir=(New-Item -ItemType Directory -Path "$root/$case app").FullName
+        Invoke-Checked $cli @('new',$goal,'--framework',$framework,'--destination',$dir,'--apply')
         Invoke-Checked $cli @('validate','--project',$dir)
         $build=@('build','--apply')
         if ($framework -eq 'winui') { $build+=@('--feed',"$repo/examples/winui-local-ai/.local/feed") }
@@ -26,6 +27,7 @@ try {
             Invoke-Checked './winai.ps1' $build
             Invoke-Checked './winai.ps1' @('run','--run-local','--smoke')
             if ($framework -eq 'dotnet') {
+                if ($goal -eq 'search') { Invoke-Checked './test.ps1' @() }
                 $env:WINAI_MODEL='fixture:remote'
                 $sample=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
                 if ($LASTEXITCODE -ne 2 -or !($sample -match 'Sample .*no inference')) { throw 'Live inference failure reported as success' }

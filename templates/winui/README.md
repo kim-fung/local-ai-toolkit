@@ -25,7 +25,7 @@ The generator sets `capability.txt` once; the build copies it into the output. T
 | Value | Try | Built-in behavior |
 |---|---|---|
 | `knowledge` | When does the library open? | First matching notice with source number |
-| `search` | printing returns | All matching notices in source order |
+| `search` | blue box | Original notices containing every whitespace-separated term in source order. Terms match substrings regardless of case. |
 | `chat` | Hello, then try returns | Single-turn greeting or notice-based reply, no history |
 | `vision` | Switch to Back door | Classify the generated sign by background color |
 | `ocr` | Switch to Back door | Decode EXIT by matching fixed-grid letter masks |

@@ -50,6 +50,13 @@ function Get-StarterFiles([string]$Framework) {
     $plan
 }
 
+function Get-StarterVersion {
+    # Read only the checkout launcher, never run the project's --version.
+    $source=[IO.File]::ReadAllText("$PSScriptRoot/project-entry.ps1")
+    if ($source -cnotmatch "'winai starter (\d+\.\d+\.\d+(?:-preview\.\d+)?)'; exit 0") { throw 'Missing checkout starter version.' }
+    $Matches[1]
+}
+
 function Assert-Starter([string]$Project) {
     $marker=Get-Item -Force -LiteralPath "$Project/winai-project.json"
     if ($marker.PSIsContainer -or $marker.LinkType -or $marker.Length -gt 2048) { throw 'Invalid starter marker.' }
@@ -57,16 +64,43 @@ function Assert-Starter([string]$Project) {
     if ($meta.format -cne 'winai-1' -or $meta.framework -isnot [string] -or $meta.capability -isnot [string] -or
         $meta.framework -cnotin $supported.Keys -or $meta.capability -cnotin $supported[$meta.framework]) { throw 'Unknown starter type.' }
     $plan=Get-StarterFiles $meta.framework
+    $version=Get-StarterVersion
+    $recovery='Keep the original. Generate the same starter in a new folder and compare before carrying changes over, or review and use the original local scripts.'
+    $different=@()
+    $legacy=$null
     foreach ($name in $plan.Keys) {
         $path=Join-Path $Project $name
         if ($name.Contains('/')) { $null=Get-StarterPath (Split-Path $path) }
+        if (!(Test-Path -LiteralPath $path)) { $different+="$name (missing)"; continue }
         $file=Get-Item -LiteralPath $path -Force
         if ($file.LinkType -or $file.PSIsContainer -or $file.Length -gt 1MB -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Invalid project input: $name" }
         if ($name -eq 'capability.txt') {
-            if ([IO.File]::ReadAllText($path).Trim() -cne $meta.capability) { throw 'Changed capability.' }
-        } elseif ((Get-FileHash -LiteralPath $path).Hash -cne (Get-FileHash -LiteralPath $plan[$name]).Hash) {
-            throw "Starter changed: $name. Review your edits and use your local build and run scripts directly."
+            if ([IO.File]::ReadAllText($path).Trim() -cne $meta.capability) { throw "Changed capability. $recovery" }
+            continue
         }
+        $hash=(Get-FileHash -LiteralPath $path).Hash
+        if ($hash -cne (Get-FileHash -LiteralPath $plan[$name]).Hash) {
+            $different+=$name
+            if ($name -eq 'winai.ps1') {
+                # Historical project-entry.ps1 bytes identify drift only, never an execution exception.
+                $legacy=@{
+                    '10C73018C995B6E7F87B2B41D7445436D15022600F329484DF81B88ECB86DBCE'='0.59.0-preview.1'
+                    '7AA7B740A7A900F5148810D016F78767260434FD70B31323580FD96AA49B1F8C'='0.49.0-preview.1'
+                    '3E481A5C156FE3094366D491593053B7CDBFB3DBD1A9F778FD9741C9832CD139'='0.39.0-preview.3'
+                    '6EED5F4A55F7078548254BA8B9FB94E1F506082ED56E054D27A0F43A954FE8D3'='0.39.0-preview.2'
+                    '8E785B86EBDACA1061353E956E02D0C60B2FD31819AF230DEA5303E27DA4FDE5'='0.39.0-preview.1'
+                    '3907DDD737209988D9194162EF9D00B340BD3B450F1FC84C82475D43C1603B10'='0.33.0-preview.2'
+                    'A3B56BF1A1482CD7843AF6176F0071B1935498C856A35C150B7E5D97B9B496B7'='0.33.0-preview.1'
+                }[$hash]
+            }
+        }
+    }
+    if ($legacy) {
+        throw "Starter version drift: launcher $legacy, checkout $version. Differences: $($different -join ', '). Other differences may be template changes or edits. $recovery"
+    }
+    if ($different.Count) { throw "Starter changed: $($different -join ', '). Possible edits or template drift since generation. $recovery" }
+    if ($meta.generatorVersion -isnot [string] -or $meta.generatorVersion -cne $version) {
+        throw "Missing or mismatched generatorVersion in winai-project.json (checkout $version). $recovery"
     }
     $meta
 }
@@ -85,7 +119,7 @@ function Write-Starter([string]$Target, [string]$Framework, [string]$Capability)
             if ($name -eq 'capability.txt') { [IO.File]::WriteAllText($out,"$Capability`n") }
             else { [IO.File]::Copy($plan[$name],$out,$false) }
         }
-        [ordered]@{format='winai-1';framework=$Framework;capability=$Capability} | ConvertTo-Json | Set-Content -LiteralPath "$stage/winai-project.json" -Encoding utf8NoBOM
+        [ordered]@{format='winai-1';framework=$Framework;capability=$Capability;generatorVersion=Get-StarterVersion} | ConvertTo-Json | Set-Content -LiteralPath "$stage/winai-project.json" -Encoding utf8NoBOM
         $null=Assert-Starter $stage
         if (!$existing) { [IO.Directory]::Move($stage,$Target) }
         else {

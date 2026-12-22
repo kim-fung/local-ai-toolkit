@@ -38,7 +38,11 @@ public sealed partial class GuideWindow
             Task<string> Answer(string kind, string text, Sign? sample = null) =>
                 rules.AnswerAsync(new(kind, text, sample), CancellationToken.None);
             Check((await Answer("knowledge", "hours")).Contains("Source: Notice 1"));
-            Check((await Answer("search", "printing returns")).Split('\n').Length == 2);
+            Check(await Answer("search", "box") == Rules.Notices[1]);
+            Check(await Answer("search", "two") == Rules.Notices[2]);
+            Check(await Answer("search", "  OX\t BLu  ") == Rules.Notices[1]);
+            Check((await Answer("search", "printing returns")).StartsWith("No match"));
+            Check(await Answer("search", "  ") == "Enter some text");
             Check((await Answer("chat", "returns")).Contains("blue box"));
             Check((await Answer("search", "potato")).StartsWith("No match"));
             foreach (bool exit in new[] { false, true })
@@ -56,6 +60,15 @@ public sealed partial class GuideWindow
                 Question.Text = " ";
                 await Run(rules);
                 Check(Status.Text == "Enter some text");
+                if (goal == "search")
+                {
+                    Question.Text = "printing returns";
+                    await Run(rules);
+                    Check(Result.Text.StartsWith("No match"));
+                    Question.Text = "BLUE box";
+                    await Run(rules);
+                    Check(Result.Text == Rules.Notices[1]);
+                }
                 Question.Text = original;
             }
             else

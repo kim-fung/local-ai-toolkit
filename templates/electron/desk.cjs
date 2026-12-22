@@ -34,11 +34,15 @@ function local(prompt, model) {
 }
 
 async function answer(mode, input, model, generate = local) {
+  if (mode === 'search' && typeof input === 'string') input = input.replace(/\s/g, ' ');
   if (!['chat', 'search'].includes(mode) || typeof input !== 'string' || !input.trim() || input.length > 240 || /[\x00-\x1f]/.test(input)) {
     throw Error('Enter a single line of up to 240 characters.');
   }
-  const words = input.toLowerCase().match(/[a-z]{4,}/g) || [];
-  const hits = notices.filter(note => words.some(word => note.toLowerCase().includes(word)));
+  const words = mode === 'search' ? input.trim().toLowerCase().split(/\s+/) : input.toLowerCase().match(/[a-z]{4,}/g) || [];
+  const hits = notices.filter(note => {
+    const matches = word => note.toLowerCase().includes(word);
+    return mode === 'search' ? words.every(matches) : words.some(matches);
+  });
   let label = 'Sample (no inference)';
   if (model !== undefined) {
     if (/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i.test(model) && !/cloud/i.test(model)) {
