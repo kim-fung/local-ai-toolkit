@@ -25,7 +25,7 @@ public sealed partial class Shell
         try { copied=copyText(text); }
         catch (Exception) { copied=false; }
         Status.Text=commandOnly
-            ? copied ? "Preview command copied. Nothing ran." : "Could not copy the command. Retry or type the preview line in PowerShell 7."
+            ? copied ? "Preview command copied. Nothing ran." : "Could not copy the command. Retry or type the preview line in PowerShell 7.4+."
             : copied ? "Guide copied to the clipboard." : "Could not copy the guide. Try again or save the guide.";
     }
 
@@ -59,6 +59,11 @@ public sealed partial class Shell
                 NextSteps.Text=$"Save just the code as {file} in an empty folder. {commandLine}. Expect [A] Ferry at noon.";
             }
             catch (IOException) { RouteStatus.Text="Example missing. Rebuild Explorer from the trusted checkout."; }
+            return;
+        }
+        if (goal=="search" && runtime!="Built-in rules")
+        {
+            RouteStatus.Text="Search uses deterministic matching only. Choose Built-in rules to preview this starter.";
             return;
         }
         if (runtime == "ONNX Runtime" || (framework != "winui" && goal == "ocr") ||
@@ -104,10 +109,11 @@ public sealed partial class Shell
             (_,"vision") => "Switch to Back door and check for a red label.",
             (_,"ocr") => "Switch to Back door and expect EXIT. This uses fixed masks, not general OCR.",
             (_,"chat") => "Ask about returns and check for the blue box.",
-            _ => "Search for printing returns and expect two notices. Search for potato and expect no match."
+            _ => "Search for printing and expect the printing notice. Search for printing returns and expect no match."
         };
+        if (goal=="search") integration=$"Adapt the matching rules in {source}. Keep only notices containing all query terms. Return the original text, not a generated answer.";
         var live = runtime == "Ollama";
-        var launch = live ? """
+        var launch = goal=="search" ? "Run the generated run.ps1 with built-in rules. Search is deterministic and has no model route." : live ? """
             Optional after offline tests: independently verify a local-only, non-forwarding service on 127.0.0.1:11434 and an installed model (image-capable for vision or OCR). Review logging. Use synthetic data only. In a fresh shell:
 
             ```powershell
@@ -120,12 +126,12 @@ public sealed partial class Shell
         RouteStatus.Text = live ? "Test offline first. For Ollama, verify a local-only service and installed model. Explorer won't contact it." : "Offline rules. No service or model needed.";
         try
         {
-            Guide.Text = $"""
+            var guide = $"""
                 # {framework} / {goal} / {runtime}
 
                 To build and test: {requirements}
 
-                From a trusted checkout in PowerShell 7, choose a new private local folder outside the checkout with an existing writable parent. Run one line at a time. Review the preview before --apply. Stop on errors.
+                From a trusted checkout in PowerShell 7.4+, choose a new private local folder outside the checkout with an existing writable parent. Run one line at a time. Review the preview before --apply. Stop on errors.
 
                 ```powershell
                 $app = Read-Host 'New absolute folder path'
@@ -145,9 +151,11 @@ public sealed partial class Shell
 
                 {launch}
 
-                ## Starter excerpts (build-time snapshot; generate the complete project with the CLI)
-
-                """ + Excerpt(source) + Excerpt("test.ps1") + (test.Length==0 ? "" : Excerpt(test));
+                """;
+            // Shared framework sources also contain model paths for other tasks.
+            if (goal!="search") guide += "\n## Starter excerpts (build-time snapshot; generate the complete project with the CLI)\n"
+                + Excerpt(source) + Excerpt("test.ps1") + (test.Length==0 ? "" : Excerpt(test));
+            Guide.Text=guide;
             CopyGuide.IsEnabled = SaveGuide.IsEnabled = true;
             NextSteps.Text=$"To build and test: {requirements}\nReview the dry run, then use the full guide to choose a private folder and validate the starter.";
             PreviewCommand.Text=preview;

@@ -4,11 +4,15 @@
     <NavigationView x:Name="Nav" PaneTitle="Explorer" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
         OpenPaneLength="222" ExpandedModeThresholdWidth="900" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <NavigationView.Resources>
+            <DataTemplate x:Key="CodeHeader">
+                <TextBlock Text="{Binding}" FontFamily="{ThemeResource ContentControlThemeFontFamily}" TextWrapping="Wrap"/>
+            </DataTemplate>
             <Style TargetType="TextBlock" x:Key="Note">
                 <Setter Property="TextWrapping" Value="Wrap"/>
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             </Style>
             <Style TargetType="TextBlock" x:Key="Section" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
                 <Setter Property="Margin" Value="0,14,0,0"/>
                 <Setter Property="TextWrapping" Value="Wrap"/>
             </Style>
@@ -31,12 +35,12 @@
             <ScrollViewer x:Name="Scroll" HorizontalContentAlignment="Stretch">
                 <Grid x:Name="PageFrame" MaxWidth="850">
                 <StackPanel Padding="36,30,36,32" Spacing="16">
-                    <TextBlock x:Name="Heading" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Heading" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
                     <Grid x:Name="Pages">
                         <StackPanel Spacing="10">
                             <Grid Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="22" ColumnDefinitions="*,Auto">
                                 <StackPanel Spacing="10" VerticalAlignment="Center">
-                                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Start with a field note" TextWrapping="Wrap"/>
+                                    <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" Text="Start with a field note" TextWrapping="Wrap"/>
                                     <TextBlock TextWrapping="Wrap" Text="Find the next departure in a sample log. Compare keyword search with a local model and check the original line."/>
                                     <Button x:Name="OpenSample" Content="Explore the log" Style="{ThemeResource AccentButtonStyle}" Margin="0,6,0,0"/>
                                 </StackPanel>
@@ -158,12 +162,17 @@
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>
+                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>
                             <TextBlock TextWrapping="Wrap" Text="No account, cloud inference or automatic model checks. Model buttons start a separate process for that request only. Text travels through local pipes, not command arguments."/>
                             <TextBlock TextWrapping="Wrap" Text="Closing clears session memory. Only Save report writes activity and timings. Save guide writes starter instructions and code, never session inputs. Clearing the session won’t delete exports. Worker assets in .local may remain after a crash."/>
                             <ToggleSwitch x:Name="Manual" Header="Manual tools only"/>
                             <TextBlock Style="{StaticResource Note}" Text="Disable all model buttons for this session. You can still extract a sentence, search text and inspect pixels."/>
-                            <Button x:Name="ClearAll" Content="Clear all session data"/>
+                            <Button x:Name="ClearAll" Content="Clear all session data…"/>
+                            <StackPanel x:Name="SessionClearPrompt" Spacing="8" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap" Text="Clear messages, drafts, sources, paths, results and activity on all pages? This cannot be undone. Files, clipboard and manual mode stay unchanged."/>
+                                <Button x:Name="KeepSession" Content="Keep session"/>
+                                <Button x:Name="ConfirmSession" Content="Clear all session data"/>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Spacing="10">
                             <TextBlock Style="{StaticResource Note}" Text="Choose an example to adapt. Explorer never runs the commands."/>
@@ -181,10 +190,10 @@
                             <TextBlock x:Name="RouteStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock x:Name="NextSteps" TextWrapping="Wrap"/>
                             <StackPanel x:Name="CommandPanel" Spacing="8" Visibility="Collapsed">
-                                <TextBox x:Name="PreviewCommand" Header="Preview only · PowerShell 7 at the trusted checkout root" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap"/>
+                                <TextBox x:Name="PreviewCommand" Header="Preview only · PowerShell 7.4+ at the trusted checkout root" HeaderTemplate="{StaticResource CodeHeader}" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap"/>
                                 <Button x:Name="CopyCommand" Content="Copy preview command" AutomationProperties.HelpText="Copy just this one line. It previews the starter without creating files."/>
                             </StackPanel>
-                            <TextBox x:Name="Guide" Header="Markdown preview" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                            <TextBox x:Name="Guide" Header="Markdown preview" HeaderTemplate="{StaticResource CodeHeader}" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                             <Button x:Name="CopyGuide" Content="Copy guide" AutomationProperties.HelpText="Copy the full Markdown preview to the clipboard."/>
                             <TextBox x:Name="GuidePath" Header="New guide in a private, unsynced folder (.md)" PlaceholderText="C:\work\starter.md"/>
                             <Button x:Name="SaveGuide" Content="Save guide" Style="{ThemeResource AccentButtonStyle}"/>
@@ -224,7 +233,7 @@
                 </StackPanel>
                 </Grid>
             </ScrollViewer>
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="20,12,28,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <StackPanel Spacing="6" VerticalAlignment="Center">
                     <TextBlock x:Name="CleanupWarning" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" TextWrapping="Wrap" FontWeight="SemiBold"
                         Text="Temporary worker files may remain. Close Explorer before inspecting .local/run-* folders in this example. Do not delete active folders."/>
@@ -232,7 +241,6 @@
                     <ProgressBar x:Name="Progress" Visibility="Collapsed"/>
                 </StackPanel>
                 <Button Grid.Column="1" x:Name="Cancel" Content="Cancel" AccessKey="X" Visibility="Collapsed"/>
-                <Button Grid.Column="2" x:Name="StopAndClear" Content="Clear session" Visibility="Collapsed"/>
             </Grid>
         </Grid>
     </NavigationView>

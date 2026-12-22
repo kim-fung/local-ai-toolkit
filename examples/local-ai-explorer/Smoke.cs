@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -29,6 +31,7 @@ public sealed partial class Shell
         try
         {
             Check(history.Count==0 && !Manual.IsOn);
+            Check(AutomationProperties.GetHeadingLevel(Heading)==AutomationHeadingLevel.Level1);
             await Capture(stage);
             stage="empty guide destination";
             Export(GuidePath,Guide.Text,Status);
@@ -142,7 +145,11 @@ public sealed partial class Shell
                 Go(index);
                 await Capture(page+"-narrow");
             }
+            await Click(ClearAll);
+            Check(HasFocus(KeepSession));
+            await Capture("session-confirm-narrow");
             Go(2);
+            Check(SessionClearPrompt.Visibility==Visibility.Collapsed);
             await CheckKnowledgeBounds("reenter narrow",false);
             AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
             await CheckKnowledgeBounds("resize wide",true);
@@ -234,8 +241,9 @@ public sealed partial class Shell
             Go(3);
             stage="pixels";
             var clock=Pixels.Text;
+            Check(AutomationProperties.GetName(Preview).Contains("3:00"));
             Choice.SelectedIndex=1;
-            Check(Pixels.Text!=clock);
+            Check(Pixels.Text!=clock && AutomationProperties.GetName(Preview).Contains("STOP sign"));
             if (local)
             {
                 stage="MobileNet";
@@ -341,6 +349,20 @@ public sealed partial class Shell
             Capability.SelectedIndex=2;
             await Click(CopyCommand);
             Check(writes==9 && copied=="./winai new search --framework dotnet");
+            stage="rules-only search starters";
+            foreach (int framework in new[]{0,2,1})
+            {
+                Framework.SelectedIndex=framework;
+                Check(Guide.Text.Contains("PowerShell 7.4+") && Guide.Text.Contains("deterministic") && !Guide.Text.Contains("-RunLocal"));
+                foreach (int runtime in new[]{1,2})
+                {
+                    RuntimeChoice.SelectedIndex=runtime;
+                    CopyPreview(); CopyPreview(commandOnly:true);
+                    Check(RouteStatus.Text.Contains("Built-in rules") && Guide.Text=="" && PreviewCommand.Text=="" && writes==9);
+                    Check(!CopyCommand.IsEnabled && !CopyGuide.IsEnabled && !SaveGuide.IsEnabled);
+                }
+                RuntimeChoice.SelectedIndex=0;
+            }
             for (int index=3; index<=5; index++)
             {
                 Framework.SelectedIndex=index;
@@ -375,7 +397,21 @@ public sealed partial class Shell
             await Run("Blocked test",true,_=>throw new InvalidOperationException());
             Check(history.Count==before);
             await Capture("settings");
-            ClearSession();
+            stage="session keep and reentry";
+            var savedReport=Report();
+            Check(ClearAll.Focus(FocusState.Keyboard));
+            await Click(ClearAll);
+            Check(HasFocus(KeepSession) && before>0 && Report()==savedReport);
+            await Capture("session-confirm");
+            await Click(KeepSession);
+            Check(HasFocus(ClearAll) && Report()==savedReport && sources.Count==2);
+            await Click(ClearAll);
+            Go(0); Go(6);
+            await Click(ConfirmSession);
+            Check(SessionClearPrompt.Visibility==Visibility.Collapsed && Report()==savedReport && sources.Count==2);
+            await Click(ClearAll);
+            await Click(ConfirmSession);
+            Check(HasFocus(ClearAll) && Manual.IsOn && AutomationProperties.GetName(Preview).Contains("3:00"));
             Check(LabPrompt.Text=="" && sizes.Count==0 && PlanText.Text=="");
             Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
@@ -638,17 +674,25 @@ public sealed partial class Shell
             delayed.SetResult(()=>stale=true);
             await work;
             Go(1);
-            stage="clear during draft";
+            stage="cancel then clear draft in settings";
+            Prompt.Text="Private synthetic draft";
             delayed = new TaskCompletionSource<Action>();
             work = Run("Clear test",false,_=>delayed.Task);
             ShowPreview(old,"Obsolete");
             Check(PartialReply.Text=="");
             var current=active!.Token;
             ShowPreview(current,"New draft");
-            ClearSession();
+            Check(HasFocus(Cancel));
+            await Click(Cancel);
+            Check(current.IsCancellationRequested && PartialReply.Text=="" && !Scroll.IsEnabled);
             ShowPreview(current,"Late draft");
             delayed.SetResult(()=>stale=true);
             await work;
+            Check(Status.Text.Contains("Alt+S") && history[0].Outcome=="Cancelled" && Prompt.Text=="Private synthetic draft");
+            Go(6);
+            await Click(ClearAll);
+            Check(HasFocus(KeepSession) && Prompt.Text=="Private synthetic draft");
+            await Click(ConfirmSession);
             Check(!stale && history.Count==0 && PartialReply.Text=="" && Prompt.Text=="" && chat.Count==0);
         }
     }

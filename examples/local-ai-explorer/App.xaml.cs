@@ -107,7 +107,6 @@ public sealed partial class Shell : Window
         Classify.Click += async (_,_) => await Analyze(false);
         Describe.Click += async (_,_) => await Analyze(true);
         Cancel.Click += (_,_) => Stop();
-        StopAndClear.Click += (_,_) => ClearSession();
         VerifyFiles.Click += async (_,_) => await CheckModels();
         BindClear(ClearRuns,ClearPrompt,KeepRuns,ConfirmClear,ClearActivity,ManualRoute);
         OperationFilter.SelectionChanged += (_,_) => ShowAttempts();
@@ -124,7 +123,7 @@ public sealed partial class Shell : Window
         CopyGuide.Click += (_,_) => CopyPreview();
         SaveGuide.Click += (_,_) => Export(GuidePath,Guide.Text,Status);
         SaveReport.Click += (_,_) => Export(ReportPath,Report(),Status);
-        ClearAll.Click += (_,_) => ClearSession();
+        BindClear(ClearAll,SessionClearPrompt,KeepSession,ConfirmSession,ClearSession,ClearAll);
         Manual.Toggled += (_,_) => {
             EnableModels();
             ReviewModel();
@@ -277,7 +276,7 @@ public sealed partial class Shell : Window
     void SetBusy(bool running)
     {
         Scroll.IsEnabled = !running;
-        StopAndClear.Visibility = Cancel.Visibility = Progress.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        Cancel.Visibility = Progress.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = running;
         if (running) Cancel.Focus(FocusState.Programmatic);
     }
@@ -338,7 +337,7 @@ public sealed partial class Shell : Window
                 HidePreview();
                 if (!discardActivity)
                 {
-                    if (result=="Cancelled") Status.Text = $"{name} cancelled. You can retry.";
+                    if (result=="Cancelled") Status.Text = $"{name} cancelled. Retry or clear session data in Privacy & settings (Alt+S).";
                     if (name==Inventory)
                     {
                         inventoryFailed=result!="Completed";
@@ -516,7 +515,7 @@ public sealed partial class Shell : Window
         using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(bgra);
         bitmap.Invalidate();
         Preview.Source = bitmap;
-        AutomationProperties.SetName(Preview,clock ? "Black and white clock showing three o’clock" : "Red stop sign against a blue sky");
+        AutomationProperties.SetName(Preview,clock ? "Drawing of a black and white wall clock showing 3:00" : "Drawing of a red octagonal STOP sign against a blue sky");
         Pixels.Text = $"Pixel check   ·   {red/(224.0*224):P1} predominantly red   ·   {pixelMs:N2} ms without a model";
     }
 
