@@ -1,9 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <AssemblyName>lait</AssemblyName>
+    <Product>Local AI Toolkit</Product>
+    <Version>1.0.0-beta.1</Version>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RestoreConfigFile>$(MSBuildProjectDirectory)/NuGet.Config</RestoreConfigFile>
   </PropertyGroup>
+  <!-- Both Windows apphosts load lait.dll. -->
+  <Target Name="CopyLegacyLauncher" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(OS)' == 'Windows_NT' and '$(UseAppHost)' == 'true'">
+    <Copy SourceFiles="$(TargetDir)lait.exe" DestinationFiles="$(TargetDir)winai.exe">
+      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
 </Project>

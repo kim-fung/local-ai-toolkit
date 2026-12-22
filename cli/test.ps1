@@ -1,8 +1,8 @@
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 $bin = "$PSScriptRoot/bin/Release/net11.0"
-$exe = "$bin/winai.exe"
-$scriptPath = (Resolve-Path "$PSScriptRoot/../winai.ps1").Path
+$launchers = 'lait.exe','winai.exe'
+$scriptPath = "$PSScriptRoot/../lait.ps1"
 $pwsh = "$env:ProgramFiles/PowerShell/7/pwsh.exe"
 $work = Join-Path "$PSScriptRoot/obj" "comparison $([guid]::NewGuid())"
 
@@ -31,21 +31,57 @@ function Compare-Command([string[]]$Tokens, [int]$Code, [bool]$Creates = $false)
         $content = Get-Content -LiteralPath $report -Raw
         Remove-Item -LiteralPath $report
     }
-    $actual = Invoke-Child $exe $Tokens
-    if ($expected.Code -ne $Code -or $actual.Code -ne $Code -or
-        $expected.Out -cne $actual.Out -or $expected.Err -cne $actual.Err -or
-        (Test-Path -LiteralPath $report) -ne $Creates) {
-        throw "Mismatch: $Tokens; script=$expected; launcher=$actual"
+    if ($Tokens[0] -ceq '--version' -and $expected.Out.TrimEnd("`r","`n") -cne 'lait 1.0.0-beta.1') {
+        throw "Unexpected version: $expected"
     }
-    if ($Creates -and (Get-Content -LiteralPath $report -Raw) -cne $content) { throw 'Report mismatch' }
+    foreach ($name in $launchers) {
+        $actual = Invoke-Child "$bin/$name" $Tokens
+        if ($expected.Code -ne $Code -or $actual.Code -ne $Code -or
+            $expected.Out -cne $actual.Out -or $expected.Err -cne $actual.Err -or
+            (Test-Path -LiteralPath $report) -ne $Creates) {
+            throw "Mismatch: $Tokens; script=$expected; $name=$actual"
+        }
+        if ($Creates) {
+            if ((Get-Content -LiteralPath $report -Raw) -cne $content) { throw "$name report mismatch" }
+            Remove-Item -LiteralPath $report
+        }
+    }
     "PASS $Code : $Tokens"
+}
+
+function Test-Launcher([string]$name) {
+    $exe = "$bin/$name"
+    $completion = Invoke-Child $exe @('completion','powershell')
+    if ($completion.Code -or $completion.Err -or $completion.Out -cnotmatch '^Register-ArgumentCompleter -Native -CommandName lait,lait\.exe,winai,winai\.exe -ScriptBlock') {
+        throw 'Expected PowerShell completion source only'
+    }
+    $null = [scriptblock]::Create($completion.Out)
+    "PASS $name completion source parses without registration"
+
+    $fixture = "$work/fixture-$name"
+    $copy = "$fixture/cli/bin/Release/net11.0"
+    $null = New-Item -ItemType Directory -Path $copy -Force
+    Copy-Item "$bin/lait.*","$bin/winai.exe" -Destination $copy
+    Set-Content -LiteralPath "$fixture/winai.ps1" -Value 'exit 93'
+    $missing = Invoke-Child "$copy/$name" @('help')
+    if ($missing.Code -ne 1 -or $missing.Err -cnotmatch '^lait: expected lait\.ps1') { throw 'Missing checkout not rejected' }
+    "PASS $name missing canonical script fails closed"
+    Set-Content -LiteralPath "$fixture/lait.ps1" -Value 'ConvertTo-Json -InputObject $args -Compress; exit 37'
+    $literal = @('two words','a"b','end slash \','','$(exit 92); & |','--run-local','-Apply','--inspect-project')
+    $probe = Invoke-Child "$copy/$name" $literal
+    if ($probe.Code -ne 37 -or $probe.Err -or $probe.Out.Trim() -cne (ConvertTo-Json -InputObject $literal -Compress)) {
+        throw "Literal argument/exit failure: $probe"
+    }
+    "PASS $name literal argv and exit 37"
 }
 
 $null = New-Item -ItemType Directory -Path $work
 try {
-    # A launcher searching cwd for either entry point must fail this comparison.
-    Set-Content -LiteralPath "$work/winai.ps1" -Value 'exit 91'
+    Set-Content -LiteralPath "$work/lait.ps1","$work/winai.ps1" -Value 'exit 91'
     Set-Content -LiteralPath "$work/pwsh.exe" -Value 'not executable'
+    if ((Get-FileHash "$bin/lait.exe").Hash -ne (Get-FileHash "$bin/winai.exe").Hash) { throw 'Apphosts differ' }
+    foreach ($name in $launchers) { Test-Launcher $name }
+    $scriptPath = (Resolve-Path $scriptPath).Path
     Compare-Command @() 0
     Compare-Command @('--version') 0
     Compare-Command @('models','--help') 0
@@ -60,25 +96,4 @@ try {
     Compare-Command ($preview + '--apply=true') 2
     Compare-Command ($preview + '--apply' + '-Apply') 2
     Compare-Command ($preview + '--apply') 0 $true
-
-    $completion = Invoke-Child $exe @('completion','powershell')
-    if ($completion.Code -or $completion.Err -or $completion.Out -notmatch '^Register-ArgumentCompleter') {
-        throw 'Expected PowerShell completion source only'
-    }
-    $null = [scriptblock]::Create($completion.Out)
-    'PASS completion source parses without registration'
-
-    $copy = "$work/fixture/cli/bin/Release/net11.0"
-    $null = New-Item -ItemType Directory -Path $copy -Force
-    Copy-Item "$bin/winai.*" -Destination $copy
-    $missing = Invoke-Child "$copy/winai.exe" @('help')
-    if ($missing.Code -ne 1 -or $missing.Err -notmatch 'winai.ps1') { throw 'Missing checkout not rejected' }
-    'PASS missing checkout fails closed'
-    Set-Content -LiteralPath "$work/fixture/winai.ps1" -Value 'ConvertTo-Json -InputObject $args -Compress; exit 37'
-    $literal = @('two words','a"b','end slash \','','$(exit 92); & |','--run-local','-Apply','--inspect-project')
-    $probe = Invoke-Child "$copy/winai.exe" $literal
-    if ($probe.Code -ne 37 -or $probe.Err -or $probe.Out.Trim() -cne (ConvertTo-Json -InputObject $literal -Compress)) {
-        throw "Literal argument/exit failure: $probe"
-    }
-    'PASS literal argv and exit 37'
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }

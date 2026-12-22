@@ -4,7 +4,7 @@ using System.Diagnostics;
 if (args is ["completion", "powershell"])
 {
     Console.WriteLine("""
-        Register-ArgumentCompleter -Native -CommandName winai,winai.exe -ScriptBlock {
+        Register-ArgumentCompleter -Native -CommandName lait,lait.exe,winai,winai.exe -ScriptBlock {
             param($wordToComplete, $commandAst, $cursorPosition)
             $elements = $commandAst.CommandElements
             if ($elements.Count -gt 2 -or ($elements.Count -eq 2 -and !$wordToComplete)) { return }
@@ -17,9 +17,10 @@ if (args is ["completion", "powershell"])
 
 // Only trust the checkout containing cli/bin/<configuration>/net11.0, never the caller's cwd.
 var cli = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Parent;
-if (cli?.Name != "cli" || cli.Parent is null || !File.Exists(Path.Combine(cli.Parent.FullName, "winai.ps1")))
+var script = cli?.Name == "cli" && cli.Parent is not null ? Path.Combine(cli.Parent.FullName, "lait.ps1") : null;
+if (!File.Exists(script))
 {
-    Console.Error.WriteLine("winai: expected winai.ps1 in the checkout above cli/bin/<configuration>/net11.0.");
+    Console.Error.WriteLine("lait: expected lait.ps1 in the checkout above cli/bin/<configuration>/net11.0.");
     return 1;
 }
 
@@ -27,14 +28,14 @@ var pwsh = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Prog
     "PowerShell", "7", "pwsh.exe");
 if (!Path.IsPathFullyQualified(pwsh) || !File.Exists(pwsh))
 {
-    Console.Error.WriteLine("winai: PowerShell 7 not found under Program Files. Use winai.ps1 directly.");
+    Console.Error.WriteLine("lait: PowerShell 7 not found under Program Files. Use lait.ps1 directly.");
     return 1;
 }
 
 var start = new ProcessStartInfo(pwsh)
 {
     UseShellExecute = false,
-    ArgumentList = { "-NoProfile", "-File", Path.Combine(cli.Parent.FullName, "winai.ps1") }
+    ArgumentList = { "-NoProfile", "-File", script }
 };
 foreach (var token in args) start.ArgumentList.Add(token);
 
@@ -46,6 +47,6 @@ try
 }
 catch (Exception error) when (error is Win32Exception or InvalidOperationException)
 {
-    Console.Error.WriteLine("winai: could not start or wait for PowerShell 7.");
+    Console.Error.WriteLine("lait: could not start or wait for PowerShell 7.");
     return 1;
 }
