@@ -1,5 +1,7 @@
 # Artifact doctor
 
+**Experiment.** See [all examples](../README.md).
+
 Check the [pretrained examples](../pretrained/) before loading a model. Run from the repository root in PowerShell 7. The default test uses in-memory fixtures. Real checks require Windows and explicit opt-in; they read only the selected pinned files in `$env:TEMP/local-ai-toolkit/models`. No downloads, runtime session, inference, temporary copies or input data.
 
 ```powershell

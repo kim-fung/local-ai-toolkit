@@ -1,5 +1,7 @@
 # Performance lab (0.5 preview)
 
+**Experiment.** See [all examples](../README.md).
+
 Compare two serial streaming routes from a completed, authorized experiment. PowerShell 7 only. The lab reads measurements offline. It never launches a model, inspects a device, or establishes which processor executed the work.
 
 ## Try the synthetic example

@@ -1,5 +1,7 @@
 # Local chat: classify a synthetic support ticket
 
+**Experiment.** See [all examples](../README.md).
+
 Run from the repository root in PowerShell with a current Node.js installation:
 
 ```powershell

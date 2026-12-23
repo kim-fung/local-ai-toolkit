@@ -1,5 +1,7 @@
 # Switch a MiniLM export and its index together
 
+**Experiment.** See [all examples](../README.md).
+
 From the repository root, use `-Preview` for guidance without inspecting models or stores. The default action, Status, **reads local state** but writes nothing and needs no SDK or inference runtime. For an active pair it checks the pointer, pins, snapshot digests, index header, current catalog binding and paired manifest. Staged names are inventory. The portable controls exercise consent checks and synthetic bindings without a store.
 
 ```powershell

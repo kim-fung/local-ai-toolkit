@@ -1,5 +1,7 @@
 # Knowledge assistant · WinUI 3
 
+**Featured example.** See [all examples](../README.md).
+
 Windows x64 checkout example. Use PowerShell 7 in this directory. Requires the existing [reviewed WinUI feed](../winui-local-ai/README.md), x64 SDK 11.0.101 and its runtime. Build verifies the same eight archives and locked graph with the sibling local feed as the sole source. No acquisition or registration step.
 
 ```powershell

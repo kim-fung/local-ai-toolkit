@@ -1,5 +1,7 @@
 # Run pretrained ONNX models locally on Windows
 
+**Experiment.** See [all examples](../README.md).
+
 Classify drawings with MobileNetV2 or rank synthetic help articles with MiniLM. Both paths use the ONNX Runtime distributed with Windows ML. The model pack is separate from this checkout. The default examples use generated drawings and fictional notices. They never scan your documents or start a model service.
 
 ## 1. Check prerequisites

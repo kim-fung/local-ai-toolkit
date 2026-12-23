@@ -1,5 +1,7 @@
 # Offline document search (.NET 11)
 
+**Featured example.** See [all examples](../README.md).
+
 Compare search methods on fictional campus notices, then try updating an index across processes. Only generated inputs and numbered queries are accepted. Keep personal data out of this example.
 
 ## Run from the repository root

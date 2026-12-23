@@ -1,5 +1,7 @@
 # Offline Windows ML: train a region classifier, check orders and classify swatches
 
+**Experiment.** See [all examples](../README.md).
+
 Developer-only, independent local testing. From the repo root in x64 PowerShell 7 on Windows:
 
 ```powershell

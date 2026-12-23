@@ -1,5 +1,7 @@
 # Local image organizer
 
+**Experiment.** See [all examples](../README.md).
+
 Use PowerShell 7.5+ on Windows x64. Pick a **private, dedicated library directory** and a separate folder of trusted local PNG/JPEG images. Use fixed local drives outside the checkout, without links or cloud sync. The library stores absolute paths, SHA-256 IDs, human notes, tags and classifier guesses in plain text (`images.json`), not copies of the images. Protect the library and terminal history accordingly.
 
 ```powershell

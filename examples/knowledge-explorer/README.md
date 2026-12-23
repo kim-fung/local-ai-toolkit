@@ -1,5 +1,7 @@
 # Knowledge explorer
 
+**Experiment.** See [all examples](../README.md).
+
 Windows desktop example for checking search results against their sources. Use a trusted checkout, local fixed storage and synthetic text. No model is required for the default search. From the repository root in PowerShell, with the .NET 11 SDK and Windows Desktop targeting pack already installed:
 
 ```powershell

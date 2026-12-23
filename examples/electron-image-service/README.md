@@ -1,5 +1,7 @@
 # Local image captions: Electron service boundary
 
+**Experiment.** See [all examples](../README.md).
+
 ## Run a suggestion review without Electron
 
 From this folder, with Node and no install:

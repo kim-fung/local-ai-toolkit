@@ -1,5 +1,7 @@
 # Recognize text, describe a photo or draft text with Windows AI
 
+**Experiment.** See [all examples](../README.md).
+
 Use [Recognition.cs](Recognition.cs) to transcribe printed lines on a qualified Copilot+ PC. Call `await Recognition.ReadAsync(gates, bitmap, token)` for a selected image. The adapter uses `TextRecognizer`, not the caption generator. It returns detected lines in provider order separated by LF, without layout or confidence information. Compare the draft against the original, especially digits and small print. Never feed it into another model automatically. See the [device qualification matrix and evidence](../../docs/windows-api-qualification.md).
 
 Use [Caption.cs](Caption.cs) in an existing packaged C# desktop app when someone wants a short, editable description of an ordinary photo. A generated caption can invent details. Require review before use. Keep manual authoring available, especially for sensitive imagery. Avoid medical, legal or financial decisions. For exact transcription see [desktop OCR](../desktop-ocr/).

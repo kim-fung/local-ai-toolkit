@@ -1,5 +1,7 @@
 # Private notes
 
+**Experiment.** See [all examples](../README.md).
+
 Sort two short sets of meeting notes into decisions and unresolved questions, then check each suggestion against the original line. No sign-in, service, download or app history. Use a private terminal: input and output are visible in scrollback and may be recorded by transcripts, redirection or OS tools. This is not secure erasure. Enter notes **at the prompts**, not on the shell command line.
 
 From this directory in PowerShell 7.2+:

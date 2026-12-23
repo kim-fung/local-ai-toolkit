@@ -1,5 +1,7 @@
 # Read printed text from an open desktop image
 
+**Experiment.** See [all examples](../README.md).
+
 Use this source example to add **Read text** to an existing WPF window. It returns plain text for review, not receipt fields, confidence scores or a verified transcription. If text is already selectable, use normal Copy instead.
 
 ## Connect the application

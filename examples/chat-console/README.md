@@ -1,5 +1,7 @@
 # Streaming terminal chat
 
+**Experiment.** See [all examples](../README.md).
+
 Use a current Node.js release (22 or newer) from the repository root. No packages, credentials, setup scripts or model downloads are required by the client. Test without an AI service first:
 
 ```sh

@@ -1,5 +1,7 @@
 # Caption two generated images offline
 
+**Experiment.** See [all examples](../README.md).
+
 This Windows x64 example draws a clock and a stop sign in memory. It accepts no image paths. Only the acquisition command requests remote files; inference never fetches missing assets. From the repository root:
 
 ```powershell

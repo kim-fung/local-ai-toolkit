@@ -1,5 +1,7 @@
 # Local AI Image Studio
 
+**Experiment.** See [all examples](../README.md).
+
 Review a local batch in a native WinUI 3 window. Model suggestions are optional. Nothing in the classifier or caption worker can approve a description.
 
 ## Run from the repository root

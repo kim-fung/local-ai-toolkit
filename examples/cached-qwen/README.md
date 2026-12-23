@@ -1,5 +1,7 @@
 # Cached Qwen: direct runtime trial
 
+**Experiment.** See [all examples](../README.md).
+
 Development experiment, scoped to three [locally observed cache revisions](pins.psd1). No model download, Foundry CLI or daemon, service startup, account access, device trace, provisioning or configuration change. Use only trusted, permitted local assets. The pins detect drift against observed files and do not establish upstream authenticity or redistribution rights. Only a read-only cache inspection followed by temporary private staging is supported. A different revision blocks that run. No model files are checked in.
 
 ## Criteria fixed before generation
