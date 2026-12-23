@@ -492,6 +492,32 @@ public sealed partial class Shell
         ClearSession();
     }
 
+    // Opt-in: both real vision models with a picture file from this PC.
+    async Task CheckRealPicture(Action<string> at,string file)
+    {
+        at("real picture");
+        Go(3);
+        var realPick = pickPicture;
+        try
+        {
+            pickPicture = () => Task.FromResult<string?>(file);
+            await UsePicture(false);
+            Require(Choice.SelectedIndex==2,$"picture: {Status.Text}");
+            var results = new List<string>();
+            foreach (var caption in new[]{false,true})
+            {
+                at(caption ? "real picture caption" : "real picture labels");
+                await Analyze(caption);
+                Require(history[0].Outcome=="Completed",$"picture: {Status.Text}");
+                results.Add(VisionResult.Text);
+            }
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"picture-real.txt"),string.Join("\n",results));
+            await Capture("picture-real");
+        }
+        finally { pickPicture = realPick; }
+        ClearSession();
+    }
+
     // Opt-in: the real worker with a model that is already saved. Never downloads.
     async Task CheckRealFoundry(Action<string> at,string folder,string model)
     {

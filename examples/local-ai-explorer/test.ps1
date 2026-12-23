@@ -1,18 +1,19 @@
 #Requires -Version 7.0
 # -App tests another copy of the app, such as an unzipped package.
-param([switch]$RunLocal, [string]$App, [string]$FoundryModel, [string]$FoundryCache)
+param([switch]$RunLocal, [string]$App, [string]$FoundryModel, [string]$FoundryCache, [string]$Picture)
 $ErrorActionPreference='Stop'
 $dir=if ($App) { (Resolve-Path -LiteralPath $App).Path } else { Join-Path $PSScriptRoot 'bin/Release/net11.0-windows10.0.26100.0' }
 $packaged=Test-Path -LiteralPath "$dir/packaged.txt"
-if ($packaged -and $RunLocal) { throw 'A packaged copy has no model scripts. Use -FoundryModel instead.' }
+if ($packaged -and ($RunLocal -or $Picture)) { throw 'A packaged copy has no model scripts. Use -FoundryModel instead.' }
 $arguments=@('--smoke')
 if ($RunLocal) { $arguments+='--local' }
 if ($FoundryModel) { $arguments+='--foundry-model',$FoundryModel }
 if ($FoundryCache) { $arguments+='--foundry-cache',"`"$((Resolve-Path -LiteralPath $FoundryCache).Path)`"" }
-foreach ($old in 'failure.txt','models-run.txt','foundry-real.txt') { Remove-Item -LiteralPath "$dir/$old" -ErrorAction Ignore }
+if ($Picture) { $arguments+='--picture',"`"$((Resolve-Path -LiteralPath $Picture).Path)`"" }
+foreach ($old in 'picture-real.txt','failure.txt','models-run.txt','foundry-real.txt') { Remove-Item -LiteralPath "$dir/$old" -ErrorAction Ignore }
 $start=[datetime]::UtcNow
 $process=Start-Process "$dir/Explorer.exe" -ArgumentList $arguments -PassThru
-$limit=120000 + $(if ($RunLocal) {480000}) + $(if ($FoundryModel) {900000})
+$limit=120000 + $(if ($RunLocal) {480000}) + $(if ($FoundryModel) {900000}) + $(if ($Picture) {180000})
 if (!$process.WaitForExit($limit)) {
     $process.Kill($true)
     throw 'Explorer smoke timed out'
@@ -39,6 +40,7 @@ if ($RunLocal) {
     $missing=@($models | Where-Object State -ne 'ran' | ForEach-Object Name | Sort-Object)
     if ('MobileNet' -notin $missing) { $pages+='classification' }
 }
+if ($Picture) { $pages+='picture-real' }
 if ($FoundryModel) { $pages+='foundry-real','storage-real' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"
@@ -55,4 +57,8 @@ if ($RunLocal) {
 if ($FoundryModel) {
     "PASS: real Foundry Local summary, chat, cancel and catalog lookup with $FoundryModel. Read the answers:"
     Get-Content -LiteralPath "$dir/foundry-real.txt"
+}
+if ($Picture) {
+    'PASS: MobileNet and ViT-GPT-2 ran on your picture. Read the answers:'
+    Get-Content -LiteralPath "$dir/picture-real.txt"
 }

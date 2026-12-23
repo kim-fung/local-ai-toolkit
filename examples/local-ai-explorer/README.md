@@ -140,7 +140,7 @@ pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -RunLocal
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -FoundryModel qwen3.5-2b-text-generic-cpu:1
 ```
 
-Add `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy.
+Add `-Picture C:\path\photo.jpg` to run both vision models on a picture of yours, `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy.
 
 [SmokePages.cs](SmokePages.cs) checks the four newer features with fakes: empty, busy, cancelled and failed states, cut-off answers, declined, changed and cancelled downloads, unreadable and oversized pictures, a hardware check that stops, and names, keyboard focus and fit at the narrow size. **No test downloads a model.**
 
@@ -151,7 +151,8 @@ Tested on 23 December 2026 on one Windows x64 virtual machine without a GPU or N
 | Summary, chat and cancel with `qwen3.5-2b-text-generic-cpu:1` | Finished in 11 to 18 s each. A 14-sentence note kept "do not water the ferns" but dropped "Never leave the back gate unlocked", which the sentence list showed |
 | License and size lookup | Worked online. Offline was only simulated |
 | Unzipped copy with its own .NET | Passed on the same PC, including the model above. **Not tried on a PC without .NET** |
-| Your own picture with MobileNet or ViT-GPT-2 | **Not tested.** Those files were missing. Picking and decoding worked |
+| All five pinned models on the built-in samples | Ran and passed |
+| Three pictures that come with Windows, with MobileNet and ViT-GPT-2 | Ran on all three. A lake view got `lakeside` and "a blue sky is seen over a beach". Two abstract pictures got poor labels, such as `Windsor tie` for folded blue shapes, and vague captions |
 | Downloading a model, a real GPU or NPU, the real clipboard | **Not tested** |
 
 The default also covers the original nine pages, storage and playground controls, supported and unsupported starter previews, synthetic guide/report exports and overwrite refusal, rejected and successful imports, multi-source and cross-boundary keyword matches, citations after render, deletion, no-match, manual extraction, pixel changes, cancellation, stale drafts, clearing and settings. It also runs a synthetic PowerShell worker that exits unsuccessfully without cleaning its fixture and tests a locked-file warning. These checks require PowerShell 7.4+ in its standard location but no models. The optional run also exercises MiniLM cancellation/retry, Qwen draft delivery, a bounded follow-up, classification, captioning and asset checks. [Smoke.cs](Smoke.cs) writes app-content-only PNGs beside `Explorer.exe` and a stage/type in `failure.txt` on failure. Check timestamps; captures are overwritten on later runs. These tests do not validate accessibility with assistive technology, high-contrast rendering, keyboard-only operation or model quality on personal data.

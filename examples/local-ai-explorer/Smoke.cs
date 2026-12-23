@@ -458,6 +458,7 @@ public sealed partial class Shell
             await CheckRecovery();
             await CheckPages(s=>stage=s);
             await RealFoundry();
+            if (Option("--picture") is { } picture) await CheckRealPicture(s=>stage=s,picture);
             stage="residual scratch warning";
             await CheckLockedScratch();
             Environment.ExitCode=0;
