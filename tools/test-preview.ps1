@@ -42,6 +42,7 @@ try {
         $prefix = if ($file -eq 'lait.ps1') { 'lait' } else { 'lait starter' }
         Write-Fixture $file "throw 'Must not run'`nif (`$args[0] -eq '--version') { '$prefix $version'; exit 0 }`n# '$prefix $version'"
     }
+    Write-Fixture 'cli/lait.csproj' "<Project><PropertyGroup><Version>$version</Version></PropertyGroup></Project>"
     $page = 'site/index.html'
     Write-Fixture $page @"
 <title>Local AI Toolkit</title><link href='data:,'><link href='guide.css'><script src="guide.js"></script>
@@ -63,6 +64,9 @@ try {
     foreach ($file in 'lait.ps1','tools/project-entry.ps1') {
         Expect-Rejection $file " $version';" " $other';" 'expected static'
     }
+    Expect-Rejection 'cli/lait.csproj' $version $other 'expected one Version'
+    Expect-Rejection 'cli/lait.csproj' "<Version>$version</Version>" '' 'expected one Version'
+    Expect-Rejection 'cli/lait.csproj' '</PropertyGroup>' "<Version>$version</Version></PropertyGroup>" 'expected one Version'
     Expect-Rejection 'models/catalog/catalog.json' $version.Split('-')[0] '1.2.3' 'numeric version'
     Expect-Rejection "$PluginRoot/.claude-plugin/plugin.json" $version $other 'Plugin mismatch'
     foreach ($invalid in '1.0.0','1.0.0-beta.0','1.0.0-beta.01','1.0.0-unknown.1') {

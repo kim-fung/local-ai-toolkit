@@ -33,6 +33,10 @@ function Check-Launcher($file, $prefix) {
 }
 Check-Launcher 'lait.ps1' 'lait'
 Check-Launcher 'tools/project-entry.ps1' 'lait starter'
+# Read the compiled launcher's version as data. Never evaluate the project.
+$project = [xml][IO.File]::ReadAllText("$root/cli/lait.csproj")
+$declared = @($project.SelectNodes('//Version'))
+if ($declared.Count -ne 1 -or $declared[0].InnerText -cne $version) { throw "cli/lait.csproj: expected one Version of $version" }
 
 $preview = '\b[0-9]+\.[0-9]+\.[0-9]+-(?:preview|beta)\.[0-9]+\b'
 foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/preview-checks.md','site/index.html','CHANGELOG.md') {

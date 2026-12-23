@@ -24,7 +24,7 @@ Paths are relative to the project. The **manager name** selects a folder, not an
 | `Windsurf` · [Windsurf Cascade](https://docs.windsurf.com/windsurf/cascade/skills) | `.windsurf/skills/` | Manual candidate | Confirm the workspace path and skill availability in Cascade. Do not substitute a workflow. |
 | `Gemini` · [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/` | Manual candidate | Confirm the workspace path, trust requirements and skill enablement. Stop if policy blocks the skill. |
 
-**Observed:** In the [0.14 lifecycle checks](host-lifecycle.md), Copilot CLI 1.0.114-0 and OpenCode 2.6.6 discovered temporary project copies. Both still listed a skill with a missing guide. No prompt was sent. **Untested:** the other seven surfaces and activation on every surface for this revision. No host was run for this matrix.
+**Observed:** In the [0.14 lifecycle checks](host-lifecycle.md), Copilot CLI 1.0.114-0 and OpenCode 2.6.6 discovered temporary project copies. Both still listed a skill with a missing guide. No prompt was sent. A later [Copilot CLI 1.0.126 trial](compatibility.md#can-my-agent-read-the-skill) did activate two skills from ordinary requests. **Untested:** the other seven surfaces, and activation on every surface except that one. No host was run for this matrix.
 
 ### Documentation coverage (2026-12-21)
 

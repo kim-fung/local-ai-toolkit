@@ -27,6 +27,18 @@ try {
 
 `-Query` belongs to the generated .NET search project's `run.ps1`, not `./lait run`. In all three frameworks, search returns original notices in source order or reports no match. It never sends a query to a model, even with `LAIT_MODEL` set. The launcher's `--run-local` permits execution, not inference. Requesting inference with `./run.ps1 -RunLocal` for search exits 2; .NET also prints the labeled built-in result.
 
+### Use a folder with spaces in its name
+
+Put the path in a variable so PowerShell passes it as one value. Creation adds only the last folder, so the parent must already exist.
+
+```powershell
+$app = 'C:\work\Reading Room\Search Desk'
+if (!(Test-Path -LiteralPath (Split-Path $app) -PathType Container)) { throw 'Choose an existing parent folder.' }
+./lait new search --framework dotnet --destination $app
+```
+
+Expect `Dry run: create dotnet search source in C:\work\Reading Room\Search Desk` and no new folder. If the check stops with `Choose an existing parent folder.`, create the parent with `New-Item -ItemType Directory 'C:\work\Reading Room'` or choose another, then preview again. Add `--apply` after reviewing the preview.
+
 ### Change a notice and check your copy
 
 Open **the generated** `$app\Program.cs`. In the `notes` array, change `Printing is on level two.` to `Printing is on level three.` and save. The generated runner refuses to use an old DLL after an edit. Start in the toolkit checkout with the same `$app`; the next block switches to the generated app for the build and queries, then switches back for validation.
@@ -41,7 +53,7 @@ try {
 ./lait validate --project $app  # Expected: Starter changed: Program.cs (exit 1)
 ```
 
-Keep your edit. Checkout validation checks for an unchanged starter, not a working customization. Use the generated project's reviewed scripts from now on. Update the `two` test case in its `test.ps1` to expect the new wording for `three` before running the full tests. Do not regenerate over the edited folder.
+Keep your edit. Checkout validation checks for an unchanged starter, not a working customization. Use the generated project's reviewed scripts from now on. Before running the full tests, replace the `'two'` line in its `test.ps1` with `'three' = '[B] Printing is on level three.'`. Do not regenerate over the edited folder.
 
 ## Generate Electron search
 
@@ -66,7 +78,7 @@ $app = 'C:\work\LibraryDesk'
 ./lait validate --project $app
 ```
 
-Read the generated README and scripts. The [WinUI template](../templates/winui/README.md) expects Windows x64, SDK 11.0.101, the matching .NET runtime and the eight reviewed NuGet archives listed in its `feed.csv`. A checkout with the [Office guide feed](../examples/winui-local-ai/README.md) already staged can use the following path. A new checkout has no such packages. Stop if prerequisites are missing.
+Read the generated README and scripts. The [WinUI template](../templates/winui/README.md) expects Windows x64, SDK 11.0.101, the matching .NET runtime and the eight reviewed NuGet archives listed in its `feed.csv`. A checkout with the [Office guide feed](../examples/winui-local-ai/README.md) already staged can use the following path. A new checkout has no such packages: [preview and fetch them](../examples/winui-local-ai/README.md#get-the-archives-from-nugetorg) first. Stop if prerequisites are missing.
 
 ```powershell
 $feed = (Resolve-Path -LiteralPath './examples/winui-local-ai/.local/feed').Path

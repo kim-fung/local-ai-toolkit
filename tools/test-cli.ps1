@@ -61,7 +61,7 @@ function Check-Setup {
         if ($goal -eq 'explorer' -and ($r.steps[0] -notmatch 'eight original signed archives.*feed\.csv' -or
             $r.steps[2] -notmatch '8/8.*SHA-256.*signatures')) { throw 'Missing Explorer feed guidance' }
         # Exclude only the explanatory lines; unexpected commands must fail too.
-        $actual=@($r.steps -cnotmatch '^(Review |Replace |Request |Require )')
+        $actual=@($r.steps -cnotmatch '^(Review |Replace |Stage |Require )')
         if ($actual.Count -ne $commands[$goal].Count) { throw "Wrong setup command count: $goal" }
         for ($i=0; $i -lt $actual.Count; $i++) {
             if ($actual[$i] -cne $commands[$goal][$i]) { throw "Wrong $goal command at index ${i}: $($actual[$i])" }

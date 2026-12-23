@@ -330,7 +330,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
         'explorer' {
             $prerequisites+='Writable fixed storage, Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0.'
             $steps=@(
-                'Request the eight original signed archives in examples/winui-local-ai/feed.csv from your package administrator. Review licenses and stage only those files directly in examples/winui-local-ai/.local/feed without overwriting.'
+                'Stage the eight original signed archives in examples/winui-local-ai/feed.csv directly in examples/winui-local-ai/.local/feed without overwriting. Preview them and their licenses with pwsh -NoProfile -File ./examples/winui-local-ai/get-feed.ps1, then add -Download, or request them from your package administrator.'
                 'pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/examples/winui-local-ai/.local/feed"'
                 'Require 8/8 size and SHA-256 matches before building. The build separately checks signatures.'
                 'pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1'

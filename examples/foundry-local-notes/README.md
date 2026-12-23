@@ -13,6 +13,16 @@ Batch output has two lines, starting with `garden:` and `orbit:` respectively. T
 One connected run on a Windows x64 virtual machine (AMD EPYC, no NPU, build 26300) with the cached `qwen2.5-0.5b-instruct-generic-cpu-4` v4 model, matching the [cached Qwen pins](../cached-qwen/pins.psd1), copied into the staging folder. The network was **not** blocked, so this is not the manual acceptance below and says nothing about disconnected operation or telemetry.
 
 Registration and every summary exited 0; each summary run took about 5 to 6 seconds. **The summaries failed the fact checks.** For `garden`, the model wrote that roses were rejected "as the delivery date was open", a reason the note does not give. For `orbit`, it treated June 8 as the postponement date, added technical concerns the note does not mention and dropped that June 8 is only proposed. `--both` repeated both errors. Treat this as proof the SDK path runs, not as usable output.
+
+### Larger models, same setup and prompt
+
+| Cached model | Result | Time per run |
+|---|---|---|
+| `qwen3-1.7b-generic-cpu-2` v2 | No summary: every run ended "Incomplete summary" (exit 4) | 16 to 19 s |
+| `qwen3.5-2b-text-generic-cpu-1` v1 | Both notes correct, alone and with `--both` (exit 0) | 12 to 14 s |
+
+The 2B model wrote "Mira chose tulips for April, and the team rejected roses, while the delivery date remains open." and "Mina postponed the satellite test, with June 8 proposed but not confirmed." That is two short notes on one machine, not a quality benchmark. The cause of the 1.7B failure was not investigated.
+
 ## Offline check (.NET 11, from repository root)
 
 ```powershell

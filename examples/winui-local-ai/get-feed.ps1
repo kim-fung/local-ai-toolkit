@@ -22,7 +22,7 @@ if (!$pending) { "All $($plan.Count) archives are present and match."; exit 0 }
 $total = [math]::Round(($pending | Measure-Object bytes -Sum).Sum / 1MB)
 "$(@($pending).Count) of $($plan.Count) archives missing ($total MB) from $(([uri]$Source).Host):"
 $pending | ForEach-Object { "  $($_.archive)  license: $($_.terms)" }
-if (!$Download) { 'Preview only. Review the licenses, then run again with -Download.'; exit 2 }
+if (!$Download) { 'Preview only. Review the licenses, then run again with -Download.'; exit 0 }
 $base = @((Invoke-RestMethod -Uri $Source).resources | Where-Object '@type' -eq 'PackageBaseAddress/3.0.0')[0].'@id'
 if ($base -notmatch '^https://') { throw 'Source has no HTTPS package address.' }
 $null = New-Item -ItemType Directory -Force -Path $Directory

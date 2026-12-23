@@ -27,6 +27,11 @@ function Test-ExtractedStarter([string]$Framework) {
     $null = Invoke-ExtractedCli @create --apply
     $validation = Invoke-ExtractedCli validate --project $app
     if (!$validation.StartsWith("Matched $Framework search starter inputs.")) { throw "Unexpected $Framework validation." }
+    $reported = @(pwsh -NoProfile -NonInteractive -File (Join-Path $app 'lait.ps1') --version)
+    $release = (Get-Content -LiteralPath "$snapshot/plugins/local-ai-toolkit/plugin.json" -Raw | ConvertFrom-Json).version
+    if ($LASTEXITCODE -or $reported.Count -ne 1 -or $reported[0] -cne "lait starter $release") {
+        throw "Extracted $Framework starter launcher reported an unexpected version."
+    }
     foreach ($name in 'LICENSE','NOTICE.md') {
         if ((Get-FileHash -LiteralPath "$app/$name").Hash -cne (Get-FileHash -LiteralPath "$snapshot/$name").Hash) {
             throw "Extracted $Framework starter notice mismatch."

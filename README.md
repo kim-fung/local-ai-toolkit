@@ -78,16 +78,22 @@ Three skills teach your coding agent how to build local AI on Windows.
 | [`local-ai-toolkit-verify`](plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/SKILL.md) | Diagnose poor quality, slow runs or CPU, GPU and NPU placement |
 | [`local-ai-toolkit-migrate`](plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/SKILL.md) | Switch model or provider, with a way back |
 
-Preview the install into your project, then apply the **Plan ID** it prints:
+Replace the path with your own project folder, which must already exist, and preview the install:
 
 ```powershell
 $project = 'C:\work\Reader'
 ./lait agents install --host-name Copilot --project $project
-./lait agents install --host-name Copilot --project $project --apply --expected-plan ID
+```
+
+Review the files it lists. To go ahead, paste the 64-character **Plan ID** from the preview when asked:
+
+```powershell
+$id = Read-Host 'Plan ID'
+./lait agents install --host-name Copilot --project $project --apply --expected-plan $id
 ./lait agents verify --host-name Copilot --project $project
 ```
 
-Add `--skill local-ai-toolkit-verify` or `--skill local-ai-toolkit-migrate` to all three commands to install the other skills.
+Add `--skill local-ai-toolkit-verify` or `--skill local-ai-toolkit-migrate` to all three `./lait` commands to install the other skills. Installing also creates a `.local-ai-toolkit/` history folder in your project; keep it out of source control.
 
 | Your agent | `--host-name` | Installs to |
 |---|---|---|
@@ -109,7 +115,7 @@ The main skill includes a guide for each part of [Microsoft Foundry on Windows](
 | Technology | Skill guide | Sample | Tested so far |
 |---|---|---|---|
 | **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [CPU inference](examples/windows-ml-smoke/README.md) | Real CPU runs. GPU and NPU not verified |
-| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Summarize notes](examples/foundry-local-notes/README.md) | Real CPU run. Small test model got facts wrong; offline use not verified |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Summarize notes](examples/foundry-local-notes/README.md) | Real CPU runs. A 2B model got both sample notes right, smaller ones failed; offline use not verified |
 | **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
 
 Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.
@@ -126,7 +132,7 @@ A native WinUI 3 workbench for seeing what local AI can do on your PC.
 The manual tools need no model. Model features need model files you supply, and run on the CPU.
 
 > [!IMPORTANT]
-> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
+> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses without downloading; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
 
 [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`.
 
@@ -146,6 +152,8 @@ The manual tools need no model. Model features need model files you supply, and 
 `./local-ai-toolkit` is the long form. See the [CLI reference](docs/cli.md) for every option.
 
 ## Extend an existing app
+
+Replace the path with your own project folder. It must exist and have a `.csproj` or `package.json` at its root.
 
 ```powershell
 ./lait plan search --project 'C:\work\Reader'
