@@ -1,154 +1,175 @@
 <p align="center">
-  <img src="site/mark.svg" width="80" height="80" alt="">
+  <img src="site/mark.svg" width="96" height="96" alt="Local AI Toolkit logo">
 </p>
 
 <h1 align="center">Local AI Toolkit</h1>
 
-<p align="center"><strong>Build Windows apps with local AI.</strong><br>
-Start with offline search, then add a local model using PowerShell, .NET, JavaScript or a coding agent.</p>
+<p align="center">
+  <strong>Add AI that runs on the PC to your Windows app.</strong><br>
+  Agent skills, a command line, starter projects and a WinUI 3 workbench<br>
+  for Windows ML, Foundry Local, Windows AI APIs and ONNX Runtime.
+</p>
 
-This is an independent project. It is not affiliated with or endorsed by Microsoft. Windows is a trademark of the Microsoft group of companies.
+<p align="center">
+  <a href="#try-offline-search-without-a-model">Quick start</a> ·
+  <a href="#try-it-in-a-project">Agent skills</a> ·
+  <a href="#local-ai-explorer">Explorer</a> ·
+  <a href="#the-lait-command-line">CLI</a> ·
+  <a href="examples/README.md">Examples</a> ·
+  <a href="docs/product-map.md">Docs</a>
+</p>
 
-**1.0.0-beta.1** · [Quick start](#try-offline-search-without-a-model) · [Agent skills](#try-it-in-a-project) · [CLI](docs/cli.md) · [SDK examples](docs/components.md) · [Explorer](#explore-the-apps) · [MIT](LICENSE)
+<p align="center"><code>1.0.0-beta.1</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
-Run a search on your PC, inspect the matching notice and try a query with no answer. Then add search to an existing app or compare keyword matches with a local model. You choose when to read project files, apply changes or run inference.
+![Local AI Explorer home screen with a sample field log, Playground, Chat and Vision](site/explorer.png)
 
-**Source-only beta.** The first workflow covers Windows x64, PowerShell, a .NET search starter and reviewed search integration. The [support matrix](docs/compatibility.md) distinguishes local tests from experimental integrations. No installer, hosted service or model is included. [Upgrading from a preview?](docs/upgrade.md)
+## What's in the toolkit
+
+| Product | Use it to | Start here |
+|---|---|---|
+| **[Agent skills](#try-it-in-a-project)** | Have your coding agent choose, build, check and migrate local AI features | `./lait agents install` |
+| **[`lait` CLI](#the-lait-command-line)** | Create projects, add features to an app and check model files | `./lait help` |
+| **[Local AI Explorer](#local-ai-explorer)** | Try local chat, search and vision in a native app and compare timings | [Build it](examples/local-ai-explorer/README.md) |
+| **[Starters](docs/starters.md)** | Begin a new .NET, Electron or WinUI app | `./lait new search` |
+| **[Components](docs/components.md)** | Copy C# or JavaScript search and caption code into your app | [Read the guide](docs/components.md) |
+| **[Examples](examples/README.md)** | Study document search, meeting notes, image tools, benchmarks and more | [Browse](examples/README.md) |
+
+Nothing downloads a model, installs a tool or falls back to a cloud service on your behalf. Commands that change files or run code show a preview first.
 
 ## Try offline search without a model
 
-`lait` is short for **L**ocal **AI** **T**oolkit. Run `./lait` from the toolkit root, or spell it out as `./local-ai-toolkit`. See [migration notes](docs/upgrade.md#existing-checkouts-and-skills) before switching an older project.
-
-You need **Windows, PowerShell 7.4+ and a trusted checkout**. The demo needs no separate SDK, model download, service or coding agent.
-
-Clone the public repository with Git while online. If you already have a trusted checkout, open PowerShell at its root. The demo itself runs offline.
+You need Windows, PowerShell 7.4+ and Git. `lait` is short for **L**ocal **AI** **T**oolkit.
 
 ```powershell
 git clone https://github.com/kim-fung/local-ai-toolkit.git
 cd local-ai-toolkit
-git rev-parse HEAD
+./lait demo              # shows what will run
+./lait demo --run-local  # runs it
 ```
 
-`git rev-parse HEAD` prints the revision to include in feedback. Stay on `main` for the latest source, or use the exact commit from the [release notes](https://github.com/kim-fung/local-ai-toolkit/releases) when reproducing a tagged build. Review [the launcher](lait.ps1) before running it. For a downloaded archive, compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with an independently trusted digest before extraction.
-
-From the repository root, preview the demo:
-
-```powershell
-./lait demo
-```
-
-After reviewing the [C# search adapter](src/SearchAdapter/LocalSearch.cs), run it in memory against three fictional notices:
-
-```powershell
-./lait demo --run-local
-```
-
-The first two lines should be:
+Expected output:
 
 ```text
 garage charging: Charging is available in the garage. [notice 2]
 swimming pool: No matching notice.
 ```
 
-**Both results are expected.** A match needs every query term in one notice. No notice mentions both “swimming” and “pool”. This gives you a baseline before adding a model.
+This is plain keyword search over three made-up notices, not AI. It confirms your setup works and gives you a baseline to compare a model against. A miss is a correct answer: no notice mentions both "swimming" and "pool".
 
-**Next: [edit your first .NET app](docs/starters.md).** Change the printing notice, rebuild and try the old and new search terms. For a model-backed comparison, [run MiniLM](examples/node-semantic/README.md) with a separately approved pack. Compare a paraphrase with an unrelated question and inspect the returned passage before treating it as evidence.
+For scripts, use `./lait demo --run-local --json`. If something fails, run `./lait readiness --demo`.
 
-If the demo fails, check the source with `./lait readiness --demo`. For automation, add `--json` to the demo command and check for `"verified":true` and a successful exit.
+## Pick your path
 
-## Choose a starting point
-
-For a checklist tailored to your project, run `./lait setup --goal dotnet`. Replace `dotnet` with `demo`, `electron` or `explorer` to see that route’s prerequisites and next steps. Setup prints instructions without installing anything.
-
-| I want to… | Start here |
+| I want to | Do this |
 |---|---|
-| Build a small search app | Preview `./lait new search --framework dotnet`, then [create and validate a starter](docs/starters.md). In its folder, `./run.ps1 -Query 'blue box'` finds the returns notice. |
-| Work with a coding agent | [Install one project skill](#try-it-in-a-project) and ask for a plan before editing. |
-| Keep my existing app | [Preview a reversible source change](#extend-an-existing-app) or [copy the .NET or JavaScript library](docs/components.md). |
-| Compare local models | [Verify a model pack](#choose-a-runtime-and-verify-a-model-pack) and [run MiniLM on the CPU](examples/node-semantic/README.md). |
-| Explore a native Windows app | [Build Local AI Explorer](#explore-the-apps) to inspect sources, compare runs and preview integration code. |
-
-More options: [Developer map](docs/product-map.md) · [All examples](examples/README.md) · [Compatibility](docs/compatibility.md) · [Offline field guide](site/index.html) (open the local file in a browser)
-
-## Explore the apps
-
-![Local AI Explorer Home with Explore the log, Playground, Chat and Vision before the first run](site/explorer.png)
-
-**Local AI Explorer** is the WinUI 3 workbench. Choose **Home → Explore the log → Find keywords** to find the ferry time and check the original line. Open **Developer** to copy a starter preview command, or **Performance** to compare completed runs and inspect failures.
-
-Building requires **Windows x64, .NET SDK 11.0.101 and eight separately staged archives**. [Check your local feed](examples/winui-local-ai/README.md), then [build Explorer](examples/local-ai-explorer/README.md). Launch the reviewed build with `./lait examples run explorer --run-local`. Model actions require separate choices.
-
-No build environment yet? Browse the [tutorials](docs/tutorials.md) or open the [performance dashboard](examples/performance-dashboard/index.html) locally to explore recorded results from another run.
+| Work with a coding agent | [Install a skill](#try-it-in-a-project) and ask for a plan |
+| Start a new app | `./lait new search --framework dotnet`, then follow [starters](docs/starters.md) |
+| Add AI to an app I already have | [Preview an integration](#extend-an-existing-app) |
+| See local models working | [Build Explorer](#local-ai-explorer) or [run MiniLM](examples/node-semantic/README.md) |
+| Know what my setup needs | `./lait setup --goal demo` (or `dotnet`, `electron`, `explorer`) |
 
 ## Try it in a project
 
-**Upgrading?** Skill IDs, storage locations, environment variables and project formats changed. Keep your previous checkout and [follow the migration guide](docs/upgrade.md) before installing.
+Three skills teach your coding agent how to build local AI on Windows.
 
-Use the [main skill](plugins/local-ai-toolkit/skills/local-ai-toolkit/SKILL.md) to choose an approach. Add [verification](plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/SKILL.md) or [migration](plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/SKILL.md) when needed. Review your agent's data policies separately: it may send context to a remote provider even when your app runs locally.
+| Skill | Ask it to |
+|---|---|
+| [`local-ai-toolkit`](plugins/local-ai-toolkit/skills/local-ai-toolkit/SKILL.md) | Choose an approach and build the feature |
+| [`local-ai-toolkit-verify`](plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/SKILL.md) | Diagnose poor quality, slow runs or CPU, GPU and NPU placement |
+| [`local-ai-toolkit-migrate`](plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/SKILL.md) | Switch model or provider, with a way back |
 
-Choose **managed installation or a [manual copy](docs/install.md#project-local-folders)** for each skill. For a managed installation, replace the example path with an existing sample project without that skill. From the toolkit root, preview the destination:
+Preview the install into your project, then apply the **Plan ID** it prints:
 
 ```powershell
 $project = 'C:\work\Reader'
-./lait agents install --host-name OpenCode --project $project
+./lait agents install --host-name Copilot --project $project
+./lait agents install --host-name Copilot --project $project --apply --expected-plan ID
+./lait agents verify --host-name Copilot --project $project
 ```
 
-Review the files and backup paths. If you approve, replace `ID` with the **Plan ID** from that preview. If the plan changes, stop and review a fresh preview.
+Add `--skill local-ai-toolkit-verify` or `--skill local-ai-toolkit-migrate` to all three commands to install the other skills.
 
-```powershell
-./lait agents install --host-name OpenCode --project $project --apply --expected-plan ID
-./lait agents verify --host-name OpenCode --project $project
-```
+| Your agent | `--host-name` | Installs to |
+|---|---|---|
+| GitHub Copilot CLI, VS Code, Visual Studio | `Copilot`, `VSCode` or `VisualStudio` | `.github/skills/` |
+| Claude Code | `Claude` | `.claude/skills/` |
+| Codex | `Codex` | `.agents/skills/` |
+| OpenCode | `OpenCode` | `.opencode/skills/` |
 
-Verification checks files. Confirm which copy your host loads, then try this in a fresh conversation with synthetic data:
+Prefer a plugin or a manual copy? See [installation](docs/install.md). Support varies by agent; check [what has been tested](docs/host-routes.md). Your agent may send code to a remote model even when your app runs locally, so review its data policy.
+
+Then try a prompt like this:
 
 > Use local-ai-toolkit. Help readers find articles by meaning on a flight. Keep search working without a model. Give me an approach, an alternative and a test before editing or downloading anything.
 
-See [host folders](docs/host-routes.md) and [update, rollback and removal](docs/install.md#verify-update-or-remove). `VSCode` and `VisualStudio` share the `Copilot` destination. Install once.
+## Microsoft Foundry on Windows
+
+The main skill includes a guide for each part of [Microsoft Foundry on Windows](https://learn.microsoft.com/windows/ai/overview), covering when to use it, setup, fallback and testing.
+
+| Technology | Skill guide | Sample | Tested so far |
+|---|---|---|---|
+| **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [CPU inference](examples/windows-ml-smoke/README.md) | Real CPU runs. GPU and NPU not verified |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Summarize notes](examples/foundry-local-notes/README.md) | Builds. Workflow simulated, no live model run |
+| **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
+
+Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.
+
+## Local AI Explorer
+
+A native WinUI 3 workbench for seeing what local AI can do on your PC.
+
+- **Knowledge:** search your own text and compare keyword matches with MiniLM, with the source line cited
+- **Chat and Playground:** compare two small Qwen models on the same prompt
+- **Vision:** label and caption sample drawings
+- **Performance and Developer:** review run timings and copy starter commands
+
+The manual tools need no model. Model features need model files you supply, and run on the CPU.
+
+> [!IMPORTANT]
+> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages that you stage yourself. Check the [package list](examples/winui-local-ai/README.md) before you start.
+
+[Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`.
+
+## The `lait` command line
+
+| Task | Command |
+|---|---|
+| Get help | `./lait help` or `./lait help --all` |
+| See requirements | `./lait setup --goal dotnet` |
+| Preview a new app | `./lait new search --framework dotnet` |
+| Get advice for a feature | `./lait plan search --project PATH` |
+| Preview adding it to your app | `./lait add search --project PATH --integrate --plan` |
+| List runtimes and models | `./lait runtime list` and `./lait models list` |
+| Check a model file | `./lait models verify --model minilm --path FILE` |
+| Run an evaluation | `./lait evaluate retrieval` |
+
+`./local-ai-toolkit` is the long form. See the [CLI reference](docs/cli.md) for every option.
 
 ## Extend an existing app
-
-Keep the app outside this checkout. The first command gives general advice. The second reads one project manifest and root filenames, then shows the proposed adapter, its source hash and an approval ID. Both leave the project unchanged.
 
 ```powershell
 ./lait plan search --project 'C:\work\Reader'
 ./lait add search --project 'C:\work\Reader' --integrate --plan
 ```
 
-Follow the [integration walkthrough](docs/integration.md) to apply, connect the caller, test and undo. Without `--integrate`, `add` previews a separate companion project. For a new app, choose a [.NET, Electron or WinUI starter](docs/starters.md).
+The first command gives advice. The second shows the file it would add and an approval ID, without changing your project. The [integration walkthrough](docs/integration.md) covers applying, connecting, testing and undoing it.
 
-The [source libraries](docs/components.md) handle changing permissions and cancelled requests. For an asynchronous .NET embedding provider, `PassageSearch.FindSemanticAsync` checks access before each encoding and before returning a hit. You can also [review a caption without saving it](docs/components.md#review-a-caption-without-saving-it). For [live chat](examples/local-chat/README.md), supply a separately running provider.
+Adapters exist for search, chat, summarize, knowledge, OCR, extraction, classification, caption, transcription and embeddings. Apart from search, they are thin interfaces: you supply the model or runtime.
 
-## Choose a runtime and verify a model pack
+## Project status
 
-Review the catalog and expected files without probing your device:
+This is a first public beta. It ships source code only: no installer, models, runtimes or hosted service. The core tested path is Windows x64 with the .NET search starter and search integration. Everything else has its own evidence level in the [compatibility matrix](docs/compatibility.md).
 
-```powershell
-./lait runtime list
-./lait models list --json
-```
+Coming from a preview? Names and formats changed, so follow the [upgrade guide](docs/upgrade.md) first.
 
-To check files you already have, replace these paths with an approved local folder outside the checkout:
+## Get help and contribute
 
-```powershell
-./lait models status --directory 'C:\work\models' --json
-./lait models verify --model minilm --path 'C:\work\models\minilm.onnx' --json
-```
-
-`status` checks five files across three packs. A missing vocabulary affects search and compact; vision can still pass. `verify` checks one graph. Neither downloads files. Matching bytes establish file integrity only. Test runtime availability, placement and output quality separately on your target.
-
-For an upgrade, [stage and validate a model with its index](examples/model-lifecycle/README.md). Check the actual staging directory and the previous revision’s catalog binding before planning a rollback. A healthy active revision can have a stale predecessor.
-
-[Model catalog](docs/catalog.md) · [Local providers](docs/providers.md) · [Storage and memory](examples/deployment-preflight/README.md) · [Device evidence](docs/platform-32.md)
-
-## Get help
-
-Run `./lait help` for common commands or `./lait help --all` for the full list. Check [troubleshooting](docs/troubleshooting.md), [ask a question](https://github.com/kim-fung/local-ai-toolkit/discussions), or [report a bug or suggestion](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose) with fictional data. For security or privacy concerns, [report privately](SECURITY.md).
-
-See the [roadmap](ROADMAP.md) and [contribution guide](CONTRIBUTING.md) to help improve the toolkit.
+- [Ask a question](https://github.com/kim-fung/local-ai-toolkit/discussions) or [report a bug or idea](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose), using made-up data
+- [Report security or privacy problems privately](SECURITY.md)
+- [Troubleshooting](docs/troubleshooting.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 ## License
 
-Original project material is available under the [MIT License](LICENSE). Preserve the applicable [copyright and permission notices](NOTICE.md) with copies or substantial portions. See [third-party notices](THIRD-PARTY-NOTICES.md) for example sources and licenses. Models, runtimes and datasets retain their own terms. The [distribution review](docs/distribution.md) remains open. Review agent suggestions, generated code and model output before relying on them.
+Original work is [MIT licensed](LICENSE). Keep the [notices](NOTICE.md) with copies. Examples, models and runtimes may carry [their own terms](THIRD-PARTY-NOTICES.md), and the [distribution review](docs/distribution.md) remains open. Review generated code and model output before relying on it.
 
-[Changes](CHANGELOG.md) · [Scope and limitations](ROADMAP.md) · [Project artwork](docs/branding/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+This is an independent project, not affiliated with or endorsed by Microsoft. Windows is a trademark of the Microsoft group of companies. [About the artwork](docs/branding/README.md).
