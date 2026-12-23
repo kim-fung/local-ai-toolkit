@@ -19,7 +19,7 @@
   <a href="docs/product-map.md">Docs</a>
 </p>
 
-<p align="center"><code>1.0.0-beta.2</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
+<p align="center"><code>1.0.0-beta.3</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
 ![Local AI Explorer finding the ferry departure time on line 2 of a sample field log](site/explorer.png)
 
@@ -114,8 +114,8 @@ The main skill includes a guide for each part of [Microsoft Foundry on Windows](
 
 | Technology | Skill guide | Sample | Tested so far |
 |---|---|---|---|
-| **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [CPU inference](examples/windows-ml-smoke/README.md) | Real CPU runs. GPU and NPU not verified |
-| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Starter app](examples/foundry-local-starter/README.md) | Real CPU runs. A 2B model summarized the samples correctly, smaller ones failed; offline use not verified |
+| **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [Choose hardware](examples/windows-ml-providers/README.md) | Real CPU runs and fallback to CPU. Real GPU and NPU not verified |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Starter app](examples/foundry-local-starter/README.md) | Real CPU runs. A 2B model got 16 of 20 test notes fully right, a 0.5B model 6; offline use not verified |
 | **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
 
 Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.

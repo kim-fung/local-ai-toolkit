@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.3 - source beta
 
 - Add a [Foundry Local starter](examples/foundry-local-starter/README.md) that summarizes a text file on the CPU, with opt-in model download.
-- Record accurate Foundry Local summaries from a 2B model, and failures from two smaller ones.
-- Record GitHub Copilot CLI loading the main and verify skills from ordinary requests.
+- Add 20 tricky notes for testing summary models, and publish the results: 16 of 20 fully right with a 2B model, 6 of 20 with a 0.5B model.
+- Add a [Windows ML hardware sample](examples/windows-ml-providers/README.md) that tests an NPU or GPU in a separate process and falls back to the CPU.
+- Record GitHub Copilot CLI loading all three skills from ordinary requests.
 - Fix README and starter steps where a newcomer could get stuck. The package preview now exits 0.
 - Check the compiled launcher and generated starter versions before a release. Show how to use a starter folder with spaces in its name.
 - Move maintainer records to [docs/maintainers](docs/maintainers/README.md).

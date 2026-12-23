@@ -20,6 +20,7 @@ Run commands from the repository root in a trusted checkout. Each example states
 
 ### Smaller experiments
 
+- [Choose hardware with Windows ML](windows-ml-providers/README.md): try an NPU or GPU safely and fall back to the CPU.
 - [Foundry Local starter](foundry-local-starter/README.md): summarize a text file with a model on your PC. Copy it to start your own app.
 - [Node semantic search](node-semantic/README.md): use the ESM adapter from CommonJS and keep inference off the renderer.
 - [Platform qualification](../docs/platform-32.md): separate observed machine prerequisites from eligibility and installed-device evidence.

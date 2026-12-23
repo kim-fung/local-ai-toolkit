@@ -16,7 +16,7 @@ $lait = (Resolve-Path ./cli/bin/Release/net11.0/lait.exe).Path
 pwsh -NoProfile -NonInteractive -File ./cli/test.ps1
 ```
 
-The Windows build produces one launcher, `lait.exe`. It loads `lait.dll`, delegates only to the checkout's root `lait.ps1`, and prints `lait 1.0.0-beta.2` for `--version`.
+The Windows build produces one launcher, `lait.exe`. It loads `lait.dll`, delegates only to the checkout's root `lait.ps1`, and prints `lait 1.0.0-beta.3` for `--version`.
 
 The project has no package references. Its `NuGet.Config` clears feeds; build generates local SDK assets in `cli/obj`. If packs are missing, stop rather than adding a feed. Subsequent builds can use `--no-restore`. Keep the output layout intact. The launcher resolves the script relative to the binary, not the working directory, and starts PowerShell with `-NoProfile -File` and separate argument tokens. The caller's working directory and standard streams pass through. Quote for your calling shell; the launcher cannot recover tokens already expanded by that shell.
 

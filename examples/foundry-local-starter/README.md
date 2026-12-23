@@ -51,4 +51,28 @@ Bad options, a missing file, an unknown model and a model that was not downloade
 
 `--download` fetched the 0.5B model (837 MB) into an empty folder and then summarized. Ctrl+C stopped both a summary and a download with exit 130, within about 7 seconds. After a cancelled download, `list` did not show the model, its partial files stayed on disk, and running the command again finished the job. GPU, NPU and offline use were **not** tested.
 
+## Test a model on 20 tricky notes
+
+[summary-test/notes.json](summary-test/notes.json) holds made-up notes with changed dates, similar names, negations and conditions. Build the app, then run this from the starter folder:
+
+```powershell
+$app = Get-ChildItem bin -Recurse -Filter Starter.exe | Select-Object -First 1
+./summary-test/run.ps1 -App $app.FullName -Model qwen3.5-2b-text-generic-cpu:1 -Cache $cache -Report results.json
+```
+
+The script flags summaries that miss an expected word or contain a forbidden one. **It cannot tell whether a summary is right**, so read the report. On 22 December 2026:
+
+| Model | Passed the text checks | Fully right when read |
+|---|---|---|
+| `qwen3.5-2b-text-generic-cpu:1` | 17 of 20 | 16 of 20 |
+| `qwen2.5-0.5b-instruct-generic-cpu:4` | 11 of 20 | 6 of 20 |
+
+An AI assistant wrote the notes and read the summaries; nobody checked its reading independently. The notes are short, and the 2B model often stayed close to the original wording, so expect worse on long text. Its mistakes were:
+
+- **Wrong:** "The walk goes ahead on Sunday unless it rains. Kofi decides by 8 am" became "Kofi decides by 8 am unless it rains."
+- **Wrong:** "If the council pays half, we replace the fence" became "The council will pay half the cost".
+- **Slightly off:** it called an order "rejected" and left out the quantities, and turned "someone still needs to bring a projector" into a condition of meeting.
+
+**Conditions are the weak spot.** Do not rely on these summaries for anything with "if" or "unless" without checking.
+
 To change the task, edit the prompt in `Summarize` in [Program.cs](Program.cs). For a version with simulated failure tests, see [Foundry Local notes](../foundry-local-notes/README.md).

@@ -1,6 +1,6 @@
 # Security and privacy
 
-Local AI Toolkit `1.0.0-beta.2` is a source-only beta. Include the affected version or revision in any private report. See the [support matrix](docs/compatibility.md) for tested scope. No response time, fix deadline or backport is promised.
+Local AI Toolkit `1.0.0-beta.3` is a source-only beta. Include the affected version or revision in any private report. See the [support matrix](docs/compatibility.md) for tested scope. No response time, fix deadline or backport is promised.
 
 ## If something unexpected happens
 
