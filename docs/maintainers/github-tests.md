@@ -1,91 +1,14 @@
-# Run the tests on GitHub (draft)
+# Tests on GitHub
 
-**This workflow has never run on GitHub.** GitHub Actions is off for this repository. This page holds a draft for the owner to turn on later. Nothing here runs by itself.
+GitHub runs [this workflow](../../.github/workflows/tests.yml) for every pull request and every push to `main`. See the [latest results](https://github.com/kim-fung/local-ai-toolkit/actions/workflows/tests.yml).
 
-The commands passed on one Windows PC in a fresh copy of the repository. [See what ran](#what-it-checks). That does not prove they pass on GitHub's machines.
+A pull request from outside the project waits until a maintainer approves the run. A passing run covers only [the checks below](#what-it-checks).
 
 ## What it costs
 
-GitHub says standard runners are [free and unlimited for public repositories](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories). This draft uses one, `windows-latest`. Larger runners cost money, even for public repositories. If this repository becomes private, runs count against the plan's [included usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Checked 23 December 2026.
+GitHub says standard runners are [free and unlimited for public repositories](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories). This workflow uses one, `windows-latest`. Larger runners cost money, even for public repositories. If this repository becomes private, runs count against the plan's [included usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Checked 23 December 2026.
 
-## The workflow
-
-```yaml
-name: Tests
-
-on:
-  pull_request:
-  push:
-    branches: [main]
-
-permissions:
-  contents: read
-
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-  DOTNET_NOLOGO: '1'
-
-defaults:
-  run:
-    shell: pwsh
-
-jobs:
-  repository:
-    name: Docs, skills and file checks
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: pwsh -NoProfile -File tools/check-docs.ps1
-      - run: pwsh -NoProfile -File tools/test-docs.ps1
-      - run: pwsh -NoProfile -File tools/check-source-tree.ps1
-      - run: pwsh -NoProfile -File tools/test-source-tree.ps1
-      - run: pwsh -NoProfile -File tools/check-skill.ps1
-      - run: pwsh -NoProfile -File tools/check-preview.ps1
-      - run: pwsh -NoProfile -File tools/test-preview.ps1
-
-  command-line:
-    name: Command line and starters
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: '11.0.101'
-          check-latest: false
-      - run: pwsh -NoProfile -File tools/test-cli.ps1
-      - run: pwsh -NoProfile -File tools/test-starter.ps1
-
-  code:
-    name: .NET and Node code
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: '11.0.101'
-          check-latest: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - run: pwsh -NoProfile -File src/test.ps1 -WithNode
-      - run: pwsh -NoProfile -File tools/test-generated.ps1
-      - run: pwsh -NoProfile -File tools/test-integration.ps1 -BuildFixtures
-      - run: pwsh -NoProfile -File examples/node-semantic/test.ps1
-```
+## Editing the workflow
 
 Keep `pwsh -NoProfile -File` on each line. Some passing tests check that a command is refused with exit 2. Without the separate process, GitHub can read that leftover 2 as a failure.
 
@@ -97,7 +20,7 @@ Keep `pwsh -NoProfile -File` on each line. Some passing tests check that a comma
 | Command line and starters | `lait` commands with made-up data, and creating starter projects without opening them | 5.5 minutes |
 | .NET and Node code | Building and running the shared code, building new projects, and adding and removing search in sample apps | 2.6 minutes |
 
-All 13 commands exited 0 on 23 December 2026. They ran in a new copy with only the latest commit, as GitHub's checkout does. The PC used Windows x64, PowerShell 7, .NET SDK 11.0.101 and Node 26.15.1. The package folder started empty and web proxy settings pointed nowhere, so normal package downloads would have failed. The setup steps, time limits and Node 24 were not tested. A YAML parser read the draft without errors, but only GitHub can check that the workflow itself is valid.
+The times come from one Windows PC on 23 December 2026, before the workflow first ran on GitHub. All 13 commands exited 0 in a new copy with only the latest commit, as GitHub's checkout does. The PC used Windows x64, PowerShell 7, .NET SDK 11.0.101 and Node 26.15.1. The package folder started empty and web proxy settings pointed nowhere, so normal package downloads would have failed.
 
 These checks need no model, private package feed, GPU, NPU or secret.
 
@@ -105,21 +28,15 @@ These checks need no model, private package feed, GPU, NPU or secret.
 
 **Left out on purpose:** [`check-distribution.ps1`](../../tools/check-distribution.ps1). It exits 2 while a release is on hold, which is expected. It also reports drift when a reviewed file changes. That needs a maintainer's decision, not an automatic pass or fail.
 
-## Turn it on
+## Repository settings
 
-Turning on Actions is the owner's decision.
+In **Settings > Actions > General**, the workflow relies on these choices:
 
-1. Check that the [action versions](#check-the-pinned-actions) and the [installed tools](#what-the-runner-provides) below are still right.
-2. In the repository, open **Settings > Actions > General**. GitHub explains each choice in [Managing Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository).
-3. Choose the option that allows your own actions and selected others. Then allow only actions created by GitHub.
-4. Turn on **Require actions to be pinned to a full-length commit SHA**.
-5. Under workflow permissions, choose read access. Do not let Actions create or approve pull requests.
-6. For pull requests from forks, choose **Require approval for all external contributors**.
-7. The commit guard rejects files in `.github/workflows/`. Change that rule on purpose, in its own reviewed commit. Do not skip the guard.
-8. Save the YAML above as `.github/workflows/tests.yml` on a branch and open a pull request.
-9. Read the full log of the first run. Fix problems before you make these checks required for merging.
+- Only actions created by GitHub can run, and each must use a full commit ID.
+- The workflow token can only read the repository, and Actions cannot create or approve pull requests.
+- Runs from every outside contributor need approval.
 
-To stop it, turn Actions off in the same settings page or delete the file.
+To stop the tests, turn Actions off on that page or delete the workflow file. GitHub explains each choice in [Managing Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository).
 
 ## Risks
 
@@ -128,7 +45,7 @@ To stop it, turn Actions off in the same settings page or delete the file.
 - **Add no secrets.** These tests do not need any. The workflow can only read the repository, and checkout does not leave its token in the Git settings.
 - **Do not use your own PC as a runner.** A pull request could run code on it.
 - **`windows-latest` changes over time.** A test can start failing with no change in this repository.
-- **GitHub's machines differ from the test PC.** Expect possible problems with short temporary folder names, a different drive, slower CPUs and Node 24 instead of Node 26.
+- **GitHub's machines differ from the test PC.** They have short temporary folder names, a different drive, slower CPUs and Node 24 instead of Node 26.
 - **A newer push cancels the older run** for the same branch or pull request. A quick second push to `main` can leave the first commit untested.
 
 ## What the runner provides

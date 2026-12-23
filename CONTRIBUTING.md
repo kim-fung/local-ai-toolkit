@@ -47,7 +47,7 @@ For broader changes:
 
 Run the source check after staging intended changes, including ignore rules. It checks indexed paths, not contents or history. Inspect `git diff --cached` yourself and review every commit before pushing. Exclude caches, build output, model weights and SDK binaries.
 
-GitHub does not run these tests for you: Actions is off. Maintainers keep a [draft workflow](docs/maintainers/github-tests.md) for later.
+GitHub runs [some of these tests](docs/maintainers/github-tests.md) on every pull request. A maintainer has to approve the run for outside contributors.
 
 Use a clean, committed checkout for the suites below. Packaging checks compare working files with committed contents.
 

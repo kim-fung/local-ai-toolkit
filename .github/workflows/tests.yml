@@ -1,0 +1,74 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  repository:
+    name: Docs, skills and file checks
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pwsh -NoProfile -File tools/check-docs.ps1
+      - run: pwsh -NoProfile -File tools/test-docs.ps1
+      - run: pwsh -NoProfile -File tools/check-source-tree.ps1
+      - run: pwsh -NoProfile -File tools/test-source-tree.ps1
+      - run: pwsh -NoProfile -File tools/check-skill.ps1
+      - run: pwsh -NoProfile -File tools/check-preview.ps1
+      - run: pwsh -NoProfile -File tools/test-preview.ps1
+
+  command-line:
+    name: Command line and starters
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.101'
+          check-latest: false
+      - run: pwsh -NoProfile -File tools/test-cli.ps1
+      - run: pwsh -NoProfile -File tools/test-starter.ps1
+
+  code:
+    name: .NET and Node code
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.101'
+          check-latest: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: pwsh -NoProfile -File src/test.ps1 -WithNode
+      - run: pwsh -NoProfile -File tools/test-generated.ps1
+      - run: pwsh -NoProfile -File tools/test-integration.ps1 -BuildFixtures
+      - run: pwsh -NoProfile -File examples/node-semantic/test.ps1

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Run a set of [tests on GitHub](docs/maintainers/github-tests.md) for pull requests and pushes to `main`.
+
 ## 1.0.0-beta.4 - source beta
 
 - Add a working [Foundry Local app](docs/starters.md#generate-a-foundry-local-app): `./lait new summarize` creates one with summaries, chat and answers from your documents. It shows a model's size and license before a download, splits longer text, and lists sentences to check for mistakes.
