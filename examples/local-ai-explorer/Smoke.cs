@@ -311,6 +311,7 @@ public sealed partial class Shell
             stage="catalog filter";
             Filter.SelectedIndex=1;
             Check(Models.Children.Count==2);
+            StorageModel.SelectedIndex=0;
             PreviewStorage(false); Check(PlanText.Text.Contains("Acquisition preview"));
             StorageModel.SelectedIndex=1;
             Check(PlanText.Text=="");
