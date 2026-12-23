@@ -57,10 +57,10 @@ public sealed partial class Shell
         PcState.Text = $"Checked at {DateTime.Now:T}. Nothing was run on the graphics card or NPU.";
         var room = (long)(pc.FreeMemoryBytes/2);
         PcFact("Processor",$"{pc.Processor}, {pc.Threads} threads",
-            "Every model in Explorer can run here. More threads usually mean faster answers.");
+            "All of Explorer's models use this. More threads usually mean faster answers.");
         PcFact("Memory",$"{Size((long)pc.MemoryBytes)} in total, {Size((long)pc.FreeMemoryBytes)} free now",
             pc.FreeMemoryBytes<2*GB ? "Very little is free. Close other apps before trying a language model."
-            : $"As a rough guide, choose language models of up to about {Size(room)} on disk. Bigger ones may be slow or stop.");
+            : $"As a rough guide, choose language models of up to about {Size(room)} on disk. Bigger ones may stop, and large ones can be slow even when they fit.");
         PcFact("Free disk space",Size(pc.FreeDiskBytes),"Language models take from about 1 GB to more than 10 GB each. This is the drive that holds your user folder.");
         PcFact("Graphics card (GPU)",Describe("GPU"),Meaning("GPU","Without one, models use the processor. Small ones still work, just more slowly."));
         PcFact("AI processor (NPU)",Describe("NPU"),Meaning("NPU","Features made only for Copilot+ PCs will not work here. Explorer does not need an NPU."));
@@ -100,7 +100,7 @@ public sealed partial class Shell
         return card;
     }
 
-    static string Size(long bytes) => bytes>=1L<<30 ? $"{bytes/1073741824d:N1} GB" : $"{bytes/1048576d:N0} MB";
+    static string Size(long bytes) => bytes>=1L<<30 ? $"{bytes/1073741824d:#,0.#} GB" : $"{bytes/1048576d:N0} MB";
 
     static PcFacts ReadPc()
     {

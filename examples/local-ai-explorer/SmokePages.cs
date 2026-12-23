@@ -28,6 +28,14 @@ public sealed partial class Shell
     }
     async Task Settle() { while (active!=null) await Task.Delay(20); await Task.Delay(50); }
 
+    // TextChanged arrives after the current turn, as it would for a person typing.
+    async Task Type(string text)
+    {
+        FoundryText.Text = text;
+        for (int i=0; i<100 && FoundryRun.IsEnabled!=(text.Trim().Length>0); i++) await Task.Delay(20);
+        await Task.Delay(50);
+    }
+
     async Task CheckPages(Action<string> at)
     {
         Manual.IsOn = false;
@@ -202,18 +210,17 @@ public sealed partial class Shell
             at("Foundry Local empty states");
             Require(FoundryState.Text.StartsWith("Not looked") && FoundryHint.Text.StartsWith("Find your models") && !FoundryModel.IsEnabled,"not looked");
             await Capture("foundry-empty");
-            // TextChanged arrives after the current turn, so let it settle as it would for a person typing.
             FoundryFolder.Text = "models";
-            await Task.Delay(50);
+            await Task.Delay(200);
             await ListSaved();
             Require(FoundryState.Text.StartsWith("Enter the full folder") && StorageState.Text==FoundryState.Text,"relative folder");
             FoundryFolder.Text = Path.Combine(root,"none");
             Require(StorageFolder.Text==FoundryFolder.Text,"one folder on both pages");
-            await Task.Delay(50);
+            await Task.Delay(200);
             await ListSaved();
             Require(FoundryState.Text.StartsWith("No Foundry Local models") && !FoundryRun.IsEnabled,"no models");
             FoundryFolder.Text = root;
-            await Task.Delay(50);
+            await Task.Delay(200);
             await Press(FindModels);
             await Settle();
             Require(FoundryState.Text=="Found 2 models." && FoundryModel.Items.Count==2 && FoundryHint.Text.StartsWith("Add some text"),"found");
@@ -221,7 +228,7 @@ public sealed partial class Shell
 
             at("summary with a fake model");
             await Press(FoundrySample);
-            await Task.Delay(50);
+            await Task.Delay(200);
             Require(FoundryRun.IsEnabled && FoundryText.Text==FoundrySampleText,"sample");
             bool drafted = false;
             askFoundry = async (request,progress,_,token) => {
@@ -269,19 +276,16 @@ public sealed partial class Shell
             var lines = string.Join(" ",Enumerable.Range(1,40).Select(i=>$"Do not water bed number {i} before noon."));
             var split = Foundry.Split(lines)!;
             Require(split.Length>2 && split.All(p=>p.Length<=FoundryLimits.PartCharacters && p.EndsWith('.')) && string.Join(" ",split)==lines,"whole sentences");
-            FoundryText.Text = lines;
-            await Task.Delay(30);
+            await Type(lines);
             requests.Clear();
             askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Error="cut-off" }); };
             var untouched = FoundryAnswer.Text;
             await RunFoundry();
             Require(requests.Single().Parts.Length==split.Length && FoundryAnswer.Text==untouched,"one failed part means no result");
-            FoundryText.Text = new string('x',FoundryLimits.PartCharacters+1);
-            await Task.Delay(30);
+            await Type(new string('x',FoundryLimits.PartCharacters+1));
             await RunFoundry();
             Require(requests.Count==1 && FoundryDraft.Text.StartsWith("One sentence is longer"),"long sentence");
-            FoundryText.Text = FoundrySampleText;
-            await Task.Delay(30);
+            await Type(FoundrySampleText);
 
             at("cancelled answer");
             Action<FoundryReply>? late = null;
@@ -301,7 +305,7 @@ public sealed partial class Shell
             Require((string)FoundryRun.Content=="Send message" && (string)FoundryText.Header=="Message","chat labels");
             requests.Clear();
             askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Text=$"Reply {requests.Count}" }); };
-            async Task Send(string text) { FoundryText.Text = text; await Task.Delay(30); await RunFoundry(); }
+            async Task Send(string text) { await Type(text); await RunFoundry(); }
             for (int i=1; i<=5; i++) await Send($"Question {i}");
             Require(FoundryText.Text=="" && requests[0].History.Length==0 &&
                 string.Join('|',requests[4].History)=="Question 2|Reply 2|Question 3|Reply 3|Question 4|Reply 4","history order");
@@ -309,8 +313,7 @@ public sealed partial class Shell
             Require(string.Join('|',requests[5].History)=="Question 5|Reply 5","history limit");
 
             at("clear answers");
-            FoundryText.Text = "Draft";
-            await Task.Delay(30);
+            await Type("Draft");
             await Press(ClearFoundry);
             Require(Focused(KeepFoundry),"keep first");
             await Capture("foundry-confirm");
@@ -318,14 +321,13 @@ public sealed partial class Shell
             Require(FoundryAnswer.Text.Contains("Reply 5") && FoundryText.Text=="Draft","kept");
             await Press(ClearFoundry);
             await Press(ConfirmFoundry);
-            await Task.Delay(30);
+            await Task.Delay(200);
             Require(foundryLog.Count==0 && foundryTurns.Count==0 && FoundryText.Text=="" && !ClearFoundry.IsEnabled,"cleared");
 
             await CheckStorage(at,root,Good,Long,requests);
 
             at("Foundry Local in manual mode");
-            FoundryText.Text = "Hello";
-            await Task.Delay(30);
+            await Type("Hello");
             Manual.IsOn = true;
             Require(!FoundryRun.IsEnabled && !LookUp.IsEnabled && !GetModel.IsEnabled && FoundryHint.Text.StartsWith("Manual"),"manual mode");
             Manual.IsOn = false;
@@ -384,13 +386,13 @@ public sealed partial class Shell
         Candidate.SelectedIndex = 2;
         Require(CandidateInfo.Text.Contains("Not enough free space") && !GetModel.IsEnabled,"no space");
         Candidate.SelectedIndex = 1;
-        Require(CandidateInfo.Text.Contains("2.0 GB") && CandidateInfo.Text.Contains("MIT") && GetModel.IsEnabled,"size and license");
+        Require(CandidateInfo.Text.Contains("2 GB") && CandidateInfo.Text.Contains("MIT") && GetModel.IsEnabled,"size and license");
         await Capture("storage-models");
 
         at("download needs confirmation");
         requests.Clear();
         await Press(GetModel);
-        Require(Focused(KeepDownload) && DownloadQuestion.Text.Contains("2.0 GB") && DownloadQuestion.Text.Contains("MIT") && DownloadQuestion.Text.Contains(root),"question");
+        Require(Focused(KeepDownload) && DownloadQuestion.Text.Contains("2 GB") && DownloadQuestion.Text.Contains("MIT") && DownloadQuestion.Text.Contains(root),"question");
         await Task.Delay(100);
         KeepDownload.StartBringIntoView();
         await Capture("storage-confirm");
@@ -496,11 +498,11 @@ public sealed partial class Shell
         at("real Foundry Local list");
         Go(9);
         FoundryFolder.Text = folder;
-        await Task.Delay(50);
+            await Task.Delay(200);
         await ListSaved();
         Require(FoundryModel.Items.Contains(model),"model is saved");
         FoundryModel.SelectedItem = model;
-        async Task Ask(string text) { FoundryText.Text = text; await Task.Delay(50); await RunFoundry(); }
+        async Task Ask(string text) { await Type(text); await RunFoundry(); }
         at("real Foundry Local cancel");
         var pending = Ask(FoundrySampleText);
         await Task.Delay(3000);

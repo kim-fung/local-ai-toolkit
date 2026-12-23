@@ -256,7 +256,7 @@
                                 <Button x:Name="FoundryRun" Content="Summarize" Style="{ThemeResource AccentButtonStyle}"/>
                                 <Button x:Name="FoundrySample" Content="Use sample text"/>
                             </StackPanel>
-                            <TextBlock Style="{StaticResource Section}" Text="Answers"/>
+                            <TextBlock x:Name="FoundryAnswers" Style="{StaticResource Section}" Text="Answers"/>
                             <TextBlock Style="{StaticResource Note}" Text="Small models make mistakes. Check names, dates and anything with &#x201C;if&#x201D; or &#x201C;unless&#x201D; against your text."/>
                             <TextBlock x:Name="FoundryDraft" TextWrapping="Wrap" AutomationProperties.LiveSetting="Off"/>
                             <TextBlock x:Name="FoundryAnswer" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16"/>

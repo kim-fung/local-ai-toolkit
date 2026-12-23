@@ -228,6 +228,7 @@ public sealed partial class Shell
         var request = new FoundryRequest("answer",FoundryFolder.Text.Trim()) { Model=model, Text=summarize ? "" : text, Parts=parts, History=[.. history] };
         var draft = new StringBuilder();
         FoundryDraft.Text = parts.Length>1 ? $"Starting the model. Your text is in {parts.Length} parts, so this can take a few minutes." : "Starting the model. This can take a minute.";
+        FoundryAnswers.StartBringIntoView(new() { VerticalAlignmentRatio=0 });
         var outcome = await Run(FoundryTask,true,async token => {
             var clock = Stopwatch.StartNew();
             var reply = await AskFoundry(request,part => {
@@ -247,6 +248,7 @@ public sealed partial class Shell
                 if (!summarize) FoundryText.Text = "";
             };
         },$"{FoundryTask} · {model} · {(summarize ? "Summary" : $"Message · Earlier turns: {history.Count/2}")}","Working on this PC. You can cancel at any time.");
+        FoundryAnswers.StartBringIntoView(new() { VerticalAlignmentRatio=0 });
         FoundryDraft.Text = outcome switch { null or "Completed" => "", "Cancelled" => "Cancelled. The unfinished answer was discarded and your text is still here.", _ => Status.Text };
         ShowFoundry();
     }
