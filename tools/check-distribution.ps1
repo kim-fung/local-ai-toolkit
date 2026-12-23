@@ -20,7 +20,7 @@ $expected = @{
     electron='A547B241B16E0C6F3CB02AAC4D9CF89F103646D674CDCC873CA5A207D2F5AA2C'
     winui='6F144B0005F6BAB7DF70E8AFCE4C51C9CB4E0B2EBFDF3ABD14C3821D64DF2D14'
     source='723035F9D8696BCA9951B39EEA5ECB7ED97E29AFC8D6CB6B59DD93832048C5C7'
-    register='E88647DCED9E9512445ECA8CFB5F9CD61C27B7D9A2C89AF4DFBDEBAC9DAB3F5E'
+    register='FAE7B1BFC2A487273F70162CE1708F30ED624A0A6DC748C915110B576D64CD28'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -109,7 +109,7 @@ try {
     ) 'Compare the full export with the selected SDK, adapter, example, dependency and security inputs and review outstanding notices.'
     $routes += Route source @($inventory.Keys)
     $problem = 'Review drift: compare the inventory with docs/dependency-notices.md and repeat the affected reviews.'
-    Add-Review register @('docs/dependency-notices.md','THIRD-PARTY-NOTICES.md') 'Reconcile all open rights and notice questions with the reviewed scope.'
+    Add-Review register @('docs/dependency-notices.md','THIRD-PARTY-NOTICES.md','docs/transformers-license.txt') 'Reconcile all open rights and notice questions with the reviewed scope.'
     Assert-Keys $inventory @($expected.Keys) 'review groups'
     foreach ($key in $inventory.Keys) {
         if ($inventory[$key].sha256 -cne $expected[$key]) { $problem += " Changed group: $key."; throw 'Review drift' }
