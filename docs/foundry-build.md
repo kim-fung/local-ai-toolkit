@@ -33,7 +33,7 @@ The [current Microsoft SDK reference](https://learn.microsoft.com/azure/foundry-
 
 The [versioned streaming guide](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/sdk_v2/INFERENCING.md) and package XML describe sequential requests, retained history and `FinalResponse`. Both locked builds compile the `ChatSession` adapter, including preflight, streaming, cancellation and `TurnCount`. The [fake tests](../examples/foundry-local-notes/tests/Program.cs) exercise one load across two independent sessions and optional two-turn structured review within each. They hold a terminal response open, reject invalid JSON and stale history, and verify disposal before unload. They never initialize the SDK.
 
-Still unverified: actual turn counts and history isolation, native cancellation latency and release, provider placement, model adherence to the requested JSON shape and factual accuracy. The [2.5.0 FAQ](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/README.md) describes cooperative cancellation; it does not replace an external child deadline. No approved disposable catalog, child containment or system-write boundary was established.
+A later connected run is recorded in the [notes example](../examples/foundry-local-notes/README.md#observed-run-22-december-2026). Still unverified: history isolation, native cancellation latency and release, provider placement, model adherence to the requested JSON shape and factual accuracy. The [2.5.0 FAQ](https://github.com/microsoft/Foundry-Local/blob/v2.5.0/README.md) describes cooperative cancellation; it does not replace an external child deadline. No approved disposable catalog, child containment or system-write boundary was established.
 
 ## Optional local build
 

@@ -1,6 +1,6 @@
 # Two synthetic notes, one model load
 
-**Locked Windows x64 build and standalone DLL loads verified; inference unverified.** See the [optional offline build checks](../../docs/foundry-build.md) for the package list and limits. `Program.cs` pins `Microsoft.AI.Foundry.Local` to 2.5.0 and uses the in-process SDK. It requests only the local catalog and does not explicitly start a server, install software, download models or providers, or use cloud inference. This is not a network isolation guarantee. Only `garden` (default) and `orbit` are accepted as note names, not note text or paths.
+**Runs on CPU with a real model; the small model used gets facts wrong. See the [observed run](#observed-run-22-december-2026).** See the [optional offline build checks](../../docs/foundry-build.md) for the package list and limits. `Program.cs` pins `Microsoft.AI.Foundry.Local` to 2.5.0 and uses the in-process SDK. It requests only the local catalog and does not explicitly start a server, install software, download models or providers, or use cloud inference. This is not a network isolation guarantee. Only `garden` (default) and `orbit` are accepted as note names, not note text or paths.
 
 For strict offline qualification, **do not run Notes or register a model**. Use the [read-only isolation check](../../docs/foundry-build.md#strict-offline-qualification) instead. It reports why manager startup is blocked, even with an intact feed.
 
@@ -8,6 +8,11 @@ Under the separate manual acceptance procedure, `Notes --both` summarizes `garde
 
 Batch output has two lines, starting with `garden:` and `orbit:` respectively. The app replaces embedded line breaks with spaces, so generated labels stay within the summary text. Single-note runs print the unlabeled summary with embedded line breaks intact.
 
+## Observed run, 22 December 2026
+
+One connected run on a Windows x64 virtual machine (AMD EPYC, no NPU, build 26300) with the cached `qwen2.5-0.5b-instruct-generic-cpu-4` v4 model, matching the [cached Qwen pins](../cached-qwen/pins.psd1), copied into the staging folder. The network was **not** blocked, so this is not the manual acceptance below and says nothing about disconnected operation or telemetry.
+
+Registration and every summary exited 0; each summary run took about 5 to 6 seconds. **The summaries failed the fact checks.** For `garden`, the model wrote that roses were rejected "as the delivery date was open", a reason the note does not give. For `orbit`, it treated June 8 as the postponement date, added technical concerns the note does not mention and dropped that June 8 is only proposed. `--both` repeated both errors. Treat this as proof the SDK path runs, not as usable output.
 ## Offline check (.NET 11, from repository root)
 
 ```powershell

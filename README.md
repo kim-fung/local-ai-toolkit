@@ -109,7 +109,7 @@ The main skill includes a guide for each part of [Microsoft Foundry on Windows](
 | Technology | Skill guide | Sample | Tested so far |
 |---|---|---|---|
 | **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [CPU inference](examples/windows-ml-smoke/README.md) | Real CPU runs. GPU and NPU not verified |
-| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Summarize notes](examples/foundry-local-notes/README.md) | Builds. Workflow simulated, no live model run |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Summarize notes](examples/foundry-local-notes/README.md) | Real CPU run. Small test model got facts wrong; offline use not verified |
 | **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
 
 Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.
@@ -126,7 +126,7 @@ A native WinUI 3 workbench for seeing what local AI can do on your PC.
 The manual tools need no model. Model features need model files you supply, and run on the CPU.
 
 > [!IMPORTANT]
-> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses; add `-Download` to fetch them from nuget.org and check each against its pinned hash.
+> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
 
 [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`.
 

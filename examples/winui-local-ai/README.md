@@ -15,7 +15,7 @@ pwsh -NoProfile -File ./examples/winui-local-ai/get-feed.ps1
 pwsh -NoProfile -File ./examples/winui-local-ai/get-feed.ps1 -Download
 ```
 
-Each file is kept only if its size and SHA-256 match [feed.csv](feed.csv). Existing files are never overwritten.
+Behind a package proxy, add `-Source` with your feed's NuGet v3 index URL. Each file is kept only if its size and SHA-256 match [feed.csv](feed.csv). Existing files are never overwritten.
 
 ### If you cannot use nuget.org
 
