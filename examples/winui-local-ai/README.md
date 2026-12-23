@@ -6,7 +6,18 @@ Try the same question with a curated keyword and a local embedding model. The re
 
 Use a trusted, writable checkout on fixed Windows x64 storage, without links. Tested on Windows build 26300 with PowerShell 7, x64 SDK **11.0.101** and .NET **11.0.1** already installed. This is [unpackaged WinUI](https://learn.microsoft.com/windows/apps/package-and-deploy/unpackage-winui-app): the **Windows App SDK** components are app-local (`WindowsAppSDKSelfContained`), not MSIX or a runtime installer. **.NET itself is framework-dependent**; no 11.0.1 self-contained runtime pack was staged. Keep the whole build folder in place. No clean-machine or distribution claim.
 
-### If your cache is empty
+### Get the archives from nuget.org
+
+If your organization allows nuget.org, preview the list and license locations, review them, then download. From the repository root:
+
+```powershell
+pwsh -NoProfile -File ./examples/winui-local-ai/get-feed.ps1
+pwsh -NoProfile -File ./examples/winui-local-ai/get-feed.ps1 -Download
+```
+
+Each file is kept only if its size and SHA-256 match [feed.csv](feed.csv). Existing files are never overwritten.
+
+### If you cannot use nuget.org
 
 **The checkout does not include the eight NuGet archives.** You can use an empty global cache if you have an approved offline bundle. Ask your package administrator for the exact original signed `.nupkg` files in [feed.csv](feed.csv) from an approved internal mirror or offline export. Alternatively, reuse already approved local NuGet cache files under `<package-id>/<version>/<archive>` (lowercase). Review provenance and the listed license locations before use. Extracted folders, repacked files and nearby versions are not substitutes.
 

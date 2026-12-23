@@ -6,7 +6,7 @@ Open an unpackaged WinUI 3 workbench for short prompts, cited text search and sy
 
 Use a trusted writable checkout on fixed, unlinked Windows x64 storage. This example targets Windows SDK 10.0.26100.0 and expects PowerShell 7.4+, x64 .NET SDK **11.0.101** and .NET **11.0.1**. Windows App SDK files are app-local; .NET is framework-dependent. Keep the Release directory and surrounding checkout together. This is not an installer or a standalone distribution.
 
-The eight approved archives in [feed.csv](../winui-local-ai/feed.csv) must already be in `examples/winui-local-ai/.local/feed`. Follow the [offline feed preflight](../winui-local-ai/README.md) to check the folder before building. Stop if any package is missing or fails a check. The build checks sizes, SHA-256 and signatures with offline revocation, restores against the lock and that feed only, and uses a private `.local/packages` cache. It does not perform an online audit or install tools.
+The eight approved archives in [feed.csv](../winui-local-ai/feed.csv) must be in `examples/winui-local-ai/.local/feed`; [get-feed.ps1](../winui-local-ai/get-feed.ps1) can fetch them from nuget.org. Follow the [offline feed preflight](../winui-local-ai/README.md) to check the folder before building. Stop if any package is missing or fails a check. The build checks sizes, SHA-256 and signatures with offline revocation, restores against the lock and that feed only, and uses a private `.local/packages` cache. It does not perform an online audit or install tools.
 
 From PowerShell at the checkout root, build in a separate process, then launch **only after success**:
 

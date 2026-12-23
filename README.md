@@ -21,7 +21,7 @@
 
 <p align="center"><code>1.0.0-beta.1</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
-![Local AI Explorer home screen with a sample field log, Playground, Chat and Vision](site/explorer.png)
+![Local AI Explorer finding the ferry departure time on line 2 of a sample field log](site/explorer.png)
 
 ## What's in the toolkit
 
@@ -126,7 +126,7 @@ A native WinUI 3 workbench for seeing what local AI can do on your PC.
 The manual tools need no model. Model features need model files you supply, and run on the CPU.
 
 > [!IMPORTANT]
-> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages that you stage yourself. Check the [package list](examples/winui-local-ai/README.md) before you start.
+> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses; add `-Download` to fetch them from nuget.org and check each against its pinned hash.
 
 [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`.
 
