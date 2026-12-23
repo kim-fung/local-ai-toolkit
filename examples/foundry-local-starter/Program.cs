@@ -55,8 +55,8 @@ try
     if (!await model.IsCachedAsync(stop.Token))
     {
         if (!download) return Fail(3, "Model not downloaded. Review its size and license, then add --download.");
-        await model.DownloadAsync(percent => Console.Error.Write($"\rDownloading {percent:0}%"), stop.Token);
-        Console.Error.WriteLine();
+        try { await model.DownloadAsync(percent => Console.Error.Write($"\rDownloading {percent:0}%"), stop.Token); }
+        finally { Console.Error.WriteLine(); }
     }
 
     await model.LoadAsync(stop.Token);

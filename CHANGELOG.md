@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add a [Foundry Local starter](examples/foundry-local-starter/README.md) that summarizes a text file on the CPU.
+- Add a [Foundry Local starter](examples/foundry-local-starter/README.md) that summarizes a text file on the CPU, with opt-in model download.
 - Record accurate Foundry Local summaries from a 2B model, and failures from two smaller ones.
 - Record GitHub Copilot CLI loading the main and verify skills from ordinary requests.
 - Fix README and starter steps where a newcomer could get stuck. The package preview now exits 0.

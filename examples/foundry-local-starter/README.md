@@ -47,6 +47,8 @@ If the model is not there, the app stops. Check the model's size and license, th
 | `qwen3-1.7b-generic-cpu:2` | No complete summary (exit 4) |
 | `qwen2.5-0.5b-instruct-generic-cpu:4` | Wrong facts, including an invented date |
 
-Bad options, a missing file, an unknown model and a model that was not downloaded all stopped with the codes above. `--download`, cancelling, GPU, NPU and offline use were **not** tested.
+Bad options, a missing file, an unknown model and a model that was not downloaded all stopped with the codes above.
+
+`--download` fetched the 0.5B model (837 MB) into an empty folder and then summarized. Ctrl+C stopped both a summary and a download with exit 130, within about 7 seconds. After a cancelled download, `list` did not show the model, its partial files stayed on disk, and running the command again finished the job. GPU, NPU and offline use were **not** tested.
 
 To change the task, edit the prompt in `Summarize` in [Program.cs](Program.cs). For a version with simulated failure tests, see [Foundry Local notes](../foundry-local-notes/README.md).
