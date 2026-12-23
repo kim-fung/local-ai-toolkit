@@ -4,7 +4,7 @@ Start with one synthetic input and the first step that differs from expectation.
 
 ## The skill is listed but a guide is missing or outdated
 
-1. Check which copy won. A standalone entry ends in `skills/local-ai-toolkit/SKILL.md`; look for a nested folder or a second plugin or project copy. [Both tested clients](host-lifecycle.md) listed the skill with a missing guide.
+1. Check which copy won. A standalone entry ends in `skills/local-ai-toolkit/SKILL.md`; look for a nested folder or a second plugin or project copy. [Both tested clients](maintainers/host-lifecycle.md) listed the skill with a missing guide.
 2. From a trusted matching checkout, follow [folder verification](install.md#project-local-folders). Compare all files, including `references/selection.md`. A file count alone misses stale content.
 3. Preserve edits outside discovery roots. Restore the complete reviewed folder, repeat verification and start a fresh session. Confirm the selected path and ask the agent to read the guide before retrying the original prompt.
 

@@ -41,7 +41,7 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 | Diagnose an unexpected result | [Troubleshoot](troubleshooting.md) | Record the exact build, input, expected result and fallback. Compare with the [support matrix](compatibility.md). |
 | Check a pack before loading a model | [List runtimes and check files](catalog.md) | Separate catalog guidance, verified file bytes and actual execution. |
 | Keep old suggestions out of a new window | [Review a caption](components.md#review-a-caption-without-saving-it) | Try a late completion, a manual fallback and a permission change. |
-| Review a checkout before packaging | [Check the preview](preview-checks.md) | Match versions, license copies and local links, then verify each ZIP separately. |
+| Review a checkout before packaging | [Check the preview](maintainers/preview-checks.md) | Match versions, license copies and local links, then verify each ZIP separately. |
 
 ## Go further
 

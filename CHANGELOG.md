@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add a [Foundry Local starter](examples/foundry-local-starter/README.md) that summarizes a text file on the CPU.
+- Record accurate Foundry Local summaries from a 2B model, and failures from two smaller ones.
+- Record GitHub Copilot CLI loading the main and verify skills from ordinary requests.
+- Fix README and starter steps where a newcomer could get stuck. The package preview now exits 0.
+- Check the compiled launcher and generated starter versions before a release. Show how to use a starter folder with spaces in its name.
+- Move maintainer records to [docs/maintainers](docs/maintainers/README.md).
+
 ## 1.0.0-beta.2 - source beta
 
 - Rewrite the [README](README.md) around developer tasks, list every product and skill, and cover Windows ML, Foundry Local and Windows AI APIs.
@@ -26,7 +35,7 @@
 - Review the [package license evidence](docs/package-licenses.md) separately from the files actually shipped. Publication remains blocked.
 - Compose cancellable asynchronous embeddings with [.NET passage search](docs/components.md). Search rechecks current access before encoding each passage and before returning a match.
 - Review the previous revision’s catalog binding separately from active model integrity in the [model lifecycle example](examples/model-lifecycle/README.md).
-- Check receipt text line by line with the [OCR guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md). See [binding evidence](docs/binding-checks.md) for the exact compilation scope.
+- Check receipt text line by line with the [OCR guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md). See [binding evidence](docs/maintainers/binding-checks.md) for the exact compilation scope.
 - Use the [offline field guide](site/index.html) in light or dark mode. Read failure counts separately from pass counts.
 - Explorer now asks before clearing a whole session. Cancel an active operation without deleting previous results, then use Privacy & settings if you also want to clear the session.
 
@@ -35,7 +44,7 @@
 - Choose a setup goal from the [CLI](docs/cli.md) before installing tools or building a starter.
 - Identify projects with the 0.79 launcher when comparing a generated starter with the current checkout.
 - Copy a preview command separately from the full guide on [Explorer’s Developer page](examples/local-ai-explorer/README.md).
-- Rehearse standalone archive installation in a disposable project and check [locked dependency versions](docs/notice-inventory.md) before reviewing notices.
+- Rehearse standalone archive installation in a disposable project and check [locked dependency versions](docs/maintainers/notice-inventory.md) before reviewing notices.
 - In the [Node search example](examples/node-semantic/README.md), review a candidate passage and explicitly choose a supported field. The example rechecks access before displaying the source and quote.
 
 ## 0.79.0-preview.1

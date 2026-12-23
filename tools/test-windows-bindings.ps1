@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
 With -Inspect, compile the four guide fragments against local metadata only.
-No restore or execution of the fragments. See docs/binding-checks.md.
+No restore or execution of the fragments. See docs/maintainers/binding-checks.md.
 #>
 param([switch]$Inspect)
 

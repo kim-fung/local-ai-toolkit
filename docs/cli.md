@@ -147,7 +147,7 @@ This compares **example roles**, not installed files or hardware. `vision` is fo
 
 `recommend` prompts for a goal. Press Enter to exit or supply `-Goal chat|search|knowledge|vision|ocr|speech|onnx` to skip the prompt. Use `-Provider` for a requested or existing implementation. This short name is echoed as the starting point; the CLI never invokes it. Check the exact task, model, license and deployment constraints before changing providers.
 
-`readiness` prints a checklist. **Only after approving both checks**, run `./lait readiness -Inspect`. This runs [Windows inventory](../plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
+`readiness` prints a checklist. **Only after approving both checks**, run `./lait readiness -Inspect`. This runs [Windows inventory](../plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts/inspect-windows.ps1) and the [SDK binding check](maintainers/binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
 
 `report` prints instructions for a manual summary. It reads no previous output and writes no report file. Share only reviewed aggregate results; omit prompts, documents, paths, identifiers and raw logs.
 

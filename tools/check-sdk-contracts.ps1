@@ -42,7 +42,7 @@ function Check-Pins($text, $pins) {
     }
 }
 
-foreach ($name in 'foundry-local.md','windows-ml.md','windows-ai-apis.md','tools/test-windows-bindings.ps1','docs/binding-checks.md') {
+foreach ($name in 'foundry-local.md','windows-ml.md','windows-ai-apis.md','tools/test-windows-bindings.ps1','docs/maintainers/binding-checks.md') {
     $guide = !$name.Contains('/')
     $path = if ($guide) { "$guides/$name" } else { $name }
     $contract = $contracts.$name

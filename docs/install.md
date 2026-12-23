@@ -57,7 +57,7 @@ The standalone ZIP already includes the skill ID folder. Check for exactly one f
 
 ## Project-local folders
 
-For a standalone skill, copy the selected complete folder under the appropriate parent. Do not put a nested plugin tree there. Paths below were checked against published documentation on 2026-12-21. In [local lifecycle checks](host-lifecycle.md) both clients listed a skill even when its guide was missing. Confirm the active path and compare the complete folder with the trusted checkout of the matching version. Then start a fresh conversation.
+For a standalone skill, copy the selected complete folder under the appropriate parent. Do not put a nested plugin tree there. Paths below were checked against published documentation on 2026-12-21. In [local lifecycle checks](maintainers/host-lifecycle.md) both clients listed a skill even when its guide was missing. Confirm the active path and compare the complete folder with the trusted checkout of the matching version. Then start a fresh conversation.
 
 **Manual only.** For OpenCode, copy the complete [local-ai-toolkit folder](../plugins/local-ai-toolkit/skills/local-ai-toolkit) to an unused `C:\work\Reader\.opencode\skills\local-ai-toolkit` in your sample project. Keep the scripts, references, license and notices together. Replace the path and check the copy from the matching toolkit checkout:
 

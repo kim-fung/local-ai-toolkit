@@ -7,7 +7,7 @@ $foundry = "$guides/foundry-local.md"
 $ml = "$guides/windows-ml.md"
 $ai = "$guides/windows-ai-apis.md"
 $bindings = 'tools/test-windows-bindings.ps1'
-$notes = 'docs/binding-checks.md'
+$notes = 'docs/maintainers/binding-checks.md'
 $fixture = @{}
 foreach ($path in $foundry,$ml,$ai,$bindings,$notes) {
     $fixture[$path] = Get-Content -LiteralPath "$root/$path" -Raw

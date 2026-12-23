@@ -115,7 +115,7 @@ The main skill includes a guide for each part of [Microsoft Foundry on Windows](
 | Technology | Skill guide | Sample | Tested so far |
 |---|---|---|---|
 | **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [CPU inference](examples/windows-ml-smoke/README.md) | Real CPU runs. GPU and NPU not verified |
-| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Summarize notes](examples/foundry-local-notes/README.md) | Real CPU runs. A 2B model got both sample notes right, smaller ones failed; offline use not verified |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Starter app](examples/foundry-local-starter/README.md) | Real CPU runs. A 2B model summarized the samples correctly, smaller ones failed; offline use not verified |
 | **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
 
 Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.

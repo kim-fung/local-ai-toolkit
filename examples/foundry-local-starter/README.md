@@ -1,0 +1,52 @@
+# Foundry Local starter
+
+Summarize a text file with a language model running on your PC. A small .NET console app to copy and change, using the [Foundry Local C# SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) 2.5.0.
+
+You need Windows x64, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 270 MB of packages. No model is included.
+
+## Run it
+
+From this folder:
+
+```powershell
+dotnet build -c Release
+dotnet run -c Release -- list
+```
+
+`list` shows model IDs you have already downloaded for this app. To use models in another Foundry Local cache, add its folder:
+
+```powershell
+$cache = "$env:USERPROFILE\.foundry\cache\models"
+dotnet run -c Release -- list --cache $cache
+dotnet run -c Release -- summarize sample.txt --model qwen3.5-2b-text-generic-cpu:1 --cache $cache
+```
+
+If the model is not there, the app stops. Check the model's size and license, then add `--download` to fetch it. Text files can be up to 8,000 characters. The summary goes to standard output and everything else to standard error.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Finished |
+| 2 | Wrong options or unusable file |
+| 3 | Model unknown or not downloaded |
+| 4 | Foundry Local failed, or the summary was cut off |
+| 130 | Cancelled with Ctrl+C |
+
+## Before you rely on it
+
+- **Check every summary.** Small models invent details. Choose a model by testing it on your own examples.
+- **It is not proven offline.** The app summarizes locally, but the SDK can contact Microsoft for its model catalog and a small telemetry event. See the [build notes](../../docs/foundry-build.md).
+- **Keep a path without AI** in your app for when the model is missing or stops early.
+
+## What was tested
+
+22 December 2026, one connected Windows x64 virtual machine, CPU only, models already downloaded, using [sample.txt](sample.txt):
+
+| Model | Result |
+|---|---|
+| `qwen3.5-2b-text-generic-cpu:1` | Accurate summary in about 12 s, without Tomas's name |
+| `qwen3-1.7b-generic-cpu:2` | No complete summary (exit 4) |
+| `qwen2.5-0.5b-instruct-generic-cpu:4` | Wrong facts, including an invented date |
+
+Bad options, a missing file, an unknown model and a model that was not downloaded all stopped with the codes above. `--download`, cancelling, GPU, NPU and offline use were **not** tested.
+
+To change the task, edit the prompt in `Summarize` in [Program.cs](Program.cs). For a version with simulated failure tests, see [Foundry Local notes](../foundry-local-notes/README.md).

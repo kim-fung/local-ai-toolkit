@@ -39,7 +39,7 @@ $declared = @($project.SelectNodes('//Version'))
 if ($declared.Count -ne 1 -or $declared[0].InnerText -cne $version) { throw "cli/lait.csproj: expected one Version of $version" }
 
 $preview = '\b[0-9]+\.[0-9]+\.[0-9]+-(?:preview|beta)\.[0-9]+\b'
-foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/preview-checks.md','site/index.html','CHANGELOG.md') {
+foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/maintainers/preview-checks.md','site/index.html','CHANGELOG.md') {
     $text = [IO.File]::ReadAllText("$root/$file")
     if ($file -eq 'CHANGELOG.md') {
         $text = [regex]::Match($text, '(?m)^## [0-9][^\r\n]*').Value

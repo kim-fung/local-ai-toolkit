@@ -1,6 +1,6 @@
 # Package license evidence
 
-Checked **2026-12-22** against the exact NuGet Gallery version pages for all 26 package/version pairs in the [offline inventory](notice-inventory.md). Each link below identifies the publisher's listing. Follow its license link to see the declaration or terms. These are package-level observations. **Distribution is still blocked.** This register does not grant rights, certify the bytes in a build or replace notices in a distribution.
+Checked **2026-12-22** against the exact NuGet Gallery version pages for all 26 package/version pairs in the [offline inventory](maintainers/notice-inventory.md). Each link below identifies the publisher's listing. Follow its license link to see the declaration or terms. These are package-level observations. **Distribution is still blocked.** This register does not grant rights, certify the bytes in a build or replace notices in a distribution.
 
 | Package | Version | Evidence |
 |---|---|---|

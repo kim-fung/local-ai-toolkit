@@ -21,7 +21,7 @@ OpenCode uses the existing service and its normal inherited discovery policy. On
 
 On Windows x64, OpenCode 2.6.6 and Copilot CLI 1.0.114-0 discovered the three project skills, recognized a changed entry, restored the original copy and stopped listing it after managed removal. OpenCode also returned the entry bodies and supporting guides. Copilot listed the temporary plugin and removed it after unmounting. Both hosts still listed a copy with a missing reference, which the local file check rejected.
 
-Use `./lait agents verify` with the project and host for managed installations. For manual copies, follow the [folder verification steps](install.md#project-local-folders). No model prompt was submitted; discovery alone leaves activation and advice quality unverified.
+Use `./lait agents verify` with the project and host for managed installations. For manual copies, follow the [folder verification steps](../install.md#project-local-folders). No model prompt was submitted; discovery alone leaves activation and advice quality unverified.
 
 ## 0.27 recheck · 2026-12-22 UTC
 
@@ -45,7 +45,7 @@ Both clients below passed the temporary project lifecycle again with the updated
 
 ## Observed on 2026-12-21
 
-PowerShell 7.6.11. Both commands passed with the 0.6, 0.7 and 0.8 local candidates. On Windows the script applies [the manager](project-manager.md) to disposable projects only, runs Doctor before and after the separate file replacement trials, then uninstalls. The earlier 0.4 and 0.5 checks used direct copies. A failed OpenCode location disposal raises an error after attempting both disposals and restoring the environment. Use [installed-folder verification](install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
+PowerShell 7.6.11. Both commands passed with the 0.6, 0.7 and 0.8 local candidates. On Windows the script applies [the manager](../project-manager.md) to disposable projects only, runs Doctor before and after the separate file replacement trials, then uninstalls. The earlier 0.4 and 0.5 checks used direct copies. A failed OpenCode location disposal raises an error after attempting both disposals and restoring the environment. Use [installed-folder verification](../install.md#project-local-folders) to check the entry and every supporting file independently of the host listing.
 
 | Check | OpenCode 2.6.6 | Copilot CLI 1.0.114-0 |
 | --- | --- | --- |
