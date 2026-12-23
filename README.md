@@ -19,7 +19,7 @@
   <a href="docs/product-map.md">Docs</a>
 </p>
 
-<p align="center"><code>1.0.0-beta.3</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
+<p align="center"><code>1.0.0-beta.4</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
 ![Local AI Explorer finding the ferry departure time on line 2 of a sample field log](site/explorer.png)
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | **[Agent skills](#try-it-in-a-project)** | Have your coding agent choose, build, check and migrate local AI features | `./lait agents install` |
 | **[`lait` CLI](#the-lait-command-line)** | Create projects, add features to an app and check model files | `./lait help` |
-| **[Local AI Explorer](#local-ai-explorer)** | Try local chat, search and vision in a native app and compare timings | [Build it](examples/local-ai-explorer/README.md) |
+| **[Local AI Explorer](#local-ai-explorer)** | Try local chat, summaries, search and vision in a native app, and see what your PC can run | [Build it](examples/local-ai-explorer/README.md) |
 | **[MCP server](mcp/README.md)** | Let your agent look up models, check files and preview changes, read-only | [Set it up](mcp/README.md) |
 | **[Starters](docs/starters.md)** | Begin a new Foundry Local, .NET, Electron or WinUI app | `./lait new summarize` |
 | **[Components](docs/components.md)** | Copy C# or JavaScript search and caption code into your app | [Read the guide](docs/components.md) |
@@ -128,13 +128,16 @@ A native WinUI 3 workbench for seeing what local AI can do on your PC.
 
 - **Knowledge:** search your own text and compare keyword matches with MiniLM, with the source line cited
 - **Chat and Playground:** compare two small Qwen models on the same prompt
-- **Vision:** label and caption sample drawings
+- **Foundry Local:** summarize text or chat with a model already on your PC, with sentences to double-check listed beside the answer
+- **Model storage:** see each model's folder, size and license, and confirm before downloading another
+- **This PC:** see your processor, memory, GPU and NPU, and what they mean for local AI
+- **Vision:** label and caption sample drawings or your own picture
 - **Performance and Developer:** review run timings and copy starter commands
 
-The manual tools need no model. Model features need model files you supply, and run on the CPU.
+The manual tools need no model. Model features run on the CPU.
 
 > [!IMPORTANT]
-> There is no installer yet. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses without downloading; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
+> There is no ready-made download. You can build Explorer and [make an unsigned ZIP](examples/local-ai-explorer/README.md#make-a-zip-to-run-elsewhere) that includes .NET. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses without downloading; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
 
 [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`.
 

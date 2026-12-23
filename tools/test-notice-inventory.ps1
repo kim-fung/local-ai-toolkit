@@ -11,9 +11,9 @@ $text = (& "$repo/$script") -join "`n"
 $report = $json | ConvertFrom-Json -AsHashtable
 $c = $report.counts
 if ($report.publication -cne 'blocked' -or $report.reportingDecision -cne 'github-only' -or $report.reportingVerification -cne 'pending' -or
-    $c.locks -ne 9 -or $c.direct -ne 12 -or $c.transitive -ne 64 -or $c.packageVersions -ne 26 -or
+    $c.locks -ne 10 -or $c.direct -ne 13 -or $c.transitive -ne 83 -or $c.packageVersions -ne 26 -or
     $c.feedOnly -ne 1 -or $c.missing -ne 18 -or $c.pointerOnly -ne 8 -or
-    $report.targets.Count -ne 16 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
+    $report.targets.Count -ne 18 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
     $text -cnotmatch 'Publication blocked' -or $text -cnotmatch 'Feed only' -or $text -cnotmatch 'Direct examples/' -or
     $text -cnotmatch 'Transitive examples/' -or $text -cnotmatch 'license evidence: missing') { throw 'Incomplete report' }
 
@@ -116,4 +116,4 @@ try {
 } finally {
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }
-'Notice inventory: deterministic text and JSON, 9 locks, 26 package versions, 15 mutations passed.'
+'Notice inventory: deterministic text and JSON, 10 locks, 26 package versions, 15 mutations passed.'

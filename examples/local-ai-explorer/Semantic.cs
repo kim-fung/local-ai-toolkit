@@ -34,7 +34,7 @@ static class Semantic
         return await Task.Run(() => Exchange(script, json, preview, token), token).ConfigureAwait(false);
     }
 
-    static async Task<string> Drain(StreamReader stream, CancellationToken token, Action<string>? preview = null)
+    internal static async Task<string> Drain(StreamReader stream, CancellationToken token, Action<string>? preview = null)
     {
         // 128 scores fit well below this cap. Reject excessive output on either pipe.
         var buffer = new char[16385];
@@ -70,27 +70,29 @@ static class Semantic
 
     static async Task<string> Exchange(string script, string json, Action<string>? preview, CancellationToken token)
     {
-        script = Path.GetFullPath("../../../" + script, AppContext.BaseDirectory);
+        script = Path.GetFullPath(script, Desk.Layout.Root);
         var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell/7/pwsh.exe"))
         {
-            ArgumentList = { "-NoProfile", "-NonInteractive", "-File", script },
-            UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
+            ArgumentList = { "-NoProfile", "-NonInteractive", "-File", script }
         };
         return await WorkerScratch.WithDirectory(work => {
             info.Environment["EXPLORER_ANSWER_WORK"] = work;
-            return Communicate(info, json, preview, token);
+            return Communicate(info, json, token, output => Drain(output, token, preview));
         }).ConfigureAwait(false);
     }
 
-    static async Task<string> Communicate(ProcessStartInfo info, string json, Action<string>? preview, CancellationToken token)
+    internal static async Task<string> Communicate(ProcessStartInfo info, string json, CancellationToken token, Func<StreamReader, Task<string>> read)
     {
+        info.UseShellExecute = false;
+        info.CreateNoWindow = true;
+        info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
+        info.StandardOutputEncoding = Encoding.UTF8;
         using var worker = Process.Start(info) ?? throw new IOException();
         using var job = WorkerJob.Attach(worker);
         using var stop = token.Register(job.Dispose);
         token.ThrowIfCancellationRequested();
         var errors = Drain(worker.StandardError, token);
-        var output = Drain(worker.StandardOutput, token, preview);
+        var output = read(worker.StandardOutput);
         var stdin = worker.StandardInput.BaseStream;
         await stdin.WriteAsync(Encoding.UTF8.GetBytes("\u0001" + json + "\n"), token).ConfigureAwait(false);
         stdin.Close();

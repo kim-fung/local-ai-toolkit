@@ -1,6 +1,6 @@
 # Contributing to Local AI Toolkit
 
-Local AI Toolkit `1.0.0-beta.3` welcomes contributions. Use [Issues](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose) for bugs and specific improvements, [Discussions](https://github.com/kim-fung/local-ai-toolkit/discussions) for questions and ideas, and pull requests for code or documentation. Retain the [MIT license](LICENSE) and [applicable notices](NOTICE.md).
+Local AI Toolkit `1.0.0-beta.4` welcomes contributions. Use [Issues](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose) for bugs and specific improvements, [Discussions](https://github.com/kim-fung/local-ai-toolkit/discussions) for questions and ideas, and pull requests for code or documentation. Retain the [MIT license](LICENSE) and [applicable notices](NOTICE.md).
 
 **Suspect a vulnerability or privacy incident?** Do not open an issue or start a public discussion. Use only GitHub private vulnerability reporting as described in [SECURITY.md](SECURITY.md). If unavailable, keep the information private and wait.
 

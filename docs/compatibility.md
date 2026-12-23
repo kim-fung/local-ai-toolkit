@@ -9,7 +9,7 @@ Two small Windows x64 CPU checks inform this preview:
 - [Node search](../examples/node-semantic/README.md): MiniLM alone matched 5 of 10 synthetic labels. Exact identifier constraints plus MiniLM matched 9. Both returned a location for a price question. Ask for a specific supported field or show the source for review.
 - [Meeting Notes](../examples/meeting-assistant/README.md): Whisper tiny.en made 5 word errors across 63 reference words from one synthetic voice. Four involved number formatting; one changed a name. Verify names, dates and quantities before acting on a transcript. This sample gives no accuracy estimate for real meetings.
 
-**Source beta: `1.0.0-beta.3`.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./lait --version` and the commit before comparing results.
+**Source beta: `1.0.0-beta.4`.** Start with the [product map](product-map.md). Historical observations are scoped to the tested revision. Check `./lait --version` and the commit before comparing results.
 
 | Route | Preview scope | Evidence limit |
 |---|---|---|
@@ -46,6 +46,7 @@ Both [Windows CLI trials](maintainers/host-lifecycle.md) used PowerShell 7.6.11.
 | Platform and example | Strongest evidence per operation | Still to verify |
 |---|---|---|
 | Windows x64 · [Local AI Explorer](../examples/local-ai-explorer/README.md) | **Observed** native WinUI app with isolated Qwen, MiniLM, MobileNet and ViT-GPT-2 workers | Installed delivery, OCR eligibility, assistive technology and target performance |
+| Windows x64 · [Explorer's Foundry Local pages and ZIP](../examples/local-ai-explorer/README.md#native-smoke-checks) | **Observed** 23 December 2026: summary, chat, cancel and catalog lookup with Qwen3.5 2B, from the build and from an unzipped copy on the same PC. **Simulated:** downloads, offline lookup, worker crashes and a GPU | Real downloads in the app, your own pictures with real models, GPU and NPU, a PC without .NET and screen readers |
 | Windows x64 · [generated projects](starters.md) | **Observed** WinUI window and .NET console with model-free examples. Electron logic verified in Node. | Actual Electron window and optional live Ollama requests |
 | Windows x64 · [Office guide](../examples/winui-local-ai/README.md) | **Observed** unpackaged WinUI 3, local keyword mode, optional MiniLM ranking and cancellation. App-local Windows App SDK components with installed .NET 11. | Clean installation, other architectures, accessibility and device placement |
 | Windows x64 · [Knowledge Explorer](../examples/knowledge-explorer/README.md) | **Observed** WPF MiniLM and Qwen3 extractive answer with source span | Questions beyond supported templates, conflicting sources and visual review |

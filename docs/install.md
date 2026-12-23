@@ -38,12 +38,12 @@ The full source ZIP includes the CLI, SDK sources, documentation, starters, skil
 Run `pwsh -NoProfile -File tools/package-all.ps1` from a clean committed checkout. Check the five archives together from that checkout:
 
 ```powershell
-pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/1.0.0-beta.3 -ConsistencyOnly
+pwsh -NoProfile -File tools/verify-release.ps1 -Directory dist/1.0.0-beta.4 -ConsistencyOnly
 ```
 
 An adjacent checksum detects accidental change. For an independently supplied release, replace `-ConsistencyOnly` with `-ExpectedListHash <trusted SHA-256 of SHA256SUMS>`. Obtain that digest through a separate trusted channel before extracting. This verifies bytes, not publisher rights.
 
-| Filename before `-1.0.0-beta.3.zip` | Contains | Extract to |
+| Filename before `-1.0.0-beta.4.zip` | Contains | Extract to |
 |---|---|---|
 | `local-ai-toolkit` | Orchestrator, product guides, integration and verification notes, optional diagnostic | One host's project skill parent below |
 | `local-ai-toolkit-verify` | Diagnosis workflow, worksheet and optional arithmetic script | Same parent, in its own folder |
@@ -72,7 +72,7 @@ $project = 'C:\Projects\MyApp'   # change this first
 $id = 'local-ai-toolkit'
 $parent = Join-Path (Resolve-Path -LiteralPath $project -ErrorAction Stop).Path '.opencode/skills'
 if (Test-Path -LiteralPath (Join-Path $parent $id)) { throw 'Review the existing skill first.' }
-Expand-Archive -LiteralPath "dist/1.0.0-beta.3/$id-1.0.0-beta.3.zip" -DestinationPath $parent -ErrorAction Stop
+Expand-Archive -LiteralPath "dist/1.0.0-beta.4/$id-1.0.0-beta.4.zip" -DestinationPath $parent -ErrorAction Stop
 pwsh -NoProfile -File tools/verify-installed.ps1 -Folder (Join-Path $parent $id)
 if ($LASTEXITCODE) { throw 'Review the extracted files before continuing.' }
 ```

@@ -49,4 +49,4 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 - **App design:** [Frameworks](frameworks.md) · [Reusable components](components.md) · [Providers](providers.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
 - **Evidence:** [Recorded measurements](../examples/performance-dashboard/README.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
-Preview target: `1.0.0-beta.3`. Check `./lait --version` for your checkout. This map describes local use, not a published package.
+Preview target: `1.0.0-beta.4`. Check `./lait --version` for your checkout. This map describes local use, not a published package.

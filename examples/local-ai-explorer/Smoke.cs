@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -31,6 +32,21 @@ public sealed partial class Shell
         try
         {
             Check(history.Count==0 && !Manual.IsOn);
+            string? Option(string name) => Environment.GetCommandLineArgs().SkipWhile(a=>a!=name).ElementAtOrDefault(1);
+            async Task RealFoundry()
+            {
+                if (Option("--foundry-model") is { } model)
+                    await CheckRealFoundry(s=>stage=s,Option("--foundry-cache") ?? Foundry.DefaultFolder,model);
+            }
+            if (Layout.Packaged)
+            {
+                await Capture(stage);
+                await CheckPackaged(s=>stage=s);
+                await CheckPages(s=>stage=s);
+                await RealFoundry();
+                Environment.ExitCode=0;
+                return;
+            }
             Check(AutomationProperties.GetHeadingLevel(Heading)==AutomationHeadingLevel.Level1);
             await Capture(stage);
             stage="empty guide destination";
@@ -57,6 +73,16 @@ public sealed partial class Shell
                 return Task.FromResult(path);
             });
             Check(!Directory.Exists(scratch));
+            // Missing optional models are skipped and reported. A damaged or unreadable set still fails.
+            var present = new HashSet<string>();
+            if (local)
+            {
+                stage="which models are here";
+                await CheckModels();
+                Check(readiness.Count==5 && readiness.Values.All(v=>v is "Files verified" or "Missing files"));
+                present = [.. readiness.Where(r=>r.Value=="Files verified").Select(r=>r.Key)];
+                File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"models-run.txt"),readiness.Select(r=>$"{r.Key}={(present.Contains(r.Key) ? "ran" : "missing")}"));
+            }
             await CheckStaleDrafts();
             stage = "file";
             Go(2);
@@ -116,8 +142,9 @@ public sealed partial class Shell
             await Search(false);
             Check(Citations.Text.Contains("[1] Pasted text") && Citations.Text.Contains("[2] Field log.txt"));
             Query.Text="departure";
-            stage = local ? "MiniLM" : "keywords";
-            if (local)
+            bool rank = present.Contains("MiniLM");
+            stage = rank ? "MiniLM" : "keywords";
+            if (rank)
             {
                 Query.Text="When is the ferry departure?";
                 var first=Search(true);
@@ -127,8 +154,8 @@ public sealed partial class Shell
                 await first;
                 Check(outcomes["MiniLM"]=="Cancelled" && Citations.Text=="");
             }
-            await Search(local);
-            if (local) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Detail.Contains("Keywords"));
+            await Search(rank);
+            if (rank) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Detail.Contains("Keywords"));
             Check(Citations.Text.Contains("08:30"));
             await Capture("knowledge");
             await CheckKnowledgeBounds("populated",true);
@@ -171,7 +198,7 @@ public sealed partial class Shell
             Prompt.Text="Meet at the dock. Bring a map.";
             await Respond(false);
             Check(Transcript.Text.EndsWith("Meet at the dock."));
-            if (local)
+            if (present.Contains("Qwen"))
             {
                 stage="Qwen";
                 Prompt.Text="Write only the word MAPLE. No punctuation.";
@@ -222,7 +249,14 @@ public sealed partial class Shell
             Threads.SelectedIndex=1; TokenLimit.SelectedIndex=0;
             await Task.Delay(100);
             Check(history.Count==prior && MediumReply.Text=="Not run");
-            if (local)
+            if (present.Contains(Small) && !present.Contains("Qwen"))
+            {
+                TargetModel.SelectedIndex=2;
+                await RunLab();
+                Check(SmallReply.Text=="Maple" && history.Count==prior+1);
+                TargetModel.SelectedIndex=0;
+            }
+            if (present.Contains(Small) && present.Contains("Qwen"))
             {
                 await RunLab();
                 // Preserve the known case miss from cached-qwen rather than normalizing the response.
@@ -244,13 +278,16 @@ public sealed partial class Shell
             Check(AutomationProperties.GetName(Preview).Contains("3:00"));
             Choice.SelectedIndex=1;
             Check(Pixels.Text!=clock && AutomationProperties.GetName(Preview).Contains("STOP sign"));
-            if (local)
+            if (present.Contains("MobileNet"))
             {
                 stage="MobileNet";
                 Choice.SelectedIndex=0;
                 await Analyze(false);
                 Check(VisionResult.Text.Contains("softmax="));
                 await Capture("classification");
+            }
+            if (present.Contains(CaptionModel))
+            {
                 stage="ViT-GPT-2";
                 Choice.SelectedIndex=1;
                 await Analyze(true);
@@ -269,11 +306,12 @@ public sealed partial class Shell
             if (local)
             {
                 stage=$"file readiness ({readiness.Count} statuses, {sizes.Count} sizes)";
-                Check(readiness.Count==5 && sizes.Count==5 && readiness.Values.All(v=>v=="Files verified"));
+                Check(readiness.Count==5 && sizes.Count==present.Count && present.All(sizes.ContainsKey));
             }
             stage="catalog filter";
             Filter.SelectedIndex=1;
             Check(Models.Children.Count==2);
+            StorageModel.SelectedIndex=0;
             PreviewStorage(false); Check(PlanText.Text.Contains("Acquisition preview"));
             StorageModel.SelectedIndex=1;
             Check(PlanText.Text=="");
@@ -281,7 +319,7 @@ public sealed partial class Shell
             await Capture("storage");
             stage="performance";
             Go(5); await Capture("performance");
-            Check(outcomes.Count==(local ? 5 : 0) && Report().Contains("Cancelled"));
+            Check(outcomes.Count==present.Count && outcomes.Values.All(o=>o=="Completed") && Report().Contains("Cancelled"));
             stage="starter previews and exports";
             Go(7);
             Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs") && Guide.Text.Contains("cites Notice 1"));
@@ -418,13 +456,15 @@ public sealed partial class Shell
             Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
             await CheckPerformance();
             await CheckRecovery();
+            await CheckPages(s=>stage=s);
+            await RealFoundry();
             stage="residual scratch warning";
             await CheckLockedScratch();
             Environment.ExitCode=0;
         }
         catch (Exception ex)
         {
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),$"{stage}: {ex.GetType().Name}");
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),$"{stage}: {ex.GetType().Name} {ex.Message}");
             Environment.ExitCode=1;
         }
         finally { File.Delete(fixture); Close(); }

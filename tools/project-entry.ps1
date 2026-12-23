@@ -8,7 +8,7 @@ if (!$args.Count -or ($args.Count -eq 1 -and $args[0] -in 'help','--help')) {
     'To edit or enable optional models, read README.md. Review scripts before granting execution.'
     exit 0
 }
-if ($args.Count -eq 1 -and $args[0] -eq '--version') { 'lait starter 1.0.0-beta.3'; exit 0 }
+if ($args.Count -eq 1 -and $args[0] -eq '--version') { 'lait starter 1.0.0-beta.4'; exit 0 }
 $command=$args[0]
 if ($command -notin 'build','test','run') { 'Unknown command. See ./lait help.'; exit 2 }
 $grant=if ($command -eq 'run') { '--run-local' } else { '--apply' }

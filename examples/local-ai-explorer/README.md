@@ -1,10 +1,12 @@
 # Local AI Explorer
 
+**Featured example.** See [all examples](../README.md).
+
 Open an unpackaged WinUI 3 workbench for short prompts, cited text search and synthetic images. Start on **Home → Explore the log → Find keywords**. The ferry time comes from line 2 of the sample, not a model. No model files are required for the manual tools.
 
 ## Build and open
 
-Use a trusted writable checkout on fixed, unlinked Windows x64 storage. This example targets Windows SDK 10.0.26100.0 and expects PowerShell 7.4+, x64 .NET SDK **11.0.101** and .NET **11.0.1**. Windows App SDK files are app-local; .NET is framework-dependent. Keep the Release directory and surrounding checkout together. This is not an installer or a standalone distribution.
+Use a trusted writable checkout on fixed, unlinked Windows x64 storage. This example targets Windows SDK 10.0.26100.0 and expects PowerShell 7.4+, x64 .NET SDK **11.0.101** and .NET **11.0.1**. Windows App SDK files are app-local; .NET is framework-dependent. Keep the Release directory and surrounding checkout together. To run it elsewhere, [make a ZIP](#make-a-zip-to-run-elsewhere).
 
 The eight approved archives in [feed.csv](../winui-local-ai/feed.csv) must be in `examples/winui-local-ai/.local/feed`; [get-feed.ps1](../winui-local-ai/get-feed.ps1) can fetch them from nuget.org. Follow the [offline feed preflight](../winui-local-ai/README.md) to check the folder before building. Stop if any package is missing or fails a check. The build checks sizes, SHA-256 and signatures with offline revocation, restores against the lock and that feed only, and uses a private `.local/packages` cache. It does not perform an online audit or install tools.
 
@@ -14,6 +16,8 @@ From PowerShell at the checkout root, build in a separate process, then launch *
 pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1
 & ./examples/local-ai-explorer/bin/Release/net11.0-windows10.0.26100.0/Explorer.exe
 ```
+
+**Foundry Local is optional.** If `examples/foundry-local-notes/.local-deps/feed` holds its packages, the build includes the Foundry Local worker. If not, the build still works and the page says what is missing. To add it, run `build.ps1 -FoundryOnline`, which gets about 270 MB of packages from nuget.org. The [lock file](Workers/Foundry/packages.lock.json) fixes the content of each one.
 
 The repository launcher for the existing build is `./lait examples run explorer --run-local`. Launching the window does not consent to inference. Review local build output before running it.
 
@@ -25,7 +29,10 @@ In **Chat**, **Knowledge** and **Performance**, choosing Clear first asks what t
 
 - **Chat:** **First sentence only** extracts through the first `.`, `?` or `!` without inference. **Send to Qwen** compares this baseline with a reply to the same message. The last ten exchanges are visible. By default each request stands alone. **Include recent Qwen exchanges** prefixes the current message with up to two complete, consecutive successful Qwen exchanges (200 characters total for history, 360 combined). This is text context, not separate role tokens. Turning it off excludes context; **Clear conversation** forgets it. Use short English prompts, printable ASCII and line breaks. The complete formatted prompt must fit 192 tokens; disable context or shorten the message if needed. The greedy decoder requires a stop before the 64-token cap and printable single-line output. A draft is provisional: only a successful worker exit commits a reply. Allow up to 120 seconds including staging; generation itself is bounded to 90 seconds.
 - **Knowledge:** add up to four session copies, each a paste of up to 8,192 characters (**Use text**), a sample or a fixed-drive path (**Import file**). Imports accept nonempty UTF-8 `.txt` or `.md` files up to 256 KiB; no network, linked or offline files. **Clear collection** clears draft, sources, query and quotes, never originals. Keyword matching counts distinct case-insensitive substring terms across all sources. **Run MiniLM** compares this baseline with a local worker given the query and current passages (up to 128 total, 45 seconds). The narrow English tokenizer can reject unsupported characters or words. Punctuation is normalized for scoring, not for display. Each method shows up to ten verbatim passages with source number, name and line; the 0.30 similarity floor is not a confidence guarantee.
-- **Vision:** choose one of two generated 224 × 224 RGB drawings. The red-pixel fraction needs no model. **Classify** runs MobileNetV2 for five ImageNet labels. **Caption** runs ViT–GPT-2 with a 24-step bound. Each has a 60-second worker limit. Scores are not accuracy; captions may invent details. No camera, image import or screen capture. **No OCR:** [Windows.Media.Ocr requires package identity](https://learn.microsoft.com/uwp/api/windows.media.ocr); this process has none. A caption mentioning a sign is not a transcription.
+- **Foundry Local** (Alt+F): summarize text or chat with a language model already saved on this PC. See [below](#use-a-foundry-local-model).
+- **Model storage** (Alt+L): see where models are, their size and license, and get another one after confirming. See [below](#see-and-get-models).
+- **This PC** (Alt+T): shows the processor, memory, disk space, GPU, NPU and Windows build, and what each means. A separate process lists the hardware, so a driver fault cannot close the window. Software-only display adapters are left out. Nothing is run on the GPU or NPU, so **finding one does not prove a model will work on it**.
+- **Vision:** choose one of two generated 224 x 224 RGB drawings, or **Choose a picture** or **Paste picture** for your own. JPEG, PNG, BMP, GIF and WebP work, up to 25 MB and 60 million pixels. Windows decodes the picture inside the app, turns it upright and shrinks the middle square to 224 x 224. The original is only read, never changed or uploaded. The red-pixel fraction needs no model. **Classify** runs MobileNetV2 for five ImageNet labels. **Caption** runs ViT–GPT-2 with a 24-step bound. Each has a 60-second worker limit. Scores are not accuracy; captions may invent details. No camera or screen capture. **No OCR:** [Windows.Media.Ocr requires package identity](https://learn.microsoft.com/uwp/api/windows.media.ocr); this process has none. A caption mentioning a sign is not a transcription.
 - **Models:** **Check local files** reads and hashes only the pinned model sets (60-second limit), without copying or loading them. A timestamped file result and last task outcome are separate. Missing, inaccessible or mismatched assets are not repaired. A matching hash does not prove available memory, runtime compatibility or a successful run. Select a row to open its task, not to start it. Recheck after local changes.
 - **Performance** (Alt+P) counts outcomes since the last clear, even after older attempts leave the 20-entry history. Filter by task, then choose an attempt to inspect timing and recovery advice. A new attempt returns the filter to **All tasks**. Opening a manual tool never replays a request. **Clear all activity** resets every task's history and counts, not just the filter.
 - Mean and range use completed attempts in the current filter only, never a mix of operations. Chat separates prior-turn counts. Playground separates models, token caps and thread counts. Incomplete attempts still show elapsed time. Wall time includes startup and cleanup. Qwen's first-token and generation times exclude staging. A completed file check does not imply every file passed.
@@ -42,6 +49,44 @@ The adjacent guide button changes the Developer preview to WinUI with built-in r
 Keyword search ranks whole source lines by distinct matching terms. Each citation shows up to 220 characters around the first hit on that line. Only MiniLM splits the source into passages before searching.
 
 **Comparisons** use the same current message, query and collection, or synthetic image. Only Qwen receives optional context. Separate worker times include staging and cleanup; manual timings cover extraction, keyword lookup or drawing and pixel preparation. These tasks do different work. Times are observations, not comparable accuracy scores or reproducible benchmarks. Opening a catalog row never performs inference.
+
+## Use a Foundry Local model
+
+1. Open **Foundry Local** and choose **Find my models**. The usual folder is filled in. Change it if yours is elsewhere.
+2. Choose a model, then **Summarize text** or **Chat**.
+3. Add up to 8,000 characters and run it. You can cancel at any time.
+
+- **Your text stays on this PC.** Starting a model can still contact Microsoft for the model list and send a small usage event.
+- **Unfinished answers are thrown away.** An answer cut off at the length limit can lose a "not", so you get a message instead. Your text stays in the box.
+- **Long text is summarized in parts** of up to 600 characters, always whole sentences. If one part fails, there is no summary.
+- **Check the sentences listed under each summary.** They are copied from your text because they contain words such as "not", "never", "if" or "unless", which small models get wrong. The list is a simple English word search and can miss some.
+- Chat also sends up to three earlier messages and answers from the page.
+
+The [worker](Workers/Foundry/Program.cs) is a separate program that ends after each request. It never downloads a model to answer you.
+
+## See and get models
+
+**List models** reads folder names and file sizes. **Look up license and size** asks the Foundry Local catalog, or uses its last saved copy when offline.
+
+To get a model, choose one from the list and select **Download…**. Explorer shows the size, license and folder, and starts only after you confirm. It refuses if the license or size is not stated, if the size or license has changed since you looked, or if space is short. The list has text models for the processor only. A cancelled download can leave part of the model in the folder.
+
+Explorer **never deletes models**. **Open folder** takes you to the files, and the page explains how to remove one.
+
+## Make a ZIP to run elsewhere
+
+After building, preview and then write an unsigned ZIP outside the checkout:
+
+```powershell
+pwsh -NoProfile -File ./examples/local-ai-explorer/package.ps1
+pwsh -NoProfile -File ./examples/local-ai-explorer/package.ps1 -Destination C:\work\explorer.zip -Apply
+```
+
+The ZIP is about 90 MB and has its own copy of .NET 11.0.1, so the other PC needs nothing installed. Unzip it to a folder you can write to and open `Explorer.exe`.
+
+- **It is not signed.** Windows may warn about it or block it.
+- **Models are not included.** Foundry Local uses models already saved on that PC.
+- **Qwen, MiniLM, MobileNet and ViT-GPT-2 are off** in this copy, because they need the scripts and SDK. Tools without a model still work.
+- Review the `licenses` folder before you share it. The script publishes nothing.
 
 ## Generate an integration guide
 
@@ -67,7 +112,7 @@ For **Python**, **TypeScript** and **C++**, select **search → Built-in rules**
 
 ## Local boundary and prerequisites for model runs
 
-No automatic model discovery, acquisition, cloud fallback, service or account. Each model button authorizes one local operation. Use only approved existing assets and review the linked manifests and license terms. The optional model paths expect `%ProgramFiles%\PowerShell\7\pwsh.exe`, the SDK/runtime above in `%ProgramFiles%\dotnet`, and the cached managed/native DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) under `%USERPROFILE%\.nuget\packages` (Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0). Workers use ONNX Runtime 1.28.3 CPU and disable ORT telemetry.
+No automatic model discovery or download, cloud fallback, service or account. Each model button authorizes one local operation. The network is used only by Foundry Local features you start. Use only approved existing assets and review the linked manifests and license terms. The optional model paths expect `%ProgramFiles%\PowerShell\7\pwsh.exe`, the SDK/runtime above in `%ProgramFiles%\dotnet`, and the cached managed/native DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) under `%USERPROFILE%\.nuget\packages` (Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0). Workers use ONNX Runtime 1.28.3 CPU and disable ORT telemetry.
 
 | Task | Existing files | Worker sources |
 | --- | --- | --- |
@@ -77,7 +122,7 @@ No automatic model discovery, acquisition, cloud fallback, service or account. E
 | MobileNetV2 | Same evaluation folder with `mobilenetv2-12.onnx` and `synset.txt` | [vision.ps1](vision.ps1), [Classify.cs](Workers/Classify.cs), [Vision.cs](../pretrained/Vision.cs) |
 | ViT–GPT-2 | `examples/local-caption/.assets` with all six [caption pins](../local-caption/assets.ps1) | [caption.ps1](caption.ps1), [Describe.cs](Workers/Describe.cs), [Caption.cs](../local-caption/Caption.cs) |
 
-[readiness.ps1](readiness.ps1) checks model files. [infer.ps1](infer.ps1) stages the search and vision workers. [Drawing.cs](Drawing.cs) supplies identical synthetic pixels to preview and inference. [Library.cs](../knowledge-explorer/Library.cs) validates imports and splits passages. [Semantic.cs](Semantic.cs) exchanges bounded responses over local pipes after attaching a [kill-on-close job](../knowledge-explorer/WorkerJob.cs). This is process lifetime isolation, not a security sandbox. Trust the checkout, caches and inputs; do not use secrets or rely on protection against concurrent tampering.
+[readiness.ps1](readiness.ps1) checks model files. [infer.ps1](infer.ps1) stages the search and vision workers. [Drawing.cs](Drawing.cs) or [Pictures.cs](Pictures.cs) supplies the pixels you see, and the workers get those same pixels. [Library.cs](../knowledge-explorer/Library.cs) validates imports and splits passages. [Semantic.cs](Semantic.cs) exchanges bounded responses over local pipes after attaching a [kill-on-close job](../knowledge-explorer/WorkerJob.cs). This is process lifetime isolation, not a security sandbox. Trust the checkout, caches and inputs; do not use secrets or rely on protection against concurrent tampering.
 
 One operation runs at a time. **Cancel** (Alt+X), switching pages or closing stops the request. Late drafts and results are rejected. To discard session data, wait for cleanup, open **Privacy & settings** (Alt+S) and choose **Clear all session data…**. **Keep session** gets focus. Choose it or switch pages to cancel. Confirm to clear all pages without changing manual mode, files or clipboard contents.
 
@@ -87,11 +132,26 @@ Normal use does not save prompts, queries, source text, replies or activity to p
 
 ## Native smoke checks
 
-Build first. Run on an interactive Windows desktop. Both commands open and close a test window using **synthetic inputs only**. The second explicitly opts into all five model sets, including a two-thread, 16-token comparison on an exact-copy prompt.
+Build first. Run on an interactive Windows desktop. Each command opens and closes a test window using **synthetic inputs only**. The second runs the five pinned model sets, including a two-thread, 16-token comparison on an exact-copy prompt. It lists any set missing from this PC as `SKIPPED, NOT TESTED`; a damaged set still fails. The third runs a Foundry Local model you already have. Foundry Local can update its catalog file in that folder.
 
 ```powershell
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -RunLocal
+pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -FoundryModel qwen3.5-2b-text-generic-cpu:1
 ```
 
-The default covers nine pages, storage and playground controls, supported and unsupported starter previews, synthetic guide/report exports and overwrite refusal, rejected and successful imports, multi-source and cross-boundary keyword matches, citations after render, deletion, no-match, manual extraction, pixel changes, cancellation, stale drafts, clearing and settings. It also runs a synthetic PowerShell worker that exits unsuccessfully without cleaning its fixture and tests a locked-file warning. These checks require PowerShell 7.4+ in its standard location but no models. The optional run also exercises MiniLM cancellation/retry, Qwen draft delivery, a bounded follow-up, classification, captioning and asset checks. [Smoke.cs](Smoke.cs) writes app-content-only PNGs beside `Explorer.exe` and a stage/type in `failure.txt` on failure. Check timestamps; captures are overwritten on later runs. These tests do not validate accessibility with assistive technology, high-contrast rendering, keyboard-only operation or model quality on personal data.
+Add `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy.
+
+[SmokePages.cs](SmokePages.cs) checks the four newer features with fakes: empty, busy, cancelled and failed states, cut-off answers, declined, changed and cancelled downloads, unreadable and oversized pictures, a hardware check that stops, and names, keyboard focus and fit at the narrow size. **No test downloads a model.**
+
+Tested on 23 December 2026 on one Windows x64 virtual machine without a GPU or NPU:
+
+| Check | Result |
+|---|---|
+| Summary, chat and cancel with `qwen3.5-2b-text-generic-cpu:1` | Finished in 11 to 18 s each. A 14-sentence note kept "do not water the ferns" but dropped "Never leave the back gate unlocked", which the sentence list showed |
+| License and size lookup | Worked online. Offline was only simulated |
+| Unzipped copy with its own .NET | Passed on the same PC, including the model above. **Not tried on a PC without .NET** |
+| Your own picture with MobileNet or ViT-GPT-2 | **Not tested.** Those files were missing. Picking and decoding worked |
+| Downloading a model, a real GPU or NPU, the real clipboard | **Not tested** |
+
+The default also covers the original nine pages, storage and playground controls, supported and unsupported starter previews, synthetic guide/report exports and overwrite refusal, rejected and successful imports, multi-source and cross-boundary keyword matches, citations after render, deletion, no-match, manual extraction, pixel changes, cancellation, stale drafts, clearing and settings. It also runs a synthetic PowerShell worker that exits unsuccessfully without cleaning its fixture and tests a locked-file warning. These checks require PowerShell 7.4+ in its standard location but no models. The optional run also exercises MiniLM cancellation/retry, Qwen draft delivery, a bounded follow-up, classification, captioning and asset checks. [Smoke.cs](Smoke.cs) writes app-content-only PNGs beside `Explorer.exe` and a stage/type in `failure.txt` on failure. Check timestamps; captures are overwritten on later runs. These tests do not validate accessibility with assistive technology, high-contrast rendering, keyboard-only operation or model quality on personal data.

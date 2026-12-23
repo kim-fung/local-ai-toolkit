@@ -4,7 +4,7 @@
     <AssemblyName>lait-mcp</AssemblyName>
     <RootNamespace>Lait.Mcp</RootNamespace>
     <Product>Local AI Toolkit</Product>
-    <Version>1.0.0-beta.3</Version>
+    <Version>1.0.0-beta.4</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

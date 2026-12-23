@@ -15,6 +15,7 @@ $locks = [ordered]@{
     'examples/image-studio/packages.lock.json' = $windows
     'examples/knowledge-assistant/packages.lock.json' = $windows
     'examples/local-ai-explorer/packages.lock.json' = $windows
+    'examples/local-ai-explorer/Workers/Foundry/packages.lock.json' = @{ 'net11.0' = 17; 'net11.0/win-x64' = 3 }
     'examples/meeting-assistant/packages.lock.json' = $windows
     'examples/winui-local-ai/packages.lock.json' = $windows
 }

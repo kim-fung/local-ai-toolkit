@@ -91,7 +91,7 @@ Ask when the library opens. The built-in rules should return the weekday hours a
 
 ## Work independently
 
-Inside a new generated app, `./lait --help` lists `build`, `test` and `run`. `./lait --version` reports `lait starter 1.0.0-beta.3`. The long name `./local-ai-toolkit` is checkout-only. You can move the entire source folder and use `./lait test --apply` from inside it after reviewing the scripts and building the project. WinUI needs a separately staged feed for the build.
+Inside a new generated app, `./lait --help` lists `build`, `test` and `run`. `./lait --version` reports `lait starter 1.0.0-beta.4`. The long name `./local-ai-toolkit` is checkout-only. You can move the entire source folder and use `./lait test --apply` from inside it after reviewing the scripts and building the project. WinUI needs a separately staged feed for the build.
 
 The checkout validator compares only the expected starter input files and selected capability. It rejects edits to those files; it does not audit extra files, inherited build targets, runtime binaries, models or third-party licenses.
 

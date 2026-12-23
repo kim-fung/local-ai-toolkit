@@ -13,12 +13,12 @@ Exit zero means the inventory was produced. Neither format grants clearance. Mis
 
 The [version-specific license register](../package-licenses.md) records a separate review of public publisher listings. The offline counts below deliberately measure evidence present in locks and feed metadata alone. `missing` means those inputs contain no pointer, even when the registry supplies one.
 
-The nine locks contain **12 direct and 64 transitive occurrences** across 16 targets. A package repeated under a runtime target counts again. In JSON, `targets` includes empty graphs; `packages` groups case-insensitive package IDs by exact `resolved` version. Each `uses` entry identifies the project, lock path, target and dependency type. Requested ranges are not resolved versions.
+The ten locks contain **13 direct and 83 transitive occurrences** across 18 targets. A package repeated under a runtime target counts again. In JSON, `targets` includes empty graphs; `packages` groups case-insensitive package IDs by exact `resolved` version. Each `uses` entry identifies the project, lock path, target and dependency type. Requested ranges are not resolved versions.
 
 | Local evidence | What to compare |
 |---|---|
 | [Desktop OCR](../../examples/desktop-ocr/packages.lock.json) and [.NET pipeline](../../examples/dotnet-local-pipeline/packages.lock.json) | Empty lock targets do not establish that an application has no other dependencies. |
-| Foundry [managed](../../examples/foundry-local-notes/managed.lock.json) and [native-inclusive](../../examples/foundry-local-notes/packages.lock.json) | Review `Microsoft.Extensions.AI.Abstractions` 9.5.0 and 9.8.0 separately, even though both graphs belong to one project. |
+| Foundry [managed](../../examples/foundry-local-notes/managed.lock.json) and [native-inclusive](../../examples/foundry-local-notes/packages.lock.json), and the [Explorer worker](../../examples/local-ai-explorer/Workers/Foundry/packages.lock.json) | Review `Microsoft.Extensions.AI.Abstractions` 9.5.0 and 9.8.0 separately, even though the first two graphs belong to one project. |
 | [Image studio](../../examples/image-studio/packages.lock.json), [knowledge assistant](../../examples/knowledge-assistant/packages.lock.json), [explorer](../../examples/local-ai-explorer/packages.lock.json), [meeting assistant](../../examples/meeting-assistant/packages.lock.json) and [WinUI](../../examples/winui-local-ai/packages.lock.json) | Compare framework and `win-x64` occurrences with files actually deployed. |
 | [WinUI feed](../../examples/winui-local-ai/feed.csv) | Seven archive names match locked IDs and versions. `Microsoft.Windows.SDK.NET.Ref` 10.0.26100.87 appears only in the feed, with no inferred direct or transitive use. |
 

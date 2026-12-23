@@ -12,7 +12,7 @@ try {
     if ($Mode -eq 'Caption') {
         . "$PSScriptRoot/../local-caption/assets.ps1"
         Copy-CaptionAssets $work
-        $sources="$PSScriptRoot/../local-caption/Caption.cs","$PSScriptRoot/Workers/Describe.cs","$PSScriptRoot/Drawing.cs"
+        $sources="$PSScriptRoot/../local-caption/Caption.cs","$PSScriptRoot/Workers/Describe.cs"
     } else {
         . "$pre/assets.ps1"
         $assets=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
@@ -24,7 +24,7 @@ try {
             Assert-Asset $item $copy
         }
         if ($Mode -eq 'Vision') {
-            $sources="$pre/Vision.cs","$PSScriptRoot/Workers/Classify.cs","$PSScriptRoot/Drawing.cs"
+            $sources="$pre/Vision.cs","$PSScriptRoot/Workers/Classify.cs"
         } else {
             $sources="$pre/Retrieval.cs","$PSScriptRoot/../knowledge-explorer/Worker.cs"
         }
