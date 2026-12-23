@@ -124,7 +124,7 @@ public sealed partial class DeskWindow
             {
                 Check(!rejected.Manage.IsEnabled && rejected.Status.Text.StartsWith("Close the other"), "second window rejected");
                 owner.Dispose();
-                using var retry = new Mutex(true, "Local\\WindowsLocalAI.KnowledgeAssistant." + Path.GetFileName(root), out reopened);
+                using var retry = new Mutex(true, "Local\\LocalAIToolkit.KnowledgeAssistant." + Path.GetFileName(root), out reopened);
             }
             finally { rejected.Close(); }
             Check(invalidated && reopened, $"locked snapshot invalidated={invalidated}; reopen with rejected window alive={reopened}");

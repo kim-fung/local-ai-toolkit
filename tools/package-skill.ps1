@@ -10,7 +10,7 @@ if (!$Destination) { $Destination = Join-Path $repo "dist/$name" }
 $Destination = [IO.Path]::GetFullPath($Destination,$PWD.Path)
 if (Test-Path -LiteralPath $Destination) { throw 'Destination already exists. Choose a new ZIP path.' }
 if ([IO.Path]::GetExtension($Destination) -ne '.zip') { throw 'Expected a ZIP destination.' }
-$scratch = Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/standalone ' + [guid]::NewGuid())
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('local-ai-toolkit/standalone ' + [guid]::NewGuid())
 try {
     & "$PSScriptRoot/package-all.ps1" -Destination $scratch
     [IO.Directory]::CreateDirectory((Split-Path $Destination)) | Out-Null

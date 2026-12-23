@@ -22,7 +22,7 @@ function Test-Pins($folder,$pins) {
 
 function Test-Evaluation($task) {
     try {
-        $folder = Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+        $folder = Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
         $pins = @{}
         foreach ($item in (Select-Assets $task)) { $pins[$item.name]=$item.sha256 }
         if (!$pins.Count) { return 'Cannot verify' }

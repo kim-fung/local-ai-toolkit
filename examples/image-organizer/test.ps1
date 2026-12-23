@@ -3,7 +3,7 @@ param([switch]$RunLocal,[string]$Directory,[switch]$RunCaption)
 $ErrorActionPreference='Stop'
 if ($RunLocal -and !$Directory) {throw 'Supply -Directory for live tests'}
 . "$PSScriptRoot/../pretrained/assets.ps1"
-$root=Resolve-AssetRoot "$env:TEMP/windows-local-ai/test-organizer-$([guid]::NewGuid())"
+$root=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit/test-organizer-$([guid]::NewGuid())"
 $folder=Join-Path $root 'drawings'
 $lib=Join-Path $root 'library'
 $app="$PSScriptRoot/run.ps1"

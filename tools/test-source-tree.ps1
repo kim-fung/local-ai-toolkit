@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 # Exercise the Git index in a throwaway checkout without commits or network access.
 $ErrorActionPreference='Stop'
-$work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/tree-$([guid]::NewGuid())"
+$work=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/tree-$([guid]::NewGuid())"
 $check=Join-Path $work 'tools/check-source-tree.ps1'
 function Git-Local {
     git -C $work -c core.autocrlf=false @args

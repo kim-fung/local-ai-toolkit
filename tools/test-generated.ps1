@@ -4,15 +4,15 @@ param([switch]$WinUI)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
 $cli=Join-Path $repo 'lait.ps1'
-$root=Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/g-'+[guid]::NewGuid().ToString('N').Substring(0,12))
+$root=Join-Path ([IO.Path]::GetTempPath()) ('local-ai-toolkit/g-'+[guid]::NewGuid().ToString('N').Substring(0,12))
 $null=New-Item -ItemType Directory -Path $root
 function Invoke-Checked([string]$File, [string[]]$Tokens) {
     & "$PSHOME/pwsh" -NoProfile -NonInteractive -File $File @Tokens
     if ($LASTEXITCODE) { throw "Starter command failed: $Tokens ($LASTEXITCODE)" }
 }
-$oldModel,$oldElectron=$env:WINAI_MODEL,$env:WINAI_ELECTRON
+$oldModel,$oldElectron=$env:LAIT_MODEL,$env:LAIT_ELECTRON
 try {
-    $env:WINAI_MODEL=$env:WINAI_ELECTRON=''
+    $env:LAIT_MODEL=$env:LAIT_ELECTRON=''
     $cases=@('dotnet search','dotnet vision','electron search')
     if ($WinUI) { $cases+=@('winui knowledge','winui search') }
     foreach ($case in $cases) {
@@ -26,7 +26,6 @@ try {
         try {
             Invoke-Checked './lait.ps1' $build
             Invoke-Checked './lait.ps1' @('run','--run-local','--smoke')
-            if ($case -eq 'electron search') { Invoke-Checked './winai.ps1' @('run','--run-local','--smoke') }
             if ($goal -eq 'search' -and $framework -in 'dotnet','electron') {
                 # A fresh pwsh process masks a stale LASTEXITCODE from a child script.
                 & './test.ps1'
@@ -34,15 +33,15 @@ try {
             }
             if ($goal -eq 'search' -and $framework -ne 'dotnet') {
                 # Even a regressed console launcher must not reach a live service.
-                $env:WINAI_MODEL='fixture:cloud'
+                $env:LAIT_MODEL='fixture:cloud'
                 $refusal=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
                 if ($LASTEXITCODE -ne 2 -or !($refusal -match 'Local inference unavailable for search')) { throw "Expected $framework search refusal" }
-                $env:WINAI_MODEL=''
+                $env:LAIT_MODEL=''
             } elseif ($case -eq 'dotnet vision') {
-                $env:WINAI_MODEL='fixture:remote'
+                $env:LAIT_MODEL='fixture:remote'
                 $sample=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File './run.ps1' -RunLocal
                 if ($LASTEXITCODE -ne 2 -or !($sample -match 'Sample .*no inference')) { throw 'Live inference failure reported as success' }
-                $env:WINAI_MODEL=''
+                $env:LAIT_MODEL=''
             }
         } finally { Pop-Location }
         foreach ($name in 'LICENSE','NOTICE.md') {
@@ -64,7 +63,7 @@ try {
             if (!$LASTEXITCODE -or !($stale -match 'Program.cs changed') -or ($stale -match 'Sample \(no inference\)')) {
                 throw 'Edited source must require a rebuild before running'
             }
-            Invoke-Checked "$dir/winai.ps1" $build
+            Invoke-Checked "$dir/lait.ps1" $build
             $secondRecord=[IO.File]::ReadAllText($stamp)
             [IO.File]::WriteAllText($source,$original)
             [IO.File]::WriteAllText($stamp,$firstRecord)
@@ -88,7 +87,7 @@ try {
             if (!$fixture.Contains('Provider called') -or $fixture.Contains('http://')) { throw 'Transport was not isolated' }
             [IO.File]::WriteAllText($source,$fixture)
             Invoke-Checked "$dir/build.ps1" @()
-            $env:WINAI_MODEL='fixture:1'
+            $env:LAIT_MODEL='fixture:1'
             foreach ($query in 'printing','parking') {
                 $result=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -RunLocal -Query $query
                 $expected=if ($query -eq 'printing') { '[B] Printing is on level three.' } else { 'No match.' }
@@ -99,12 +98,12 @@ try {
                 $reply=dotnet "$dir/bin/Desk.dll" $mode local
                 if ($LASTEXITCODE -or $reply[-1] -cne 'Local model (unverified): Invented basement') { throw "Missing fixture reply: $mode" }
             }
-            $env:WINAI_MODEL=''
+            $env:LAIT_MODEL=''
             'PASS: simulated inference for chat and knowledge only, not search.'
         }
     }
     "PASS: $($cases.Count) independent external builds and smoke checks; no live model."
 } finally {
-    $env:WINAI_MODEL,$env:WINAI_ELECTRON=$oldModel,$oldElectron
+    $env:LAIT_MODEL,$env:LAIT_ELECTRON=$oldModel,$oldElectron
     Remove-Item -LiteralPath $root -Recurse -Force
 }

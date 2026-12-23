@@ -5,7 +5,7 @@ param([System.Collections.IDictionary]$Snapshot)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path $PSScriptRoot
-$guides = 'plugins/windows-local-ai/skills/windows-local-ai/references'
+$guides = 'plugins/local-ai-toolkit/skills/local-ai-toolkit/references'
 $contracts = Get-Content -LiteralPath "$PSScriptRoot/sdk-contracts.json" -Raw | ConvertFrom-Json
 $issues = [Collections.Generic.List[string]]::new()
 

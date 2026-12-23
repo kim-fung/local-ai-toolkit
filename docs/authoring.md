@@ -1,6 +1,6 @@
-# Authoring windows-local-ai skills
+# Authoring local-ai-toolkit skills
 
-The installation unit is a single folder under `plugins/windows-local-ai/skills/`. Use the [Agent Skills specification](https://agentskills.io/specification). Author for a developer with a real request and no access to this repository.
+The installation unit is a single folder under `plugins/local-ai-toolkit/skills/`. Use the [Agent Skills specification](https://agentskills.io/specification). Author for a developer with a real request and no access to this repository.
 
 ## Before adding an entry
 

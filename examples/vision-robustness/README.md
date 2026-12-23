@@ -11,11 +11,11 @@ Use a trusted checkout, Windows x64 PowerShell 7 and the [existing cached runtim
 pwsh -NoProfile -File examples/vision-robustness/run.ps1 -RunLocal -SelfTest
 
 # Use only the two pinned Vision files from the existing pack.
-$assets = Join-Path $env:TEMP 'windows-local-ai/models'
+$assets = Join-Path $env:TEMP 'local-ai-toolkit/models'
 pwsh -NoProfile -File examples/vision-robustness/run.ps1 -RunLocal -Directory $assets
 ```
 
-Keep `$env:TEMP/windows-local-ai` private and writable. The runner requires scratch on a fixed local drive outside the checkout, without links. It compiles and stages files in a unique `vision-robustness-<GUID>` directory there and verifies both assets before and after copying. Normal exit and handled failures remove the directory. Forced interruption may leave copies in scratch.
+Keep `$env:TEMP/local-ai-toolkit` private and writable. The runner requires scratch on a fixed local drive outside the checkout, without links. It compiles and stages files in a unique `vision-robustness-<GUID>` directory there and verifies both assets before and after copying. Normal exit and handled failures remove the directory. Forced interruption may leave copies in scratch.
 
 Exit 2 indicates a blocked prerequisite or missing opt-in, 1 a failed check or execution error, 0 completed checks. Read the stress result separately. Each row shows five zero-based class IDs in order; `rank` starts at one and `changed` compares the first ID with the clean winner.
 

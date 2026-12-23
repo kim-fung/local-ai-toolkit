@@ -11,7 +11,7 @@ function Reject($Action,$Prefix) {
 }
 
 $cli="$PSScriptRoot/acquire.ps1"
-$unused=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/preview-only-$([guid]::NewGuid())"
+$unused=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/preview-only-$([guid]::NewGuid())"
 # Never supply a real target or valid budget. Check binding rejects unsupported switches
 # before even reaching validation and leaves no directory or ledger behind.
 foreach ($flag in 'WhatIf','UnexpectedOption') {

@@ -1,7 +1,7 @@
 #requires -Version 7.0
 param([switch]$Inspect)
 $ErrorActionPreference = 'Stop'
-$probe = Join-Path $PSScriptRoot '../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1'
+$probe = Join-Path $PSScriptRoot '../plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts/inspect-windows.ps1'
 
 function Assert-Inventory($condition, $message) {
     if (!$condition) { throw "Inventory assertion failed: $message" }

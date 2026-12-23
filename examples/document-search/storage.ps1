@@ -1,6 +1,6 @@
 # Both launchers and both test suites must agree on the authoritative catalog.
 function Get-ModelHint([string]$Model) {
-    $location='Windows: neural document runs and Stage use only $env:TEMP/windows-local-ai/models (not TMP or a custom folder).'
+    $location='Windows: neural document runs and Stage use only $env:TEMP/local-ai-toolkit/models (not TMP or a custom folder).'
     $doctor='pwsh -NoProfile -File ./examples/artifact-doctor/run.ps1 -Task'
     switch ($Model) {
         'FP32' {return "$location With read permission verify FP32: $doctor Retrieval -RunLocal"}
@@ -20,5 +20,5 @@ function Get-StorageError($Record) {
 function Get-DocumentBase {
     $temp=if ($IsWindows) {$env:TEMP} else {[IO.Path]::GetTempPath()}
     if (!$temp -or ![IO.Path]::IsPathFullyQualified($temp)) {throw 'Require an absolute local temporary directory'}
-    Resolve-AssetRoot ([IO.Path]::Combine($temp,'windows-local-ai'))
+    Resolve-AssetRoot ([IO.Path]::Combine($temp,'local-ai-toolkit'))
 }

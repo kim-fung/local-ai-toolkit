@@ -51,7 +51,7 @@ try {
     if ($first.SHA256 -cne $second.SHA256 -or $first.SHA256 -cne (Get-FileHash -LiteralPath $first.Path).Hash -or
         $first.Publication -cne 'blocked') { throw 'Archive changed or publication hold missing.' }
 
-    $work = [IO.Directory]::CreateTempSubdirectory('winai-test-').FullName
+    $work = [IO.Directory]::CreateTempSubdirectory('lait-test-').FullName
     $snapshot = Join-Path $work 'fresh'
     Expand-Archive -LiteralPath $first.Path -DestinationPath $snapshot
     Push-Location -LiteralPath $snapshot
@@ -59,12 +59,10 @@ try {
         if (Test-Path -LiteralPath '.git') { throw 'Unexpected Git metadata.' }
         foreach ($framework in 'dotnet','electron','winui') { Test-ExtractedStarter $framework }
         & './tools/check-preview.ps1' -ExpectedVersion $ExpectedVersion
-        $version = (Get-Content -Raw -LiteralPath './plugins/windows-local-ai/plugin.json' | ConvertFrom-Json).version
+        $version = (Get-Content -Raw -LiteralPath './plugins/local-ai-toolkit/plugin.json' | ConvertFrom-Json).version
         if ((Invoke-ExtractedCli --version) -cne "lait $version") { throw 'Version mismatch.' }
-        foreach ($alias in 'local-ai-toolkit','winai','wlai') {
-            $reported = pwsh -NoProfile -NonInteractive -File "$snapshot/$alias.ps1" --version
-            if ($LASTEXITCODE -or $reported -cne "lait $version") { throw "Broken checkout alias: $alias" }
-        }
+        $reported = pwsh -NoProfile -NonInteractive -File "$snapshot/local-ai-toolkit.ps1" --version
+        if ($LASTEXITCODE -or $reported -cne "lait $version") { throw 'Broken checkout alias: local-ai-toolkit' }
         $preview = Invoke-ExtractedCli demo --json | ConvertFrom-Json
         if ($preview.status -cne 'preview' -or $preview.verified -isnot [bool] -or $preview.verified) { throw 'Expected demo preview.' }
         $demo = Invoke-ExtractedCli demo --run-local --json | ConvertFrom-Json

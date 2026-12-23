@@ -1,6 +1,6 @@
 ---
-name: windows-local-ai-migrate
-description: Use for Windows local AI migration. Should we keep Ollama? Replace a provider, remove a service, add a second backend, change encoders, rebuild an index or roll back a switch. Standalone. Not for new features, placement diagnosis alone or unrelated edits.
+name: local-ai-toolkit-migrate
+description: Use for Local AI Toolkit migration. Should we keep Ollama? Replace a provider, remove a service, add a second backend, change encoders, rebuild an index or roll back a switch. Standalone. Not for new features, placement diagnosis alone or unrelated edits.
 ---
 
 # Change providers without losing a working feature

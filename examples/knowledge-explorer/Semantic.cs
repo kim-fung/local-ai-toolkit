@@ -57,7 +57,7 @@ static class Semantic
         string? work = null;
         if (script.EndsWith("answer.ps1", StringComparison.Ordinal))
         {
-            work = Path.Combine(Path.GetTempPath(), "windows-local-ai", $"explorer-answer-{Guid.NewGuid()}");
+            work = Path.Combine(Path.GetTempPath(), "local-ai-toolkit", $"explorer-answer-{Guid.NewGuid()}");
             info.Environment["EXPLORER_ANSWER_WORK"] = work;
         }
         try { return await Communicate(info, json, probe, token).ConfigureAwait(false); }

@@ -70,7 +70,7 @@ public sealed partial class GuideWindow : Window
         var args = Environment.GetCommandLineArgs();
         bool smoke = Array.IndexOf(args, "--smoke") >= 0;
         bool local = Array.IndexOf(args, "--local") >= 0;
-        var model = Environment.GetEnvironmentVariable("WINAI_MODEL");
+        var model = Environment.GetEnvironmentVariable("LAIT_MODEL");
         Mode.Text = "Built-in rules only. No model or network.";
         if (goal == "search" && local && !smoke)
             Mode.Text = "Local inference unavailable for search. Only built-in rules are used.";

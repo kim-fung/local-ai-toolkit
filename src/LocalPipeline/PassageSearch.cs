@@ -1,4 +1,4 @@
-using WinAi.Integration;
+using Lait.Integration;
 
 namespace LocalPipeline;
 

@@ -14,7 +14,7 @@ foreach ($item in [Corpus]::Cases) {
 }
 $runner="$PSScriptRoot/run.ps1"
 $prior=$env:USERPROFILE
-$root=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/quality-controls-$([guid]::NewGuid())"
+$root=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/quality-controls-$([guid]::NewGuid())"
 function Assert-Blocked($output,$code,$reason) {
     $result=$output | ConvertFrom-Json
     if ($code -ne 2 -or $result.status -ne 'blocked' -or $result.reason -notlike $reason -or $result.cases) {

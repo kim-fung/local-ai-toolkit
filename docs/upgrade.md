@@ -4,20 +4,13 @@ Keep the previous trusted checkout available until the replacement passes your c
 
 ## Existing checkouts and skills
 
-The canonical command is `./lait` (Local AI Toolkit). From the checkout you can also run `./local-ai-toolkit`, `./winai` or `./wlai.ps1`. Keep these scripts beside `lait.ps1`. For automation use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 --version`. All checkout launchers now print `lait 1.0.0-beta.1`. Update scripts that compare the old `winai` prefix or parse suggested commands. Existing JSON schema names such as `winai-demo-1`, environment variables such as `WINAI_MODEL`, .NET namespaces, integration folders and manager history remain unchanged.
+**Breaking transition.** Start in a new checkout. Older commands and identifiers are retired. `./lait` and `./local-ai-toolkit` are the checkout commands; generated projects use `./lait`. Update automation for `lait-*` schemas, `lait-project.json`, `LAIT_MODEL`, `LAIT_ELECTRON` and `Lait` namespaces. Compare full revisions because more than one snapshot reports `1.0.0-beta.1`.
 
-Old generated projects have their own launchers. Continue using `./winai` in those folders. New projects use `./lait` and also accept `./winai`. Generate into a separate destination to compare differences. Do not copy a checkout forwarding script into an older generated project.
+1. Keep your previous checkout, generated apps, model caches, local data and hidden management folders intact and outside version control. Back them up before switching. Use the matching older checkout to verify, roll back or uninstall its managed skills and integrations. Review every plan. Never overwrite local edits.
+2. Use a clean project for the new setup. Install `local-ai-toolkit`, `local-ai-toolkit-verify` or `local-ai-toolkit-migrate` as needed. Move obsolete manual copies outside discovery folders. Do not rename receipts or copy old history into `.local-ai-toolkit/`. Existing local app data and models are not migrated automatically. Keep the old app available to access prior data.
+3. Regenerate starters separately and port your changes after comparing the two trees. For rollback, return to the prior checkout and its own project, scripts and storage. Do not merge the two installation histories.
 
-Windows Local AI was renamed **Local AI Toolkit** in the same GitHub repository. Keep your local folder, history and edits. From an existing Git checkout, inspect `git remote -v`. If `origin` points to the old `kim-fung/windows-local-ai` repository over HTTPS and you approve changing it, run:
-
-```powershell
-git remote set-url origin https://github.com/kim-fung/local-ai-toolkit.git
-git remote -v
-```
-
-For SSH use `git@github.com:kim-fung/local-ai-toolkit.git`. Leave forks and mirrors pointed at their own destinations. Check any separate push URL and local destination guards before using Git. Do not rely on redirects. No Git operation is needed for an extracted source ZIP.
-
-Both checkouts may say `1.0.0-beta.1` during private rehearsal. Compare the full revision or independently verified ZIP digest. The original `windows-local-ai`, `windows-local-ai-verify` and `windows-local-ai-migrate` identifiers, plugin and catalog IDs, ZIP prefixes, `.windows-local-ai/` history and local model folders stay unchanged. Do not install duplicate copies under the new repository name. The updated notice changes every skill's fingerprint. An older intact managed copy can report a checkout difference; use a reviewed update, then verify. For manual copies keep a backup and replace the complete folder. Existing generated projects keep working from their own scripts. A difference in `NOTICE.md` alone may reflect the rename; compare all files before migrating.
+The canonical HTTPS remote is `https://github.com/kim-fung/local-ai-toolkit.git`. Check `git remote -v` before changing any remotes. Leave forks and mirrors pointed at their own destinations.
 
 ## 1. Check the new source
 
@@ -29,14 +22,14 @@ At the new checkout root, in PowerShell 7.4+ on Windows x64:
 ./lait demo
 ```
 
-Compare the version with the [README](../README.md). `wlai.ps1` remains a compatibility launcher. After reviewing the adapter and approving execution, run `./lait demo --run-local`. Expect the garage hit and the swimming-pool miss. If anything differs, stop before changing your app. A source ZIP has no Git history; packaging and index checks require a complete Git checkout.
+Compare the version with the [README](../README.md). After reviewing the adapter and approving execution, run `./lait demo --run-local`. Expect the garage hit and the swimming-pool miss. If anything differs, stop before changing your app. A source ZIP has no Git history; packaging and index checks require a complete Git checkout.
 
 ## 2. Choose what you actually installed
 
 | Existing surface | Update | Check or undo |
 |---|---|---|
 | Toolkit CLI only | Use the new root. Review automation for assumptions about a `-preview` suffix. | Switch back to the previous root. No PATH change is needed. |
-| Managed skill | Preview `./lait agents update --host-name OpenCode --project 'C:\work\Reader'` with your actual host and project. Review the plan before `--apply --expected-plan ID`. | [Verify, roll back or remove](install.md#verify-update-or-remove). Check a restored version with its matching checkout. |
+| Managed skill | For a fresh installation preview `./lait agents install --host-name OpenCode --project 'C:\work\Reader'` with your actual host and project. Review the plan before `--apply --expected-plan ID`. | [Verify, roll back or remove](install.md#verify-update-or-remove). Check a restored version with its matching checkout. |
 | Manual skill | Verify against the original checkout, preserve edits and move the old copy outside all discovery folders. Copy the whole reviewed replacement. | [Compare the complete folder](install.md#project-local-folders). Restore the saved copy if needed. Never use the manager to overwrite it. |
 | Generated project | Generate the same task and framework in a **new** folder. Compare changes, including the launcher, scripts, license and notices. Port your edits deliberately. | Use the generated project's own build and tests after editing. Checkout validation rejects customized or older inputs by design. Keep the original directory intact. |
 | Copied adapter or SDK | Compare the full [source input list](../src/inputs.json) and [consumer instructions](components.md). Avoid compiling a duplicate search adapter. | Run a hit, a miss, cancellation and revocation through your own caller. Restore its prior source and imports together. [Integration undo](integration.md) applies only to recognized unchanged copies. |

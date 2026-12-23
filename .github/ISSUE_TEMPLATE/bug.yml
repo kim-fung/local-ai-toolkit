@@ -1,0 +1,59 @@
+name: Bug report
+description: Report unexpected behavior or a documentation error using fictional data.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** For security or privacy concerns, do not open an issue. Use only **Security > Advisories > Report a vulnerability** ([security policy](https://github.com/kim-fung/local-ai-toolkit/security/policy)). If unavailable, keep the information private and wait. Do not repeat unexpected writes, downloads or network calls. Never attach logs, screenshots, real prompts or documents.
+  - type: input
+    id: area
+    attributes:
+      label: Affected component and version
+      description: Name the command, skill, starter, example or docs page and the release or revision.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      options:
+        - Preview or planning
+        - Explicit execution
+        - Fallback without a model
+        - Documentation
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment, if relevant
+      description: Windows build and architecture, PowerShell version and relevant Node.js or .NET version. Omit device identifiers.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Smallest safe example
+      description: Give numbered steps with fictional inputs and relative paths, or identify the confusing instruction.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Summarize the symptom, impact, sanitized error or exit code and any safe workaround.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public sharing check
+      options:
+        - label: I excluded security concerns, credentials, personal paths, identifiers and private data from the title and body.
+          required: true

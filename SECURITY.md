@@ -1,20 +1,24 @@
-# Security
+# Security and privacy
 
-Local AI Toolkit `1.0.0-beta.1` is an unreleased source candidate. **There is currently no active reporting channel.** No response or fix timeline is promised.
+Local AI Toolkit `1.0.0-beta.1` is a source-only beta candidate. Include the affected version or revision in any private report. See the [support matrix](docs/compatibility.md) for tested scope. No response time, fix deadline or backport is promised.
 
-The planned channel is GitHub private vulnerability reporting. Once enabled and verified, use **Security → Advisories → Report a vulnerability** on the official repository. If that option is unavailable, keep details private. Never disclose security concerns through Issues, Discussions, pull requests or public comments. GitHub `noreply` addresses are for commit attribution and cannot receive reports.
+## If something unexpected happens
 
-If something behaves unexpectedly, such as an unplanned file write, network access or model download:
+1. Stop the operation. Do not repeat an unexpected write, network call, device inspection or model download to confirm it.
+2. If data or credentials may have been exposed, follow your organization's incident process and revoke or rotate affected credentials.
+3. Keep notes private. Never put suspected vulnerabilities in issues, discussions, comments, public forks, commits or pull requests.
 
-1. Stop the operation. Do not repeat it to confirm the effect.
-2. If a credential or private data may be exposed, follow your organization's incident process and rotate the credential.
-3. Keep your notes private and remove personal data, paths and machine identifiers from them.
+## Reporting privately
+
+GitHub private vulnerability reporting is enabled. Sign in and [report a vulnerability privately](https://github.com/kim-fung/local-ai-toolkit/security/advisories/new), or choose **Security > Advisories > Report a vulnerability** in the official repository. End-to-end delivery and notifications have not been independently tested.
+
+If the repository is private, the button is missing or the form fails, keep the information private and try again later. Do not open an issue, even to request contact. There is no alternative project reporting channel.
+
+Give the affected component, revision, likely impact and safe observations using fictional data. Keep follow-up in the private GitHub report. Never send credentials, real prompts, documents, machine identifiers, personal paths, screenshots or raw logs.
 
 ## Using the toolkit safely
 
-- Review scripts, previews and generated code before approving execution or changes.
-- Give separate permission for device inspection. A request to plan an integration does not authorize reading device inventory or starting a model.
-- Keep your execution policy intact. If a script is blocked, stop and follow your organization's approved process. See [installation options](docs/install.md).
-- Verify model files and check the licenses and sources of third-party components.
-- Your coding agent has its own data policies. Local app inference does not make the agent local.
-- Treat model output as untrusted until a person has checked it.
+- Review scripts, previews and generated code before authorizing changes. Planning does not authorize device inspection, file access, downloads or inference.
+- Keep execution policy intact. If blocked, follow your organization's approved process. See [installation options](docs/install.md).
+- Verify model sources and files and review third-party licenses. Treat model output as untrusted until reviewed.
+- Local app inference does not make your coding agent local. Check its data policies separately.

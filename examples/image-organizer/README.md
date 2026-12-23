@@ -25,7 +25,7 @@ $pack = 'C:\Models\Vision'
 & $app Search -Library $lib -Query clock | Format-List
 ```
 
-Only `Import -RunLocal` classifies new or previously manual entries. It uses the [pretrained Vision pack](../pretrained/vision.md) and [cached CPU runtime](../ort-runtime.ps1) (SDK 11.0.101, .NET 11.0.1 and the pinned runtime DLLs). No restore, download, service or model fallback. Review the [manifest and terms](../pretrained/assets.json) before use. The worker verifies the model and labels before and after copying. Temporary RGB crops, model copies and build outputs under `%TEMP%\windows-local-ai` are removed on normal completion, errors and cooperative cancellation.
+Only `Import -RunLocal` classifies new or previously manual entries. It uses the [pretrained Vision pack](../pretrained/vision.md) and [cached CPU runtime](../ort-runtime.ps1) (SDK 11.0.101, .NET 11.0.1 and the pinned runtime DLLs). No restore, download, service or model fallback. Review the [manifest and terms](../pretrained/assets.json) before use. The worker verifies the model and labels before and after copying. Temporary RGB crops, model copies and build outputs under `%TEMP%\local-ai-toolkit` are removed on normal completion, errors and cooperative cancellation.
 
 `MobileNet` lists five ImageNet guesses, **not captions or confirmed tags**. The decoder ignores EXIF orientation, flattens alpha over white and center-crops to 224×224. Even a blank image gets guesses. `Description` and `Tags` are yours alone. Search matches a literal case-insensitive substring in paths, guesses, tags or description. No query lists all records.
 
@@ -41,7 +41,7 @@ $path = Read-Host 'Exact absolute path from that record (without quotes)'
 & $app Search -Library $lib | Where-Object Id -eq $id | Format-List Description, ProvisionalCaption
 ```
 
-Only opt in for a trusted image you are comfortable processing locally. The path must belong to the selected record and its bytes must still match the ID. The worker receives one temporary RGB crop, not the original image path. It verifies the pinned assets before and after copying. Temporary crops, model copies, captions and runtime files under `%TEMP%\windows-local-ai` are removed on handled exits.
+Only opt in for a trusted image you are comfortable processing locally. The path must belong to the selected record and its bytes must still match the ID. The worker receives one temporary RGB crop, not the original image path. It verifies the pinned assets before and after copying. Temporary crops, model copies, captions and runtime files under `%TEMP%\local-ai-toolkit` are removed on handled exits.
 
 `ProvisionalCaption` is a **searchable, unverified model guess** stored in plain text in the library, shared by exact duplicates. Repeating the action replaces that guess only. It can invent details or miss content outside the crop. It never becomes a human `Description` or a tag; use `Edit` separately to write your own description. Missing or corrupt assets, changed images and cancellation leave the index unchanged. Use the same `Cancel` action below; captioning checks between generation steps, not during a single inference call.
 

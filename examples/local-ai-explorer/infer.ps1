@@ -15,7 +15,7 @@ try {
         $sources="$PSScriptRoot/../local-caption/Caption.cs","$PSScriptRoot/Workers/Describe.cs","$PSScriptRoot/Drawing.cs"
     } else {
         . "$pre/assets.ps1"
-        $assets=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+        $assets=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
         foreach ($item in (Select-Assets $Mode)) {
             $path=Join-Path $assets $item.name
             $copy=Join-Path $work $item.name

@@ -7,7 +7,7 @@ function encodeBatch(session, texts, signal) {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const host = join(process.env.ProgramFiles, 'dotnet', 'dotnet.exe');
-    const dir = join(process.env.TEMP, 'windows-local-ai', `node-semantic-${session}`);
+    const dir = join(process.env.TEMP, 'local-ai-toolkit', `node-semantic-${session}`);
     const child = spawn(host, [join(dir, 'Local.dll'), 'batch'], {
       cwd: dir, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore']
     });

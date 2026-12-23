@@ -79,7 +79,7 @@ function Set-ProvisionalCaption($row) {
     if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)) -ne $Id) {Block 'Image changed; reimport before captioning'}
     Write-Host 'Preparing one provisional caption...'
     Check-Cancel
-    $work=Join-Path (Resolve-AssetRoot "$env:TEMP/windows-local-ai") "caption-$([guid]::NewGuid())"
+    $work=Join-Path (Resolve-AssetRoot "$env:TEMP/local-ai-toolkit") "caption-$([guid]::NewGuid())"
     $null=New-Item -ItemType Directory -Path $work
     try {
         [IO.File]::WriteAllBytes("$work/selected.rgb",(Convert-Image $bytes))
@@ -100,7 +100,7 @@ function Import-Batch {
     if ($RunLocal) {$pack=Resolve-AssetRoot $Directory}
     $files=@(Get-ChildItem -LiteralPath $source -File | Where-Object Extension -in '.jpeg','.jpg','.png' | Select-Object -First 201)
     if (!$files.Count -or $files.Count -gt 200) {Block 'Select a folder with 1–200 PNG/JPEG files (nonrecursive)'}
-    $scratch=Resolve-AssetRoot "$env:TEMP/windows-local-ai"
+    $scratch=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit"
     $work=Join-Path $scratch "organizer-$([guid]::NewGuid())"
     $null=New-Item -ItemType Directory -Path $work
     try {

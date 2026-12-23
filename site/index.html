@@ -107,18 +107,18 @@ swimming pool: No matching notice.</code>
       <select id="host"><option>OpenCode</option><option>GitHub Copilot CLI</option><option>Claude Code</option><option>Codex</option></select>
       </div><p>Choose one method per project. If you already have a copy, check its location first. Both methods use this project-relative entry:</p>
       <noscript>OpenCode example below. For other agents, see the <a href="../docs/host-routes.md">host paths</a>.</noscript>
-      <pre id="path" aria-live="polite">.opencode/skills/windows-local-ai/SKILL.md</pre>
+      <pre id="path" aria-live="polite">.opencode/skills/local-ai-toolkit/SKILL.md</pre>
       <details><summary>Managed install on Windows</summary><p>Do not install over a manual copy. In PowerShell 7.4+ from the checkout, replace the placeholder path with your existing project folder and preview:</p>
         <pre id="command" data-copy="Preview the skill install">./lait agents install --host-name OpenCode --project 'C:\work\MyApp'</pre>
         <p>Review the destination. If approved, add <code>--apply --expected-plan ID</code>, replacing ID with the Plan ID from that preview. Then verify the same project and host:</p>
         <pre id="verify-command" data-copy="Verify the managed skill">./lait agents verify --host-name OpenCode --project 'C:\work\MyApp'</pre>
-        <p>For later previews, replace <code>agents verify</code> with <code>agents update</code>, <code>agents rollback</code> or <code>agents uninstall</code>. Use each action’s own reviewed Plan ID. If it changes, preview again. Keep <code>.windows-local-ai/</code> out of source control.</p>
+        <p>For later previews, replace <code>agents verify</code> with <code>agents update</code>, <code>agents rollback</code> or <code>agents uninstall</code>. Use each action’s own reviewed Plan ID. If it changes, preview again. Keep <code>.local-ai-toolkit/</code> out of source control.</p>
       </details>
       <details><summary>Manual copy instead</summary>
-        <p>Copy the entire <code>plugins/windows-local-ai/skills/windows-local-ai</code> folder to the location above, keeping references and scripts together. Skip the managed commands. To uninstall, preserve edits and remove only your manual folder.</p>
+        <p>Copy the entire <code>plugins/local-ai-toolkit/skills/local-ai-toolkit</code> folder to the location above, keeping references and scripts together. Skip the managed commands. To uninstall, preserve edits and remove only your manual folder.</p>
       </details>
       <h3 id="activation">Check activation</h3>
-      <p id="host-check" aria-live="polite">In OpenCode, check skill permissions and request windows-local-ai by name.</p>
+      <p id="host-check" aria-live="polite">In OpenCode, check skill permissions and request local-ai-toolkit by name.</p>
       <p>Open a fresh conversation and confirm the agent reads the project copy of <code>SKILL.md</code>. A listing alone doesn’t prove activation. If the path differs, <a href="../docs/host-routes.md">check host paths and duplicate copies</a> before continuing.</p>
       <a href="#prompt">Write your first request</a>
     </section>
@@ -145,7 +145,7 @@ swimming pool: No matching notice.</code>
       <p>If the plan says “Advice only”, try the sibling project below. For a supported .NET or Node.js project, preview the keyword search adapter without writing files:</p>
       <pre data-copy="Preview in-project changes">./lait add search --project PATH --integrate --plan</pre>
       <p>For another adapter, replace <code>search</code> in the <code>add</code> command with <code>chat</code>, <code>summarize</code>, <code>knowledge</code>, <code>ocr</code> or <code>extraction</code>. Review each feature’s own <code>--integrate --plan</code> preview.</p>
-      <details><summary>Apply a reviewed plan</summary><p>Save your work. Check the target, proposed file and caller instructions. Only if you approve, replace <code>--plan</code> with <code>--apply --expected-plan ID</code>. Use the ID from that exact preview. If it no longer matches, preview again and review the differences.</p><p>For search, apply adds an adapter under <code>WinAiSearch/</code>. Connect your app to the function named in the plan, then <a href="#compare">compare results</a>. Adding a file alone does not enable the feature.</p></details>
+      <details><summary>Apply a reviewed plan</summary><p>Save your work. Check the target, proposed file and caller instructions. Only if you approve, replace <code>--plan</code> with <code>--apply --expected-plan ID</code>. Use the ID from that exact preview. If it no longer matches, preview again and review the differences.</p><p>For search, apply adds an adapter under <code>LaitSearch/</code>. Connect your app to the function named in the plan, then <a href="#compare">compare results</a>. Adding a file alone does not enable the feature.</p></details>
       <details><summary>Keep the original project untouched</summary><p>Preview a separate .NET project beside your app. Add <code>--apply</code> only to create the reviewed sibling.</p>
         <pre>./lait add search --framework dotnet --project PATH</pre></details>
     </section>
@@ -181,7 +181,7 @@ swimming pool: No matching notice.</code>
       </div>
     </div>
     <div class="sample"><h3 id="prompt-title">Your agent prompt</h3>
-      <section id="answer" aria-labelledby="prompt-title" aria-live="polite" tabindex="0">Use windows-local-ai. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</section>
+      <section id="answer" aria-labelledby="prompt-title" aria-live="polite" tabindex="0">Use local-ai-toolkit. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</section>
       <button type="button" id="copy" aria-label="Copy prompt: Your configured task" hidden>Copy prompt</button><span role="status" id="status"></span>
       <p>Paste this into a fresh agent conversation. Look for a concrete test, a fallback and a clear statement of what remains unverified.</p>
     </div>
@@ -242,7 +242,7 @@ swimming pool: No matching notice.</code>
     <pre data-copy="Test revoked access in Node.js">node examples/local-search/semantic.cjs guest auto maintenance</pre>
     <p>In the synthetic notices, the first query should find “Car repair.” After its access is revoked, the document should stay hidden even when the old index returns.</p>
     <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
-    <p>For an existing implementation, ask <code>windows-local-ai-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>windows-local-ai-migrate</code> for a reversible plan. Both are optional.</p></div>
+    <p>For an existing implementation, ask <code>local-ai-toolkit-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>local-ai-toolkit-migrate</code> for a reversible plan. Both are optional.</p></div>
   </section>
   <section class="wrap spread" id="samples" aria-labelledby="sample-title">
     <div>
@@ -324,7 +324,7 @@ node examples/local-search/semantic.cjs guest ocean</pre>
           <p>Use PowerShell 7 at the root of a trusted checkout. The CLI is separate from the skill. These commands print guidance without creating files or installing anything.</p>
           <pre>./lait guide --goal existing
 ./lait init --goal ocr --provider LocalOCR --host-name Codex</pre>
-          <p>For an explicit PowerShell launch, use <code>pwsh -NoProfile -File ./lait.ps1 guide --goal existing</code>. Existing scripts can still use <code>winai.ps1</code> or <code>wlai.ps1</code>.</p>
+          <p>For the long launcher name, use <code>./local-ai-toolkit guide --goal existing</code>.</p>
           <p>For a receipt app, compare a synthetic total with the printed amount before enabling export. Keep manual correction available.</p></details>
         <details><summary>Preview project analysis <small>Choose what to inspect</small></summary>
           <p>From the checkout root, preview the scope without accessing the project path:</p>
@@ -342,22 +342,22 @@ node examples/local-search/semantic.cjs guest ocean</pre>
         <h3>Framework tutorials</h3>
         <p>Choose your stack and copy the request into your coding agent. These are test plans, not installed app results. Use synthetic data. Compare the suggested wiring with the <a href="../docs/frameworks.md">framework cookbook</a>.</p>
         <details id="winui"><summary>Walk through WinUI search</summary>
-          <p class="request">Use windows-local-ai. Plan local search in WinUI 3 behind ISearch. Start with a fictional parking notice. Show how to cancel query A while query B runs. Only B may update the view. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan local search in WinUI 3 behind ISearch. Start with a fictional parking notice. Show how to cancel query A while query B runs. Only B may update the view. Advice only, no file access, downloads or execution.</p>
           <p>In the office guide, start with keywords and note the first notice. With an approved cached MiniLM model, repeat the same question. Compare the passage with the original notice, then try Cancel and check that no stale answer replaces the next result. See the <a href="../examples/winui-local-ai/README.md">WinUI prerequisites</a>.</p></details>
         <details><summary>WinUI 3 <small>Plan a new native Windows app</small></summary>
           <ol><li>Choose MSIX or unpackaged deployment. Test the build you intend to ship outside Visual Studio. For a framework-dependent build, confirm the target PC has the matching Windows App SDK runtime.</li><li>Check whether the chosen AI API requires package identity. For MSIX, compare the running process’s identity with the package manifest. Check a separate worker independently. Don’t assume an unpackaged executable has identity.</li><li>If identity is missing, keep manual editing available. Test that path separately from a missing model or unsupported device.</li></ol>
           <p>Already using WPF? Keep the existing app and try the <a href="../examples/desktop-ocr/README.md">receipt OCR example</a>.</p></details>
         <details id="wpf"><summary>WPF <small>Read a receipt with OCR</small></summary>
-          <p class="request">Use windows-local-ai. Sketch a WPF receipt scanner with one ScanSession per view. Test a late 12.50 result after switching to a blank receipt. Keep manual entry if Windows OCR is unavailable. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Sketch a WPF receipt scanner with one ScanSession per view. Test a late 12.50 result after switching to a blank receipt. Keep manual entry if Windows OCR is unavailable. Advice only, no file access, downloads or execution.</p>
           <ol><li>Check package identity in the process doing Windows OCR and confirm the printed language is installed. Otherwise keep manual entry.</li><li>Give each view a scan session. Clear it on the dispatcher before decoding a new image. Ignore old decodes and pass only the current grayscale image to the worker.</li><li>Switch from a synthetic receipt showing <code>12.50</code> to a blank one mid-scan. The old amount must never become available to copy. Reselect the receipt and compare every digit.</li></ol>
           <p><a href="../examples/desktop-ocr/README.md">Connect the scan session</a></p></details>
         <details id="electron"><summary>Electron <small>Suggest image alt text</small></summary>
-          <p class="request">Use windows-local-ai. Design a local Electron caption worker with narrow preload calls. Test two windows with synthetic images. Neither may cancel the other’s request. Preserve saved alt text on failure. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Design a local Electron caption worker with narrow preload calls. Test two windows with synthetic images. Neither may cancel the other’s request. Preserve saved alt text on failure. Advice only, no file access, downloads or execution.</p>
           <ol><li>Expose describe and cancel through preload. Send asset and request IDs. Check the frame and ownership in the main process before starting a worker.</li><li>Invalidate the request when the selection changes. Only publish a suggestion for the current image. Leave saved text alone until the author accepts.</li><li>With Node installed, run the simulated service tests from the checkout root. Expect cancellation and worker failure cases to pass without a model.</li></ol>
           <pre>node --test examples/electron-image-service/service.test.cjs examples/electron-image-service/caption.test.cjs</pre>
           <p><a href="../examples/electron-image-service/README.md">Inspect the worker tests</a>. Repeat with the packaged app before trusting the integration.</p></details>
         <details id="node"><summary>Node.js <small>Classify a support ticket</small></summary>
-          <p class="request">Use windows-local-ai. Plan a Node.js ticket classifier using an in-memory chat provider. Test “printer” and a provider timeout. Show when to route to manual review instead of retrying. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan a Node.js ticket classifier using an in-memory chat provider. Test “printer” and a provider timeout. Show when to route to manual review instead of retrying. Advice only, no file access, downloads or execution.</p>
           <p>With Node installed, run the local chat tests from the checkout root. The replies come from memory.</p>
           <pre>node --test examples/local-chat/chat.test.mjs</pre>
           <p>Follow the <a href="../examples/local-chat/README.md">chat adapter example</a> with the deterministic provider. Expect <code>printer</code> to return <code>support</code>. Check the missing model case: stop before chat and let the operator choose a verified model. Never retry a timed-out action automatically.</p></details>
@@ -365,38 +365,38 @@ node examples/local-search/semantic.cjs guest ocean</pre>
           <ol><li>Give each window its own request ID and dispatcher queue. Stream a synthetic note into an editable draft.</li><li>On navigation, invalidate the ID and cancel. Check the ID again inside the callback. If posting fails, release resources on the worker side.</li><li>Close one window mid-stream. Only the surviving window should finish, with no text from the other note.</li></ol>
           <p><a href="../docs/frameworks.md">Check the installed host</a></p></details>
         <details id="maui"><summary>.NET MAUI <small>Keep descriptions editable across platforms</small></summary>
-          <p class="request">Use windows-local-ai. Plan a .NET MAUI photo describer for a drawing of a clock. Keep Windows dependencies out of other targets. Show how to preserve my caption when a late result arrives after navigation. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan a .NET MAUI photo describer for a drawing of a clock. Keep Windows dependencies out of other targets. Show how to preserve my caption when a late result arrives after navigation. Advice only, no file access, downloads or execution.</p>
           <ol><li>Inject a photo describer into the page model. Register Windows dependencies only for the Windows build. Keep the existing provider elsewhere.</li><li>Cancel on page departure. Reopen the photo while the previous request drains and ignore its late result.</li><li>Test a second target without the Windows binaries. When no provider is available, the original description should still be editable.</li></ol>
           <p><a href="../docs/frameworks.md">Compare platform boundaries</a></p></details>
         <details id="winforms"><summary>WinForms <small>Classify a file</small></summary>
-          <p class="request">Use windows-local-ai. Sketch a WinForms image classifier. Post labels back to the owning form only while its job is current. Show a missing label map test with a synthetic image. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Sketch a WinForms image classifier. Post labels back to the owning form only while its job is current. Show a missing label map test with a synthetic image. Advice only, no file access, downloads or execution.</p>
           <p>Expect a missing asset message, not a guessed label. Restore the matching map in the test build and close the form during inference. Check for clean exit without a late dialog.</p></details>
         <details id="tauri"><summary>Tauri 2 <small>Recover an interrupted index</small></summary>
-          <p class="request">Use windows-local-ai. Plan a Tauri 2 document indexer. Authorize the window in Rust and use app-owned IDs. Test a missing sidecar while updating a fictional timetable. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan a Tauri 2 document indexer. Authorize the window in Rust and use app-owned IDs. Test a missing sidecar while updating a fictional timetable. Advice only, no file access, downloads or execution.</p>
           <p>Start with a complete index of public departures. Interrupt the next build. Search should still return authorized entries from the previous index. Check the installed helper and architecture before retrying.</p></details>
         <details id="flutter"><summary>Flutter desktop <small>Transcribe a clip</small></summary>
-          <p class="request">Use windows-local-ai. Plan offline Flutter transcription through a Windows plugin. Switch from a synthetic “north” clip to “south” mid-decode. Show how Dart rejects late partials by request ID. No microphone. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan offline Flutter transcription through a Windows plugin. Switch from a synthetic “north” clip to “south” mid-decode. Show how Dart rejects late partials by request ID. No microphone. Advice only, no file access, downloads or execution.</p>
           <p>Only “south” should appear after the switch. Test a bundle without plugin registration. Keep playback available and report transcription unavailable. Check registration before replacing the model.</p></details>
         <details id="python"><summary>Python <small>Cancel batch embeddings</small></summary>
-          <p class="request">Use windows-local-ai. Plan a bounded Python embedding queue. With one worker and two synthetic batches, cancel the queued batch and then the active one. Explain when capacity returns. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan a bounded Python embedding queue. With one worker and two synthetic batches, cancel the queued batch and then the active one. Explain when capacity returns. Advice only, no file access, downloads or execution.</p>
           <p>Check a stop flag between items. Discard late vectors and release the worker slot only after it finishes. Simulate a storage error and confirm the original index remains active.</p></details>
         <details id="dotnet"><summary>.NET console <small>Summarize piped notes</small></summary>
-          <p class="request">Use windows-local-ai. Design a .NET console summary command for “Meeting moved to Friday”. Keep progress off standard output. Test cancellation after the first token and a missing cache. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Design a .NET console summary command for “Meeting moved to Friday”. Keep progress off standard output. Test cancellation after the first token and a missing cache. Advice only, no file access, downloads or execution.</p>
           <p>Expect a nonzero exit with no partial summary or input in diagnostics. Check cache access under the deployed account before reading notes. See the <a href="../examples/foundry-local-notes/README.md">notes adapter</a>.</p></details>
         <details id="cpp"><summary>Native C++ <small>Cancel one ONNX classification</small></summary>
-          <p class="request">Use windows-local-ai. Outline native C++ ONNX inference for two synthetic images. Give each run its own options and input lifetime. Cancel one. Show how to drain both before unloading. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Outline native C++ ONNX inference for two synthetic images. Give each run its own options and input lifetime. Cancel one. Show how to drain both before unloading. Advice only, no file access, downloads or execution.</p>
           <p>Compare the surviving label to its single-run reference. If both jobs stop, check for shared cancellation state. Distinguish a missing provider from user cancellation.</p></details>
         <details id="avalonia"><summary>Avalonia <small>Search notes in two windows</small></summary>
-          <p class="request">Use windows-local-ai. Plan an Avalonia view model for local note search. Share an index of fictional notices but scope each query to its window. Test closing one during a search. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan an Avalonia view model for local note search. Share an index of fictional notices but scope each query to its window. Test closing one during a search. Advice only, no file access, downloads or execution.</p>
           <p>Recheck ownership on the UI dispatcher. The second window should still find its notice. On a target without the Windows runtime, offer keyword search.</p></details>
         <details id="blazor"><summary>Blazor <small>Keep a selection on the PC</small></summary>
-          <p class="request">Use windows-local-ai. Map where selected text travels in Blazor Hybrid versus interactive server rendering. Plan a local summary of “Gate opens at six”. Reject any route that sends it off this PC. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Map where selected text travels in Blazor Hybrid versus interactive server rendering. Plan a local summary of “Gate opens at six”. Reject any route that sends it off this PC. Advice only, no file access, downloads or execution.</p>
           <p>Trace the synthetic selection from input event to worker in the proposed design. If a remote server receives it, keep manual editing instead. Check navigation cancels the draft.</p></details>
         <details id="webview"><summary>WebView2 <small>Describe a selected image</small></summary>
-          <p class="request">Use windows-local-ai. Plan WebView2 captioning for a drawing of a boat. Bind each asset ID to a document and validate origin and ownership in the host. Test same-origin navigation during inference. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Plan WebView2 captioning for a drawing of a boat. Bind each asset ID to a document and validate origin and ownership in the host. Test same-origin navigation during inference. Advice only, no file access, downloads or execution.</p>
           <p>The new document must receive no old reply. Revoke the old job on navigation and require a fresh selection before retrying.</p></details>
         <details id="react-native"><summary>React Native Windows <small>Label a photo after remount</small></summary>
-          <p class="request">Use windows-local-ai. Design a React Native Windows classifier with a native module that resolves a selected asset ID. Remount the screen with the same synthetic image during inference. Advice only, no file access, downloads or execution.</p>
+          <p class="request">Use local-ai-toolkit. Design a React Native Windows classifier with a native module that resolves a selected asset ID. Remount the screen with the same synthetic image during inference. Advice only, no file access, downloads or execution.</p>
           <p>Detach the old listener and invalidate its job. Only a fresh request may show a label. Check module registration separately from missing weights.</p></details>
       </section>
       <section id="examples">

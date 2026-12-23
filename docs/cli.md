@@ -2,7 +2,7 @@
 
 Run `./lait` in an interactive terminal for nine guided choices. `./lait menu` requests the menu explicitly. Press Enter to leave; menu choices only print information or previews. With redirected streams the no-argument command retains its script-friendly help. The optional [compiled launcher](compiled-cli.md) forwards to the same script and can generate completion source without modifying a profile.
 
-Open PowerShell 7.4+ on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./lait` to [lait.ps1](../lait.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. The long form [local-ai-toolkit.ps1](../local-ai-toolkit.ps1) and compatibility commands [winai.ps1](../winai.ps1) and [wlai.ps1](../wlai.ps1) forward literal arguments and exit codes. See [migration and output compatibility](upgrade.md#existing-checkouts-and-skills).
+Open PowerShell 7.4+ on Windows in a trusted checkout. `./` means the current directory. PowerShell resolves `./lait` to [lait.ps1](../lait.ps1); `.ps1` identifies a PowerShell script. No PATH or profile change is needed. Installing a skill does not install this command. The long form [local-ai-toolkit.ps1](../local-ai-toolkit.ps1) forwards literal arguments and exit codes. See [migration notes](upgrade.md#existing-checkouts-and-skills).
 
 For automation or another shell with PowerShell 7.4+ installed, use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 help` with the desired command in place of `help`. Windows-specific operations still require Windows. Commands and options are case-insensitive; spell out each option once, after the command words. Quote paths with spaces.
 
@@ -25,7 +25,7 @@ pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/
 
 Require exit 0 and `8/8` matches. This checks sizes and SHA-256, not signatures or SDK readiness. Request approved replacements for missing or mismatched archives and recheck. The separate build verifies signatures.
 
-For automation, `./lait setup --goal explorer --json` emits one `winai-setup-1` object with `command`, `goal`, `notice`, `prerequisites`, ordered `steps`, `expected`, `recovery`, `inspected: false` and `readiness: "unknown"`. Exit 0 means instructions were printed, not that prerequisites passed. Never execute `steps` automatically. `--json` requires a goal. Invalid goals, duplicates and unsupported flags (including `--inspect`, `--apply` and `--run-local`) return usage on stderr and exit 2.
+For automation, `./lait setup --goal explorer --json` emits one `lait-setup-1` object with `command`, `goal`, `notice`, `prerequisites`, ordered `steps`, `expected`, `recovery`, `inspected: false` and `readiness: "unknown"`. Exit 0 means instructions were printed, not that prerequisites passed. Never execute `steps` automatically. `--json` requires a goal. Invalid goals, duplicates and unsupported flags (including `--inspect`, `--apply` and `--run-local`) return usage on stderr and exit 2.
 
 ## First offline result
 
@@ -48,7 +48,7 @@ The miss is intentional. The demo checks keyword search only. Each approved run 
 
 ### Automation and recovery
 
-Use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `winai-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.
+Use `pwsh -NoProfile -NonInteractive -File ./lait.ps1 readiness --demo --json` in a fresh process. Replace the command after the script name with `demo --json` for a preview or, **only with separate permission**, `demo --run-local --json` for execution. Each emits one `lait-demo-1` JSON object with `command`, `status`, boolean `verified`, `detail` and `next`. Branch on exit code and status, never execute `next` automatically. Only `verified: true` with exit 0 confirms both results.
 
 | Status | Exit | Next step |
 |---|---|---|
@@ -120,7 +120,7 @@ For a new Windows desktop project, use `./lait guide -Goal winui`. To print a [t
 
 `analyze` previews the scope without accessing the path. `--inspect-markers` checks metadata for five known paths only. `--inspect-project` lists root names and reads one supported manifest to identify the stack. Use one scope at a time. `./lait plan search --project 'C:\work\sample' --inspect-project` adds a reviewable integration plan. See [apply and undo](integration.md) for the distinct `add search --integrate` route. It requires an explicit review step and never runs project scripts.
 
-`--json` on `analyze`, `plan` and `add ... --integrate --plan` emits a `winai-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages` on success. On an inspection or planning failure (exit 1), read `error` and expect a null `planId`. Syntax errors (exit 2) still go to stderr. A null ID cannot authorize an edit. Keep the record private because it can include paths. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
+`--json` on `analyze`, `plan` and `add ... --integrate --plan` emits a `lait-preview-1` response with `command`, `capability`, `inspected`, `planId` and `messages` on success. On an inspection or planning failure (exit 1), read `error` and expect a null `planId`. Syntax errors (exit 2) still go to stderr. A null ID cannot authorize an edit. Keep the record private because it can include paths. Review the actual source and plan before giving the separate apply command. JSON is refused on writes.
 
 For an eligible integration plan, read `change.operation` (`create` or `remove`), `change.manifestPath`, `change.manifestSha256`, `change.adapterPath`, `change.adapterSha256` and `change.backupPath` directly. The backup path is null on creation. `change.planId` matches the top-level ID. Advice without an edit has no change object. Do not parse display messages or turn a successful preview into an automatic write.
 
@@ -147,7 +147,7 @@ This compares **example roles**, not installed files or hardware. `vision` is fo
 
 `recommend` prompts for a goal. Press Enter to exit or supply `-Goal chat|search|knowledge|vision|ocr|speech|onnx` to skip the prompt. Use `-Provider` for a requested or existing implementation. This short name is echoed as the starting point; the CLI never invokes it. Check the exact task, model, license and deployment constraints before changing providers.
 
-`readiness` prints a checklist. **Only after approving both checks**, run `./lait readiness -Inspect`. This runs [Windows inventory](../plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
+`readiness` prints a checklist. **Only after approving both checks**, run `./lait readiness -Inspect`. This runs [Windows inventory](../plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts/inspect-windows.ps1) and the [SDK binding check](binding-checks.md). It prints machine hints, reads local SDK and package caches and compiles guide fragments in temporary storage. Missing prerequisites can return 2. Model availability, actual acceleration and application readiness still require separate tests. Neither command starts inference.
 
 `report` prints instructions for a manual summary. It reads no previous output and writes no report file. Share only reviewed aggregate results; omit prompts, documents, paths, identifiers and raw logs.
 
@@ -162,7 +162,7 @@ Use an existing local Windows project. To preview a VS Code install, replace the
 
 **VSCode, VisualStudio and Copilot share one managed copy** under `.github/skills/` and one history per project and skill. Install once. Updating, rolling back or uninstalling through any of these names affects all three. Other managed hosts are `OpenCode`, `Claude` and `Codex`. For Cursor, Windsurf or Gemini, use `agents check --host-name NAME` to review the manual route. Confirm support and the folder location before copying a complete skill folder. Don't mix manual and managed copies.
 
-Review the preview, then append `--apply --expected-plan ID` to that command, replacing `ID` with the exact `Plan ID:` value. VSCode and VisualStudio resolve to the same Copilot destination and history, so they share a plan for the same change. After installation, run `./lait agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `windows-local-ai`; use the same exact skill ID throughout.
+Review the preview, then append `--apply --expected-plan ID` to that command, replacing `ID` with the exact `Plan ID:` value. VSCode and VisualStudio resolve to the same Copilot destination and history, so they share a plan for the same change. After installation, run `./lait agents verify --project 'C:\work\sample' --host-name VSCode`. Use `agents update`, `agents rollback` or `agents uninstall` with the same project and host to preview later changes. `--skill` defaults to `local-ai-toolkit`; use the same exact skill ID throughout.
 
 For all four managed changes, `--apply` alone still works but does not check a prior preview. If the plan is stale, nothing is written. Omit both `--apply` and `--expected-plan ID`, review the new preview and use its ID only if you approve. Do not pass `--expected-plan` to a preview or verification command.
 
@@ -189,7 +189,7 @@ Review paths, hashes and changes. Append **`-Apply`** only to the specific chang
 ./lait models verify --model mobilenetv2 --path 'C:\fixtures\models\mobilenetv2-12.onnx'
 ```
 
-Both forms accept `--json` for one `winai-models-1` object without local paths. Read `status`, `verified` and `next` alongside the exit code. Listing returns `not_checked` (0); `assets[].model` is null for pack-only files. Only `verified` (0) means the selected graph matches the reviewed length and SHA-256. Runtime `readiness` stays `unknown`. Nothing is installed, fetched, repaired or run.
+Both forms accept `--json` for one `lait-models-1` object without local paths. Read `status`, `verified` and `next` alongside the exit code. Listing returns `not_checked` (0); `assets[].model` is null for pack-only files. Only `verified` (0) means the selected graph matches the reviewed length and SHA-256. Runtime `readiness` stays `unknown`. Nothing is installed, fetched, repaired or run.
 
 - `unsupported_model` (2): use `minilm` (FP32), `compact` (AVX2 export) or `mobilenetv2`. Missing arguments or extra grants are usage errors (2, plain stderr).
 - `unsafe_path` or `unavailable` (1): check the absolute path, file type, local availability and read permission. Do not bypass access controls.
@@ -202,7 +202,7 @@ To check **all three packs at once**, authorize reads by supplying a stable priv
 ./lait models status --directory 'C:\fixtures\models' --json
 ```
 
-`winai-status-1` reports `files[]` by manifest name, expected `bytes`, `status` and boolean `verified`. `packs[]` lists required filenames, `gaps`, `verified` and runner prerequisites (`requires`). Vision needs the graph and labels. Search and Compact each need their own graph and the same `vocab.txt`. Compact also needs AVX2, **not checked**. `storageBytes` sums unique expected files, `verifiedBytes` counts matching files once. Neither measures disk usage. Outputs omit the supplied path.
+`lait-status-1` reports `files[]` by manifest name, expected `bytes`, `status` and boolean `verified`. `packs[]` lists required filenames, `gaps`, `verified` and runner prerequisites (`requires`). Vision needs the graph and labels. Search and Compact each need their own graph and the same `vocab.txt`. Compact also needs AVX2, **not checked**. `storageBytes` sums unique expected files, `verifiedBytes` counts matching files once. Neither measures disk usage. Outputs omit the supplied path.
 
 - `verified` (0): every pin matched length and SHA-256. Runtime `readiness` remains `unknown`; review terms and prerequisites separately.
 - `incomplete` (1): use `packs[].gaps` to identify affected packs. For `missing` or `unavailable`, check the exact names, permissions and locks. For `unsafe_path`, use an unlinked, fully local copy. For `size_mismatch` or `digest_mismatch`, do not run the file; compare `models list --json` and restore an approved revision. Repeat status.

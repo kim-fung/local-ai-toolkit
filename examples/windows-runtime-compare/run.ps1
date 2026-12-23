@@ -54,7 +54,7 @@ $created = $false
 $stage = 'pretrained MobileNetV2'
 try {
     Assert-LocalRuntimePath $env:TEMP
-    if (!$Directory) { $Directory = "$env:TEMP/windows-local-ai/models" }
+    if (!$Directory) { $Directory = "$env:TEMP/local-ai-toolkit/models" }
     $model = Select-Assets Vision | Where-Object name -eq 'mobilenetv2-12.onnx'
     $source = Join-Path (Resolve-AssetRoot $Directory) $model.name
     Check-File $source
@@ -65,7 +65,7 @@ try {
     Assert-LocalRuntimePath $refs
     Assert-LocalRuntimePath "$dotnet/shared/Microsoft.NETCore.App/11.0.1"
     $references = @(Get-ChildItem -LiteralPath $refs -Filter '*.dll' | ForEach-Object { "-r:$($_.FullName)" })
-    $root = "$env:TEMP/windows-local-ai/compare-$([guid]::NewGuid())"
+    $root = "$env:TEMP/local-ai-toolkit/compare-$([guid]::NewGuid())"
     Assert-LocalRuntimePath $root
     $null = New-Item -ItemType Directory -Path $root
     $created = $true

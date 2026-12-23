@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
-$scratch=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/cli test $([guid]::NewGuid())"
+$scratch=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/cli test $([guid]::NewGuid())"
 $copy=Join-Path $scratch 'checkout'
 $data=Join-Path $scratch 'fixtures'
 $out=Join-Path $scratch 'packages'
@@ -52,7 +52,7 @@ function Check-Setup {
         $lines=@(& pwsh -NoProfile -NonInteractive -File $cli setup --json -Goal $goal.ToUpperInvariant() 2>&1)
         if ($LASTEXITCODE -or $lines.Count -ne 1) { throw "Expected one setup record: $goal" }
         $r=$lines[0] | ConvertFrom-Json
-        if ($r.schema -cne 'winai-setup-1' -or $r.command -cne 'setup' -or $r.goal -cne $goal -or
+        if ($r.schema -cne 'lait-setup-1' -or $r.command -cne 'setup' -or $r.goal -cne $goal -or
             $r.inspected -isnot [bool] -or $r.inspected -or $r.readiness -cne 'unknown' -or
             $r.prerequisites -cne ($base+$requirements[$goal]) -or $r.expected -notmatch $results[$goal] -or !$r.recovery -or !$r.steps.Count -or
             $text[0] -cne $r.notice -or $text[1] -cne "Prerequisites: $($r.prerequisites)" -or
@@ -85,7 +85,7 @@ function Check-Model([int]$Code,[string]$Status,[string]$Id,[string]$File) {
         throw "Unexpected exit, extra output or private data for $Status"
     }
     $result=$lines[0] | ConvertFrom-Json
-    if ($result.schema -cne 'winai-models-1' -or $result.status -cne $Status -or !$result.next -or
+    if ($result.schema -cne 'lait-models-1' -or $result.status -cne $Status -or !$result.next -or
         $result.readiness -cne 'unknown' -or $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified')) {
         throw "Unexpected model diagnostic for $Status"
     }
@@ -105,7 +105,7 @@ function Check-Status([string]$Folder,[string]$State,[long]$Bytes=0,[string]$Fai
         throw "Status exit or redaction failure: $State"
     }
     $r=$lines[0] | ConvertFrom-Json
-    if ($r.schema -cne 'winai-status-1' -or $r.status -cne $State -or $r.readiness -cne 'unknown' -or !$r.next -or
+    if ($r.schema -cne 'lait-status-1' -or $r.status -cne $State -or $r.readiness -cne 'unknown' -or !$r.next -or
         $r.verified -isnot [bool] -or $r.verified -ne ($State -eq 'verified') -or $r.verifiedBytes -ne $Bytes) { throw "Bad status: $State" }
     if ($State -in 'unsafe_path','manifest_error') {
         if ($r.files.Count -or $r.packs.Count -or $null -ne $r.storageBytes) { throw 'Unexpected inspection' }
@@ -135,7 +135,7 @@ function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
         throw "Unexpected exit, extra output or private data for $Status"
     }
     $result=$lines[0] | ConvertFrom-Json
-    if ($result.schema -cne 'winai-demo-1' -or $result.command -cne $Tokens[0] -or $result.status -cne $Status -or
+    if ($result.schema -cne 'lait-demo-1' -or $result.command -cne $Tokens[0] -or $result.status -cne $Status -or
         $result.verified -isnot [bool] -or $result.verified -ne ($Status -eq 'verified') -or !$result.detail -or !$result.next) {
         throw "Unexpected diagnostic for $Status"
     }
@@ -152,7 +152,7 @@ try {
     Check 0 'Dry run:.*synthetic' @('demo')
     Check 0 '(?s)garage charging:.*notice 2.*swimming pool: No matching notice.*Next: \./lait new search --framework dotnet' @('demo','--run-local')
     Check 0 '"inspected":false' @('plan','chat','--project',$data,'--json')
-    Check 0 '"schema":"winai-preview-1"' @('analyze','--project',$data,'--json')
+    Check 0 '"schema":"lait-preview-1"' @('analyze','--project',$data,'--json')
     Check 1 '"planId":null,"error":"Choose one project' @('plan','chat','--project',$data,'--inspect-project','--json')
     Check 2 'USAGE' @('add','chat','--project',$data,'--apply','--json')
     Check 2 'USAGE' @('demo','--run')
@@ -177,7 +177,7 @@ try {
     Check 0 'minilm-avx2.onnx' @('models','list')
     Check 0 '^lait 1\.0\.0-beta\.1$' @('--version')
     Check 0 '(?s)not installed runtimes.*prior quality gate FAILED.*Windows ML' @('runtime','list')
-    Check 0 '^\{"schema":"winai-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
+    Check 0 '^\{"schema":"lait-runtime-1".*"readiness":"unknown"' @('runtime','list','--json')
     Check-Status $data incomplete 0 '*'
     Check-Status 'privateSentinel' unsafe_path
     Check-Status "$data/../fixtures" unsafe_path
@@ -244,7 +244,7 @@ try {
     Check 0 'Dry run:.*-RunLocal' @('examples','run','qwen','-Model','Hybrid')
     Check 0 'Dry run:.*no model files required.*-RunLocal' @('examples','run','documents','-Model','Lexical')
     foreach ($export in 'FP32','Compact') {
-        Check 0 'Dry run:.*\$env:TEMP/windows-local-ai/models.*-RunLocal' @('examples','run','documents','-Model',$export)
+        Check 0 'Dry run:.*\$env:TEMP/local-ai-toolkit/models.*-RunLocal' @('examples','run','documents','-Model',$export)
     }
     Check 0 'Dry run:.*-RunLocal' @('benchmark','local','-Directory',$data)
     Check 1 'Missing:' @('models','verify','vision','-Directory',$data)
@@ -252,7 +252,7 @@ try {
     if ($IsWindows) {
         Check 0 'Dry run:' @('install','-Project',$data,'-HostName','Codex')
         foreach ($name in 'VSCode','VisualStudio') {
-            Check 0 '(?s)shared Copilot destination.*Dry run:.*\.github[\\/]skills[\\/]windows-local-ai' @('agents','install','--project',$data,'--host-name',$name)
+            Check 0 '(?s)shared Copilot destination.*Dry run:.*\.github[\\/]skills[\\/]local-ai-toolkit' @('agents','install','--project',$data,'--host-name',$name)
         }
         Check 1 'not installed' @('doctor','-Project',$data,'-HostName','Codex')
     }
@@ -273,7 +273,7 @@ try {
     # Isolate every execution grant. Never recurse into test-all or load a runtime.
     $assets=Join-Path $copy 'examples/pretrained'
     New-Item -ItemType Directory -Path $assets,"$copy/tools" | Out-Null
-    Copy-Item -LiteralPath $cli,"$repo/wlai.ps1","$repo/winai.ps1","$repo/local-ai-toolkit.ps1" -Destination $copy
+    Copy-Item -LiteralPath $cli,"$repo/local-ai-toolkit.ps1" -Destination $copy
     $cli=Join-Path $copy 'lait.ps1'
     # No adapter, starter scripts, feed or Explorer in this fixture.
     Check-Setup
@@ -286,12 +286,12 @@ try {
         $catalogText.Replace('documented-only','tested'), $catalogText.Replace('2026-12-21','2026-02-30'),
         $catalogText.Replace($row,"$row,$row"))) {
         [IO.File]::WriteAllText("$fixtureCatalog/catalog.json",$bad)
-        Check 1 '^\{"schema":"winai-runtime-1","command":"runtime list","status":"catalog_error","readiness":"unknown","routes":\[\],"next":"Restore the reviewed catalog and scripts together\."\}$' @('runtime','list','--json')
+        Check 1 '^\{"schema":"lait-runtime-1","command":"runtime list","status":"catalog_error","readiness":"unknown","routes":\[\],"next":"Restore the reviewed catalog and scripts together\."\}$' @('runtime','list','--json')
     }
     [IO.File]::WriteAllText("$fixtureCatalog/catalog.json",$catalogText)
     Check 0 '"route":"Local"' @('runtime','list','--json')
     Copy-Item -LiteralPath "$repo/tools/advise.ps1","$repo/tools/guide-project.ps1" -Destination "$copy/tools"
-    $probe=New-Item -ItemType Directory -Path "$copy/plugins/windows-local-ai/skills/windows-local-ai/scripts"
+    $probe=New-Item -ItemType Directory -Path "$copy/plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts"
     @'
 [CmdletBinding()]param([switch]$Inspect)
 if (!$Inspect) { throw 'Missing inventory grant' }
@@ -324,7 +324,7 @@ exit 2
     try { Check-Demo 0 source_present @('readiness','--demo') } finally { $locked.Dispose() }
     Check-Demo 1 execution_failed @('demo','--run-local')
     Check 1 '(?s)\A(?!.*(?:cli test|privateSentinel)).*Do not bypass policy' @('demo','--run-local')
-    [IO.File]::WriteAllText($source,'namespace WinAi.Integration { public static class LocalSearch { public static int Find(string q,string[] rows) => 1; } }')
+    [IO.File]::WriteAllText($source,'namespace Lait.Integration { public static class LocalSearch { public static int Find(string q,string[] rows) => 1; } }')
     Check-Demo 1 execution_failed @('demo','--run-local')
     Copy-Item -LiteralPath "$repo/src/SearchAdapter/LocalSearch.cs" -Destination $source -Force
     Check-Demo 0 source_present @('readiness','-Demo')
@@ -559,21 +559,17 @@ exit 0
         @('examples','run','search','-Directory',$data,'-RunLocal','-Ask'),
         @('benchmark','-RunBenchmark','-runbenchmark'), @('package','-Destination',$out,'-Apply')
     )) { Check 2 'USAGE:' $bad }
-    foreach ($name in 'lait','local-ai-toolkit','winai','wlai') {
+    foreach ($name in 'lait','local-ai-toolkit') {
         $cli=Join-Path $copy "$name.ps1"
         Check 0 '^lait 1\.0\.0-beta\.1$' @('--version')
         Check 0 '^\./lait ' @('help')
-        Check 0 '"schema":"winai-setup-1"' @('setup','--goal','demo','--json')
+        Check 0 '"schema":"lait-setup-1"' @('setup','--goal','demo','--json')
         Check 2 'USAGE:' @('demo','--run')
+        Check 2 'USAGE:' @('install','-Project',$data,'-HostName','Codex','-App')
+        Check 0 'Dry run:.*-RunTests' @('test')
         Check 1 'fixture skip=True' @('test','-RunTests')
         Check 0 ([regex]::Escape("fixture destination=$out")) @('package','-Destination',$out,'-WritePackages')
     }
-    $cli=Join-Path $copy 'wlai.ps1'
-    Check 0 '^\./lait ' @('help')
-    Check 0 'Dry run:.*-RunTests' @('test')
-    Check 1 'fixture skip=True' @('test','-RunTests')
-    Check 2 'USAGE:' @('install','-Project',$data,'-HostName','Codex','-App')
-    Check 0 ([regex]::Escape("fixture destination=$out")) @('package','-Destination',$out,'-WritePackages')
     "PASS: $cases CLI checks; synthetic files and isolated dispatch only."
 } finally {
     Pop-Location

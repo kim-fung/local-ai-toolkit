@@ -20,7 +20,7 @@ if (!$SelfTest) {
 }
 if ($env:TEMP -notmatch '^[a-z]:[\\/]') {Block 'requires an absolute local TEMP directory'}
 try {
-    $scratch=Resolve-AssetRoot ([IO.Path]::Combine($env:TEMP,'windows-local-ai'))
+    $scratch=Resolve-AssetRoot ([IO.Path]::Combine($env:TEMP,'local-ai-toolkit'))
 } catch {Block 'requires fixed local scratch outside the checkout without links'}
 $work=Join-Path $scratch "vision-robustness-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work

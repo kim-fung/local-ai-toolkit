@@ -39,18 +39,18 @@ Use the [framework cookbook](frameworks.md) to pick the integration point, repro
 | Framework | First place to inspect | Evidence in this repository |
 |---|---|---|
 | WPF | View commands, dispatcher, Windows target and package identity | [OCR service](../examples/desktop-ocr/README.md), synthetic lifecycle checks. Installed recognition outstanding. |
-| WinUI 3 | View model, Windows App SDK bootstrap and manifest | [Windows AI API guide](../plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md). No live host. |
-| WinForms | Event handler, message loop and native call lifetime | [Integration patterns](../plugins/windows-local-ai/skills/windows-local-ai/references/integration.md). No live host. |
+| WinUI 3 | View model, Windows App SDK bootstrap and manifest | [Windows AI API guide](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md). No live host. |
+| WinForms | Event handler, message loop and native call lifetime | [Integration patterns](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/integration.md). No live host. |
 | .NET MAUI | Shared service contract, Windows registration and target-specific dependencies | [MAUI recipe](frameworks.md#net-maui). No live host. |
 | .NET console | Provider selection, token lifetime and streaming | [Rollback](../examples/dotnet-local-pipeline/README.md) and [notes](../examples/foundry-local-notes/README.md) with synthetic providers. |
 | Electron | Preload bridge, frame authorization, packaging and worker | [Image service](../examples/electron-image-service/README.md) tested in Node with simulated IPC. Native Windows and Mac builds outstanding. |
-| Tauri | Rust commands, capabilities, packaged binaries | [Framework seams](../plugins/windows-local-ai/skills/windows-local-ai/references/integration.md). No compiled bridge. |
+| Tauri | Rust commands, capabilities, packaged binaries | [Framework seams](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/integration.md). No compiled bridge. |
 | Flutter | Dart service, registered plugin and target-specific FFI | Same framework guide. No compiled plugin. |
 | React Native Windows | Native module registration and JS instance lifetime | [Photo labeling recipe](frameworks.md#react-native-windows). No compiled module. |
 | Avalonia | View-model lifetime, dispatcher and platform-specific service | [Search recipe](frameworks.md#avalonia). No live host. |
 | Blazor | Component execution location, prerendering and disposal | [Summary recipe](frameworks.md#blazor). No live host. |
 | WebView2 | Document origin, navigation and native message handling | [Image description recipe](frameworks.md#webview2). No live host. |
-| Native C++, Node.js or Python | Native libraries, worker ownership and build architecture | [Windows ML](../plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md) and [Foundry Local](../plugins/windows-local-ai/skills/windows-local-ai/references/foundry-local.md) include binding-specific limitations. No blanket cross-language support claim. |
+| Native C++, Node.js or Python | Native libraries, worker ownership and build architecture | [Windows ML](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) and [Foundry Local](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) include binding-specific limitations. No blanket cross-language support claim. |
 
 ## Ask for a report
 
@@ -58,4 +58,4 @@ If the job is model preparation, documentation lookup or package identity rather
 
 > Show the route and closest alternative, what changed, commands and exit statuses, what the installed app actually returned, requested versus observed hardware, fallback and remaining checks. Redact sensitive details. If evidence is unavailable, give me the smallest next test.
 
-Adding a feature to an existing app still starts with the main skill. “Could this graph qualify for the NPU?” is selection. “Did the installed graph run there?” uses the [verification worksheet](../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md). “Should we change encoders?” is a [migration assessment](../plugins/windows-local-ai/skills/windows-local-ai-migrate/references/migration.md); it does not authorize changes. For rollout examples, read the [worked transitions](../plugins/windows-local-ai/skills/windows-local-ai-migrate/references/transitions.md). Initial reasoning requires no network call.
+Adding a feature to an existing app still starts with the main skill. “Could this graph qualify for the NPU?” is selection. “Did the installed graph run there?” uses the [verification worksheet](../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md). “Should we change encoders?” is a [migration assessment](../plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/references/migration.md); it does not authorize changes. For rollout examples, read the [worked transitions](../plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/references/transitions.md). Initial reasoning requires no network call.

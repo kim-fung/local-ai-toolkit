@@ -46,7 +46,7 @@ try {
 '@ | Set-Content Consumer.csproj
         @'
 using LocalPipeline;
-using WinAi.Integration;
+using Lait.Integration;
 
 static void Check(bool ok, string label)
 {

@@ -21,13 +21,13 @@ Inspect the input shape without writing a file:
 
 ## Prepare matched observations
 
-Use the [verification worksheet](../../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md) to agree on the experiment first. Keep the protocol and expected trial list separately. Use only approved, redacted evidence. With permission for the input and local temporary storage:
+Use the [verification worksheet](../../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md) to agree on the experiment first. Keep the protocol and expected trial list separately. Use only approved, redacted evidence. With permission for the input and local temporary storage:
 
 ```powershell
 pwsh -NoProfile -File examples/performance-lab/compare.ps1 -Path 'C:\bench\matched.json'
 ```
 
-Use a small trusted UTF-8 JSON array on local storage by absolute path. Keep the input and temporary directory off shares, links and synced storage. The lab writes a random temporary JSON file containing cohort, route/metric, phase, duration and serial flag for the repository's [measure-samples helper](../../plugins/windows-local-ai/skills/windows-local-ai-verify/scripts/measure-samples.ps1), then deletes it in `finally`. A forced stop may leave `lab-*.json` behind. No prompts, outputs, personal IDs or paths belong in the data.
+Use a small trusted UTF-8 JSON array on local storage by absolute path. Keep the input and temporary directory off shares, links and synced storage. The lab writes a random temporary JSON file containing cohort, route/metric, phase, duration and serial flag for the repository's [measure-samples helper](../../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/scripts/measure-samples.ps1), then deletes it in `finally`. A forced stop may leave `lab-*.json` behind. No prompts, outputs, personal IDs or paths belong in the data.
 
 Each row represents one attempt. All 16 fields are required. Strings start with a lowercase ASCII letter and contain up to 32 lowercase letters, digits or hyphens. Use JSON numbers and booleans directly.
 

@@ -1,7 +1,7 @@
 #requires -Version 7.0
 param([string]$Path)
 $ErrorActionPreference = 'Stop'
-$helper = "$PSScriptRoot/../../plugins/windows-local-ai/skills/windows-local-ai-verify/scripts/measure-samples.ps1"
+$helper = "$PSScriptRoot/../../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/scripts/measure-samples.ps1"
 
 function Read-Attempts {
     if ($Path -notmatch '\A(?:[a-z]:[\\/]|/(?!/))[^:\r\n]*\.json\z' -or ![IO.Path]::IsPathFullyQualified($Path)) {

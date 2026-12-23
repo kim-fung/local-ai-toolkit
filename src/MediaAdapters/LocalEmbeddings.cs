@@ -1,7 +1,7 @@
 /*
 MIT License
 
-Copyright (c) 2026 Windows Local AI contributors
+Copyright (c) 2026 Local AI Toolkit contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,7 +27,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace WinAi.Integration;
+namespace Lait.Integration;
 
 /// <summary>One text vector checked against the host's expected dimension.</summary>
 public static class LocalEmbeddings

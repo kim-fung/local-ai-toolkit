@@ -97,7 +97,7 @@ public sealed partial class Shell
         var requirements = framework switch {
             "winui" => "Windows x64, .NET SDK 11.0.101, matching runtime and eight reviewed feed.csv archives. Rebuild before testing changes to Providers.cs.",
             "dotnet" => "Stable .NET SDK 9+, matching runtime and reference pack. Test the console app before adapting Program.cs.",
-            _ => "Windows and Node 22+ for tests. Adapt desk.cjs in the main process. Set WINAI_ELECTRON to a trusted electron.exe path for a window."
+            _ => "Windows and Node 22+ for tests. Adapt desk.cjs in the main process. Set LAIT_ELECTRON to a trusted electron.exe path for a window."
         };
         var check = (framework,goal) switch {
             ("electron",_) => "The built-in question should return ‘Printing is on level two’. Search for parking and expect no match.",
@@ -118,7 +118,7 @@ public sealed partial class Shell
 
             ```powershell
             $app = Read-Host 'Absolute path to the generated project'
-            $env:WINAI_MODEL = Read-Host 'Installed name:tag'
+            $env:LAIT_MODEL = Read-Host 'Installed name:tag'
             pwsh -NoProfile -File "$app/run.ps1" -RunLocal
             ```
             Check the model label, not just exit status. A rules fallback is not inference. In WinUI select Ask model.

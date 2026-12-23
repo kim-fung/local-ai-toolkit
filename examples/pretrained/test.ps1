@@ -21,7 +21,7 @@ foreach($task in $sizes.Keys){
     $sum=(Select-Assets $task | Measure-Object bytes -Sum).Sum
     if ($sum -ne $sizes[$task]) {throw "Budget drift for $task"}
 }
-$fixture=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/asset-check-$([guid]::NewGuid())"
+$fixture=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/asset-check-$([guid]::NewGuid())"
 $null=Resolve-AssetRoot $fixture
 Reject {Resolve-AssetRoot $PSScriptRoot} 'Use a directory outside'
 Reject {Resolve-AssetRoot '//example.invalid/no'} 'Select a local'

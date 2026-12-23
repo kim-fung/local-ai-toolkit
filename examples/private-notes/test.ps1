@@ -8,7 +8,7 @@ foreach ($flags in @(@{},@{Demo=$true},@{RunLocal=$true;Manual=$true})) {
     Check ($LASTEXITCODE -eq 2 -and $result -like 'Blocked: choose*') 'opt-in'
 }
 $prior=$env:USERPROFILE
-$root=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/notes-test-$([guid]::NewGuid())"
+$root=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/notes-test-$([guid]::NewGuid())"
 try {
     if ($IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64') {
         $env:USERPROFILE=$root

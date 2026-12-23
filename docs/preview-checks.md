@@ -7,7 +7,7 @@ pwsh -NoProfile -File tools/check-preview.ps1 -ExpectedVersion 1.0.0-beta.1
 pwsh -NoProfile -File tools/test-preview.ps1
 ```
 
-The first command prints the version and link count on success. A mismatch stops the check with an error. Fix the indicated source or copy and rerun. By default, the [plugin manifest](../plugins/windows-local-ai/plugin.json) defines the preview. To catch a tree that agrees on the **wrong** version, pass `-ExpectedVersion` followed by the intended full preview version from your release plan.
+The first command prints the version and link count on success. A mismatch stops the check with an error. Fix the indicated source or copy and rerun. By default, the [plugin manifest](../plugins/local-ai-toolkit/plugin.json) defines the preview. To catch a tree that agrees on the **wrong** version, pass `-ExpectedVersion` followed by the intended full preview version from your release plan.
 
 The second command changes one item at a time in a temporary fixture and expects specific failures. It removes the fixture afterward. `-FixtureRoot` is an internal test input, not an interface for inspecting unknown repositories. Neither check launches the CLI, runs starter code, opens a browser, fetches links or executes page scripts.
 

@@ -37,7 +37,7 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 | Add search to an existing app | [Plan an integration](integration.md) | Compare a separate companion with an in-project adapter. Review the caller change and undo steps before writing files. |
 | Start a new app | [Preview a starter](starters.md) | Pick a framework and an empty destination. Try the built-in sample before adding a model. |
 | Try a working example | [Local AI Explorer](../examples/local-ai-explorer/README.md) | Check a cited line against the sample log. Building the app and running a model are separate steps. |
-| Get help from a coding agent | [Choose a host](host-routes.md) and [verify the skill](install.md) | Start with `windows-local-ai`. Installing a skill does not install the CLI. |
+| Get help from a coding agent | [Choose a host](host-routes.md) and [verify the skill](install.md) | Start with `local-ai-toolkit`. Installing a skill does not install the CLI. |
 | Diagnose an unexpected result | [Troubleshoot](troubleshooting.md) | Record the exact build, input, expected result and fallback. Compare with the [support matrix](compatibility.md). |
 | Check a pack before loading a model | [List runtimes and check files](catalog.md) | Separate catalog guidance, verified file bytes and actual execution. |
 | Keep old suggestions out of a new window | [Review a caption](components.md#review-a-caption-without-saving-it) | Try a late completion, a manual fallback and a permission change. |

@@ -1,7 +1,7 @@
 /*
 MIT License
 
-Copyright (c) 2026 Windows Local AI contributors
+Copyright (c) 2026 Local AI Toolkit contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -26,7 +26,7 @@ SOFTWARE.
 using System;
 using System.Threading;
 
-namespace WinAi.Integration
+namespace Lait.Integration
 {
     /// <summary>Ranks an authorized, stable passage snapshot. Call off the UI thread.</summary>
     public static class LocalSearch

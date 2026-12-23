@@ -5,7 +5,7 @@ if ([Console]::OpenStandardInput().ReadByte() -ne 1) { exit 2 }
 function Block($reason) { exit 2 }
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
-$root = Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+$root = Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
 $work = Join-Path $PSScriptRoot ".local/worker-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 New-Item -ItemType Directory -Path $work | Out-Null

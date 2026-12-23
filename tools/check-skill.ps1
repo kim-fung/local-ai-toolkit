@@ -42,7 +42,7 @@ function Expect-Rejection($Folder, $Prefix) {
 }
 
 Assert-Collection $repo
-$scratch = Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/skill check ' + [guid]::NewGuid())
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('local-ai-toolkit/skill check ' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $scratch | Out-Null
 try {
   foreach ($skill in $SkillFiles.Keys) {
@@ -57,7 +57,7 @@ try {
     Expect-Rejection $copy 'Invalid link:'
     Set-Content -LiteralPath $md -Value ($original + "`n[guide][external]`n`n[external]: ../outside.md")
     Expect-Rejection $copy 'Unsupported link syntax:'
-    Set-Content -LiteralPath $md -Value ($original.Replace('name: windows-local-ai','name: wrong'))
+    Set-Content -LiteralPath $md -Value ($original.Replace('name: local-ai-toolkit','name: wrong'))
     Expect-Rejection $copy 'Invalid entry metadata'
     Set-Content -LiteralPath $md -Value ($original + "`nlocal-only/example")
     Expect-Rejection $copy 'Empty or private reference:'

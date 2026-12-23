@@ -47,7 +47,7 @@ function Assert-AcquisitionReady($Task,$Root,$Missing,$Selected) {
         ([System.Runtime.Intrinsics.X86.Sse2]::IsSupported) ([System.Runtime.Intrinsics.X86.Avx2]::IsSupported)
     function Block($reason) { throw $reason }
     . "$PSScriptRoot/../ort-runtime.ps1"
-    $work=Join-Path ([IO.Path]::GetTempPath()) 'windows-local-ai'
+    $work=Join-Path ([IO.Path]::GetTempPath()) 'local-ai-toolkit'
     Assert-LocalRuntimePath $work
     if (Test-Path -LiteralPath $work -PathType Leaf) {throw 'Expected temporary directory'}
     $dllBytes=Assert-RequiredFiles (Get-RequiredFiles "$env:USERPROFILE/.nuget/packages" "$env:ProgramFiles/dotnet")

@@ -38,7 +38,7 @@ sealed record Photo(string Id, string[] Paths, string[] MobileNet)
 public sealed partial class StudioWindow : Window
 {
     readonly Guid session = Guid.NewGuid();
-    string Library => Path.Combine(Path.GetTempPath(), "windows-local-ai", $"studio-{session}");
+    string Library => Path.Combine(Path.GetTempPath(), "local-ai-toolkit", $"studio-{session}");
     Photo[] photos = [];
     Photo? current;
     bool busy, stopping, ownsLibrary, closing, markerFailed;

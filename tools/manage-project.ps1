@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('Install','Doctor','Update','Rollback','Uninstall')][string]$Action,
     [Parameter(Mandatory)][string]$Project,
     [Parameter(Mandatory)][ValidateSet('OpenCode','Copilot','Claude','Codex')][string]$HostName,
-    [string]$Skill='windows-local-ai',
+    [string]$Skill='local-ai-toolkit',
     [switch]$Apply,
     [string]$ExpectedPlan
 )
@@ -77,12 +77,12 @@ if ($base -notmatch '^[a-z]:\\.+' -or [IO.DriveInfo]::new($base.Substring(0,3)).
 foreach ($path in $HOME,$env:USERPROFILE,$env:APPDATA,$env:LOCALAPPDATA,$env:ProgramData,$env:SystemRoot,$env:ProgramFiles) {
     if ($path -and $base -eq (Get-NormalPath $path)) { throw "Protected global root: $base" }
 }
-if ($base -match '\\(\.opencode|\.agents|\.claude|\.github|\.copilot|\.codex|\.windows-local-ai)(\\|$)') {
+if ($base -match '\\(\.opencode|\.agents|\.claude|\.github|\.copilot|\.codex|\.local-ai-toolkit)(\\|$)') {
     throw "Protected host or manager directory: $base"
 }
 $scope=$roots[$HostName]
 $target=Join-Path $base "$scope/skills/$Skill"
-$history=Join-Path $base ".windows-local-ai/$scope/$Skill"
+$history=Join-Path $base ".local-ai-toolkit/$scope/$Skill"
 $configTrees=@("$HOME\.config",$env:XDG_CONFIG_HOME,$env:OPENCODE_CONFIG_DIR,$env:CLAUDE_CONFIG_DIR,$env:CODEX_HOME,$env:COPILOT_HOME)
 if ($env:USERPROFILE) { $configTrees+="$env:USERPROFILE\.config" }
 foreach ($path in $configTrees) {
@@ -186,7 +186,7 @@ switch ($Action) {
 # Validated record names commit to every prior inventory, including rollback inputs.
 $recordNames=($records | ForEach-Object Name) -join ','
 $planId=Get-ChangeId (ConvertTo-Json -Compress -InputObject @(
-    'winai-managed-1',$Action.ToLowerInvariant(),$scope,$target,$Skill,$actual,$recordNames,$reviewed,$next
+    'lait-managed-1',$Action.ToLowerInvariant(),$scope,$target,$Skill,$actual,$recordNames,$reviewed,$next
 ))
 if ($boundPlan -and $ExpectedPlan -cne $planId) {
     throw 'Stale or incorrect plan. No files changed. Preview again without -Apply or -ExpectedPlan, review the paths and files, then use the new Plan ID.'

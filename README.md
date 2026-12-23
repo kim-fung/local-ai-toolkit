@@ -4,8 +4,8 @@
 
 <h1 align="center">Local AI Toolkit</h1>
 
-<p align="center"><strong>Coding-agent skills and tools for Windows apps.</strong><br>
-Plan a feature, try it offline and integrate it with the PowerShell CLI or reusable .NET and JavaScript code.</p>
+<p align="center"><strong>Build Windows apps with local AI.</strong><br>
+Start with offline search, then add a local model using PowerShell, .NET, JavaScript or a coding agent.</p>
 
 This is an independent project. It is not affiliated with or endorsed by Microsoft. Windows is a trademark of the Microsoft group of companies.
 
@@ -17,14 +17,11 @@ Run a search on your PC, inspect the matching notice and try a query with no ans
 
 ## Try offline search without a model
 
-`lait` is short for **L**ocal **AI** **T**oolkit. Run `./lait` from the toolkit root, or spell it out as `./local-ai-toolkit`. Existing `./winai` and `./wlai.ps1` commands still work. See [migration notes](docs/upgrade.md#existing-checkouts-and-skills) for automation and older starters.
+`lait` is short for **L**ocal **AI** **T**oolkit. Run `./lait` from the toolkit root, or spell it out as `./local-ai-toolkit`. See [migration notes](docs/upgrade.md#existing-checkouts-and-skills) before switching an older project.
 
 You need **Windows, PowerShell 7.4+ and a trusted checkout**. The demo needs no separate SDK, model download, service or coding agent.
 
-<details>
-<summary>Get and verify the source</summary>
-
-If you already have a reviewed copy, open PowerShell at its root and skip this step. Otherwise, obtain the approved revision from the owner. Cloning needs repository access and a network connection.
+Clone the public repository with Git while online. If you already have a trusted checkout, open PowerShell at its root. The demo itself runs offline.
 
 ```powershell
 git clone https://github.com/kim-fung/local-ai-toolkit.git
@@ -32,9 +29,7 @@ cd local-ai-toolkit
 git rev-parse HEAD
 ```
 
-Compare the full revision with the one supplied independently by the project owner. If you received a source archive instead, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with your actual filename. Compare the result with the approved digest before extraction. A checksum inside the same download cannot establish its origin. Review [the launcher](lait.ps1) before running it.
-
-</details>
+`git rev-parse HEAD` prints the revision to include in feedback. To reproduce the [first public snapshot](https://github.com/kim-fung/local-ai-toolkit/commit/082f1eebbe7af60d26879bc9cc4bd8ad643a0257) in a fresh clone, run `git switch --detach 082f1eebbe7af60d26879bc9cc4bd8ad643a0257`. Otherwise stay on `main`. Review [the launcher](lait.ps1) before running it. For a downloaded archive, compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with an independently trusted digest before extraction.
 
 From the repository root, preview the demo:
 
@@ -87,9 +82,9 @@ No build environment yet? Browse the [tutorials](docs/tutorials.md) or open the 
 
 ## Try it in a project
 
-Local AI Toolkit keeps the original `windows-local-ai` skill IDs so existing projects can update and roll back. If you have an older installation, [check the migration steps](docs/upgrade.md) before copying or installing anything.
+**Upgrading?** Skill IDs, storage locations, environment variables and project formats changed. Keep your previous checkout and [follow the migration guide](docs/upgrade.md) before installing.
 
-Use the [main skill](plugins/windows-local-ai/skills/windows-local-ai/SKILL.md) to choose an approach. Add [verification](plugins/windows-local-ai/skills/windows-local-ai-verify/SKILL.md) or [migration](plugins/windows-local-ai/skills/windows-local-ai-migrate/SKILL.md) when needed. Review your agent's data policies separately: it may send context to a remote provider even when your app runs locally.
+Use the [main skill](plugins/local-ai-toolkit/skills/local-ai-toolkit/SKILL.md) to choose an approach. Add [verification](plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/SKILL.md) or [migration](plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/SKILL.md) when needed. Review your agent's data policies separately: it may send context to a remote provider even when your app runs locally.
 
 Choose **managed installation or a [manual copy](docs/install.md#project-local-folders)** for each skill. For a managed installation, replace the example path with an existing sample project without that skill. From the toolkit root, preview the destination:
 
@@ -107,7 +102,7 @@ Review the files and backup paths. If you approve, replace `ID` with the **Plan 
 
 Verification checks files. Confirm which copy your host loads, then try this in a fresh conversation with synthetic data:
 
-> Use windows-local-ai. Help readers find articles by meaning on a flight. Keep search working without a model. Give me an approach, an alternative and a test before editing or downloading anything.
+> Use local-ai-toolkit. Help readers find articles by meaning on a flight. Keep search working without a model. Give me an approach, an alternative and a test before editing or downloading anything.
 
 See [host folders](docs/host-routes.md) and [update, rollback and removal](docs/install.md#verify-update-or-remove). `VSCode` and `VisualStudio` share the `Copilot` destination. Install once.
 
@@ -148,7 +143,9 @@ For an upgrade, [stage and validate a model with its index](examples/model-lifec
 
 ## Get help
 
-Run `./lait help` for common commands or `./lait help --all` for the full list. Use a synthetic example with the [troubleshooting guide](docs/troubleshooting.md). This preview [does not accept submissions](CONTRIBUTING.md). Read [Security](SECURITY.md) before sharing details.
+Run `./lait help` for common commands or `./lait help --all` for the full list. Check [troubleshooting](docs/troubleshooting.md), [ask a question](https://github.com/kim-fung/local-ai-toolkit/discussions), or [report a bug or suggestion](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose) with fictional data. For security or privacy concerns, [report privately](SECURITY.md).
+
+See the [roadmap](ROADMAP.md) and [contribution guide](CONTRIBUTING.md) to help improve the toolkit.
 
 ## License
 

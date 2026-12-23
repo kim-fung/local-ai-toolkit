@@ -1,6 +1,6 @@
 # Check distribution readiness offline
 
-**Publication is blocked.** A successful private test means the check caught the expected holds, not that anyone approved a release. From a trusted checkout with PowerShell 7.4 or later:
+**The source repository is public.** The publication holds below govern separate release artifacts. Passing the checks does not authorize publishing a package or tag. From a trusted checkout with PowerShell 7.4 or later:
 
 ```powershell
 pwsh -NoProfile -File tools/check-distribution.ps1
@@ -14,11 +14,11 @@ The first two commands report the same decision. **Exit 2** means the inventory 
 
 Read `projectHolds` and `transition` first. The checker describes the release policy offline. It cannot inspect GitHub settings, verify a reporter's access or record a person's approval. See [Security](../SECURITY.md) for the current reporting limits.
 
-1. **While private:** reconcile the complete source and visible history, obtain human acceptance for the [support scope](compatibility.md) and obtain explicit authorization for the exact visibility change. Confirm the operator and reporting maintainer are available. A sole maintainer should postpone the transition when unavailable. Review branch protections, fork permissions and pull request access before exposure. Public visibility exposes the source immediately, even without a tag or announcement.
-2. **Only after a separately authorized transition:** immediately enable [GitHub private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository). Verify the private form, permissions and notification delivery with an authorized, fictional rehearsal. The reporting gap during this transition cannot be eliminated by an offline check.
-3. **Before release:** require working confidential reporting and approval of the exact artifact. Stop if the feature is absent or verification fails. Keep announcements and community intake closed until separately authorized. Do not direct security reports to public issues. Returning a repository to private cannot recall public copies.
+1. **Source and contributions:** review the [support scope](compatibility.md), history, notices and [contribution rules](../CONTRIBUTING.md). Use fictional data in public feedback.
+2. **Confidential reporting:** the repository setting is enabled. An independent test of private delivery, reply and notifications is deferred. Keep the verification state pending until that test succeeds. Never direct sensitive reports to public channels.
+3. **Before release:** review reporting status and any remaining limitations with the maintainer. Stop if reporting is unavailable. Obtain explicit approval of the exact revision, artifact and destination. The offline checker cannot issue this approval.
 
-Find the delivery in `routes`. Look up each blocker in `inventory` for its action, source paths and group SHA-256. `explicit-release-approval` is a separate decision for every route. For example, `windows-local-ai` requires both standalone attribution and SDK sample review. The verification and migration skills do not contain those samples. The plugin includes all three skills; the marketplace catalog includes the plugin. These five payloads come from the [collection allowlist](../tools/collection.ps1), not an archive inspection.
+Find the delivery in `routes`. Look up each blocker in `inventory` for its action, source paths and group SHA-256. `explicit-release-approval` is a separate decision for every route. For example, `local-ai-toolkit` requires both standalone attribution and SDK sample review. The verification and migration skills do not contain those samples. The plugin includes all three skills; the marketplace catalog includes the plugin. These five payloads come from the [collection allowlist](../tools/collection.ps1), not an archive inspection.
 
 The other routes describe possible deliveries, not additional packages. The offline guide includes both screenshots and the mark. Each starter uses the [template list](../templates/inputs.json), shared launcher and legal files. The source route includes all these groups plus model metadata, prompt code, output examples and selected source inputs. The marketplace catalog is **not** the model catalog. External models and runtimes are not cleared by checking their references.
 

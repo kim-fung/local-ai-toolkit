@@ -7,20 +7,20 @@ $inventory = [ordered]@{}
 $routes = @()
 # Scope fingerprints, not evidence of permission. Check the starter list before following it.
 $expected = @{
-    'windows-local-ai'='5E1C64F22CEAABF6BF989A666E401853984EB0289E870FCEE5641293550B6DA0'
-    sdk='7356EA0AB3F1BF9B41AAEAB49EAE6D5A065BFF3E8A1130A91EFCA2609186735D'
-    'windows-local-ai-verify'='2AD1A919BBB9C8572B0D861945DD8D0408121EA3868D8A4E4BF81CF615425442'
-    'windows-local-ai-migrate'='67CD3215A08877B1DB7A320FAAC950F1F15DF3FB41342E05ABB94415737FD812'
-    plugin='7CD679B2DDA4B2DF07018D759E1E37495CEB1CAB619FFA6D64D892F051517222'
-    catalog='692DB1E45E509D9AAFA47A72CEEBFA5F82DF757CBD37B41760699BBAC5C0A82F'
-    models='1AB522356E2E104B437EA1DA02F5912CFEA737CE0E7426186C246F7FCE363EEF'
-    guide='EC4D0835DC72B874E12CDD67FE9B231BC2951B0C9B851EAAA9DBA24DB0BFDCCB'
-    starters='8B0E82BA750227399538F849935344FCE1C0201EC92438C3B0E8C79353FB8D0A'
-    dotnet='2B52F155186E75144E1B9FB5486223BED3D03C73798BBC404789E07AEF0A5F2B'
-    electron='A547B241B16E0C6F3CB02AAC4D9CF89F103646D674CDCC873CA5A207D2F5AA2C'
-    winui='6F144B0005F6BAB7DF70E8AFCE4C51C9CB4E0B2EBFDF3ABD14C3821D64DF2D14'
-    source='723035F9D8696BCA9951B39EEA5ECB7ED97E29AFC8D6CB6B59DD93832048C5C7'
-    register='FAE7B1BFC2A487273F70162CE1708F30ED624A0A6DC748C915110B576D64CD28'
+    'local-ai-toolkit'='A9B2F299C50B4A70563B1D5B8E5EC2F3E8F25CBC5840300FEB02D41AB887E542'
+    sdk='762AA9ED4E5D0B1E6C15B773BA761F17FBE246AA3782AD147E54773172E26B15'
+    'local-ai-toolkit-verify'='1142CEBDCC2C4DB7FAB0AB969A03DC7B673CD112A71CB50DD52E6D15FC3B9B08'
+    'local-ai-toolkit-migrate'='341664B19186D8D6616DD3B4557135D234FF657024E90278BB5046FE402A21FD'
+    plugin='E3B1B36DC8A942D8BC539F780C772D58355892F827E66FC70534385047B64F59'
+    catalog='40830231CBA770F76782E6EDC5C94C0529649BC5FB4026578ED262E543ED04EB'
+    models='6F6ADBC0E87BD7D674E3670EF4641EEC0AB57D7CEFCAEBCEAD80F7344A1A670C'
+    guide='B9752F8E9566608BCFDA926D5397D4CD76E73444E52897C216C7B1DAC1401922'
+    starters='8B96B3626408B3057C6D5CE1142ED0521C58888E44744E85D50D39E0F08366BF'
+    dotnet='79FF53DE0F92F04BB76EDD2AE2CAE4E6C6B646947F638B7830203BB1185075F2'
+    electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
+    winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
+    source='C64721E170A6028CC908CBD92F58F33166B5FF66C990C6033460563CCC0B7E34'
+    register='D12E8B4BE8329C204F6A123D2FB233C387ED0C7B9B1345DF3A087389FD1553D2'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -122,21 +122,21 @@ $report = [ordered]@{
     status=if ($problem) { 'invalid' } else { 'pending-human-review' }
     publication='blocked'; privateTests='not-assessed'; releaseApproval='required'
     projectHolds=[ordered]@{
-        confidentialReporting='GitHub private vulnerability reporting is not verified. Enable and test after separately approved public visibility, before release. See SECURITY.md.'
+        confidentialReporting='GitHub private vulnerability reporting is enabled. End-to-end testing is deferred. Review reporting status before release. See SECURITY.md.'
         acceptance='Obtain human acceptance and target-specific evidence for the intended scope. See docs/compatibility.md.'
     }
     transition=[ordered]@{
         reporting='github-only'; liveChecksPerformed=$false
-        visibility='blocked'; beforeVisibility=@('source-and-history-rights','scope-acceptance','operator-and-responder-readiness','owner-authorization')
-        beforeRelease=@('private-reporting-verified','exact-artifact-approval')
-        community='inactive'
+        visibility='public'; beforeVisibility=@()
+        beforeRelease=@('review-reporting-status','exact-artifact-approval')
+        community='open'
     }
     problem=$problem; routes=$routes; inventory=$inventory
 }
 if ($Json) { ConvertTo-Json -InputObject $report -Depth 8 }
 else {
     "Publication blocked ($($report.status)). Private tests not assessed. Explicit release approval required."
-    'Visibility blocked: review source and history rights, scope acceptance, operator and responder readiness and owner authorization first. No live settings checked.'
+    'Public source and community contributions are open. Release approval is separate. No live settings checked.'
     foreach ($hold in $report.projectHolds.Values) { "All routes: $hold" }
     if ($problem) { $problem }
     foreach ($route in $routes) { "$($route.route): blocked by $($route.blockers -join ', ')" }

@@ -8,7 +8,7 @@ Copy just the `Local…cs` file for your operation into a .NET 8+ project, or it
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using WinAi.Integration;
+using Lait.Integration;
 
 using var request = new CancellationTokenSource();
 var token = request.Token;

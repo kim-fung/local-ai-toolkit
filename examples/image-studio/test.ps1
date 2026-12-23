@@ -3,7 +3,7 @@ param([switch]$RunLocal)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../pretrained/assets.ps1"
 $id=[guid]::NewGuid()
-$root=Resolve-AssetRoot "$env:TEMP/windows-local-ai/studio-test-$id"
+$root=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit/studio-test-$id"
 $dir="$PSScriptRoot/bin/Release/net11.0-windows10.0.26100.0"
 $folder=Join-Path $root 'drawings'
 $null=New-Item -ItemType Directory -Path $root
@@ -45,7 +45,7 @@ try {
             ($row.tags -join ',') -cne 'clock,workshop') {throw 'Unexpected export'}
     }
     # Check stale duplicate protection independently of the UI. Change only a test-generated copy.
-    $library=Resolve-AssetRoot "$env:TEMP/windows-local-ai/studio-$id"
+    $library=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit/studio-$id"
     $null=New-Item -ItemType Directory -Path $library
     try {
         $null=& "$PSScriptRoot/../image-organizer/run.ps1" Import -Library $library -Folder $folder -ManualOnly

@@ -1,5 +1,6 @@
 {
-  "name": "windows-local-ai",
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "local-ai-toolkit",
   "version": "1.0.0-beta.1",
   "description": "Build and test local AI in Windows and cross-platform apps. Work with Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime, Ollama, llama.cpp and LM Studio.",
   "author": { "name": "Local AI Toolkit contributors" },

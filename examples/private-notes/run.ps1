@@ -14,7 +14,7 @@ if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchite
 $qwen="$PSScriptRoot/../cached-qwen"
 $entry=(Import-PowerShellDataFile -LiteralPath "$qwen/pins.psd1").Medium
 $source=Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($entry.Folder)"
-$work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/private-notes-$([guid]::NewGuid())"
+$work=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/private-notes-$([guid]::NewGuid())"
 try {
     Assert-LocalRuntimePath $work
     $required=128MB

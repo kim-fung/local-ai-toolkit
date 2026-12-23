@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/collection.ps1"
 $skills = Join-Path (Split-Path $PSScriptRoot) "$PluginRoot/skills"
-$limits = @{'windows-local-ai'=675;'windows-local-ai-verify'=700;'windows-local-ai-migrate'=700}
+$limits = @{'local-ai-toolkit'=675;'local-ai-toolkit-verify'=700;'local-ai-toolkit-migrate'=700}
 $issues = @()
 foreach ($id in $SkillFiles.Keys) {
     $folder = Join-Path $skills $id

@@ -23,8 +23,12 @@ for ($i=1;$i -lt $args.Count;$i++) {
         $feed=$args[$i]
     } else { 'Invalid or duplicate option. See ./lait help.'; exit 2 }
 }
+$marker=Get-Item -Force -LiteralPath "$PSScriptRoot/lait-project.json" -ErrorAction SilentlyContinue
+if (!$marker -or $marker.PSIsContainer -or $marker.LinkType -or $marker.Length -gt 2048 -or ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint)) { 'Missing or invalid lait-project.json.'; exit 1 }
+$meta=Get-Content -Raw -LiteralPath $marker.FullName | ConvertFrom-Json
+$framework=$meta.framework
+if ($meta.format -isnot [string] -or $meta.format -cne 'lait-1' -or $framework -isnot [string] -or $framework -cnotin 'winui','dotnet','electron') { 'Unknown starter type.'; exit 1 }
 if ($command -eq 'build') {
-    $framework=(Get-Content -Raw -LiteralPath "$PSScriptRoot/winai-project.json" | ConvertFrom-Json).framework
     if ($feed -and $framework -ne 'winui') { 'Only WinUI takes --feed.'; exit 2 }
     if ($approved -and !$feed -and $framework -eq 'winui') { 'WinUI build requires --feed PATH.'; exit 2 }
 }

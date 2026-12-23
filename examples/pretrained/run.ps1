@@ -15,7 +15,7 @@ $image=$PSBoundParameters.ContainsKey('ImageFile')
 if ($image -and ($SelfTest -or $Ask -or $Task -ne 'Vision')) {Block 'use -ImageFile only with Vision'}
 if ($Ask -and ($SelfTest -or $Task -notin 'Retrieval','Compact')) {Block 'use -Ask only with Retrieval or Compact'}
 if (!$SelfTest -and $Task -in 'Compact','Compare' -and ![System.Runtime.Intrinsics.X86.Avx2]::IsSupported) {Block 'Compact requires AVX2'}
-$temp=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/pretrained-$([guid]::NewGuid())"
+$temp=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/pretrained-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $temp
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {

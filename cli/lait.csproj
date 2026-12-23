@@ -9,10 +9,4 @@
     <Nullable>enable</Nullable>
     <RestoreConfigFile>$(MSBuildProjectDirectory)/NuGet.Config</RestoreConfigFile>
   </PropertyGroup>
-  <!-- Both Windows apphosts load lait.dll. -->
-  <Target Name="CopyLegacyLauncher" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(OS)' == 'Windows_NT' and '$(UseAppHost)' == 'true'">
-    <Copy SourceFiles="$(TargetDir)lait.exe" DestinationFiles="$(TargetDir)winai.exe">
-      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
-    </Copy>
-  </Target>
 </Project>

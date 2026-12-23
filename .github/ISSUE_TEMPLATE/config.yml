@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/kim-fung/local-ai-toolkit/security/advisories/new
+    about: Keep suspected security and privacy problems out of public posts.
+  - name: Ask a question
+    url: https://github.com/kim-fung/local-ai-toolkit/discussions
+    about: Ask about setup, choosing a workflow or using the examples.

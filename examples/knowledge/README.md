@@ -12,7 +12,7 @@ pwsh -NoProfile -File examples/knowledge/run.ps1 -RunLocal -Conversation
 pwsh -NoProfile -File examples/knowledge/test.ps1 -RunLocal -Model Medium
 ```
 
-Requires the Windows x64 [cached Qwen prerequisites and approved model revision](../cached-qwen/README.md), plus `minilm.onnx` and `vocab.txt` matching the [Retrieval pins](../pretrained/assets.json) already under `%TEMP%\windows-local-ai\models`. Use only trusted assets you have permission to run. Allow room for both copies, use private local temporary storage and stop other writers. The launcher checks both model sets before and after copying and uses the [existing pinned runtime](../ort-runtime.ps1) with CPU requested. Handled exits remove the scratch directory; hard interruption may leave `windows-local-ai\qwen-<guid>` in temporary storage. Never delete the source caches. Exit 0 means the selected checks passed; 1 indicates failure; 2 indicates a blocked run.
+Requires the Windows x64 [cached Qwen prerequisites and approved model revision](../cached-qwen/README.md), plus `minilm.onnx` and `vocab.txt` matching the [Retrieval pins](../pretrained/assets.json) already under `%TEMP%\local-ai-toolkit\models`. Use only trusted assets you have permission to run. Allow room for both copies, use private local temporary storage and stop other writers. The launcher checks both model sets before and after copying and uses the [existing pinned runtime](../ort-runtime.ps1) with CPU requested. Handled exits remove the scratch directory; hard interruption may leave `local-ai-toolkit\qwen-<guid>` in temporary storage. Never delete the source caches. Exit 0 means the selected checks passed; 1 indicates failure; 2 indicates a blocked run.
 
 ## Criteria fixed before inference
 

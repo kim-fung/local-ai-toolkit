@@ -332,7 +332,7 @@ public sealed partial class Shell
             Check(writes==6 && NextSteps.Text.Contains("Node 22+") && CopyCommand.IsEnabled);
             await Click(CopyCommand);
             Check(writes==7 && copied=="./lait new chat --framework electron" && copied==PreviewCommand.Text);
-            Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("WINAI_MODEL"));
+            Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("LAIT_MODEL"));
             stage="Ollama shell initializes project path";
             var sections=Guide.Text.Split("In a fresh shell:");
             Check(sections.Length==2);

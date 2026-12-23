@@ -4,7 +4,7 @@ using System.Diagnostics;
 if (args is ["completion", "powershell"])
 {
     Console.WriteLine("""
-        Register-ArgumentCompleter -Native -CommandName lait,lait.exe,winai,winai.exe -ScriptBlock {
+        Register-ArgumentCompleter -Native -CommandName lait,lait.exe -ScriptBlock {
             param($wordToComplete, $commandAst, $cursorPosition)
             $elements = $commandAst.CommandElements
             if ($elements.Count -gt 2 -or ($elements.Count -eq 2 -and !$wordToComplete)) { return }

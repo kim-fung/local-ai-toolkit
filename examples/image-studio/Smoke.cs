@@ -26,7 +26,7 @@ public sealed partial class StudioWindow
         }
         try {
             var commands = Environment.GetCommandLineArgs();
-            var root = Path.Combine(Path.GetTempPath(),"windows-local-ai","studio-test-"+Guid.Parse(commands[2]));
+            var root = Path.Combine(Path.GetTempPath(),"local-ai-toolkit","studio-test-"+Guid.Parse(commands[2]));
             bool live = commands.Contains("--local");
             stage = "empty folder";
             Folder.Text = root;

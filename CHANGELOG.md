@@ -2,12 +2,9 @@
 
 ## 1.0.0-beta.1 — unreleased
 
-- Use `./lait` for the Local AI Toolkit CLI. `./local-ai-toolkit` is the long form in the checkout. Existing `./winai` and `./wlai.ps1` checkout commands forward to the same implementation. Help, version output and suggested commands use the new name; JSON schema identifiers remain stable.
-
-- The project is now **Local AI Toolkit**. The repository moved in place to `kim-fung/local-ai-toolkit`. Existing launchers, skill IDs, installation history and model directories stay the same. See the [rename checklist](docs/upgrade.md#existing-checkouts-and-skills).
+- **Breaking:** use `./lait` or `./local-ai-toolkit`. Older launchers are retired. Skill IDs, history paths, environment variables, JSON schemas, namespaces and project markers changed. [Migrate manually](docs/upgrade.md#existing-checkouts-and-skills) with a separate checkout.
 
 - Prepare a source-only beta for Windows x64. Start with the [offline demo](README.md#try-offline-search-without-a-model), [edit a .NET search starter](docs/starters.md) or [review a search integration](docs/integration.md).
-- Recognize the 0.99 launcher and preserve existing projects. Read the [upgrade notes](docs/upgrade.md) before changing a managed skill or adapting a generated app.
 - The Electron starter waits for desktop exit and rejects chat model names marked `remote` or `cloud`. The .NET vision example includes a reproducible red test image.
 - The Windows ML and Foundry guides separate setup from request handling. The cached Qwen example uses an explicit scanner for its limited ASCII fixtures.
 - Treat the version as a candidate identifier. Distribution remains subject to [review and approval](docs/distribution.md).
@@ -16,12 +13,12 @@
 
 - Start with [offline search](README.md#try-offline-search-without-a-model), edit a .NET starter and check a real miss. Search results stay tied to original notices.
 - Rebuild the generated .NET console after editing its source. The runner checks the source and DLL against the last successful build before reuse.
-- Check `minilm-avx2.onnx` with `./winai models verify --model compact --path FILE`. Verify its shared vocabulary and processor requirements separately.
+- Check `minilm-avx2.onnx` with `./lait models verify --model compact --path FILE`. Verify its shared vocabulary and processor requirements separately.
 - Compare generated files with a new checkout before upgrading. Validation recognizes the 0.89 launcher and keeps older inputs out of automatic execution.
 - Review the [package license evidence](docs/package-licenses.md) separately from the files actually shipped. Publication remains blocked.
 - Compose cancellable asynchronous embeddings with [.NET passage search](docs/components.md). Search rechecks current access before encoding each passage and before returning a match.
 - Review the previous revision’s catalog binding separately from active model integrity in the [model lifecycle example](examples/model-lifecycle/README.md).
-- Check receipt text line by line with the [OCR guide](plugins/windows-local-ai/skills/windows-local-ai/references/windows-ai-apis.md). See [binding evidence](docs/binding-checks.md) for the exact compilation scope.
+- Check receipt text line by line with the [OCR guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md). See [binding evidence](docs/binding-checks.md) for the exact compilation scope.
 - Use the [offline field guide](site/index.html) in light or dark mode. Read failure counts separately from pass counts.
 - Explorer now asks before clearing a whole session. Cancel an active operation without deleting previous results, then use Privacy & settings if you also want to clear the session.
 

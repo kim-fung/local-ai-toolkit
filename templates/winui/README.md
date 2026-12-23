@@ -12,7 +12,7 @@ Use an interactive Windows x64 desktop with PowerShell 7, the x64 **.NET SDK 11.
 ./lait run --run-local
 ```
 
-`./lait --help` lists this project's commands. `./winai` is the legacy spelling. `--run-local` allows the sample to run; it does not enable inference.
+`./lait --help` lists this project's commands. `--run-local` allows the sample to run; it does not enable inference.
 
 Replace the example path with the absolute path to a trusted directory containing **only** the eight existing archives in [feed.csv](feed.csv). If already staged, the original WinUI example’s `.local/feed` works, as does a separate copy. Review license terms before use. Do not substitute versions or bypass verification. Missing prerequisites? Stop and obtain approval separately.
 
@@ -38,10 +38,10 @@ The rules are not AI. Text lookup compares longer keywords with three notices; i
 
 Search never sends queries to a model. **Ask model** stays hidden for search, and `./run.ps1 -RunLocal` refuses it with exit 2. Use `./run.ps1` instead. The following instructions apply only to the other capabilities.
 
-Only if you already have a trusted, **local-only** Ollama server on `127.0.0.1:11434` and an installed model, set `WINAI_MODEL` in your current shell to its exact `name:tag`. Each part must start with an ASCII letter or digit and contain only ASCII letters, digits, dots, underscores and hyphens. Both parts reject `cloud` or `remote` anywhere, regardless of case. In manual mode the script rejects invalid selections; launching the app directly with an invalid selection leaves only the rules available. Use a vision-capable model for vision or OCR. Never select a forwarding service. Verify server configuration, logging and model terms independently; neither the name filter nor a loopback address can detect a forwarding alias or guarantee what the server does.
+Only if you already have a trusted, **local-only** Ollama server on `127.0.0.1:11434` and an installed model, set `LAIT_MODEL` in your current shell to its exact `name:tag`. Each part must start with an ASCII letter or digit and contain only ASCII letters, digits, dots, underscores and hyphens. Both parts reject `cloud` or `remote` anywhere, regardless of case. In manual mode the script rejects invalid selections; launching the app directly with an invalid selection leaves only the rules available. Use a vision-capable model for vision or OCR. Never select a forwarding service. Verify server configuration, logging and model terms independently; neither the name filter nor a loopback address can detect a forwarding alias or guarantee what the server does.
 
 ```powershell
-$env:WINAI_MODEL = 'your-installed-model:tag' # replace this example
+$env:LAIT_MODEL = 'your-installed-model:tag' # replace this example
 pwsh -NoProfile -File ./run.ps1 -RunLocal
 ```
 

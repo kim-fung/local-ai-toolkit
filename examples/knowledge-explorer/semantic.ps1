@@ -6,8 +6,8 @@ function Block($reason) { exit 2 }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { exit 2 }
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
-$root=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
-$work=Join-Path $env:TEMP "windows-local-ai/explorer-$([guid]::NewGuid())"
+$root=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
+$work=Join-Path $env:TEMP "local-ai-toolkit/explorer-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 New-Item -ItemType Directory -Path $work | Out-Null
 try {

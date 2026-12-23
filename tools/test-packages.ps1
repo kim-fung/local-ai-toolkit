@@ -2,14 +2,14 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/collection.ps1"
 $repo = Split-Path $PSScriptRoot
-$scratch = Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/distribution test ' + [guid]::NewGuid())
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('local-ai-toolkit/distribution test ' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $scratch | Out-Null
 try {
     $pack = Join-Path $PSScriptRoot 'package-all.ps1'
     if (!(Test-Path -LiteralPath $pack)) { throw 'Expected a builder for three independent skills, plugin and local marketplace.' }
     $version = (Read-Manifest $repo "$PluginRoot/plugin.json").version
-    $catalogName = "windows-local-ai-catalog-$version.zip"
-    $names = @($catalogName, "windows-local-ai-plugin-$version.zip") + @($SkillFiles.Keys | ForEach-Object {"$_-$version.zip"})
+    $catalogName = "local-ai-toolkit-catalog-$version.zip"
+    $names = @($catalogName, "local-ai-toolkit-plugin-$version.zip") + @($SkillFiles.Keys | ForEach-Object {"$_-$version.zip"})
     $digests = @{}
     foreach ($batch in 'first','[second]/release') {
         $out = Join-Path $scratch $batch

@@ -10,7 +10,7 @@ if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchite
 $pins=Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/pins.psd1"
 $entry=$pins[$Model]
 $source=Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($entry.Folder)"
-$work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/qwen-$([guid]::NewGuid())"
+$work=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/qwen-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 Assert-LocalRuntimePath $source
 $required=128MB
@@ -18,7 +18,7 @@ $knowledge=$Mode -in 'Knowledge','Conversation'
 if ($knowledge) {
     . "$PSScriptRoot/../pretrained/assets.ps1"
     try {
-        $pack=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+        $pack=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
         $assets=Select-Assets Retrieval
         foreach ($item in $assets) {
             $path=Join-Path $pack $item.name

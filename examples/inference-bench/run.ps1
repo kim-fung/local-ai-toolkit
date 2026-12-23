@@ -14,7 +14,7 @@ $items=@(Select-Assets Compare)
 foreach ($item in $items) {
     try { Assert-Asset $item (Join-Path $root $item.name) } catch { Block "check staged $($item.name)" }
 }
-$work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/inference-bench-$([guid]::NewGuid())"
+$work=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/inference-bench-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 New-Item -ItemType Directory -Path $work | Out-Null
 try {

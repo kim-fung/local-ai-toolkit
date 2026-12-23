@@ -4,7 +4,7 @@ Use this to estimate startup, latency, throughput and memory for a local embeddi
 
 ```powershell
 pwsh -NoProfile -File examples/inference-bench/test.ps1
-pwsh -NoProfile -File examples/inference-bench/test.ps1 -RunLocal -Directory "$env:TEMP/windows-local-ai/models"
+pwsh -NoProfile -File examples/inference-bench/test.ps1 -RunLocal -Directory "$env:TEMP/local-ai-toolkit/models"
 ```
 
 Requires Windows x64 with AVX2, SDK 11.0.101, .NET 11.0.1 and the [cached runtime files](../ort-runtime.ps1). Supply an existing [Compare pack](../pretrained/README.md) on fixed local storage outside the checkout. The launcher checks the manifest size and SHA-256 of both exports and the vocabulary before and after copying, compiles once with the shared `Retrieval.cs`, and removes temporary files on normal exit. No restore, download, trace or user text. Exit 2 indicates a blocked prerequisite or missing opt-in; discard incomplete runs.

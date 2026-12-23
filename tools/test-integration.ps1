@@ -8,14 +8,14 @@ $cli=Join-Path $repo 'lait.ps1'
 . "$PSScriptRoot/inspect-project.ps1"
 . "$PSScriptRoot/integration.ps1"
 function Reject-Usage([string]$Reason) { throw $Reason }
-$scratch=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/i-$([guid]::NewGuid().ToString('N').Substring(0,12))"
+$scratch=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/i-$([guid]::NewGuid().ToString('N').Substring(0,12))"
 $null=New-Item -ItemType Directory -Path $scratch
 $count=0
 function Test-RealEncoder([string]$Adapter) {
     function Block($reason) { throw "Local inference blocked: $reason" }
     . "$repo/examples/pretrained/assets.ps1"
     . "$repo/examples/ort-runtime.ps1"
-    $pack=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+    $pack=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
     $work=Join-Path $scratch 'verified'
     Assert-LocalRuntimePath $work
     [void][IO.Directory]::CreateDirectory($work)
@@ -32,7 +32,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.ML.OnnxRuntime;
-using WinAi.Integration;
+using Lait.Integration;
 var dir = AppContext.BaseDirectory;
 var native = NativeLibrary.Load(Path.Combine(dir, "onnxruntime.dll"));
 NativeLibrary.SetDllImportResolver(typeof(OrtEnv).Assembly, (name, _, _) =>
@@ -73,7 +73,7 @@ function Check($code,$pattern,[string[]]$tokens) {
     if ($pattern -eq 'Plan ID: ([A-F0-9]{64})') {
         if ($tokens -contains '--undo') {
             $name=$tokens[1].Substring(0,1).ToUpperInvariant()+$tokens[1].Substring(1)
-            if ($output -match 'Import find|Call WinAi' -or !$output.Contains("Move WinAi$name/ to:") -or
+            if ($output -match 'Import find|Call Lait' -or !$output.Contains("Move Lait$name/ to:") -or
                 !$output.Contains('--integrate --undo --apply --expected-plan ID')) { throw 'Wrong undo instructions' }
         }
         return [regex]::Match($output,$pattern).Groups[1].Value
@@ -88,7 +88,7 @@ function Run-App($language,$folder,$withAdapter) {
             $output=node main.mjs $mode
         } else {
             $options=@('build','Reader.csproj','-c','Release','--disable-build-servers','--no-incremental')
-            if ($withAdapter) { $options+='-p:DefineConstants=WINAI' }
+            if ($withAdapter) { $options+='-p:DefineConstants=LAIT' }
             $log=dotnet @options
             if ($LASTEXITCODE) { throw ($log -join "`n") }
             $output=dotnet bin/Release/net11.0/Reader.dll
@@ -116,7 +116,7 @@ import assert from 'node:assert/strict';
 const pages = ['West wing', 'East stairs'];
 assert.equal(pages[0], 'West wing');
 if (process.argv[2] === 'active') {
-  const {find} = await import('./WinAiSearch/local-search.mjs');
+  const {find} = await import('./LaitSearch/local-search.mjs');
   assert.equal(await find('wing', pages), 0);
   assert.equal(await find('missing', pages), null);
   const encode = s => s === pages[0] ? [1,0] : [0,1];
@@ -141,18 +141,18 @@ using System;
 using System.Threading;
 string[] pages = { "West wing", "East stairs" };
 if (pages[0] != "West wing") throw new Exception();
-#if WINAI
-if (WinAi.Integration.LocalSearch.Find("wing", pages) != 0 || WinAi.Integration.LocalSearch.Find("missing", pages) != null) throw new Exception();
+#if LAIT
+if (Lait.Integration.LocalSearch.Find("wing", pages) != 0 || Lait.Integration.LocalSearch.Find("missing", pages) != null) throw new Exception();
 double[] Encode(string s) => s == pages[0] ? new double[]{1,0} : new double[]{0,1};
-if (WinAi.Integration.LocalSearch.Find("steps", pages, Encode, .9) != 1) throw new Exception();
-if (WinAi.Integration.LocalSearch.Find("stairs EAST", pages) != 1) throw new Exception();
-if (WinAi.Integration.LocalSearch.Find("οσ", new[]{"ΟΣ"}) != 0 || WinAi.Integration.LocalSearch.Find("ΟΣ", new[]{"οσ"}) != 0) throw new Exception();
-if (WinAi.Integration.LocalSearch.Find("same", pages, s => new double[]{1,1}, 1) != 0) throw new Exception();
-if (WinAi.Integration.LocalSearch.Find("q", pages, s => s=="q" ? new double[]{1,0} : new double[]{0,1}, .5) != null) throw new Exception();
-try { WinAi.Integration.LocalSearch.Find("q", pages, s => s=="q" ? new double[]{1} : new double[]{1,1}, .5); throw new Exception(); } catch (ArgumentException) {}
-try { WinAi.Integration.LocalSearch.Find("x", pages, s => new double[]{0,0}, .9); throw new Exception(); } catch (ArgumentException) {}
+if (Lait.Integration.LocalSearch.Find("steps", pages, Encode, .9) != 1) throw new Exception();
+if (Lait.Integration.LocalSearch.Find("stairs EAST", pages) != 1) throw new Exception();
+if (Lait.Integration.LocalSearch.Find("οσ", new[]{"ΟΣ"}) != 0 || Lait.Integration.LocalSearch.Find("ΟΣ", new[]{"οσ"}) != 0) throw new Exception();
+if (Lait.Integration.LocalSearch.Find("same", pages, s => new double[]{1,1}, 1) != 0) throw new Exception();
+if (Lait.Integration.LocalSearch.Find("q", pages, s => s=="q" ? new double[]{1,0} : new double[]{0,1}, .5) != null) throw new Exception();
+try { Lait.Integration.LocalSearch.Find("q", pages, s => s=="q" ? new double[]{1} : new double[]{1,1}, .5); throw new Exception(); } catch (ArgumentException) {}
+try { Lait.Integration.LocalSearch.Find("x", pages, s => new double[]{0,0}, .9); throw new Exception(); } catch (ArgumentException) {}
 using var stop = new CancellationTokenSource();
-try { WinAi.Integration.LocalSearch.Find("x", pages, s => { if (s==pages[1]) stop.Cancel(); return Encode(s); }, .9, stop.Token); throw new Exception(); } catch (OperationCanceledException) {}
+try { Lait.Integration.LocalSearch.Find("x", pages, s => { if (s==pages[1]) stop.Cancel(); return Encode(s); }, .9, stop.Token); throw new Exception(); } catch (OperationCanceledException) {}
 Console.WriteLine("reader + local search OK");
 #else
 Console.WriteLine("reader OK");
@@ -168,10 +168,10 @@ Console.WriteLine("reader OK");
         Check 2 'USAGE' ($change+'--plan'+'--apply')
         Check 2 'USAGE' ($analyze+'--inspect-markers')
         $id=Check 0 $plan ($change+'--plan')
-        if (!$id -or (Test-Path -LiteralPath "$dir/WinAiSearch")) { throw 'Unexpected preview' }
+        if (!$id -or (Test-Path -LiteralPath "$dir/LaitSearch")) { throw 'Unexpected preview' }
         $json=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --plan --json | ConvertFrom-Json
         if ($LASTEXITCODE -or $json.planId -cne $id -or $json.change.planId -cne $id -or $json.change.operation -cne 'create' -or
-            $null -ne $json.change.backupPath -or $json.change.adapterPath -cne [IO.Path]::GetFullPath("$dir/WinAiSearch/$leaf") -or
+            $null -ne $json.change.backupPath -or $json.change.adapterPath -cne [IO.Path]::GetFullPath("$dir/LaitSearch/$leaf") -or
             $json.change.manifestPath -cne [IO.Path]::GetFullPath($manifest) -or $json.change.manifestSha256 -cne (Get-FileHash -LiteralPath $manifest).Hash -or
             $json.change.adapterSha256 -cne (Get-FileHash -LiteralPath "$repo/src/SearchAdapter/$leaf").Hash) { throw 'Wrong structured creation plan' }
         $count++
@@ -183,12 +183,12 @@ Console.WriteLine("reader OK");
         Check 0 'Added the search adapter' $apply
         Check 1 'already exists' $apply
         Run-App $language $dir $true
-        if ($RunLocal -and $language -eq 'dotnet') { Test-RealEncoder "$dir/WinAiSearch/$leaf" }
+        if ($RunLocal -and $language -eq 'dotnet') { Test-RealEncoder "$dir/LaitSearch/$leaf" }
         $undo=Check 0 $plan ($change+'--undo'+'--plan')
-        $file="$dir/WinAiSearch/$leaf"
+        $file="$dir/LaitSearch/$leaf"
         $json=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --undo --plan --json | ConvertFrom-Json
         if ($LASTEXITCODE -or $json.planId -cne $undo -or $json.change.operation -cne 'remove' -or
-            $json.change.backupPath -cne [IO.Path]::GetFullPath("$dir-winai-removed-1") -or
+            $json.change.backupPath -cne [IO.Path]::GetFullPath("$dir-lait-removed-1") -or
             $json.change.adapterSha256 -cne (Get-FileHash -LiteralPath $file).Hash -or
             $json.messages -match 'Compare a pinned|Trace the existing provider') { throw 'Wrong structured removal plan' }
         $count++
@@ -205,18 +205,18 @@ Console.WriteLine("reader OK");
         Check 1 'Stale' $rollback
         Check 0 'Removed the unchanged adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$next)
         foreach ($n in 1,2) {
-            if (!(Test-Path -LiteralPath "$dir-winai-removed-$n/$leaf")) { throw 'Missing retained backup' }
+            if (!(Test-Path -LiteralPath "$dir-lait-removed-$n/$leaf")) { throw 'Missing retained backup' }
         }
         # A license-only change must still allow exact pre-notice removals.
         $prefix="/*`n"+[IO.File]::ReadAllText("$repo/LICENSE")+"*/`n`n"
         $current=[IO.File]::ReadAllText("$repo/src/SearchAdapter/$leaf")
         if (!$current.StartsWith($prefix,[StringComparison]::Ordinal)) { throw 'Missing canonical adapter grant' }
-        $null=New-Item -ItemType Directory -Path "$dir/WinAiSearch"
+        $null=New-Item -ItemType Directory -Path "$dir/LaitSearch"
         [IO.File]::WriteAllText($file,$current.Substring($prefix.Length))
         $legacyHash=(Get-FileHash -LiteralPath $file).Hash
         $legacy=Check 0 $plan ($change+'--undo'+'--plan')
         Check 0 'Legacy adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$legacy)
-        if ((Get-FileHash -LiteralPath "$dir-winai-removed-3/$leaf").Hash -cne $legacyHash) { throw 'Legacy backup changed' }
+        if ((Get-FileHash -LiteralPath "$dir-lait-removed-3/$leaf").Hash -cne $legacyHash) { throw 'Legacy backup changed' }
         if ($language -eq 'node') {
             $beforeFold=@'
     const terms = text.toLowerCase().split(/\s+/);
@@ -224,7 +224,7 @@ Console.WriteLine("reader OK");
 '@
             $previous=[regex]::Replace($current,'(?s)    const fold = .*?(?=\n    return hit)', $beforeFold.Replace("`r",''))
             foreach ($variant in $previous,$previous.Substring($prefix.Length)) {
-                $null=New-Item -ItemType Directory -Path "$dir/WinAiSearch"
+                $null=New-Item -ItemType Directory -Path "$dir/LaitSearch"
                 [IO.File]::WriteAllText($file,$variant)
                 $prior=Check 0 $plan ($change+'--undo'+'--plan')
                 [IO.File]::AppendAllText($file,' ')
@@ -234,7 +234,7 @@ Console.WriteLine("reader OK");
             }
         }
         Run-App $language $dir $false
-        if ([IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents -or (Test-Path -LiteralPath "$dir/WinAiSearch")) { throw 'Incumbent changed' }
+        if ([IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents -or (Test-Path -LiteralPath "$dir/LaitSearch")) { throw 'Incumbent changed' }
         $approved=@{}
         $addedPaths=@{}
         foreach ($goal in 'chat','summarize','knowledge','ocr','extraction','classification','caption','transcription','embeddings') {
@@ -250,7 +250,7 @@ Console.WriteLine("reader OK");
             }
             $null=Invoke-Integration @parameters -Apply -ExpectedPlan $hash
             $fileName=if ($language -eq 'node') { "local-$goal.mjs" } else { "Local$($goal.Substring(0,1).ToUpperInvariant())$($goal.Substring(1)).cs" }
-            $added=Join-Path $dir ("WinAi"+$goal.Substring(0,1).ToUpperInvariant()+$goal.Substring(1)+"/$fileName")
+            $added=Join-Path $dir ("Lait"+$goal.Substring(0,1).ToUpperInvariant()+$goal.Substring(1)+"/$fileName")
             if (!(Test-Path -LiteralPath $added -PathType Leaf)) { throw "Missing $goal" }
             $addedPaths[$goal]=$added
             if ($BuildFixtures -and $language -eq 'node') {
@@ -264,7 +264,7 @@ Console.WriteLine("reader OK");
             $preview=(Invoke-Integration @parameters -Plan -Undo) -join "`n"
             $hash=[regex]::Match($preview,$plan).Groups[1].Value
             if (!$hash) { throw 'Missing undo plan' }
-            $backup=[regex]::Match($preview,'Move WinAi\w+/ to: (.+?)\. Remove any caller').Groups[1].Value
+            $backup=[regex]::Match($preview,'Move Lait\w+/ to: (.+?)\. Remove any caller').Groups[1].Value
             $original=$addedPaths[$parameters.Capability]
             $bytes=[IO.File]::ReadAllBytes($original)
             $digest=(Get-FileHash -LiteralPath $original).Hash
@@ -280,7 +280,7 @@ Console.WriteLine("reader OK");
             $count++
         }
         Run-App $language $dir $false
-        if ((Get-ChildItem -LiteralPath $dir -Filter 'WinAi*') -or [IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents) { throw 'Feature rollback changed incumbent' }
+        if ((Get-ChildItem -LiteralPath $dir -Filter 'Lait*') -or [IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents) { throw 'Feature rollback changed incumbent' }
     }
     $fixture="$scratch/dotnet reader"
     [IO.File]::WriteAllText("$fixture/Reader.csproj",'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><Choose><When Condition="true"><PropertyGroup><LangVersion>9.0</LangVersion></PropertyGroup></When></Choose></Project>')

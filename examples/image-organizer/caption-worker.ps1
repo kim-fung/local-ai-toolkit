@@ -5,7 +5,7 @@ if (!$AllowUserImage) {throw 'Caption worker requires -AllowUserImage'}
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../local-caption/assets.ps1"
 $Work=Resolve-AssetRoot $Work
-$scratch=Resolve-AssetRoot "$env:TEMP/windows-local-ai"
+$scratch=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit"
 if ([IO.Path]::GetDirectoryName($Work) -ne $scratch -or [IO.Path]::GetFileName($Work) -notmatch '^caption-[a-f0-9-]{36}$') {Block 'Expected private scratch'}
 $entries=@(Get-ChildItem -LiteralPath $Work -Force)
 if ($entries.Count -ne 1 -or $entries[0].Name -cne 'selected.rgb' -or $entries[0].PSIsContainer -or

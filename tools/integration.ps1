@@ -63,7 +63,7 @@ function Invoke-Integration {
     $title=$Capability.Substring(0,1).ToUpperInvariant()+$Capability.Substring(1)
     $leaf=if ($info.Kind -eq 'dotnet') { "Local$title.cs" } else { "local-$Capability.mjs" }
     $adapter=Join-Path $repo "src/$source/$leaf"
-    $folderName="WinAi$title"
+    $folderName="Lait$title"
     $folder=Join-Path $info.Root $folderName
     $hash=(Get-FileHash -LiteralPath $adapter).Hash
     $operation=if ($Undo) { 'remove' } else { 'create' }
@@ -85,6 +85,7 @@ function Invoke-Integration {
             # Node search before sigma folding, with and without the license header.
             $priorSearch=$leaf -ceq 'local-search.mjs' -and $installedHash -cin @(
                 '97B5B8EBE7CF410CEA7FC26F36C0F627584D983375A128972575DC21684E45C1',
+                'AE96ABADF509CB2187D0EF00AA953AAE35B0978E785227166C14C01380C93C72',
                 'CAD2B19DDC99EB0C3F1D69BA464B0DA281559B6234A296F224432D950FAD36BC'
             )
             if (!$priorSearch -and (!$current.StartsWith($header,[StringComparison]::Ordinal) -or
@@ -95,7 +96,7 @@ function Invoke-Integration {
             'Legacy adapter: recognized content. Recovery preserves the original bytes.'
         }
         for ($n=1; $n -le 100; $n++) {
-            $candidate="$($info.Root)-winai-removed-$n"
+            $candidate="$($info.Root)-lait-removed-$n"
             if (!(Test-Path -LiteralPath $candidate)) { $archive=$candidate; break }
         }
         if (!$archive) { throw 'No free recovery destination. Preserve all backups.' }
@@ -108,10 +109,10 @@ function Invoke-Integration {
     if (!$Undo) {
         if ($Capability -ne 'search') {
             "Use $folderName/$leaf from the existing action. Review src/$source/README.md for caller examples and provider prerequisites. No runtime or model is bundled."
-        } elseif ($info.Kind -eq 'dotnet') { 'Call WinAi.Integration.LocalSearch.Find(query, passages) from the existing search action. Confirm the SDK compile glob.' }
-        else { 'Import find from ./WinAiSearch/local-search.mjs in your existing search action. Await find(query, passages).' }
+        } elseif ($info.Kind -eq 'dotnet') { 'Call Lait.Integration.LocalSearch.Find(query, passages) from the existing search action. Confirm the SDK compile glob.' }
+        else { 'Import find from ./LaitSearch/local-search.mjs in your existing search action. Await find(query, passages).' }
     }
-    $id=Get-ChangeId (ConvertTo-Json -Compress -InputObject @("winai-$Capability-1",$operation,$info.Root,$info.ManifestName,$info.Digest,$leaf,$hash,$archive))
+    $id=Get-ChangeId (ConvertTo-Json -Compress -InputObject @("lait-$Capability-1",$operation,$info.Root,$info.ManifestName,$info.Digest,$leaf,$hash,$archive))
     if ($PSBoundParameters.ContainsKey('Change')) {
         $Change.Value=[ordered]@{
             planId=$id;operation=$operation;manifestPath=(Join-Path $info.Root $info.ManifestName)
@@ -131,7 +132,7 @@ function Invoke-Integration {
         'Removed the unchanged adapter and retained the previous files in the sibling backup.'
         return
     }
-    $stage=Join-Path $info.Root ('.winai-'+[guid]::NewGuid().ToString('N'))
+    $stage=Join-Path $info.Root ('.lait-'+[guid]::NewGuid().ToString('N'))
     $null=New-Item -ItemType Directory -Path $stage
     try {
         $copy=Join-Path $stage $leaf

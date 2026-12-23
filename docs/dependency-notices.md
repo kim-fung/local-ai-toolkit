@@ -1,6 +1,6 @@
 # Dependency and notice review
 
-Original material is licensed under [MIT](../LICENSE), credited to `Copyright (c) 2026 Windows Local AI contributors`. The [scope notice](../NOTICE.md) does not replace third-party notices. This inventory records dependency and notice checks, not legal clearance.
+Original material is licensed under [MIT](../LICENSE), credited to `Copyright (c) 2026 Local AI Toolkit contributors`. The [scope notice](../NOTICE.md) does not replace third-party notices. This inventory records dependency and notice checks, not legal clearance.
 
 **Publication hold.** All unresolved provenance, rights and notice questions below block the affected delivery routes. Run the [offline distribution check](distribution.md) to see the open actions. Private testing, matching file hashes and passing package checks do not resolve them. Obtain explicit release approval for the exact artifact and destination after review.
 
@@ -22,7 +22,7 @@ For this shared convention the source includes the [exact upstream Modified MIT 
 
 ## Material already in source
 
-Paths below are relative to the repository root; packaging recipes select different subsets. For the five fenced C# samples, `tools/sdk-contracts.json` maps each guide to upstream references, example calls and versions. It is evidence of API research, **not** a line-by-line authorship record. The guides travel inside `plugins/windows-local-ai/skills/windows-local-ai/references/`, including when that skill is packaged alone. The migration and verification siblings do not carry these five blocks.
+Paths below are relative to the repository root; packaging recipes select different subsets. For the five fenced C# samples, `tools/sdk-contracts.json` maps each guide to upstream references, example calls and versions. It is evidence of API research, **not** a line-by-line authorship record. The guides travel inside `plugins/local-ai-toolkit/skills/local-ai-toolkit/references/`, including when that skill is packaged alone. The migration and verification siblings do not carry these five blocks.
 
 | Included item | Source trail and unresolved action |
 |---|---|

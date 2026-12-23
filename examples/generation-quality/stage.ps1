@@ -9,7 +9,7 @@ if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchite
 $qwen="$PSScriptRoot/../cached-qwen"
 $entry=(Import-PowerShellDataFile -LiteralPath "$qwen/pins.psd1")[$Model]
 $source=Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($entry.Folder)"
-$work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/quality-$([guid]::NewGuid())"
+$work=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/quality-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 Assert-LocalRuntimePath $source
 $required=128MB

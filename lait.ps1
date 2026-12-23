@@ -3,7 +3,7 @@
 $ErrorActionPreference='Stop'
 $quickHelp=@'
 ./lait <command> [options]
-Local AI Toolkit · ./local-ai-toolkit is the long form. Legacy: ./winai and ./wlai.ps1.
+Local AI Toolkit · ./local-ai-toolkit is the long form.
   setup                 Start here; try setup --goal demo
   menu                  Choose a guided preview interactively
   readiness --demo      Check bundled search source metadata
@@ -19,7 +19,7 @@ No downloads or services. See docs/cli.md for prerequisites and examples.
 $usage=@'
 ./lait <command> [options]
 Automation: pwsh -NoProfile -File ./lait.ps1 <command> [options]
-Checkout aliases: ./local-ai-toolkit, ./winai and ./wlai.ps1
+Long form: ./local-ai-toolkit
 For noninteractive use, supply -Goal with guide or recommend.
   help [--all] | --version                 (-RunLocal and --run-local are equivalent)
   setup [--goal demo|dotnet|electron|explorer [--json]]   instructions only
@@ -71,7 +71,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   benchmark                               [-RunBenchmark]
   test                                    [--run-tests] (skips SDK execution and integration builds)
   package                                 -Destination NEW_PATH [-WritePackages]
-HOST: OpenCode, Copilot, Claude or Codex. Default skill: windows-local-ai.
+HOST: OpenCode, Copilot, Claude or Codex. Default skill: local-ai-toolkit.
 Project skills: VSCode and VisualStudio share Copilot's .github/skills/ destination.
 Changes and execution default to preview. Built-in fixtures only. No downloads or services.
 See docs/cli.md for prerequisites, grants and exit codes.
@@ -118,8 +118,8 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
                 try {
                     Add-Type -LiteralPath $Source -WarningAction SilentlyContinue
                     $rows=[string[]]@('The office closes at noon.','Charging is available in the garage.','The cafe is on level 2.')
-                    $hit=[WinAi.Integration.LocalSearch]::Find('garage charging',$rows)
-                    $miss=[WinAi.Integration.LocalSearch]::Find('swimming pool',$rows)
+                    $hit=[Lait.Integration.LocalSearch]::Find('garage charging',$rows)
+                    $miss=[Lait.Integration.LocalSearch]::Find('swimming pool',$rows)
                     if ($hit -isnot [int] -or $hit -ne 1 -or $null -ne $miss) { exit 1 }
                     $rows[$hit]
                 } catch { exit 1 }
@@ -135,7 +135,7 @@ function Invoke-OfflineDemo([string]$Command,[bool]$RunLocal,[bool]$Json) {
     }
     $failed=$status -in 'source_unavailable','execution_failed'
     if ($Json) {
-        [ordered]@{schema='winai-demo-1';command=$Command;status=$status;verified=($status -eq 'verified');detail=$detail;next=$next} | ConvertTo-Json -Compress
+        [ordered]@{schema='lait-demo-1';command=$Command;status=$status;verified=($status -eq 'verified');detail=$detail;next=$next} | ConvertTo-Json -Compress
     } elseif ($failed) {
         [Console]::Error.WriteLine("FAILED: $detail Next: $next")
     } else {
@@ -169,7 +169,7 @@ function Get-PinStatus($Asset,[string]$Folder) {
 }
 
 function Show-PackStatus([string]$Path,[bool]$Json) {
-    $result=[ordered]@{schema='winai-status-1';command='models status';status='manifest_error';verified=$false;readiness='unknown';
+    $result=[ordered]@{schema='lait-status-1';command='models status';status='manifest_error';verified=$false;readiness='unknown';
         storageBytes=$null;verifiedBytes=0;files=@();packs=@();next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
     $code=1
     try {
@@ -226,7 +226,7 @@ function Show-PackStatus([string]$Path,[bool]$Json) {
 
 function Show-ModelAssets([string]$Command,[string]$Model,[string]$Path,[bool]$Json) {
     $pins=[ordered]@{minilm='minilm.onnx';compact='minilm-avx2.onnx';mobilenetv2='mobilenetv2-12.onnx'}
-    $result=[ordered]@{schema='winai-models-1';command=$Command;status='manifest_error';verified=$false;readiness='unknown';next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
+    $result=[ordered]@{schema='lait-models-1';command=$Command;status='manifest_error';verified=$false;readiness='unknown';next='Restore the reviewed manifest and scripts together from a trusted checkout.'}
     $code=1
     try {
         . "$PSScriptRoot/examples/pretrained/assets.ps1"
@@ -344,7 +344,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
     }
     $notice='Instructions only; nothing inspected or run. Review and approve each step separately. Stop on nonzero exit.'
     if ($Json) {
-        [ordered]@{schema='winai-setup-1';command='setup';goal=$Goal;inspected=$false;readiness='unknown';notice=$notice;prerequisites=$prerequisites;steps=$steps;expected=$expected;recovery=$recovery} | ConvertTo-Json -Compress
+        [ordered]@{schema='lait-setup-1';command='setup';goal=$Goal;inspected=$false;readiness='unknown';notice=$notice;prerequisites=$prerequisites;steps=$steps;expected=$expected;recovery=$recovery} | ConvertTo-Json -Compress
         return
     }
     $notice
@@ -488,7 +488,7 @@ try {
         catch {
             $next='Restore the reviewed catalog and scripts together.'
             if ($options.Json) {
-                [ordered]@{schema='winai-runtime-1';command='runtime list';status='catalog_error';readiness='unknown';routes=@();next=$next} | ConvertTo-Json -Compress
+                [ordered]@{schema='lait-runtime-1';command='runtime list';status='catalog_error';readiness='unknown';routes=@();next=$next} | ConvertTo-Json -Compress
             } else { [Console]::Error.WriteLine($next) }
             exit 1
         }
@@ -516,7 +516,7 @@ try {
         $change=$null
         $lines=@(Invoke-Integration -Action $command -Capability $capability -Change ([ref]$change) @options)
         if ($jsonOutput) {
-            [ordered]@{schema='winai-preview-1';command=$command;capability=$capability;inspected=[bool]($options.InspectProject -or $options.Integrate);planId=$change.planId;messages=$lines;change=$change} | ConvertTo-Json -Compress
+            [ordered]@{schema='lait-preview-1';command=$command;capability=$capability;inspected=[bool]($options.InspectProject -or $options.Integrate);planId=$change.planId;messages=$lines;change=$change} | ConvertTo-Json -Compress
         } else { $lines }
         exit 0
     }
@@ -547,7 +547,7 @@ try {
     }
     if ($command -eq 'devices') {
         if (!$options.Inspect) { 'Dry run: --inspect reads local Windows device hints. Inventory cannot prove placement.'; exit 0 }
-        & "$PSScriptRoot/plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1" -Inspect
+        & "$PSScriptRoot/plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts/inspect-windows.ps1" -Inspect
         exit $LASTEXITCODE
     }
     if ($command -in 'init','analyze','diagnose','models compatibility','qualify') {
@@ -560,7 +560,7 @@ try {
             'analyze' {
                 $lines=@(Show-ProjectMarkers @options)
                 if ($jsonOutput) {
-                    [ordered]@{schema='winai-preview-1';command='analyze';capability=$null;inspected=[bool]$options.InspectMarkers;planId=$null;messages=$lines} | ConvertTo-Json -Compress
+                    [ordered]@{schema='lait-preview-1';command='analyze';capability=$null;inspected=[bool]$options.InspectMarkers;planId=$null;messages=$lines} | ConvertTo-Json -Compress
                 } else { $lines }
             }
             'diagnose' { Show-DiagnosticPlan @options }
@@ -706,7 +706,7 @@ try {
         if (!$options.RunLocal) {
             $detail=if($qwen){'stage a verified copy of the selected local Qwen cache and generate three synthetic answers'}
             elseif($options.Model -eq 'Lexical'){'evaluate synthetic documents in a temporary store; no model files required'}
-            else{'evaluate synthetic documents using the MiniLM pack staged under $env:TEMP/windows-local-ai/models'}
+            else{'evaluate synthetic documents using the MiniLM pack staged under $env:TEMP/local-ai-toolkit/models'}
             "Dry run: $detail ($($options.Model)). Add -RunLocal to permit compilation and execution."
             exit 0
         }
@@ -754,7 +754,7 @@ try {
         }
         'benchmark' {
             $lab="$PSScriptRoot/examples/performance-lab"
-            $path=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/wlai-$([guid]::NewGuid()).json"
+            $path=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/lait-$([guid]::NewGuid()).json"
             [IO.Directory]::CreateDirectory((Split-Path $path)) | Out-Null
             try {
                 & "$lab/fixture.ps1" | ConvertTo-Json | Set-Content -LiteralPath $path
@@ -769,7 +769,7 @@ try {
 } catch {
     $message=$_.Exception.Message
     if ($jsonOutput) {
-        [ordered]@{schema='winai-preview-1';command=$command;capability=$capability;planId=$null;error=$message} | ConvertTo-Json -Compress
+        [ordered]@{schema='lait-preview-1';command=$command;capability=$capability;planId=$null;error=$message} | ConvertTo-Json -Compress
     } else { [Console]::Error.WriteLine("FAILED: $message") }
     exit 1
 }

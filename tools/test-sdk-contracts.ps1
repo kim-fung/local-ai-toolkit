@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $check = "$PSScriptRoot/check-sdk-contracts.ps1"
-$guides = 'plugins/windows-local-ai/skills/windows-local-ai/references'
+$guides = 'plugins/local-ai-toolkit/skills/local-ai-toolkit/references'
 $foundry = "$guides/foundry-local.md"
 $ml = "$guides/windows-ml.md"
 $ai = "$guides/windows-ai-apis.md"

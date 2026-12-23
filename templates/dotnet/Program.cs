@@ -52,7 +52,7 @@ if (args[1] == "local") {
         Console.WriteLine("Sample (no inference): " + sample);
         return 2;
     }
-    var model = Environment.GetEnvironmentVariable("WINAI_MODEL") ?? "";
+    var model = Environment.GetEnvironmentVariable("LAIT_MODEL") ?? "";
     if (Regex.IsMatch(model, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z") && !Regex.IsMatch(model, "cloud|remote", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) {
         try {
             var prompt = (goal == "knowledge" ? "Answer only from these notices and cite their IDs. " : "")
@@ -71,7 +71,7 @@ if (args[1] == "local") {
             }
         } catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or System.IO.IOException) { }
     }
-    Console.WriteLine("Local inference unavailable. Check WINAI_MODEL and the local service.");
+    Console.WriteLine("Local inference unavailable. Check LAIT_MODEL and the local service.");
 }
 Console.WriteLine("Sample (no inference): " + sample);
 return args[1] == "local" ? 2 : 0;

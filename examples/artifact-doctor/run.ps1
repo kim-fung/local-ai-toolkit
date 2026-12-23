@@ -18,7 +18,7 @@ if (!$IsWindows) {Write-Output 'BLOCKED: requires Windows local storage'; exit 2
 $streams = @{}
 $reason = 'Check the fixed local staging directory and pretrained asset plan'
 try {
-    $root = Resolve-AssetRoot "$env:TEMP/windows-local-ai/models"
+    $root = Resolve-AssetRoot "$env:TEMP/local-ai-toolkit/models"
     $items = @(Select-Assets $Task)
     foreach ($item in $items) {
         $path = Join-Path $root $item.name

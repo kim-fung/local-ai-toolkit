@@ -25,7 +25,7 @@ pwsh -NoProfile -File examples/pretrained/test.ps1
 To reuse an existing approved pack in the local sample cache, preview what is missing. No network call occurs:
 
 ```powershell
-$assets = Join-Path $env:TEMP 'windows-local-ai/models'
+$assets = Join-Path $env:TEMP 'local-ai-toolkit/models'
 pwsh -NoProfile -File examples/pretrained/acquire.ps1 -Directory $assets -Task Vision
 ```
 

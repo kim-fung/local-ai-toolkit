@@ -10,7 +10,7 @@ From the repository root, to keep one ZIP **without running the demo**:
 ./tools/rehearse-source.ps1 -LocalOnly -Name beta
 ```
 
-The result reports the path (`winai-source-beta.zip` in the system temporary directory), file count and SHA-256. Choose a different simple name for another run. Existing files are never replaced. Remove your ZIP after inspection. The hash compares local builds; it does not authenticate the source.
+The result reports the path (`lait-source-beta.zip` in the system temporary directory), file count and SHA-256. Choose a different simple name for another run. Existing files are never replaced. Remove your ZIP after inspection. The hash compares local builds; it does not authenticate the source.
 
 To test from scratch instead, explicitly approve both temporary archives and the **local synthetic C# demo**:
 

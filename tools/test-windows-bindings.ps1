@@ -67,7 +67,7 @@ foreach ($file in $packages) {
     $references += "$cache/$file"
 }
 
-$guides = Join-Path $PSScriptRoot '../plugins/windows-local-ai/skills/windows-local-ai/references'
+$guides = Join-Path $PSScriptRoot '../plugins/local-ai-toolkit/skills/local-ai-toolkit/references'
 $score, $qualify = Get-Fragments 'windows-ml.md'
 $startup = Select-String -LiteralPath "$guides/windows-ml.md" -Pattern '`(await Microsoft\.Windows\.AI\.MachineLearning\.ExecutionProviderCatalog\.GetDefault\(\)\.RegisterCertifiedAsync\(\);)`' -CaseSensitive -AllMatches
 if (@($startup.Matches).Count -ne 1) { throw 'Expected one Windows ML registration precondition' }

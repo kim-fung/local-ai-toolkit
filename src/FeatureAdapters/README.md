@@ -3,7 +3,7 @@
 Copy **one** `Local<Name>.cs` into a .NET 8+ SDK project or `local-<name>.mjs` beside a Node ESM caller. Each file stands alone; there is no registration, package, model, endpoint, storage or background service. Copy only the matching import and call below. The values are synthetic; `42` is a byte fixture, not a decodable image.
 
 ```csharp
-using WinAi.Integration;
+using Lait.Integration;
 
 var reply = await LocalChat.ReplyAsync("When?", manual: "Monday");
 var summary = await LocalSummarize.SummarizeAsync("Agenda\nBudget\nLunch", maxLines: 2);

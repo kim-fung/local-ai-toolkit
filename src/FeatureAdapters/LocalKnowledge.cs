@@ -1,7 +1,7 @@
 /*
 MIT License
 
-Copyright (c) 2026 Windows Local AI contributors
+Copyright (c) 2026 Local AI Toolkit contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,7 +28,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace WinAi.Integration;
+namespace Lait.Integration;
 
 /// <summary>Retrieve a verbatim citation from passages authorized for this reader.</summary>
 public static class LocalKnowledge

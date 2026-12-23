@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
 function Block($reason) { throw $reason }
-$lib=Resolve-AssetRoot "$env:TEMP/windows-local-ai/studio-$Session"
+$lib=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit/studio-$Session"
 $organizer="$PSScriptRoot/../image-organizer/run.ps1"
 $request=[Console]::In.ReadToEnd() | ConvertFrom-Json -DateKind String
 function Check-Stop {
@@ -71,7 +71,7 @@ if ($Action -eq 'Caption') {
     }
 } else {
     $source=Local-Folder $request.Folder
-    $options=if ($Action -eq 'Classify') {@{RunLocal=$true;Directory="$env:TEMP/windows-local-ai/models"}} else {@{ManualOnly=$true}}
+    $options=if ($Action -eq 'Classify') {@{RunLocal=$true;Directory="$env:TEMP/local-ai-toolkit/models"}} else {@{ManualOnly=$true}}
     & $organizer Import -Folder $source -Library $lib @options
     foreach ($row in (& $organizer Search -Library $lib)) {
         Check-Stop

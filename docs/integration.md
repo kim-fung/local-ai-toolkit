@@ -19,7 +19,7 @@ Both commands above leave the project untouched and unread. `analyze --inspect-m
 ./lait plan search --project $app --inspect-project
 ```
 
-Read the report for framework, target, architecture, packaging, known dependency names and likely entry points. Static manifest hints cannot identify the runtime actually used by a deployed feature. Verify that call separately. Use `--json` with analysis or preview for a `winai-preview-1` record. Treat `messages` and the plan ID as local project information; do not forward them automatically.
+Read the report for framework, target, architecture, packaging, known dependency names and likely entry points. Static manifest hints cannot identify the runtime actually used by a deployed feature. Verify that call separately. Use `--json` with analysis or preview for a `lait-preview-1` record. Treat `messages` and the plan ID as local project information; do not forward them automatically.
 
 Choose one capability. Replace `search` consistently in all plan, apply and removal commands. `vision` and `speech` are broad advice-only goals. Without `--integrate`, `add` still creates a [separate companion](starters.md) for supported starter types.
 
@@ -39,7 +39,7 @@ For Node and Electron choose a non-workspace package root. In a monorepo select 
 ./lait add search --project $app --integrate --plan
 ```
 
-`--integrate --plan` authorizes the same manifest inspection and a check for an existing `WinAiSearch` directory. Review the exact target, source hash and [C# adapter](../src/SearchAdapter/LocalSearch.cs) or [JavaScript module](../src/SearchAdapter/local-search.mjs). Only after review, paste the displayed ID in a separate invocation:
+`--integrate --plan` authorizes the same manifest inspection and a check for an existing `LaitSearch` directory. Review the exact target, source hash and [C# adapter](../src/SearchAdapter/LocalSearch.cs) or [JavaScript module](../src/SearchAdapter/local-search.mjs). Only after review, paste the displayed ID in a separate invocation:
 
 ```powershell
 $id = Read-Host 'Reviewed create plan ID'
@@ -50,18 +50,18 @@ The plan binds operation, canonical path, manifest name and digest, adapter name
 
 ## 3. Connect the existing search action
 
-**Using chat instead?** Replace `search` with `chat` throughout, including undo. From an ES module in the Node project root, `import { reply } from './WinAiChat/local-chat.mjs'` and try `await reply('Status?', { manual: 'Check the queue.' })`. This uses an explicit manual response. For server sessions and cancellation see the [local queue example](../examples/local-chat/README.md).
+**Using chat instead?** Replace `search` with `chat` throughout, including undo. From an ES module in the Node project root, `import { reply } from './LaitChat/local-chat.mjs'` and try `await reply('Status?', { manual: 'Check the queue.' })`. This uses an explicit manual response. For server sessions and cancellation see the [local queue example](../examples/local-chat/README.md).
 
 Use a stable list of passages the current reader may access. The return value is a zero-based index; zero is a valid answer. Null means no match. Show the passage as evidence, check permissions again before display and keep exact lookup available.
 
 ```csharp
 string[] allowed = { "West wing", "East stairs" };
-int? hit = WinAi.Integration.LocalSearch.Find("stairs east", allowed);
+int? hit = Lait.Integration.LocalSearch.Find("stairs east", allowed);
 // Expected: 1. Bind allowed[hit.Value] only when hit.HasValue.
 ```
 
 ```js
-import { find } from './WinAiSearch/local-search.mjs';
+import { find } from './LaitSearch/local-search.mjs';
 const allowed = ['West wing', 'East stairs'];
 const hit = await find('stairs east', allowed); // 1
 const controller = new AbortController();
@@ -74,7 +74,7 @@ try {
 }
 ```
 
-CommonJS callers can use `const { find } = await import('./WinAiSearch/local-search.mjs')` inside an async function. In Electron the main process should verify the sending frame and authorize passages before submitting a bounded request to an isolated worker. Keep raw document access, model paths and generic IPC out of the renderer. See the [Node semantic bridge](../examples/node-semantic/README.md) for a separate MiniLM exercise. Start with keyword lookup and compare the additional worker's accuracy, memory and latency before turning it on.
+CommonJS callers can use `const { find } = await import('./LaitSearch/local-search.mjs')` inside an async function. In Electron the main process should verify the sending frame and authorize passages before submitting a bounded request to an isolated worker. Keep raw document access, model paths and generic IPC out of the renderer. See the [Node semantic bridge](../examples/node-semantic/README.md) for a separate MiniLM exercise. Start with keyword lookup and compare the additional worker's accuracy, memory and latency before turning it on.
 
 The default requires every whitespace-separated term as a case-insensitive substring. For semantic matching, pass one approved local encoder for the entire request and a calibrated inclusive cosine threshold. Use `Find(query, allowed, encode, minimum, cancellation)` with a `double[]` encoder or `await find(query, allowed, {encode, minimum, signal})` with an array, Float32Array or Float64Array encoder. Never mix revisions. Invalid vectors and inconsistent widths fail. Scores within `1e-12` tie; the earliest passage wins. Cancel between calls and suppress late UI updates; a token alone cannot stop blocking native code. Run costly work off the UI thread. This small-snapshot adapter re-encodes each passage per request; benchmark before considering it for larger corpora.
 

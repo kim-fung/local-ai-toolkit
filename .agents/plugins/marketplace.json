@@ -1,10 +1,10 @@
 {
-  "name": "windows-local-ai-preview",
+  "name": "local-ai-toolkit-preview",
   "interface": { "displayName": "Local AI Toolkit Preview" },
   "plugins": [
     {
-      "name": "windows-local-ai",
-      "source": { "source": "local", "path": "./plugins/windows-local-ai" },
+      "name": "local-ai-toolkit",
+      "source": { "source": "local", "path": "./plugins/local-ai-toolkit" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
     }

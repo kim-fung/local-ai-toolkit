@@ -8,7 +8,7 @@ if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchite
 if (!$SelfTest -and ![System.Runtime.Intrinsics.X86.Avx2]::IsSupported) {Block 'Compact requires AVX2'}
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
-$base=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai')
+$base=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit')
 $work=Join-Path $base "quality-$([guid]::NewGuid())"
 Assert-LocalRuntimePath $work
 New-Item -ItemType Directory -Path $work | Out-Null

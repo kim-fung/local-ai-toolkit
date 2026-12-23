@@ -48,14 +48,14 @@ public sealed partial class DeskWindow : Window
         };
         var args = Environment.GetCommandLineArgs();
         bool smoke = args.Contains("--smoke");
-        var testId = smoke ? args[2] : Environment.GetEnvironmentVariable("WLAI_ASSISTANT_TEST_ID");
+        var testId = smoke ? args[2] : Environment.GetEnvironmentVariable("LAIT_ASSISTANT_TEST_ID");
         synthetic = testId != null;
         string id = testId == null ? "user" : Guid.ParseExact(testId, "N").ToString("N");
         string root = synthetic ? Path.Combine(AppContext.BaseDirectory, id) :
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowsLocalAI", "KnowledgeAssistant");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalAIToolkit", "KnowledgeAssistant");
         vault = new(root);
         // Existence is the lease; a rejected window must not extend its lifetime.
-        owner = new Mutex(false, "Local\\WindowsLocalAI.KnowledgeAssistant." + id, out bool first);
+        owner = new Mutex(false, "Local\\LocalAIToolkit.KnowledgeAssistant." + id, out bool first);
         Manage.IsEnabled = History.IsEnabled = Clear.IsEnabled = false;
         if (!first) { owner.Dispose(); Status.Text = "Close the other assistant window first. Then launch again."; return; }
         Closed += (_, _) => { closed = true; request?.Cancel(); timer.Stop(); owner.Dispose(); };

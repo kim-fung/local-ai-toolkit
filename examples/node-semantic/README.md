@@ -29,7 +29,7 @@ pwsh -NoProfile -File examples/node-semantic/test.ps1 -RunLocal -Directory $pack
 ```
 
 `-Directory` alone is refused. `-RunLocal` without `-Directory` still uses
-`%TEMP%\windows-local-ai\models`. An explicit directory never falls back to it.
+`%TEMP%\local-ai-toolkit\models`. An explicit directory never falls back to it.
 The launcher repeats the lexical checks, verifies originals and temporary copies,
 then compiles the encoder and runs the fixtures. Expect exit 0 with `fixture 1 -> 1`
 (a paraphrase lexical search misses) and `fixture 2 -> abstain` (whales).

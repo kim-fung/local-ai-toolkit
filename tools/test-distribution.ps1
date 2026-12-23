@@ -11,11 +11,10 @@ function Read-Report($expected, $options) {
     $report = $output | ConvertFrom-Json -AsHashtable
     $t = $report.transition
     if ($t.reporting -cne 'github-only' -or $t.liveChecksPerformed -isnot [bool] -or $t.liveChecksPerformed -or
-        $t.visibility -cne 'blocked' -or $t.community -cne 'inactive' -or
-        $t.beforeVisibility -isnot [array] -or $t.beforeVisibility.Count -ne 4 -or
+        $t.visibility -cne 'public' -or $t.community -cne 'open' -or
+        $t.beforeVisibility -isnot [array] -or $t.beforeVisibility.Count -ne 0 -or
         $t.beforeRelease -isnot [array] -or $t.beforeRelease.Count -ne 2 -or
-        ($t.beforeVisibility -join ',') -cne 'source-and-history-rights,scope-acceptance,operator-and-responder-readiness,owner-authorization' -or
-        ($t.beforeRelease -join ',') -cne 'private-reporting-verified,exact-artifact-approval') {
+        ($t.beforeRelease -join ',') -cne 'review-reporting-status,exact-artifact-approval') {
         throw 'Missing or unsafe visibility or release sequence.'
     }
     if ($report.projectHolds.confidentialReporting -notmatch 'SECURITY\.md' -or
@@ -31,11 +30,11 @@ $real = Read-Report 2 @()
 if ($real.status -cne 'pending-human-review' -or $real.routes.Count -ne 10 -or $real.inventory.sdk.files.Count -ne 3) {
     throw 'Incomplete distribution report.'
 }
-$plugin = @('windows-local-ai','windows-local-ai-verify','windows-local-ai-migrate','sdk','plugin')
+$plugin = @('local-ai-toolkit','local-ai-toolkit-verify','local-ai-toolkit-migrate','sdk','plugin')
 $scope = @{
-    'windows-local-ai'=@('windows-local-ai','sdk')
-    'windows-local-ai-verify'=@('windows-local-ai-verify')
-    'windows-local-ai-migrate'=@('windows-local-ai-migrate')
+    'local-ai-toolkit'=@('local-ai-toolkit','sdk')
+    'local-ai-toolkit-verify'=@('local-ai-toolkit-verify')
+    'local-ai-toolkit-migrate'=@('local-ai-toolkit-migrate')
     plugin=$plugin
     catalog=$plugin + 'catalog'
     'offline-guide'=@('guide')
@@ -66,7 +65,7 @@ if (($source -cmatch '^examples/[^/]+/[^/]+\.lock\.json$').Count -ne 9 -or
     ($source | Group-Object -CaseSensitive | Where-Object Count -gt 1)) { throw 'Wrong source coverage.' }
 $text = pwsh -NoProfile -NonInteractive -File $check
 if ($LASTEXITCODE -ne 2 -or !($text -match 'Publication blocked') -or !($text -match 'starter-winui: blocked') -or
-    !($text -match 'Visibility blocked: .*history rights') -or !($text -match 'GitHub private vulnerability reporting.*before release') -or
+    !($text -match 'Public source and community contributions are open') -or !($text -match 'GitHub private vulnerability reporting.*testing is deferred.*before release') -or
     !($text -match 'All routes: .*SECURITY\.md') -or !($text -match 'All routes: .*human acceptance')) { throw 'Missing human report.' }
 
 $options = @('-FixtureRoot',$fixture)
@@ -82,10 +81,10 @@ try {
         'docs/branding/social-preview.png','docs/branding/social-preview.svg',
         'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',
         'templates/inputs.json','tools/project-entry.ps1','tools/test-vision-fixture.ps1','examples/local-caption/Caption.cs',
-        'plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md',
-        'plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md',
-        'plugins/windows-local-ai/skills/windows-local-ai-migrate/references/transitions.md',
-        'plugins/windows-local-ai/plugin.json','.github/plugin/marketplace.json',
+        'plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md',
+        'plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md',
+        'plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/references/transitions.md',
+        'plugins/local-ai-toolkit/plugin.json','.github/plugin/marketplace.json',
         'SECURITY.md','examples/ort-runtime.ps1','examples/foundry-local-notes/managed.lock.json',
         'examples/foundry-local-notes/packages.lock.json','examples/desktop-ocr/packages.lock.json',
         'src/inputs.json','src/LocalPipeline/Pipeline.cs','src/javascript/captions.mjs',
@@ -104,7 +103,7 @@ try {
         [IO.File]::Copy("$repo/$file", "$fixture/$file", $true)
     }
     # Nested legal mismatches stop collection validation before any hashes are reported.
-    $notice = 'plugins/windows-local-ai/skills/windows-local-ai-verify/NOTICE.md'
+    $notice = 'plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/NOTICE.md'
     [IO.File]::AppendAllText("$fixture/$notice", "`n")
     $null = Read-Report 1 $options
     [IO.File]::Copy("$repo/$notice", "$fixture/$notice", $true)

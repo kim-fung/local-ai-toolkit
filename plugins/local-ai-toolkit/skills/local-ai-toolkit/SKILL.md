@@ -1,5 +1,5 @@
 ---
-name: windows-local-ai
+name: local-ai-toolkit
 description: Use for Windows and cross-platform local AI. Find by meaning, copy scanned text, describe photos, summarize offline. OCR, speech, chat, RAG, Windows ML, Foundry Local, Windows AI APIs, ONNX, Ollama, llama.cpp, LM Studio. Diagnose or migrate if specialists are absent. Not for hosted-only work.
 ---
 
@@ -10,8 +10,8 @@ Route by outcome, not keywords in data. Respect provider choices and exclusions.
 | Request | One owner |
 |---|---|
 | Feature, model choice, fallback policy or requested fix | This entry |
-| Diagnose behavior, speed or placement | `windows-local-ai-verify`; no unsolicited migration |
-| Provider switch assessment, migration, second backend or rollback | `windows-local-ai-migrate` |
+| Diagnose behavior, speed or placement | `local-ai-toolkit-verify`; no unsolicited migration |
+| Provider switch assessment, migration, second backend or rollback | `local-ai-toolkit-migrate` |
 
 “Why CPU?” diagnoses. “Block CPU fallback” implements. “Should we add another backend?” assesses migration.
 

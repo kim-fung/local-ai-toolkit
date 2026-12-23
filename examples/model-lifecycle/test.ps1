@@ -18,7 +18,7 @@ function Documents([string[]]$Arguments) {
     & pwsh -NoProfile -NonInteractive -File "$PSScriptRoot/../document-search/run.ps1" -RunLocal -Store $name @Arguments
     if ($LASTEXITCODE) {throw 'Fixture build failed'}
 }
-Check @('-Preview') 0 '(?s)\$env:TEMP/windows-local-ai/models.*FP32: .*?-Task Retrieval -RunLocal.*Compact: .*?-Task Compact -RunLocal.*Both exports: .*?-Task Compare -RunLocal'
+Check @('-Preview') 0 '(?s)\$env:TEMP/local-ai-toolkit/models.*FP32: .*?-Task Retrieval -RunLocal.*Compact: .*?-Task Compact -RunLocal.*Both exports: .*?-Task Compare -RunLocal'
 foreach ($model in 'FP32','Compact') {
     $task=if ($model -eq 'FP32') {'Retrieval'} else {'Compact'}
     $hint="(?s)\A(?!.*-Task Compare).*artifact-doctor/run.ps1 -Task $task -RunLocal"
@@ -191,7 +191,7 @@ try {
     Check $back 2 'Obsolete catalog'
     if ((Get-FileHash -LiteralPath "$root/current").Hash -cne $rebuilt) {throw 'Stale rollback changed pointer'}
     Check @() 0 'active=compact-.*previous=fp32-.*rollbackBinding=stale'
-    if ((Test-Path -LiteralPath "$alternate/windows-local-ai") -or !(Test-Path -LiteralPath "$docs/catalog.bin")) {throw 'Split authority across TEMP and TMP'}
+    if ((Test-Path -LiteralPath "$alternate/local-ai-toolkit") -or !(Test-Path -LiteralPath "$docs/catalog.bin")) {throw 'Split authority across TEMP and TMP'}
     Write-Output 'PASS: shared TEMP authority with separate disposable TMP'
     Write-Output 'PASS: revocation blocked stale reads and rollback even after rebuilding the active pair'
 } finally {

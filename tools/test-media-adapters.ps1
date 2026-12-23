@@ -3,7 +3,7 @@ param([switch]$BuildFixtures)
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) 'src/MediaAdapters'
 $features = 'Classification','Caption','Transcription','Embeddings'
-$scratch = Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/media-$([guid]::NewGuid().ToString('N'))"
+$scratch = Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/media-$([guid]::NewGuid().ToString('N'))"
 $settings = @{ DOTNET_CLI_TELEMETRY_OPTOUT='1'; DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE='true'; DOTNET_GENERATE_ASPNET_CERTIFICATE='false' }
 $previous = @{}
 $null = New-Item -ItemType Directory -Path $scratch

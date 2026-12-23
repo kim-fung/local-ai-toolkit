@@ -1,11 +1,11 @@
 #Requires -Version 7.0
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/collection.ps1"
-$scratch=Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/manager '+[guid]::NewGuid())
+$scratch=Join-Path ([IO.Path]::GetTempPath()) ('local-ai-toolkit/manager '+[guid]::NewGuid())
 $checkout=Join-Path $scratch 'checkout'
 $manager=Join-Path $checkout 'tools/manage-project.ps1'
 $project=Join-Path $scratch 'project'
-$id='windows-local-ai'
+$id='local-ai-toolkit'
 $cases=0
 function Reject([scriptblock]$Run,[string]$Pattern) {
     $messages=@()
@@ -46,7 +46,7 @@ try {
     $options=@{Project=$project; HostName='OpenCode'}
     $target=Join-Path $project ".opencode/skills/$id"
     $entry=Join-Path $target 'SKILL.md'
-    $history=Join-Path $project ".windows-local-ai/.opencode/$id"
+    $history=Join-Path $project ".local-ai-toolkit/.opencode/$id"
     # Recreate the pre-notice inventory, including an older entry to exercise rollback.
     $legacy="$scratch/legacy"
     $oldTarget="$legacy/.opencode/skills/$id"
@@ -60,7 +60,7 @@ try {
     $digest=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($lines -join "`n")))
     $legacyArgs=@{Project=$legacy;HostName='OpenCode'}
     Reject { & $manager @legacyArgs -Action Update -Apply } 'Missing: LICENSE'
-    Make "$legacy/.windows-local-ai/.opencode/$id/00000001-$digest"
+    Make "$legacy/.local-ai-toolkit/.opencode/$id/00000001-$digest"
     $preview=(& $manager @legacyArgs -Action Update) -join "`n"
     Check ($preview -match 'Update files: SKILL.md, LICENSE, NOTICE.md' -and !(Test-Path "$oldTarget/LICENSE")) 'legacy preview'
     & $manager @legacyArgs -Action Update -Apply -ExpectedPlan (PlanId $preview) | Out-Null
@@ -92,7 +92,7 @@ try {
     foreach ($root in "$scratch\profile","$scratch\alternate","$scratch\local") {
         Make $root
         Reject { & $isolated -Project $root -HostName Claude -Action Install -Apply } 'Protected global root'
-        Check (![IO.Directory]::Exists("$root\.claude") -and ![IO.Directory]::Exists("$root\.windows-local-ai")) 'no global writes'
+        Check (![IO.Directory]::Exists("$root\.claude") -and ![IO.Directory]::Exists("$root\.local-ai-toolkit")) 'no global writes'
     }
     foreach ($folder in "$scratch\profile\projects\demo","$scratch\local\Temp\demo","$scratch\CODEX_HOME-sibling") {
         Make $folder
@@ -104,7 +104,7 @@ try {
     Reject { & $manager @options -Action Install -ExpectedPlan $installId } 'only with -Apply'
     Reject { & $manager @options -Action Doctor -Apply -ExpectedPlan $installId } 'only with -Apply'
     Reject { & $manager @options -Action Install -Apply -ExpectedPlan '' } 'exact 64-character'
-    Reject { & $manager @options -Action Install -Skill windows-local-ai-verify -Apply -ExpectedPlan $installId } 'Stale.*Preview again'
+    Reject { & $manager @options -Action Install -Skill local-ai-toolkit-verify -Apply -ExpectedPlan $installId } 'Stale.*Preview again'
     Make "$scratch/second"
     Reject { & $manager -Project "$scratch/second" -HostName OpenCode -Action Install -Apply -ExpectedPlan $installId } 'Stale'
     Check (!(Get-ChildItem -Force -LiteralPath "$scratch/second")) 'other destination untouched'
@@ -121,7 +121,7 @@ try {
     Reject { & $manager @options -Action Install -Apply } 'Unexpected directory'
     [IO.Directory]::Delete($unexpected)
     Check (@(Get-ChildItem -Force -LiteralPath $project).Count -eq 0) 'previews and refusals wrote nothing'
-    $state=Join-Path $project '.windows-local-ai'
+    $state=Join-Path $project '.local-ai-toolkit'
     $sink=Join-Path $scratch 'sink'
     Make $sink
     New-Item -ItemType Junction -Path $state -Target $sink | Out-Null
@@ -230,7 +230,7 @@ try {
     $fresh=Join-Path $scratch 'first-install'
     Make $fresh
     $first=@{Project=$fresh; HostName='OpenCode'}
-    $firstHistory=Join-Path $fresh ".windows-local-ai/.opencode/$id"
+    $firstHistory=Join-Path $fresh ".local-ai-toolkit/.opencode/$id"
     $publishFault=Join-Path $checkout 'tools/fail-published.ps1'
     Reject { & $publishFault @first -Action Install -Apply -WarningAction SilentlyContinue } 'Injected published'
     Check (![IO.Directory]::Exists("$fresh/.opencode/skills/$id")) 'restored absence on first install'

@@ -13,7 +13,7 @@ Two small Windows x64 CPU checks inform this preview:
 
 | Route | Preview scope | Evidence limit |
 |---|---|---|
-| [Checkout CLI](cli.md) | Windows, PowerShell 7.4+, trusted checkout. Start with `./lait setup`; `wlai.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
+| [Checkout CLI](cli.md) | Windows, PowerShell 7.4+, trusted checkout. Start with `./lait setup`; `lait.ps1` forwards legacy calls. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
 | [Existing app search](integration.md) | .NET and Node adapter preview, reviewed write and undo | Disposable consumers ran before, during and after integration. Your caller, access controls and corpus still need tests. |
 | [Runtime and model status](catalog.md) | Catalog routes plus explicit local checks of five pinned files | Passing hashes do not establish runtime availability, execution, accuracy or accelerator placement. |
 | [Reusable readers and caption previews](components.md) | .NET 11 and Node source examples with synthetic failure and recovery checks | The application owns current access, cancellation and display. No installed library, automatic provider or live caption server is required. |

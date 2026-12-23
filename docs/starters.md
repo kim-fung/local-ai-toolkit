@@ -2,14 +2,17 @@
 
 Use a trusted checkout, PowerShell 7 and a short, private path on a fixed local drive. The destination's parent must exist. Use a new directory or an empty one, outside this checkout and away from synced folders, inherited build customizations and other writers. No administrator privileges, service, model or global installer are required for the default samples.
 
-Generation stages files in a temporary `.winai-stage-…` folder **beside** your destination. The parent must permit that temporary write. In a restricted workspace, pick a new child of an approved private directory. Stop if you only have permission to write inside the destination itself.
+Generation stages files in a temporary `.lait-stage-…` folder **beside** your destination. The parent must permit that temporary write. In a restricted workspace, pick a new child of an approved private directory. Stop if you only have permission to write inside the destination itself.
 
 ## Try a .NET search query
 
 Built-in keyword search looks for **all terms in the same notice**, in any order, ignoring case. Try keywords rather than a full question. For a console example, use an installed stable .NET SDK 9 or newer and its matching reference pack. From the checkout:
 
+`C:\work` must already exist. Replace it with a trusted, writable parent folder if needed. The preview describes the planned files; it does not guarantee that the destination can be created.
+
 ```powershell
 $app = 'C:\work\SearchDesk'
+if (!(Test-Path -LiteralPath (Split-Path $app) -PathType Container)) { throw 'Choose an existing parent folder.' }
 ./lait new search --framework dotnet --destination $app
 # After approving the write:
 ./lait new search --framework dotnet --destination $app --apply
@@ -22,7 +25,7 @@ try {
 } finally { Pop-Location }
 ```
 
-`-Query` belongs to the generated .NET search project's `run.ps1`, not `./lait run`. In all three frameworks, search returns original notices in source order or reports no match. It never sends a query to a model, even with `WINAI_MODEL` set. The launcher's `--run-local` permits execution, not inference. Requesting inference with `./run.ps1 -RunLocal` for search exits 2; .NET also prints the labeled built-in result.
+`-Query` belongs to the generated .NET search project's `run.ps1`, not `./lait run`. In all three frameworks, search returns original notices in source order or reports no match. It never sends a query to a model, even with `LAIT_MODEL` set. The launcher's `--run-local` permits execution, not inference. Requesting inference with `./run.ps1 -RunLocal` for search exits 2; .NET also prints the labeled built-in result.
 
 ### Change a notice and check your copy
 
@@ -76,22 +79,15 @@ Ask when the library opens. The built-in rules should return the weekday hours a
 
 ## Work independently
 
-Inside a new generated app, `./lait --help` lists `build`, `test` and `run`. `./winai` remains available for older commands. Both launchers report `lait starter 1.0.0-beta.1` with `--version`. The long name `./local-ai-toolkit` is checkout-only. You can move the entire source folder and use `./lait test --apply` from inside it after reviewing the scripts and building the project. WinUI needs a separately staged feed for the build.
+Inside a new generated app, `./lait --help` lists `build`, `test` and `run`. `./lait --version` reports `lait starter 1.0.0-beta.1`. The long name `./local-ai-toolkit` is checkout-only. You can move the entire source folder and use `./lait test --apply` from inside it after reviewing the scripts and building the project. WinUI needs a separately staged feed for the build.
 
 The checkout validator compares only the expected starter input files and selected capability. It rejects edits to those files; it does not audit extra files, inherited build targets, runtime binaries, models or third-party licenses.
 
 Starting with `0.33.0-preview.2`, generation copies the checkout's [LICENSE](../LICENSE) and [NOTICE.md](../NOTICE.md) into every starter. Keep them with the generated source. Preserve the MIT copyright and permission notice when distributing copies or substantial portions, including in packaged apps. Check dependencies and models separately.
 
-**Upgrading an older starter:** New projects still record `generatorVersion` in `winai-project.json`. That field is not proof of origin. The checkout compares the expected files, including `lait.ps1`, `winai.ps1` and both notice files, byte for byte (the capability is checked separately). `Starter launcher drift` identifies the pre-rename `winai.ps1` even though the version is unchanged. `Starter version drift` identifies a known older release, even if the marker predates version tracking. Other listed differences may be template changes or your edits. `Starter changed` means the files differ without a recognized older launcher; it does not establish who changed them.
+**Upgrading an older starter:** New projects record `format: lait-1` and `generatorVersion` in `lait-project.json`. Neither field proves origin. The checkout compares the expected files, including the single launcher `lait.ps1` and both notice files, byte for byte (the capability is checked separately). `Starter changed` lists differences that may be template changes or your edits.
 
-Checkout validation, approved builds and approved runs stop on mismatches, including missing or inconsistent version metadata. Nothing is migrated automatically. Keep the original folder. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Alternatively, after reviewing the original project's scripts, use its own launcher from that folder:
-
-```powershell
-Set-Location -LiteralPath $app
-./winai --help
-./winai test --apply
-./winai run --run-local
-```
+Checkout validation, approved builds and approved runs stop on mismatches, including an older marker format or missing or inconsistent version metadata. Nothing is migrated automatically. Keep the original folder. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Do not just rename the old marker or copy in a new launcher.
 
 ## Other capabilities and frameworks
 
@@ -101,7 +97,7 @@ Set-Location -LiteralPath $app
 | [dotnet](../templates/dotnet/README.md) | chat, search, knowledge, vision | Console, installed .NET compiler, no package restore |
 | [electron](../templates/electron/README.md) | chat, search | Node checks with simulated responses; provide an approved Electron executable separately for a native window |
 
-`./lait new` prompts for a task. Without `--destination` a new project defaults to `WinAI-<task>` beside the checkout. Without `--framework` it defaults to WinUI. `./lait add search --project 'C:\work\Reader' --framework dotnet` previews a companion project in `C:\work\Reader-winai-search`. Confirm with `--apply`. A sibling avoids adding generated C# to the existing project's recursive build inputs. Review the companion and integrate the provider at your app's existing service boundary; `add` does not edit the existing project or its dependencies.
+`./lait new` prompts for a task. Without `--destination` a new project defaults to `Lait-<task>` beside the checkout. Without `--framework` it defaults to WinUI. `./lait add search --project 'C:\work\Reader' --framework dotnet` previews a companion project in `C:\work\Reader-lait-search`. Confirm with `--apply`. A sibling avoids adding generated C# to the existing project's recursive build inputs. Review the companion and integrate the provider at your app's existing service boundary; `add` does not edit the existing project or its dependencies.
 
 Generation never replaces a nonempty destination. A new folder is staged then renamed. Existing empty folders preserve their permissions. If a collision interrupts a move into an empty folder, inspect the partial files and retry in a fresh location. The generator leaves transferred files intact to avoid deleting concurrent edits. Preserve any changes before removing an unwanted project.
 

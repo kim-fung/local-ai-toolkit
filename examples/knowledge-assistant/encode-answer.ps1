@@ -6,7 +6,7 @@ function Block($reason) { exit 2 }
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { exit 2 }
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
-$root=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai/models')
+$root=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit/models')
 # Semantic.Run supplies this private work path and cleans it on cancellation.
 $work=$env:EXPLORER_ANSWER_WORK
 Assert-LocalRuntimePath $work

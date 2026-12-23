@@ -13,9 +13,9 @@ if ($Smoke) {
         'Local inference unavailable for search. Run ./run.ps1 without -RunLocal.'
         exit 2
     }
-    if ($env:WINAI_MODEL -cnotmatch '\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z' -or
-        $env:WINAI_MODEL -match 'cloud|remote') {
-        throw 'Set WINAI_MODEL to a trusted installed local Ollama name:tag without cloud or remote markers.'
+    if ($env:LAIT_MODEL -cnotmatch '\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z' -or
+        $env:LAIT_MODEL -match 'cloud|remote') {
+        throw 'Set LAIT_MODEL to a trusted installed local Ollama name:tag without cloud or remote markers.'
     }
     $options.ArgumentList = '--local'
 }

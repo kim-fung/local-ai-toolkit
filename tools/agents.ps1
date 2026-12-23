@@ -27,11 +27,11 @@ $routes = [ordered]@{
     }
     Claude = @{
         Surface='Claude Code'; Parent='.claude/skills/'; Manager='Claude'
-        Check='Inspect /skills. A plugin command may be namespaced unlike /windows-local-ai.'
+        Check='Inspect /skills. A plugin command may be namespaced unlike /local-ai-toolkit.'
     }
     Codex = @{
         Surface='Codex'; Parent='.agents/skills/'; Manager='Codex'
-        Check='Check ancestor scopes and /skills before trying $windows-local-ai.'
+        Check='Check ancestor scopes and /skills before trying $local-ai-toolkit.'
     }
     Cursor = @{
         Surface='Cursor'; Parent='.cursor/skills/'

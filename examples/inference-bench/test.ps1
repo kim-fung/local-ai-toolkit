@@ -80,7 +80,7 @@ foreach ($change in @(
 Write-Output 'PASS: saved 8 workers, 32 cases, 640 samples, p50/p95 and 6 altered warm cases'
 if (!$RunLocal) {return}
 if (!$Directory) {throw 'Select a pre-staged -Directory'}
-$missing=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/missing-$([guid]::NewGuid())"
+$missing=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/missing-$([guid]::NewGuid())"
 Check @('-RunLocal','-Directory',$missing) 2 'check staged'
 $rows=@(Check @('-RunLocal','-Directory',$Directory) 0 '^PASS: 8 fresh workers')
 Assert-Run ($rows -cmatch '^pair=')

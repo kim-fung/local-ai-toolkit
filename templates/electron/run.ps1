@@ -6,7 +6,7 @@ if ($RunLocal -and [IO.File]::ReadAllText("$PSScriptRoot/capability.txt").Trim()
     'Local inference unavailable for search. Run ./run.ps1 without -RunLocal.'
     exit 2
 }
-$electron = $env:WINAI_ELECTRON
+$electron = $env:LAIT_ELECTRON
 $options = @()
 if ($RunLocal) { $options += '--local' }
 if ($electron -match '^[a-z]:[\\/].*[\\/]electron\.exe$' -and [IO.File]::Exists($electron)) {

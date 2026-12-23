@@ -1,5 +1,5 @@
 ---
-name: windows-local-ai-verify
+name: local-ai-toolkit-verify
 description: Use for diagnosing existing local AI on Windows. Why is first use slow, CPU busy, output wrong or the installed app trying to connect offline? Check placement or fallback in Windows ML, Foundry Local, Windows AI APIs, ONNX Runtime, Ollama, llama.cpp and LM Studio. Not for switching or repairs.
 ---
 

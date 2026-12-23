@@ -1,6 +1,6 @@
 # Local host lifecycle checks
 
-Both tested CLIs kept listing `windows-local-ai` when its selection guide was stale or missing. Before using a refreshed skill, check the selected path and compare the complete folder against the reviewed release. Preserve local edits and keep the previous copy outside discovery roots so you can restore it and repeat the checks.
+Earlier trials of both CLIs kept listing a skill when its selection guide was stale or missing. Repeat discovery with the current IDs before relying on a host. Check the selected path and compare the complete folder against the reviewed release. Preserve local edits and keep the previous copy outside discovery roots so you can restore it and repeat the checks.
 
 ## Reproduce
 
@@ -54,7 +54,7 @@ PowerShell 7.6.11. Both commands passed with the 0.6, 0.7 and 0.8 local candidat
 | Replace the main skill in place with a marked description, body and selection guide | Revised description, body and guide matched | Revised description matched at the same path |
 | Restore only the old `references/selection.md`, then withhold it | Revised entry remained listed in both cases; file API returned the old content in the stale case | Revised entry remained listed in both cases |
 | Restore the saved original folder | Original entry and guide rediscovered | Original description and project path rediscovered |
-| Add a second `windows-local-ai` with changed metadata under `.agents/skills/` | Only `.opencode/skills/windows-local-ai` listed for that ID | Only `.github/skills/windows-local-ai` listed for that name |
+| Add a second `local-ai-toolkit` with changed metadata under `.agents/skills/` | Only `.opencode/skills/local-ai-toolkit` listed for that ID | Only `.github/skills/local-ai-toolkit` listed for that name |
 | Remove second copy, then uninstall project skills | Three original sources, then zero matching IDs | Three original sources, then zero matching names |
 
 The local file list accepted the stale guide, but its SHA-256 differed from the revised copy. The same list rejected the missing guide. Rollback compared every restored main-skill file against the repository by SHA-256. The missing-file case skipped the affected OpenCode file read. Copilot catalog checks did not exercise body or guide reads.

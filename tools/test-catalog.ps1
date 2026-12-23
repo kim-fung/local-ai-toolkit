@@ -79,7 +79,7 @@ Check @{Action='providers';Json=$true} -Code 2
 $lines=@(& "$PSScriptRoot/catalog.ps1" -Action runtime -Json)
 if ($LASTEXITCODE -or $lines.Count -ne 1 -or $lines[0] -match '[a-z]:\\|\\\\') { throw 'Invalid runtime output' }
 $guide=$lines[0] | ConvertFrom-Json
-if ($guide.schema -cne 'winai-runtime-1' -or $guide.readiness -cne 'unknown' -or $guide.catalog -ne $data.version -or
+if ($guide.schema -cne 'lait-runtime-1' -or $guide.readiness -cne 'unknown' -or $guide.catalog -ne $data.version -or
     $guide.routes.Count -ne @($data.entries.route | Sort-Object -Unique).Count -or $guide.routes.examples.Count -ne $ids.Count) { throw 'Incomplete runtime guide' }
 foreach ($entry in $data.entries) {
     $route=$guide.routes | Where-Object route -eq $entry.route

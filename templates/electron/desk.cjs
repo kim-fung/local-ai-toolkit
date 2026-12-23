@@ -54,14 +54,14 @@ async function answer(mode, input, model, generate = local) {
         if (typeof text === 'string' && text.trim()) return `Local model (unverified): ${text.trim()}`;
       } catch { /* Service failure falls back to the same offline rules. */ }
     }
-    label = 'Local model unavailable. Check WINAI_MODEL and Ollama. Showing a sample';
+    label = 'Local model unavailable. Check LAIT_MODEL and Ollama. Showing a sample';
   }
   const result = mode === 'chat' && /^hello\b/i.test(input) ? 'Hello! Ask about printing, returns or hours.'
     : hits.length ? (mode === 'chat' ? hits[0] : hits.join('\n')) : 'No match. Try printing, returns or hours.';
   return `${label}: ${result}`;
 }
 
-const model = process.argv.includes('--local') ? process.env.WINAI_MODEL || '' : undefined;
+const model = process.argv.includes('--local') ? process.env.LAIT_MODEL || '' : undefined;
 module.exports = { goal, example, answer, model };
 if (require.main === module) {
   if (goal === 'search' && model !== undefined) process.exitCode = 2;

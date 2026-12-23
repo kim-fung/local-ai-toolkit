@@ -7,7 +7,7 @@ if (!$RunLocal) {Block 'opt-in required'}
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
 $Work=Resolve-AssetRoot $Work
-$scratch=Resolve-AssetRoot "$env:TEMP/windows-local-ai"
+$scratch=Resolve-AssetRoot "$env:TEMP/local-ai-toolkit"
 if ([IO.Path]::GetDirectoryName($Work) -ne $scratch -or [IO.Path]::GetFileName($Work) -notmatch '^organizer-[a-f0-9-]{36}$') {Block 'Expected private scratch'}
 foreach ($file in Get-ChildItem -LiteralPath $Work -Force) {
     if ($file.Name -cnotmatch '^[A-F0-9]{64}\.rgb$' -or $file.LinkType -or $file.Length -ne 150528) {Block 'Unexpected scratch file'}

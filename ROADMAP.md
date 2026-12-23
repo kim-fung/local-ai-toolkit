@@ -1,4 +1,4 @@
-# Scope and limitations
+# Local AI Toolkit roadmap
 
 This page describes the current preview. It is not a schedule or a commitment to future features.
 
@@ -21,3 +21,14 @@ The repository also includes coding-agent skills, reusable SDK examples and Loca
 - Safe previews, explicit approval and reliable undo for project changes.
 - Clear diagnostics and fallbacks when a model or runtime is unavailable.
 - Accurate documentation of what has and has not been verified.
+
+## Path to a stable release
+
+| Stage | What we want to learn | Evidence for moving on |
+|---|---|---|
+| First public beta | Can a new developer run the demo and explain both results? | Independent Windows x64 walkthroughs and reproducible fixes for setup blockers. |
+| Onboarding and integration | Can developers edit a starter or add search to an existing project safely? | A small project built, tested and rolled back without losing user edits. |
+| Target qualification | Which agent hosts and devices work beyond synthetic tests? | Versioned observations for unaided skill discovery, installed OCR and hardware placement. Keep untested routes experimental. |
+| Release candidate | Can people upgrade and recover across supported versions? | Repeatable source archive, compatibility checks, reviewed notices, support boundaries and no unresolved release blockers. |
+
+Tell us where you got stuck in [Discussions](https://github.com/kim-fung/local-ai-toolkit/discussions). For a reproducible problem, [open an issue](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose) with fictional inputs. Follow [Security](SECURITY.md) for anything sensitive.

@@ -19,9 +19,9 @@ menu.closest('header').addEventListener('keydown', event => {
 const hosts = [['.opencode','OpenCode'],['.github','Copilot'],['.claude','Claude'],['.agents','Codex']];
 const checks = [
   field('host-check').textContent,
-  'In GitHub Copilot CLI, inspect /skills list and request windows-local-ai from this project.',
-  'In Claude Code, inspect /skills and try /windows-local-ai for the standalone copy.',
-  'In Codex, check /skills from this project and try $windows-local-ai.'
+  'In GitHub Copilot CLI, inspect /skills list and request local-ai-toolkit from this project.',
+  'In Claude Code, inspect /skills and try /local-ai-toolkit for the standalone copy.',
+  'In Codex, check /skills from this project and try $local-ai-toolkit.'
 ];
 const goals = [
   'Search authorized documents. Start with keyword search, cite supporting passages and abstain when evidence is missing. Test revocation.',
@@ -113,7 +113,7 @@ for (const block of document.querySelectorAll('pre:not(#path), .request')) {
 function updateHost() {
   const [folder,host] = hosts[field('host').selectedIndex];
   field('host-check').textContent = checks[field('host').selectedIndex];
-  field('path').textContent = `${folder}/skills/windows-local-ai/SKILL.md`;
+  field('path').textContent = `${folder}/skills/local-ai-toolkit/SKILL.md`;
   for (const [id, action] of [['command','install'], ['verify-command','verify']]) {
     const block = field(id);
     block.textContent = `./lait agents ${action} --host-name ${host} --project 'C:\\work\\MyApp'`;
@@ -125,7 +125,7 @@ function updatePrompt() {
   const goal = field('goal').selectedIndex;
   for (const [index, example] of Array.from(field('practice').children).entries()) example.hidden = index !== goal;
   answer.textContent = [
-    'Use windows-local-ai for my Windows app.', goals[goal],
+    'Use local-ai-toolkit for my Windows app.', goals[goal],
     provider ? `Keep ${provider}. If it cannot meet the requirements, explain the gap and stop before switching.` : 'Compare a suitable approach with a credible alternative. Preserve working integrations.',
     field('cold').checked ? 'First launch must work offline.' : 'Separate approved setup from disconnected use.',
     'Keep data on this PC. Give me a synthetic test with an expected result, a fallback and what remains unverified. Advice only: no edits, downloads, service changes or live tests.'

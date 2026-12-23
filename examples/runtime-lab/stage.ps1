@@ -10,7 +10,7 @@ try {
     $model=if ($Route -eq 'Return') {'Small'} else {$Route}
     $entry=(Import-PowerShellDataFile -LiteralPath "$qwen/pins.psd1")[$model]
     $source=Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($entry.Folder)"
-    $work=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/runtime-$([guid]::NewGuid())"
+    $work=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/runtime-$([guid]::NewGuid())"
     Assert-LocalRuntimePath $work
     Assert-LocalRuntimePath $source
     $size=128MB

@@ -1,15 +1,15 @@
 # One explicit release allowlist. Never discover extra skills or files by glob.
-$PluginId = 'windows-local-ai'
+$PluginId = 'local-ai-toolkit'
 $PluginRoot = "plugins/$PluginId"
 $LegalFiles = @('LICENSE','NOTICE.md')
 $SkillFiles = [ordered]@{
-    'windows-local-ai' = @(
+    'local-ai-toolkit' = @(
         'SKILL.md', 'references/selection.md', 'references/integration.md', 'references/proof.md',
         'references/windows-ml.md', 'references/foundry-local.md', 'references/windows-ai-apis.md',
         'scripts/inspect-windows.ps1'
     ) + $LegalFiles
-    'windows-local-ai-verify' = @('SKILL.md','references/verification.md','scripts/measure-samples.ps1') + $LegalFiles
-    'windows-local-ai-migrate' = @('SKILL.md','references/migration.md','references/transitions.md') + $LegalFiles
+    'local-ai-toolkit-verify' = @('SKILL.md','references/verification.md','scripts/measure-samples.ps1') + $LegalFiles
+    'local-ai-toolkit-migrate' = @('SKILL.md','references/migration.md','references/transitions.md') + $LegalFiles
 }
 $CatalogFiles = @('.github/plugin/marketplace.json','.claude-plugin/marketplace.json','.agents/plugins/marketplace.json')
 $PluginFiles = @('plugin.json','.claude-plugin/plugin.json') + $LegalFiles + @(
@@ -99,7 +99,7 @@ function Assert-Collection([string]$Base) {
     }
     foreach ($file in $CatalogFiles) {
         $data = Read-Manifest $Base $file
-        if ($data.name -isnot [string] -or $data.name -cne 'windows-local-ai-preview' -or $data.plugins -isnot [array] -or $data.plugins.Count -ne 1 -or
+        if ($data.name -isnot [string] -or $data.name -cne 'local-ai-toolkit-preview' -or $data.plugins -isnot [array] -or $data.plugins.Count -ne 1 -or
             $data.plugins[0].name -isnot [string] -or $data.plugins[0].name -cne $PluginId) { throw "Catalog identity mismatch: $file" }
         $entry = $data.plugins[0]
         if ($file.StartsWith('.agents/')) {

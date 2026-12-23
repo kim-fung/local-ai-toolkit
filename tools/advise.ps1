@@ -38,7 +38,7 @@ function Show-Readiness([switch]$Inspect) {
         return
     }
     $root=Split-Path $PSScriptRoot
-    & "$root/plugins/windows-local-ai/skills/windows-local-ai/scripts/inspect-windows.ps1" -Inspect
+    & "$root/plugins/local-ai-toolkit/skills/local-ai-toolkit/scripts/inspect-windows.ps1" -Inspect
     if ($LASTEXITCODE) { return }
     'SDK check: compilation alone cannot establish runtime readiness.'
     & "$root/tools/test-windows-bindings.ps1" -Inspect

@@ -89,7 +89,7 @@ if ($Action -eq 'runtime') {
     })
     $note='Catalog routes only, not installed runtimes. Evidence describes prior examples only, not route qualification. Runtime readiness unknown.'
     if ($Json) {
-        [ordered]@{schema='winai-runtime-1';command='runtime list';catalog=$catalog.version;reviewed=$catalog.reviewed;
+        [ordered]@{schema='lait-runtime-1';command='runtime list';catalog=$catalog.version;reviewed=$catalog.reviewed;
             readiness='unknown';note=$note;routes=$routes} | ConvertTo-Json -Depth 6 -Compress
     } else {
         "Catalog $($catalog.version) | reviewed $($catalog.reviewed) | $note"

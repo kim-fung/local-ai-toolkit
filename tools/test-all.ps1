@@ -75,7 +75,7 @@ try {
         Run-Script 'examples/node-semantic/test.ps1'
         Run-Script 'tools/test-semantic-directory.ps1'
         if ($IsWindows) {
-            Run-Check 'Build local CLI for parity tests' 'dotnet' @('build','cli/winai.csproj','-c','Release','--disable-build-servers')
+            Run-Check 'Build local CLI for parity tests' 'dotnet' @('build','cli/lait.csproj','-c','Release','--disable-build-servers')
             Run-Script 'cli/test.ps1'
         }
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'

@@ -4,7 +4,7 @@ obj/
 .local/
 .local-deps/
 .assets/
-.windows-local-ai/
+.local-ai-toolkit/
 node_modules/
 __pycache__/
 *.onnx

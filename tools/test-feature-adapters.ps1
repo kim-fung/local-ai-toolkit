@@ -3,7 +3,7 @@ param([switch]$BuildFixtures)
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) 'src/FeatureAdapters'
 $features = 'Chat','Summarize','Knowledge','Ocr','Extraction'
-$scratch = Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/features-$([guid]::NewGuid().ToString('N'))"
+$scratch = Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/features-$([guid]::NewGuid().ToString('N'))"
 $previous = @{}
 $settings = @{ DOTNET_CLI_TELEMETRY_OPTOUT='1'; DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE='true'; DOTNET_GENERATE_ASPNET_CERTIFICATE='false' }
 try {

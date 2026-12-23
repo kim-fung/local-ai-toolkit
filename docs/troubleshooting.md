@@ -4,7 +4,7 @@ Start with one synthetic input and the first step that differs from expectation.
 
 ## The skill is listed but a guide is missing or outdated
 
-1. Check which copy won. A standalone entry ends in `skills/windows-local-ai/SKILL.md`; look for a nested folder or a second plugin or project copy. [Both tested clients](host-lifecycle.md) listed the skill with a missing guide.
+1. Check which copy won. A standalone entry ends in `skills/local-ai-toolkit/SKILL.md`; look for a nested folder or a second plugin or project copy. [Both tested clients](host-lifecycle.md) listed the skill with a missing guide.
 2. From a trusted matching checkout, follow [folder verification](install.md#project-local-folders). Compare all files, including `references/selection.md`. A file count alone misses stale content.
 3. Preserve edits outside discovery roots. Restore the complete reviewed folder, repeat verification and start a fresh session. Confirm the selected path and ask the agent to read the guide before retrying the original prompt.
 
@@ -18,7 +18,7 @@ Test questions with no relevant document separately from answerable questions. [
 
 ## The app uses the wrong provider
 
-Follow one request from the saved preference through active flags, eligibility checks, adapter creation and the actual call. Compare with the [selection guide](../plugins/windows-local-ai/skills/windows-local-ai/references/selection.md). If a working route was explicitly requested, identify the first override before proposing a switch.
+Follow one request from the saved preference through active flags, eligibility checks, adapter creation and the actual call. Compare with the [selection guide](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/selection.md). If a working route was explicitly requested, identify the first override before proposing a switch.
 
 **Replay:** In a double, make the selected provider unavailable. Count calls to each route. With mandatory acceleration, expect explicit unavailability and zero CPU retries. With local-only input, expect zero remote calls. For the [Electron example](../examples/electron-image-service/README.md), lose the worker after selection: expect `unavailable` and no second delivery of the image. Check actual hardware separately below.
 
@@ -32,7 +32,7 @@ Compare setup and launch accounts, exact model ID and revision, catalog entry, r
 
 Stop at the denied operation. Distinguish setup permission, registration, model acquisition and provider provisioning. Preserve input and offer manual work or an already approved route that meets the same policy. Keep repair separate from ordinary launch.
 
-**Replay:** Start with an empty simulated cache, decline setup, then reopen. Assert zero acquisition attempts, zero remote submissions and an actionable unavailable state on both starts. Record the missing approval or IT-staged asset as a blocker. Follow the relevant [Foundry Local](../plugins/windows-local-ai/skills/windows-local-ai/references/foundry-local.md) or [Windows ML](../plugins/windows-local-ai/skills/windows-local-ai/references/windows-ml.md) setup guidance.
+**Replay:** Start with an empty simulated cache, decline setup, then reopen. Assert zero acquisition attempts, zero remote submissions and an actionable unavailable state on both starts. Record the missing approval or IT-staged asset as a blocker. Follow the relevant [Foundry Local](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) or [Windows ML](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) setup guidance.
 
 ## x64 works but Arm64 fails to load
 
@@ -55,7 +55,7 @@ Log request IDs and the order of cancellation, worker completion, disposal and p
 ## The NPU looks busy but the app is slow
 
 1. **Check output first.** In the [RGB smoke test](../examples/windows-ml-smoke/README.md), `804000` should yield `RED` with scores `0.75, 0, -0.75`. A reversed result warrants checking channel order before timing.
-2. **Establish placement.** Match the request and graph partitions to runtime traces. Separate CPU preprocessing from graph work. A requested provider or busy device leaves placement unknown. Report mixed execution when supported by the trace. See [evidence requirements](../plugins/windows-local-ai/skills/windows-local-ai/references/proof.md).
+2. **Establish placement.** Match the request and graph partitions to runtime traces. Separate CPU preprocessing from graph work. A requested provider or busy device leaves placement unknown. Report mixed execution when supported by the trace. See [evidence requirements](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/proof.md).
 3. **Compare equivalent work.** Hold input, quality and device constant. Compare the incumbent and permitted CPU baseline. Separate cold load from warm runs; include queueing, copies and rendering. For streaming, split first-token delay from throughput. Record failures and peak memory alongside latency. The [performance lab](../examples/performance-lab/README.md) uses synthetic timings.
 
-Close each case in the [verification worksheet](../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md) with **passed, failed, blocked or skipped**, the evidence level from the [matrix](compatibility.md), and the next unresolved check. A timeout is a failure; missing permission is a blocker.
+Close each case in the [verification worksheet](../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md) with **passed, failed, blocked or skipped**, the evidence level from the [matrix](compatibility.md), and the next unresolved check. A timeout is a failure; missing permission is a blocker.

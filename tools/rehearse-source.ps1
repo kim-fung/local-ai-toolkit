@@ -12,7 +12,7 @@ $temp = [IO.Path]::GetTempPath()
 if (!$IsWindows -or $temp -notmatch '^[A-Za-z]:[\\/]' -or [IO.DriveInfo]::new($temp).DriveType -ne 'Fixed') {
     throw 'Use a private local Windows temporary folder on a fixed drive.'
 }
-$destination = Join-Path $temp "winai-source-$Name.zip"
+$destination = Join-Path $temp "lait-source-$Name.zip"
 if (Test-Path -LiteralPath $destination) { throw 'Destination already exists. Choose another -Name.' }
 
 function Read-GitSource {
@@ -38,7 +38,7 @@ if (!$files.Count -or ($files -match '(^|/)\.git(/|$)|^"|^(\.private|\.planning)
     throw 'Expected ordinary indexed source files only.'
 }
 . "$PSScriptRoot/collection.ps1"
-$work = [IO.Directory]::CreateTempSubdirectory('winai-source-').FullName
+$work = [IO.Directory]::CreateTempSubdirectory('lait-source-').FullName
 try {
     $archive = Join-Path $work 'source.zip'
     $snapshot = Join-Path $work 'snapshot'

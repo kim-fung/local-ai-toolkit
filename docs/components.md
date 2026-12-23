@@ -75,7 +75,7 @@ static async Task<float[]> Provider(string text, CancellationToken cancellation)
 }
 async Task<float[]> Encode(string text, CancellationToken cancellation)
 {
-    var result = await WinAi.Integration.LocalEmbeddings.EmbedAsync(
+    var result = await Lait.Integration.LocalEmbeddings.EmbedAsync(
         text, dimensions, Provider, cancellation);
     return result.Value ?? throw new NotSupportedException();
 }

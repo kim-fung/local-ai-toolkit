@@ -6,7 +6,7 @@ For maintainers only, outside the skill package. On Windows, after approving loc
 pwsh -NoProfile -File tools/test-windows-bindings.ps1 -Inspect
 ```
 
-The check reads exactly two `csharp` fences in order from each guide under `plugins/windows-local-ai/skills/windows-local-ai/references/`. In `windows-ml.md`, `Score` checks the score count against the label count. The selection method takes `epName`, `modelPath`, `pixels` and `labels` and returns candidate scores. The script also extracts the single inline `RegisterCertifiedAsync` statement into a separate async initializer. Compilation cannot establish that startup ran before selection.
+The check reads exactly two `csharp` fences in order from each guide under `plugins/local-ai-toolkit/skills/local-ai-toolkit/references/`. In `windows-ml.md`, `Score` checks the score count against the label count. The selection method takes `epName`, `modelPath`, `pixels` and `labels` and returns candidate scores. The script also extracts the single inline `RegisterCertifiedAsync` statement into a separate async initializer. Compilation cannot establish that startup ran before selection.
 
 In `windows-ai-apis.md`, classic and modern OCR become separate async methods taking a `SoftwareBitmap`, a `CancellationToken` and, for classic OCR only, a `Language`. The wrapper adds imports, signatures and `#line` mappings, not replacement API implementations. Other inline code, prose and other guides are outside this check.
 

@@ -19,13 +19,13 @@ if (!$cli) { 'BLOCKED: supply a trusted installed CLI path using -Executable'; e
 $repo=Split-Path $PSScriptRoot
 Assert-Collection $repo
 $manifest=Read-Manifest $repo "$PluginRoot/plugin.json"
-$scratch=Join-Path ([IO.Path]::GetTempPath()) ('windows-local-ai/discovery ' + [guid]::NewGuid())
+$scratch=Join-Path ([IO.Path]::GetTempPath()) ('local-ai-toolkit/discovery ' + [guid]::NewGuid())
 $scope=if ($Client -eq 'Copilot') {'.github'} else {'.opencode'}
 $project=Join-Path $scratch 'workspace'
 $parent=Join-Path $project "$scope/skills"
 $empty=Join-Path $scratch 'empty'
 $before=[Console]::OutputEncoding
-$marker='wlai-check-' + [guid]::NewGuid().ToString('N')
+$marker='lait-check-' + [guid]::NewGuid().ToString('N')
 
 function Query([string[]]$Arguments) {
     $out = & $cli.Source @Arguments 2>$null
@@ -115,7 +115,7 @@ function Assert-Discovery([string]$Directory, [string[]]$Expected, [string]$Moun
 }
 
 function Test-ProjectLifecycle {
-    $id='windows-local-ai'
+    $id='local-ai-toolkit'
     $folder=Join-Path $parent $id
     $backup=Join-Path $scratch 'original'
     $entry=Join-Path $folder 'SKILL.md'

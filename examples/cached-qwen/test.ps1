@@ -6,7 +6,7 @@ $ErrorActionPreference='Stop'
 $runner="$PSScriptRoot/run.ps1"
 $pins=Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/pins.psd1"
 if($pins.Count -ne 3){throw 'Unexpected model count'}
-$root=Join-Path ([IO.Path]::GetTempPath()) "windows-local-ai/qwen-controls-$([guid]::NewGuid())"
+$root=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/qwen-controls-$([guid]::NewGuid())"
 $prior=$env:USERPROFILE
 $priorTemp=$env:TEMP
 try {
@@ -14,7 +14,7 @@ try {
     $env:USERPROFILE=$root
     if ($IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64') {
         $env:TEMP=$root
-        $pack=New-Item -ItemType Directory -Path "$root/windows-local-ai/models"
+        $pack=New-Item -ItemType Directory -Path "$root/local-ai-toolkit/models"
         foreach ($mode in 'Knowledge','Conversation') {
             $output=& $runner -Model Medium -Mode $mode -RunLocal
             if ($LASTEXITCODE -ne 2 -or $output -notmatch 'missing or unverified MiniLM') {throw 'MiniLM guard failed'}

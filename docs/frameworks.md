@@ -102,4 +102,4 @@ Choose a [workload](workloads.md) and [deployment path](providers.md), then foll
 
 ## Record the result
 
-Use the [verification worksheet](../plugins/windows-local-ai/skills/windows-local-ai-verify/references/verification.md). Record build, architecture, model revision, fixture, expected and observed output, cancellation timing, worker completion, fallback and remaining gaps. Report device placement separately; a correct label alone leaves placement unknown.
+Use the [verification worksheet](../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md). Record build, architecture, model revision, fixture, expected and observed output, cancellation timing, worker completion, fallback and remaining gaps. Report device placement separately; a correct label alone leaves placement unknown.

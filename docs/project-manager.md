@@ -1,6 +1,6 @@
 # Manage one project skill
 
-Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1`, `tools/integration.ps1` (plan hashing) and the selected `plugins/windows-local-ai/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
+Run PowerShell 7 on Windows from a trusted checkout. Review the manager, `tools/collection.ps1`, `tools/integration.ps1` (plan hashing) and the selected `plugins/local-ai-toolkit/skills/<id>` files first. The checkout supplies the bytes, including any local edits. The manager never downloads a release, runs a skill, starts a host or changes host settings.
 
 Choose an existing, trusted project on a local fixed drive. Use a full drive path or a relative path without `..`. Avoid global directories, profile and configuration roots, short names, linked paths and shared or concurrently edited projects. Stop writers during the operation. Review the resolved target, source, inventory and planned moves before adding `-Apply`.
 
@@ -21,7 +21,7 @@ pwsh -NoProfile -File ./tools/manage-project.ps1 -Action Doctor -Project 'C:\wor
 
 **Stale or incorrect plan:** The manager refused the change before writing. Repeat the same command without `-Apply` and `-ExpectedPlan ID`. Review what changed before using the new ID. If files were edited or history is damaged, preserve them and follow the recovery guidance below instead of dropping the check.
 
-`-Skill` selects one exact ID: `windows-local-ai` (default), `windows-local-ai-verify` or `windows-local-ai-migrate`. The target is `<project>/<root>/skills/<id>`: OpenCode uses `.opencode`, Copilot `.github`, Claude `.claude` and Codex `.agents`. A folder for the same ID in another of these four roots blocks the operation. Check renamed copies, ancestor folders, global skills, plugins and custom discovery paths separately. After each change, follow the [host checks](install.md) to confirm which copy the client actually loads.
+`-Skill` selects one exact ID: `local-ai-toolkit` (default), `local-ai-toolkit-verify` or `local-ai-toolkit-migrate`. The target is `<project>/<root>/skills/<id>`: OpenCode uses `.opencode`, Copilot `.github`, Claude `.claude` and Codex `.agents`. A folder for the same ID in another of these four roots blocks the operation. Check renamed copies, ancestor folders, global skills, plugins and custom discovery paths separately. After each change, follow the [host checks](install.md) to confirm which copy the client actually loads.
 
 | Action | Behavior |
 | --- | --- |
@@ -51,7 +51,7 @@ Plans list relative names for files whose bytes change or which appear or disapp
 
 ## History and recovery
 
-Keep `<project>/.windows-local-ai/<root>/<id>/` private and outside host discovery and source control. The tool leaves ignore rules alone. Each numbered directory records the resulting inventory or `absent`; `before/` holds the previous folder when one existed. History grows with each change. Review the project and history before trusting them: hashes detect drift but cannot authenticate a project that supplies its own history. File permissions, timestamps and alternate streams are outside the inventory.
+Keep `<project>/.local-ai-toolkit/<root>/<id>/` private and outside host discovery and source control. The tool leaves ignore rules alone. Each numbered directory records the resulting inventory or `absent`; `before/` holds the previous folder when one existed. History grows with each change. Review the project and history before trusting them: hashes detect drift but cannot authenticate a project that supplies its own history. File permissions, timestamps and alternate streams are outside the inventory.
 
 Apply stages and checks new files, moves the old folder aside, then verifies the final target. Renaming `pending` to a numbered directory commits the change. A caught error attempts to move any published replacement back to `pending/stage` and restore the original from `pending/before`. A crash or locked file can interrupt recovery. The manager refuses further operations while unfinished state remains.
 

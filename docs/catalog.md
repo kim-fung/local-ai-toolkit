@@ -28,7 +28,7 @@ pwsh -NoProfile -File tools/catalog.ps1 -Action recommend -Task text -Provider '
 
 For [Foundry Local SDK 2.5.0](foundry-build.md), in-process hosting does not prove zero-network startup. The offline check stopped before manager creation. Cached inference and silent initialization are different requirements.
 
-`--json` returns one `winai-runtime-1` object with `catalog`, `reviewed`, `readiness: unknown` and `routes[]`. Read `route`, `check` and `examples[]` together. An example's `evidence`, `architecture` and `report` refer to a previous fixture, **not** a test of every suggested runtime. `quality: failed` preserves a known failure; `not assessed here` does not imply a pass. No check probes installed software, devices or services.
+`--json` returns one `lait-runtime-1` object with `catalog`, `reviewed`, `readiness: unknown` and `routes[]`. Read `route`, `check` and `examples[]` together. An example's `evidence`, `architecture` and `report` refer to a previous fixture, **not** a test of every suggested runtime. `quality: failed` preserves a known failure; `not assessed here` does not imply a pass. No check probes installed software, devices or services.
 
 ## Check an existing graph offline
 
@@ -58,6 +58,6 @@ This is a review list, not an automatic fallback sequence. If the selected provi
 
 ## Maintain the snapshot
 
-Keep IDs stable. Bump `version` for content changes and `schemaVersion` for incompatible structure. Snapshot schema 2 requires `evidence`, `quality` and `availability` on every row. Only tested rows may record a failure and must include the fixture architecture and report. No value asserts a quality pass. The runtime guide can still read documentation-only schema 1 snapshots, but rejects legacy tests without explicit outcomes. The CLI response schema remains `winai-runtime-1`.
+Keep IDs stable. Bump `version` for content changes and `schemaVersion` for incompatible structure. Snapshot schema 2 requires `evidence`, `quality` and `availability` on every row. Only tested rows may record a failure and must include the fixture architecture and report. No value asserts a quality pass. The runtime guide can still read documentation-only schema 1 snapshots, but rejects legacy tests without explicit outcomes. The CLI response schema remains `lait-runtime-1`.
 
 Record the review date, source, license caveat and exact file scope; use revision links for byte counts. Microsoft Learn pages describe the reviewed examples and can change. Recheck them before relying on a provider alias. Run `pwsh -NoProfile -File tools/test-catalog.ps1` to check metadata and command behavior without model access.

@@ -1,7 +1,7 @@
 #requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$measure = Join-Path $PSScriptRoot '../plugins/windows-local-ai/skills/windows-local-ai-verify/scripts/measure-samples.ps1'
+$measure = Join-Path $PSScriptRoot '../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/scripts/measure-samples.ps1'
 $file = Join-Path ([IO.Path]::GetTempPath()) ("samples-[$([guid]::NewGuid())].json")
 
 function Read-Summary([string]$json) {

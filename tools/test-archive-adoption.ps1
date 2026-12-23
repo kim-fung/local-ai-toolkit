@@ -42,13 +42,13 @@ try {
             & "$PSScriptRoot/manage-project.ps1" -Project $project -HostName OpenCode -Skill $id -Action Install -Apply
         } 'Unmanaged installation.'
     }
-    if (Test-Path -LiteralPath "$project/.windows-local-ai") { throw 'Unexpected manager history.' }
+    if (Test-Path -LiteralPath "$project/.local-ai-toolkit") { throw 'Unexpected manager history.' }
     foreach ($id in $SkillFiles.Keys) { & $verify -Folder (Join-Path $parent $id) | Out-Null }
 
-    $diagnosis = Join-Path $parent 'windows-local-ai-verify'
-    $migration = Join-Path $parent 'windows-local-ai-migrate'
+    $diagnosis = Join-Path $parent 'local-ai-toolkit-verify'
+    $migration = Join-Path $parent 'local-ai-toolkit-migrate'
     Add-Content -LiteralPath "$diagnosis/SKILL.md" -Value 'local edit'
-    Assert-Refused { & $verify -Folder $diagnosis } 'Changed file: windows-local-ai-verify/SKILL.md.'
+    Assert-Refused { & $verify -Folder $diagnosis } 'Changed file: local-ai-toolkit-verify/SKILL.md.'
     Remove-Item -LiteralPath "$migration/references/transitions.md"
     Assert-Refused { & $verify -Folder $migration } 'Missing: references/transitions.md'
     & $verify -Folder (Join-Path $parent $PluginId) | Out-Null

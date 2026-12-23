@@ -21,7 +21,7 @@ if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchite
 . "$PSScriptRoot/../pretrained/assets.ps1"
 . "$PSScriptRoot/../ort-runtime.ps1"
 try {
-    $base=Resolve-AssetRoot (Join-Path $env:TEMP 'windows-local-ai')
+    $base=Resolve-AssetRoot (Join-Path $env:TEMP 'local-ai-toolkit')
     if (!$explicit) { $Directory="$base/models" }
     $pack=Resolve-AssetRoot $Directory
     if (![IO.Directory]::Exists($pack)) { Block 'expected an existing absolute local directory' }
