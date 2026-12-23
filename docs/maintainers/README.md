@@ -11,3 +11,4 @@ These pages cover how the toolkit is checked and packaged. To use the toolkit, s
 | [Dependency inventory](notice-inventory.md) | Locked package versions |
 | [Preview checks](preview-checks.md) | Version, licence copy and link checks |
 | [Source rehearsal](source-rehearsal.md) | Building and testing the source ZIP |
+| [GitHub tests](github-tests.md) | A draft workflow for running tests on GitHub, not turned on |
