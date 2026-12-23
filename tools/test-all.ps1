@@ -77,6 +77,8 @@ try {
         if ($IsWindows) {
             Run-Check 'Build local CLI for parity tests' 'dotnet' @('build','cli/lait.csproj','-c','Release','--disable-build-servers')
             Run-Script 'cli/test.ps1'
+            Run-Check 'Build MCP server' 'dotnet' @('build','mcp/lait-mcp.csproj','-c','Release','--disable-build-servers')
+            Run-Script 'mcp/test.ps1'
         }
         Run-Script 'examples/foundry-local-notes/tests/qualify-offline.ps1'
         if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/larger-model/test.ps1' }

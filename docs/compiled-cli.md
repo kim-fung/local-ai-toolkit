@@ -41,4 +41,15 @@ The suite does not exercise real models, app launches, interactive prompts, hard
 
 `& $lait completion powershell` prints PowerShell source for `lait` and `lait.exe`. The exact lowercase argument pair `completion powershell` is reserved. Review the source before using it in a session. Suggestions are static top-level commands, not permission switches. Nothing is registered automatically.
 
-For a future private archive, a manifest could record schema version, checkout revision and CLI version, Windows architecture, required runtimes, relative entry point, and a SHA-256 inventory of the apphost, DLL, runtimeconfig, deps file and matching reviewed checkout payload. Verify the signed manifest and paths before extraction into a fresh private directory, preserving `cli/bin/Release/net11.0` below the checkout root. Exclude local outputs, reports, caches, model weights and credentials. No package, registration, signing or distribution step is part of this prototype.
+For a future private archive, a manifest could record schema version, checkout revision and CLI version, Windows architecture, required runtimes, relative entry point, and a SHA-256 inventory of the apphost, DLL, runtimeconfig, deps file and matching reviewed checkout payload. Verify the signed manifest and paths before extraction into a fresh private directory, preserving `cli/bin/Release/net11.0` below the checkout root. Exclude local outputs, reports, caches, model weights and credentials. Signing and registration are not part of this prototype.
+
+## Install as a .NET tool
+
+You can also pack the launcher with its scripts, templates and guides, then run `lait` from any folder. It is **not on NuGet.org**; you build the package from a clean checkout:
+
+```powershell
+./cli/package.ps1 -Destination C:\work\lait-feed
+./cli/test-package.ps1
+```
+
+The test packs again, installs into a temporary folder, runs seven commands and removes everything. The package holds committed files only and no models.

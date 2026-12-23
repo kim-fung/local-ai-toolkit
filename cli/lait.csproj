@@ -9,4 +9,20 @@
     <Nullable>enable</Nullable>
     <RestoreConfigFile>$(MSBuildProjectDirectory)/NuGet.Config</RestoreConfigFile>
   </PropertyGroup>
+  <!-- Set by cli/package.ps1 only. -->
+  <PropertyGroup Condition="'$(ToolkitFiles)' != ''">
+    <PackAsTool>true</PackAsTool>
+    <PackageId>LocalAIToolkit</PackageId>
+    <ToolCommandName>lait</ToolCommandName>
+    <Authors>Local AI Toolkit contributors</Authors>
+    <Description>Command line for adding AI that runs on the PC to Windows apps. Needs PowerShell 7.4 or later.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/kim-fung/local-ai-toolkit</PackageProjectUrl>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ToolkitFiles)' != ''">
+    <None Include="$(ToolkitFiles)/**/*" Pack="true" PackagePath="tools/$(TargetFramework)/any/toolkit/%(RecursiveDir)" />
+    <None Include="package.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
 </Project>

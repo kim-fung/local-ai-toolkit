@@ -62,7 +62,7 @@ try {
     Push-Location -LiteralPath $snapshot
     try {
         if (Test-Path -LiteralPath '.git') { throw 'Unexpected Git metadata.' }
-        foreach ($framework in 'dotnet','electron','winui') { Test-ExtractedStarter $framework }
+        foreach ($framework in 'dotnet','electron','foundry','winui') { Test-ExtractedStarter $framework }
         & './tools/check-preview.ps1' -ExpectedVersion $ExpectedVersion
         $version = (Get-Content -Raw -LiteralPath './plugins/local-ai-toolkit/plugin.json' | ConvertFrom-Json).version
         if ((Invoke-ExtractedCli --version) -cne "lait $version") { throw 'Version mismatch.' }

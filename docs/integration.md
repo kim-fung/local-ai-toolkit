@@ -27,6 +27,7 @@ Choose one capability. Replace `search` consistently in all plan, apply and remo
 |---|---|
 | `search` | Keyword lookup or caller-supplied embeddings. Follow the example below. |
 | `chat`, `summarize`, `knowledge`, `ocr`, `extraction` | [Text and document adapters](../src/FeatureAdapters/README.md). Choose a deterministic/manual route or explicitly supply an approved local callback. Verify output before publication. |
+| `summarize`, `chat`, `knowledge` with `--provider foundry` | [A working Foundry Local adapter](../src/FoundryAdapter/README.md) for .NET. You add the package yourself, and keep `--provider foundry` in the undo commands. |
 | `classification`, `caption`, `transcription`, `embeddings` | [Media and vector adapters](../src/MediaAdapters/README.md). Provide a local implementation and verify the model contract. Missing capability must stay visible. |
 
 ## 2. Review and apply one source addition

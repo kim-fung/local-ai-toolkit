@@ -6,7 +6,7 @@ function Get-ChangeId([string]$Text) {
 
 function Invoke-Integration {
     param([string]$Action,[string]$Capability,[string]$Project,[switch]$InspectProject,
-          [switch]$Integrate,[switch]$Plan,[switch]$Apply,[string]$ExpectedPlan,[switch]$Undo,[ref]$Change)
+          [switch]$Integrate,[switch]$Plan,[switch]$Apply,[string]$ExpectedPlan,[switch]$Undo,[string]$Provider,[ref]$Change)
     if ($Action -eq 'analyze') {
         Show-ProjectSummary (Read-ProjectSummary $Project)
         return
@@ -29,6 +29,10 @@ function Invoke-Integration {
     $source=if ($Capability -eq 'search') { 'SearchAdapter' }
         elseif ($Capability -in 'chat','summarize','knowledge','ocr','extraction') { 'FeatureAdapters' }
         elseif ($Capability -in 'classification','caption','transcription','embeddings') { 'MediaAdapters' }
+    if ($Provider) {
+        if ($Provider -ne 'foundry' -or $Capability -notin 'summarize','chat','knowledge') { Reject-Usage 'Use --provider foundry with summarize, chat or knowledge' }
+        $source='FoundryAdapter'
+    }
     if ($Action -eq 'add') {
         if (!$Integrate -or !$source -or $Apply -eq $Plan -or ($Apply -ne [bool]$ExpectedPlan)) {
             Reject-Usage 'Use add CAPABILITY --integrate with --plan or with --apply --expected-plan ID. Use --undo on both steps to remove.'
@@ -56,12 +60,14 @@ function Invoke-Integration {
         if ($Action -eq 'add') { throw 'This manifest is not eligible for automatic integration.' }
         return
     }
+    if ($Provider -and $info.Kind -ne 'dotnet') { throw 'The Foundry Local adapter is C# only.' }
     $repo=Split-Path $PSScriptRoot
     if ($info.Root -eq $repo -or $info.Root.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
         throw 'Use a separate project outside the toolkit. Choose a sibling directory, for example C:\work\Reader beside C:\work\local-ai-toolkit.'
     }
     $title=$Capability.Substring(0,1).ToUpperInvariant()+$Capability.Substring(1)
     $leaf=if ($info.Kind -eq 'dotnet') { "Local$title.cs" } else { "local-$Capability.mjs" }
+    if ($Provider) { $title='Foundry'; $leaf='LocalFoundry.cs' }
     $adapter=Join-Path $repo "src/$source/$leaf"
     $folderName="Lait$title"
     $folder=Join-Path $info.Root $folderName
@@ -107,12 +113,14 @@ function Invoke-Integration {
     $reviewName=if ($Undo) { "$folderName/$leaf" } else { "src/$source/$leaf" }
     "Review $reviewName SHA256 $hash"
     if (!$Undo) {
-        if ($Capability -ne 'search') {
+        if ($Provider) {
+            "Working summaries, chat and document answers from one file. After applying, run: dotnet add package Microsoft.AI.Foundry.Local --version 2.5.0 (about 270 MB of packages). See src/FoundryAdapter/README.md for the calls."
+        } elseif ($Capability -ne 'search') {
             "Use $folderName/$leaf from the existing action. Review src/$source/README.md for caller examples and provider prerequisites. No runtime or model is bundled."
         } elseif ($info.Kind -eq 'dotnet') { 'Call Lait.Integration.LocalSearch.Find(query, passages) from the existing search action. Confirm the SDK compile glob.' }
         else { 'Import find from ./LaitSearch/local-search.mjs in your existing search action. Await find(query, passages).' }
     }
-    $id=Get-ChangeId (ConvertTo-Json -Compress -InputObject @("lait-$Capability-1",$operation,$info.Root,$info.ManifestName,$info.Digest,$leaf,$hash,$archive))
+    $id=Get-ChangeId (ConvertTo-Json -Compress -InputObject @("lait-$(if ($Provider) {'foundry'} else {$Capability})-1",$operation,$info.Root,$info.ManifestName,$info.Digest,$leaf,$hash,$archive))
     if ($PSBoundParameters.ContainsKey('Change')) {
         $Change.Value=[ordered]@{
             planId=$id;operation=$operation;manifestPath=(Join-Path $info.Root $info.ManifestName)
@@ -123,6 +131,7 @@ function Invoke-Integration {
     "Plan ID: $id"
     if (!$Apply) {
         $flags=if ($Undo) { '--integrate --undo' } else { '--integrate' }
+        if ($Provider) { $flags='--provider foundry '+$flags }
         "Review the source and plan. No writes. Apply only with $flags --apply --expected-plan ID."
         return
     }
@@ -143,5 +152,5 @@ function Invoke-Integration {
     } finally {
         if ([IO.Directory]::Exists($stage)) { Remove-Item -LiteralPath $stage -Recurse -Force }
     }
-    "Added the $Capability adapter. Connect the caller and run the approved project tests. No build, model or live app was run."
+    "Added the $(if ($Provider) {'Foundry Local'} else {$Capability}) adapter. Connect the caller and run the approved project tests. No build, model or live app was run."
 }

@@ -372,6 +372,8 @@ foreach ($changed in 'privateSentinel invalid source after load','public class U
     Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
+    Check 0 'Dry run:.*20 tricky.*--run-local' @('evaluate','summarize','--project','C:\none','--model','a:1')
+    Check 2 'Required: -Model' @('evaluate','summarize','--project','C:\none')
     Check 0 'Dry run:.*generation-quality/run.ps1.*Medium.*-RunLocal' @('evaluate','generation')
     Copy-Item -LiteralPath "$repo/examples/pretrained/assets.ps1" -Destination $assets
     $items=Get-Content -LiteralPath "$repo/examples/pretrained/assets.json" -Raw | ConvertFrom-Json

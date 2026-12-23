@@ -8,6 +8,10 @@
     "index.html", "main.cjs", "preload.cjs", "renderer.js", "run.ps1",
     "style.css", "test.cjs", "test.ps1"
   ],
+  "foundry": [
+    ".gitattributes", ".gitignore", "Desk.csproj", "Program.cs", "README.md",
+    "build.ps1", "capability.txt", "run.ps1", "sample.txt", "test.ps1"
+  ],
   "winui": [
     ".gitattributes", ".gitignore", "App.xaml", "App.xaml.cs", "Desk.csproj",
     "GuideWindow.xaml", "NuGet.Config", "Providers.cs", "README.md", "Sign.cs",

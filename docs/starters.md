@@ -101,15 +101,36 @@ Starting with `0.33.0-preview.2`, generation copies the checkout's [LICENSE](../
 
 Checkout validation, approved builds and approved runs stop on mismatches, including an older marker format or missing or inconsistent version metadata. Nothing is migrated automatically. Keep the original folder. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Do not just rename the old marker or copy in a new launcher.
 
+## Generate a Foundry Local app
+
+This one runs a real language model: summaries, chat and answers from your documents, each with a check to do before you trust it. You need the .NET 11 SDK. Building downloads about 270 MB of packages, and models are a separate, explicit step.
+
+```powershell
+$app = 'C:\work\Notes'
+./lait new summarize --destination $app
+./lait new summarize --destination $app --apply
+./lait build --project $app --apply
+./lait run --project $app --run-local --smoke
+```
+
+The smoke check needs no model. Then follow [the app's README](../templates/foundry/README.md) to see a model's size and license, download it and use it. To compare models on made-up notes or your own:
+
+```powershell
+./lait evaluate summarize --project $app --model MODEL --other MODEL
+```
+
+Add `--run-local` to run it.
+
 ## Other capabilities and frameworks
 
 | Framework | Capabilities | Default check |
 |---|---|---|
 | `winui` | knowledge, search, chat, vision, ocr | App-local WinUI window with fictional library data and synthetic signs |
 | [dotnet](../templates/dotnet/README.md) | chat, search, knowledge, vision | Console, installed .NET compiler, no package restore |
+| [foundry](../templates/foundry/README.md) | summarize, chat, knowledge | Checks without a model. Real answers need a downloaded Foundry Local model |
 | [electron](../templates/electron/README.md) | chat, search | Node checks with simulated responses; provide an approved Electron executable separately for a native window |
 
-`./lait new` prompts for a task. Without `--destination` a new project defaults to `Lait-<task>` beside the checkout. Without `--framework` it defaults to WinUI. `./lait add search --project 'C:\work\Reader' --framework dotnet` previews a companion project in `C:\work\Reader-lait-search`. Confirm with `--apply`. A sibling avoids adding generated C# to the existing project's recursive build inputs. Review the companion and integrate the provider at your app's existing service boundary; `add` does not edit the existing project or its dependencies.
+`./lait new` prompts for a task. Without `--destination` a new project defaults to `Lait-<task>` beside the checkout. Without `--framework` it defaults to WinUI, or to Foundry for `summarize`. `./lait add search --project 'C:\work\Reader' --framework dotnet` previews a companion project in `C:\work\Reader-lait-search`. Confirm with `--apply`. A sibling avoids adding generated C# to the existing project's recursive build inputs. Review the companion and integrate the provider at your app's existing service boundary; `add` does not edit the existing project or its dependencies.
 
 Generation never replaces a nonempty destination. A new folder is staged then renamed. Existing empty folders preserve their permissions. If a collision interrupts a move into an empty folder, inspect the partial files and retry in a fresh location. The generator leaves transferred files intact to avoid deleting concurrent edits. Preserve any changes before removing an unwanted project.
 

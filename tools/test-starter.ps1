@@ -24,6 +24,8 @@ try {
     Check 0 'no project inspection' @('init','--host-name','OpenCode')
     Check 0 'No visible root' @('analyze','--project',$project,'--inspect-markers')
     Check 0 'Dry run' @('new','knowledge','--destination',$project,'--framework','winui')
+    Check 0 'Dry run: create foundry summarize' @('new','summarize')
+    Check 2 'USAGE' @('new','summarize','--framework','dotnet')
     Check 0 'Dry run' @('add','chat','--project',$project)
     Check 0 'Dry run' @('build','--project',$project)
     Check 0 'Dry run' @('run','--project',$project,'--smoke')
@@ -49,7 +51,7 @@ try {
         Check 1 'Linked project' @('new','chat','--destination',"$scratch/link/new",'--apply')
         $link.Delete()
     }
-    foreach ($framework in 'winui','dotnet','electron') {
+    foreach ($framework in 'winui','dotnet','electron','foundry') {
         $folder=if ($framework -eq 'winui') { $project } else { "$scratch/$framework" }
         $create=@('new','chat','--framework',$framework,'--destination',$folder,'--apply')
         Check 0 'Created' $create
@@ -62,7 +64,8 @@ try {
         Check 0 '\./lait build' @('--help')
         Check 0 'Dry run' @('run')
         Check 2 'Invalid' @('run','--apply')
-        if ($framework -ne 'winui') { Check 2 'Only WinUI' @('build','--feed',$scratch) }
+        if ($framework -eq 'foundry') { Check 0 'Dry run' @('build','--feed',$scratch) }
+        elseif ($framework -ne 'winui') { Check 2 'Only WinUI' @('build','--feed',$scratch) }
         else { Check 2 'requires --feed' @('build','--apply') }
         $cli="$repo/lait.ps1"
         if ($framework -eq 'dotnet') {

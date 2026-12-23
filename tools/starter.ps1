@@ -43,6 +43,7 @@ function Get-StarterFiles([string]$Framework) {
     $plan.Add('lait.ps1',"$PSScriptRoot/project-entry.ps1")
     $plan.Add('LICENSE',"$repo/LICENSE")
     $plan.Add('NOTICE.md',"$repo/NOTICE.md")
+    if ($Framework -ceq 'foundry') { $plan.Add('LocalFoundry.cs',"$repo/src/FoundryAdapter/LocalFoundry.cs") }
     foreach ($name in $plan.Keys) {
         $info=Get-Item -Force -LiteralPath $plan[$name]
         if ($info.PSIsContainer -or $info.LinkType -or $info.Length -gt 1MB -or $info.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Invalid template input: $name" }
@@ -130,7 +131,7 @@ function Write-Starter([string]$Target, [string]$Framework, [string]$Capability)
 function Invoke-Starter {
     param([string]$Action,[string]$Capability,[string]$Framework='winui',[string]$Destination,
           [string]$Project,[string]$Feed,[switch]$Apply,[switch]$RunLocal,[switch]$Smoke)
-    $supported=@{winui=@('knowledge','search','chat','vision','ocr');dotnet=@('chat','vision','knowledge','search');electron=@('chat','search')}
+    $supported=@{winui=@('knowledge','search','chat','vision','ocr');dotnet=@('chat','vision','knowledge','search');electron=@('chat','search');foundry=@('summarize','chat','knowledge')}
     if ($Action -eq 'export') {
         if (!$Destination.EndsWith('.json',[StringComparison]::OrdinalIgnoreCase)) { Reject-Usage 'Choose a new .json file' }
         if (!$Apply) { 'Dry run: write a blank review report to a new JSON file with --apply. No logs or data collected.'; return }
@@ -144,10 +145,12 @@ function Invoke-Starter {
     if ($Action -in 'new','add') {
         if (!$Capability) {
             if ($Apply -or $Action -eq 'add') { Reject-Usage 'Specify a capability before applying' }
-            'Choose a starter: knowledge, search, chat, vision, ocr. Frameworks: winui, dotnet, electron.'
+            'Choose a starter: summarize, knowledge, search, chat, vision, ocr. Frameworks: winui, dotnet, electron, foundry.'
             try { $Capability=Read-Host 'Capability (Enter to exit)' } catch { 'Use ./lait new knowledge --framework winui'; return }
             if (!$Capability) { return }
         }
+        # Only the Foundry Local starter summarizes, so it needs no --framework.
+        if ($Capability -eq 'summarize' -and !$PSBoundParameters.ContainsKey('Framework')) { $Framework='foundry' }
         $Capability=$Capability.ToLowerInvariant(); $Framework=$Framework.ToLowerInvariant()
         if ($Framework -notin $supported.Keys -or $Capability -notin $supported[$Framework]) { Reject-Usage 'Unsupported starter pairing. See docs/starters.md' }
         if ($Action -eq 'add') {
@@ -164,16 +167,17 @@ function Invoke-Starter {
         Write-Starter $target $Framework $Capability
         return
     }
-    if ($Action -eq 'build' -and !$Apply) { 'Dry run: build reviewed starter with --apply. WinUI requires --feed PATH.'; return }
+    if ($Action -eq 'build' -and !$Apply) { 'Dry run: build reviewed starter with --apply. WinUI requires --feed PATH. Foundry downloads about 270 MB of packages unless --feed has them.'; return }
     if ($Action -eq 'run' -and !$RunLocal) { 'Dry run: launch a trusted generated project with --run-local. Add --smoke for an automated check.'; return }
     $folder=Get-StarterPath $Project
     $meta=Assert-Starter $folder
     if ($Action -eq 'validate') { "Matched $($meta.framework) $($meta.capability) starter inputs. Extra files, dependencies, build outputs and model readiness are not verified."; return }
     $forward=@()
-    if ($Action -eq 'build' -and $meta.framework -eq 'winui') {
-        if (!$Feed) { Reject-Usage 'WinUI build requires --feed PATH' }
+    if ($Action -eq 'build' -and $meta.framework -eq 'winui' -and !$Feed) { Reject-Usage 'WinUI build requires --feed PATH' }
+    if ($Feed) {
+        if ($meta.framework -cnotin 'winui','foundry') { Reject-Usage 'Only WinUI and Foundry take --feed' }
         $forward=@('-Feed',(Get-StarterPath $Feed))
-    } elseif ($Feed) { Reject-Usage 'Only WinUI takes --feed' }
+    }
     if ($Action -eq 'run' -and $Smoke) { $forward=@('-Smoke') }
     & "$PSHOME/pwsh" -NoProfile -File "$folder/$Action.ps1" @forward
 }

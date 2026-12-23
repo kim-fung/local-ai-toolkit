@@ -92,6 +92,8 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `add search --framework dotnet --project PATH` | Preview a sibling project to avoid inserting files into the existing app's build. `--apply` creates the sibling. |
 | `plan search --project PATH --inspect-project` | Read one supported root manifest, identify framework and provider hints, then print the route and applicable change ID. |
 | `add search --project PATH --integrate --plan` | Preview one of [ten in-project adapter types](integration.md). Use `--apply --expected-plan ID` in place of `--plan` after review. Include `--undo` in both invocations to move aside the unchanged adapter. |
+| `new summarize` | Preview a [Foundry Local app](starters.md#generate-a-foundry-local-app) with summaries, chat and document answers. |
+| `add summarize --project PATH --integrate --provider foundry --plan` | Preview adding one [working Foundry Local file](../src/FoundryAdapter/README.md) to a .NET app. Also for `chat` and `knowledge`. |
 | `validate --project PATH` | Read the starter marker and compare expected inputs against this checkout. Extra files and runtime readiness are outside the check. |
 | `build --project PATH --feed FEED --apply` | Build a trusted generated WinUI project. Omit `--feed` for .NET and Electron. |
 | `run --project PATH --run-local --smoke` | Exercise a generated starter without inference. Omit `--smoke` to launch its default behavior. Review the destination and its build environment first. |
@@ -251,6 +253,7 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 | --- | --- |
 | `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
 | `evaluate retrieval -RunLocal` | [Retrieval quality](../examples/retrieval-quality/README.md) runs both exports. Exit 0 means the experiment completed. Read the separate qualification results. |
+| `evaluate summarize --project PATH --model ID --run-local` | Summarizes [20 tricky notes](../examples/foundry-local-starter/README.md#test-a-model-on-20-tricky-notes) with your built Foundry app and reports checks, time and memory. Add `--other ID` to compare, `--notes PATH` for your own, `--cache DIR` for another model folder and `--destination NEW.json` to save. Exit 0 means it ran, not that the summaries are right. |
 | `evaluate generation -RunLocal` | [Generation quality](../examples/generation-quality/README.md) runs eight fixed questions on Medium. Select another cache with `-Model Small` or `-Model Hybrid`. Quality failures return 1. The separate `examples/cached-qwen/test.ps1 -RunLocal` regression checks previously observed outcomes, including a known Small miss. |
 
 ## Benchmark, test and package

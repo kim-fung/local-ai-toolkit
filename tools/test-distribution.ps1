@@ -27,7 +27,7 @@ function Read-Report($expected, $options) {
 }
 
 $real = Read-Report 2 @()
-if ($real.status -cne 'pending-human-review' -or $real.routes.Count -ne 10 -or $real.inventory.sdk.files.Count -ne 3) {
+if ($real.status -cne 'pending-human-review' -or $real.routes.Count -ne 11 -or $real.inventory.sdk.files.Count -ne 3) {
     throw 'Incomplete distribution report.'
 }
 $plugin = @('local-ai-toolkit','local-ai-toolkit-verify','local-ai-toolkit-migrate','sdk','plugin')
@@ -40,8 +40,9 @@ $scope = @{
     'offline-guide'=@('guide')
     'starter-dotnet'=@('starters','dotnet')
     'starter-electron'=@('starters','electron')
+    'starter-foundry'=@('starters','foundry')
     'starter-winui'=@('starters','winui')
-    source=$plugin + @('catalog','models','guide','starters','dotnet','electron','winui','source')
+    source=$plugin + @('catalog','models','guide','starters','dotnet','electron','foundry','winui','source')
 }
 foreach ($name in $scope.Keys) {
     $rows = @($real.routes | Where-Object { $_.route -ceq $name })
@@ -79,7 +80,7 @@ try {
         'THIRD-PARTY-NOTICES.md','docs/transformers-license.txt',
         'docs/dependency-notices.md','docs/package-licenses.md','docs/gpt2-license.txt','models/catalog/catalog.json','site/explorer.png',
         'docs/branding/social-preview.png','docs/branding/social-preview.svg',
-        'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/winui/packages.lock.json',
+        'templates/dotnet/Program.cs','templates/electron/main.cjs','templates/foundry/Program.cs','src/FoundryAdapter/LocalFoundry.cs','templates/winui/packages.lock.json',
         'templates/inputs.json','tools/project-entry.ps1','tools/test-vision-fixture.ps1','examples/local-caption/Caption.cs',
         'plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md',
         'plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md',
@@ -109,7 +110,7 @@ try {
     [IO.File]::Copy("$repo/$notice", "$fixture/$notice", $true)
     [IO.File]::Delete("$fixture/site/office-guide.png")
     $null = Read-Report 1 $options
-    "PASS: ten publication holds, human and JSON reports, $($changes.Count) digest mutations, one notice mismatch and one missing screenshot."
+    "PASS: eleven publication holds, human and JSON reports, $($changes.Count) digest mutations, one notice mismatch and one missing screenshot."
 } finally {
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }

@@ -15,12 +15,13 @@ $expected = @{
     catalog='E4F68D3C7593E14B9A7251B1BEA99F02B092D71F6C0AC17FB0B7ED452F7D8FBC'
     models='6F6ADBC0E87BD7D674E3670EF4641EEC0AB57D7CEFCAEBCEAD80F7344A1A670C'
     guide='2D63FA8FA670D4E353F23276172DD7EC590DC96633C3E1D9776BBA4675F23675'
-    starters='A7D482B249208A5293BD20A09773024FF8E18D69A9834C4A3F086A7AB6F0A882'
+    starters='3425A84EACCC1C4DB05A4A293C73EBF4A4694A4B91FA913C92BD1DD766ACC1EE'
     dotnet='5B80B95EAAB391E5984EA3CB9AD07E4648B8ACA87D7A854FFBB10877D3774E1E'
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
+    foundry='E0B7BE715CC351230F9F4292E4EB482CCC91DE7BE2DFF9E6DB4BB1B0129183F0'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='A8B2F8E0892EDC493A974A93DA517B0CADCEEF45330C31D83EF3E59DD3424EDD'
-    register='B8FBF31F9BD9E02C2F487BC22D324258C54FB5F190FC8D2EBFFBAF81C3EF43B5'
+    source='39A3C7CBE50788338D15D8BDF89B1270D88FC470A5EF5DE9A00A42D30867D0B0'
+    register='CACFBA2971D195207AFDD7521C0BD150569412F19C035E818F145FA03633A299'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -71,10 +72,11 @@ try {
     Add-Review starters (@('templates/inputs.json','tools/project-entry.ps1') + $LegalFiles) 'Verify the generated file list and both legal texts in each actual output.'
     if ($inventory.starters.sha256 -cne $expected.starters) { $problem = 'Review drift: check the starter list, launcher and legal files.'; throw 'Review drift' }
     $inputs = Read-Manifest $root 'templates/inputs.json'
-    Assert-Keys $inputs @('dotnet','electron','winui') 'starter frameworks'
+    Assert-Keys $inputs @('dotnet','electron','foundry','winui') 'starter frameworks'
     $actions = @{
         dotnet='Document the inline PNG generator and review copied code.'
         electron='Review copied scripts and distinguish separately installed dependencies from bundled ones.'
+        foundry='Review the Foundry Local package terms, native libraries and model license display.'
         winui='Review the feed, lock graph and applicable native and runtime notices.'
     }
     foreach ($name in $inputs.Keys) {
@@ -97,6 +99,7 @@ try {
         'src/LocalPipeline/PassageSearch.cs','src/LocalPipeline/Pipeline.cs',
         'src/javascript/search.mjs','src/javascript/captions.mjs',
         'src/SearchAdapter/LocalSearch.cs','src/SearchAdapter/local-search.mjs',
+        'src/FoundryAdapter/LocalFoundry.cs',
         'src/FeatureAdapters/LocalChat.cs','src/FeatureAdapters/local-chat.mjs',
         'src/FeatureAdapters/LocalExtraction.cs','src/FeatureAdapters/local-extraction.mjs',
         'src/FeatureAdapters/LocalKnowledge.cs','src/FeatureAdapters/local-knowledge.mjs',

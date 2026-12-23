@@ -282,6 +282,22 @@ Console.WriteLine("reader OK");
         Run-App $language $dir $false
         if ((Get-ChildItem -LiteralPath $dir -Filter 'Lait*') -or [IO.File]::ReadAllText($caller) -cne $program -or [IO.File]::ReadAllText($manifest) -cne $contents) { throw 'Feature rollback changed incumbent' }
     }
+    # One Foundry adapter serves three goals. It shares the preview, stale plan and undo rules.
+    $dir="$scratch/dotnet reader"
+    $change=@('add','summarize','--project',$dir,'--integrate','--provider','foundry')
+    Check 2 'Use --provider foundry' @('add','search','--project',$dir,'--integrate','--provider','foundry','--plan')
+    Check 2 'Use --provider foundry' @('add','chat','--project',$dir,'--integrate','--provider','other','--plan')
+    Check 2 'Use --provider with' @('add','chat','--project',$dir,'--provider','foundry')
+    Check 1 'C# only' @('add','chat','--project',"$scratch/node reader",'--integrate','--provider','foundry','--plan')
+    $text=(& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --plan) -join "`n"
+    $id=[regex]::Match($text,$plan).Groups[1].Value
+    if (!$id -or $text -notmatch 'dotnet add package Microsoft.AI.Foundry.Local --version 2.5.0' -or (Test-Path -LiteralPath "$dir/LaitFoundry")) { throw 'Unexpected Foundry preview' }
+    Check 1 'Stale' ($change+'--apply'+'--expected-plan'+('0'*64))
+    Check 0 'Added the Foundry Local adapter' ($change+'--apply'+'--expected-plan'+$id)
+    if ((Get-FileHash -LiteralPath "$dir/LaitFoundry/LocalFoundry.cs").Hash -cne (Get-FileHash -LiteralPath "$repo/src/FoundryAdapter/LocalFoundry.cs").Hash) { throw 'Wrong Foundry adapter' }
+    $undo=[regex]::Match((& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --undo --plan) -join "`n",$plan).Groups[1].Value
+    Check 0 'Removed the unchanged adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$undo)
+    if (Test-Path -LiteralPath "$dir/LaitFoundry") { throw 'Foundry adapter not removed' }
     $fixture="$scratch/dotnet reader"
     [IO.File]::WriteAllText("$fixture/Reader.csproj",'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><Choose><When Condition="true"><PropertyGroup><LangVersion>9.0</LangVersion></PropertyGroup></When></Choose></Project>')
     Check 1 'not eligible' @('add','chat','--integrate','--project',$fixture,'--plan')

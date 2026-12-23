@@ -1,5 +1,7 @@
 # Foundry Local starter
 
+**Want a fuller app?** `./lait new summarize` creates one with summaries, chat, document answers, and size and license checks before a download. This sample is the shortest version to read.
+
 Summarize a text file with a language model running on your PC. A small .NET console app to copy and change, using the [Foundry Local C# SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) 2.5.0.
 
 You need Windows x64, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 270 MB of packages. No model is included.
@@ -73,10 +75,14 @@ $app = Get-ChildItem bin -Recurse -Filter Starter.exe | Select-Object -First 1
 
 The script flags summaries that miss an expected word or contain a forbidden one. **It cannot tell whether a summary is right**, so read the report. On 22 December 2026:
 
-| Model | Passed the text checks | Fully right when read |
-|---|---|---|
-| `qwen3.5-2b-text-generic-cpu:1` | 17 of 20 | 16 of 20 |
-| `qwen2.5-0.5b-instruct-generic-cpu:4` | 11 of 20 | 6 of 20 |
+| Model | Passed the text checks | Fully right when read | Typical time per note | Peak memory |
+|---|---|---|---|---|
+| `qwen3.5-2b-text-generic-cpu:1` | 17 of 20 | 16 of 20 | 13 s | 2,468 MB |
+| `qwen2.5-0.5b-instruct-generic-cpu:4` | 11 of 20 | 6 of 20 | 6 s | 1,414 MB |
+
+Time includes starting the app and loading the model. Both were measured on 23 December 2026, when the text check scores were the same.
+
+To use your own notes, pass `-Notes` with a folder of `.txt` files. With an app from `./lait new summarize`, `./lait evaluate summarize` does the same.
 
 An AI assistant wrote the notes and read the summaries; nobody checked its reading independently. The notes are short, and the 2B model often stayed close to the original wording, so expect worse on long text. Its mistakes were:
 

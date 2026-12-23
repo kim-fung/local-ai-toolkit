@@ -15,9 +15,11 @@ if (args is ["completion", "powershell"])
     return 0;
 }
 
-// Only trust the checkout containing cli/bin/<configuration>/net11.0, never the caller's cwd.
+// Only trust the checkout containing cli/bin/<configuration>/net11.0 or the files packed
+// beside an installed .NET tool, never the caller's cwd.
 var cli = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Parent;
-var script = cli?.Name == "cli" && cli.Parent is not null ? Path.Combine(cli.Parent.FullName, "lait.ps1") : null;
+var script = cli?.Name == "cli" && cli.Parent is not null ? Path.Combine(cli.Parent.FullName, "lait.ps1")
+    : Path.Combine(AppContext.BaseDirectory, "toolkit", "lait.ps1");
 if (!File.Exists(script))
 {
     Console.Error.WriteLine("lait: expected lait.ps1 in the checkout above cli/bin/<configuration>/net11.0.");

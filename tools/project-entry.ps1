@@ -2,7 +2,7 @@
 # Standalone entry copied into each generated project. No checkout dependency.
 $ErrorActionPreference='Stop'
 if (!$args.Count -or ($args.Count -eq 1 -and $args[0] -in 'help','--help')) {
-    './lait build [--feed PATH] --apply    Build the local starter (feed required for WinUI)'
+    './lait build [--feed PATH] --apply    Build the local starter (feed required for WinUI, optional for Foundry)'
     './lait test --apply                   Run the starter test script'
     './lait run --run-local [--smoke]      Run this trusted project'
     'To edit or enable optional models, read README.md. Review scripts before granting execution.'
@@ -27,9 +27,9 @@ $marker=Get-Item -Force -LiteralPath "$PSScriptRoot/lait-project.json" -ErrorAct
 if (!$marker -or $marker.PSIsContainer -or $marker.LinkType -or $marker.Length -gt 2048 -or ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint)) { 'Missing or invalid lait-project.json.'; exit 1 }
 $meta=Get-Content -Raw -LiteralPath $marker.FullName | ConvertFrom-Json
 $framework=$meta.framework
-if ($meta.format -isnot [string] -or $meta.format -cne 'lait-1' -or $framework -isnot [string] -or $framework -cnotin 'winui','dotnet','electron') { 'Unknown starter type.'; exit 1 }
+if ($meta.format -isnot [string] -or $meta.format -cne 'lait-1' -or $framework -isnot [string] -or $framework -cnotin 'winui','dotnet','electron','foundry') { 'Unknown starter type.'; exit 1 }
 if ($command -eq 'build') {
-    if ($feed -and $framework -ne 'winui') { 'Only WinUI takes --feed.'; exit 2 }
+    if ($feed -and $framework -cnotin 'winui','foundry') { 'Only WinUI and Foundry take --feed.'; exit 2 }
     if ($approved -and !$feed -and $framework -eq 'winui') { 'WinUI build requires --feed PATH.'; exit 2 }
 }
 if (!$approved) { "Dry run: review $command.ps1 first. Pass $grant to proceed."; exit 0 }

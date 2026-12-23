@@ -1,0 +1,229 @@
+/*
+MIT License
+
+Copyright (c) 2026 Local AI Toolkit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AI.Foundry.Local;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Lait.Integration;
+
+/// <summary>Facts to show before a download. Size and license are null when the catalog does not give them.</summary>
+public sealed record LocalModel(string Id, string? License, string? LicenseDetails, double? SizeMb, bool Downloaded, string? Folder);
+
+/// <summary>An answer and the passage it cites.</summary>
+public sealed record LocalAnswer(string Text, int Index, string Passage);
+
+/// <summary>Summaries, chat and document answers from a Foundry Local model. Needs Microsoft.AI.Foundry.Local 2.5.0. One instance per process and one request at a time.</summary>
+public sealed class LocalFoundry : IAsyncDisposable
+{
+    public const int PartCharacters = 600;
+    const int MaxTokens = 512, MaxTurns = 8;
+    static readonly Regex Risky = new(@"\b(if|unless|until|except|provided|depends?|depending|only|as long as|not|no|nobody|none|never|neither|nor|without|cannot|\w+n['\u2019]t)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly HashSet<string> Common = new(("a an and any are as at be been by can could did do does for from had has have how i in is it its " +
+        "me my of on or our should so that the their there they this to was we were what when where which who whose why will with would you your").Split(' '));
+
+    readonly FoundryLocalManager manager;
+    readonly ICatalog catalog;
+    readonly List<(string User, string Reply)> turns = new();
+    IModel? model;
+
+    LocalFoundry(FoundryLocalManager manager, ICatalog catalog) => (this.manager, this.catalog) = (manager, catalog);
+
+    /// <summary>Start the SDK. It tries to reach the model catalog and continues without it. No model is downloaded.</summary>
+    public static async Task<LocalFoundry> StartAsync(string appName, string? cache = null, CancellationToken cancellation = default)
+    {
+        var settings = new Configuration { AppName = appName, DisableNonessentialTelemetry = true, ModelCacheDir = cache };
+        await FoundryLocalManager.CreateAsync(settings, NullLogger.Instance, cancellation).ConfigureAwait(false);
+        var manager = FoundryLocalManager.Instance;
+        try { return new LocalFoundry(manager, await manager.GetCatalogAsync(cancellation).ConfigureAwait(false)); }
+        catch { manager.Dispose(); throw; }
+    }
+
+    /// <summary>Models already on this PC.</summary>
+    public async Task<IReadOnlyList<LocalModel>> ListAsync(CancellationToken cancellation = default)
+    {
+        var found = new List<LocalModel>();
+        foreach (var item in await catalog.GetCachedModelsAsync(cancellation).ConfigureAwait(false))
+            found.Add(await Describe(item, cancellation).ConfigureAwait(false));
+        return found;
+    }
+
+    /// <summary>Size, license and location of an exact model ID, or null if it is unknown.</summary>
+    public async Task<LocalModel?> FindAsync(string id, CancellationToken cancellation = default) =>
+        await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false) is { } item
+            ? await Describe(item, cancellation).ConfigureAwait(false) : null;
+
+    /// <summary>Download a model. Call only after showing its size and license and getting a clear yes.</summary>
+    public async Task DownloadAsync(string id, Action<float>? progress = null, CancellationToken cancellation = default)
+    {
+        var item = await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Model ID not found.");
+        await item.DownloadAsync(progress, cancellation).ConfigureAwait(false);
+    }
+
+    /// <summary>Load a downloaded model. Never downloads one.</summary>
+    public async Task LoadAsync(string id, CancellationToken cancellation = default)
+    {
+        var next = await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false);
+        if (next is null || !await next.IsCachedAsync(cancellation).ConfigureAwait(false))
+            throw new InvalidOperationException("Model not downloaded.");
+        await UnloadAsync().ConfigureAwait(false);
+        await next.LoadAsync(cancellation).ConfigureAwait(false);
+        model = next;
+    }
+
+    /// <summary>One summary per part, in order. Null if any part has no complete summary, so a gap is never hidden.</summary>
+    public async Task<IReadOnlyList<string>?> SummarizeAsync(string text, CancellationToken cancellation = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        var summaries = new List<string>();
+        foreach (var part in Split(text))
+        {
+            var summary = await Generate(new[] { MessageItem.User(
+                "Summarize decisions and open questions in one or two sentences. Preserve names, dates and negations. " +
+                "Do not add reasons the text does not give.\nText: " + part) }, cancellation).ConfigureAwait(false);
+            if (summary is null) return null;
+            summaries.Add(summary);
+        }
+        return summaries;
+    }
+
+    /// <summary>Reply using earlier finished turns. A cancelled or cut-off reply returns no text and leaves no history.</summary>
+    public async Task<string?> ReplyAsync(string message, CancellationToken cancellation = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        var items = new List<MessageItem> { MessageItem.System("Answer briefly. Say so when you do not know.") };
+        foreach (var turn in turns) { items.Add(MessageItem.User(turn.User)); items.Add(MessageItem.Assistant(turn.Reply)); }
+        items.Add(MessageItem.User(message));
+        var reply = await Generate(items, cancellation).ConfigureAwait(false);
+        if (reply is null) return null;
+        turns.Add((message, reply));
+        if (turns.Count > MaxTurns) turns.RemoveAt(0);
+        return reply;
+    }
+
+    /// <summary>Forget the conversation.</summary>
+    public void ClearChat() => turns.Clear();
+
+    /// <summary>Answer from passages the reader may see. Null when nothing matches, or the reply cites no passage it was given.</summary>
+    public async Task<LocalAnswer?> AskAsync(string question, IReadOnlyList<string> passages, CancellationToken cancellation = default)
+    {
+        var picked = Rank(question, passages);
+        if (picked.Count == 0) return null;
+        var prompt = new StringBuilder("Answer the question using only these passages. Keep every condition and negation. " +
+            "End with the number of the passage you used, like [1]. If they do not answer it, reply only NOT FOUND.\n");
+        for (int i = 0; i < picked.Count; i++) prompt.Append($"[{i + 1}] {passages[picked[i]]}\n");
+        prompt.Append("Question: ").Append(question);
+        var reply = await Generate(new[] { MessageItem.User(prompt.ToString()) }, cancellation).ConfigureAwait(false);
+        if (reply is null || reply.Contains("NOT FOUND", StringComparison.OrdinalIgnoreCase)) return null;
+        var cited = Regex.Matches(reply, @"\[(\d{1,2})\]").Select(m => int.Parse(m.Groups[1].Value)).Distinct().ToArray();
+        if (cited.Length != 1 || cited[0] < 1 || cited[0] > picked.Count) return null;
+        var index = picked[cited[0] - 1];
+        return new LocalAnswer(Regex.Replace(reply, @"\s*\[\d{1,2}\]", "").Trim(), index, passages[index]);
+    }
+
+    /// <summary>Up to four passages sharing the most question words, best first.</summary>
+    public static IReadOnlyList<int> Rank(string question, IReadOnlyList<string> passages)
+    {
+        var terms = Words(question).Where(w => !Common.Contains(w)).ToHashSet();
+        return passages.Select((text, index) => (index, score: Words(text).ToHashSet().Count(terms.Contains)))
+            .Where(p => p.score > 0).OrderByDescending(p => p.score).ThenBy(p => p.index).Take(4).Select(p => p.index).ToArray();
+    }
+
+    /// <summary>Sentences with a condition or a negative, such as "unless" or "not". Small models sometimes reverse these, so show them for checking.</summary>
+    public static IReadOnlyList<string> FindSentencesToCheck(string text) =>
+        Regex.Split(text, @"(?<=[.!?])\s+|\r?\n").Select(s => s.Trim()).Where(s => Risky.IsMatch(s)).ToArray();
+
+    /// <summary>Split at paragraphs, then sentences, then characters. No text is dropped.</summary>
+    public static IReadOnlyList<string> Split(string text, int limit = PartCharacters)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 2);
+        var parts = new List<string>();
+        var rest = text.Trim();
+        while (rest.Length > limit)
+        {
+            var window = rest[..limit];
+            int cut = window.LastIndexOf("\n\n", StringComparison.Ordinal);
+            if (cut < limit / 2) cut = Regex.Matches(window, @"[.!?](?=\s)").LastOrDefault()?.Index + 1 ?? 0;
+            if (cut < limit / 2) cut = window.LastIndexOfAny(new[] { ' ', '\n', '\t' });
+            if (cut < limit / 2) cut = char.IsHighSurrogate(window[^1]) ? limit - 1 : limit;
+            parts.Add(rest[..cut].Trim());
+            rest = rest[cut..].Trim();
+        }
+        if (rest.Length > 0) parts.Add(rest);
+        return parts;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await UnloadAsync().ConfigureAwait(false); }
+        finally { manager.Dispose(); }
+    }
+
+    async Task UnloadAsync()
+    {
+        if (model is not { } old) return;
+        model = null;
+        await old.UnloadAsync(CancellationToken.None).ConfigureAwait(false);
+    }
+
+    async Task<string?> Generate(IEnumerable<MessageItem> messages, CancellationToken cancellation)
+    {
+        using var session = new ChatSession(model ?? throw new InvalidOperationException("Load a model first."));
+        session.SetStreaming(true);
+        using var request = new Request();
+        foreach (var message in messages) request.AddItem(message);
+        request.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = MaxTokens, Temperature = 0f } });
+        if (!(await session.PreflightRequestAsync(request, cancellation).ConfigureAwait(false)).Fits) return null;
+        var draft = new StringBuilder();
+        await using var stream = session.ProcessStreamingRequestAsync(request, cancellation);
+        await foreach (var item in stream.ConfigureAwait(false))
+            using (item)
+                if (item is TextItem { Type: TextItemType.Default } part) draft.Append(part.Text);
+        using var final = await stream.FinalResponse.ConfigureAwait(false);
+        // A reply cut off at the token limit can drop a negation, so treat it as no reply.
+        return final.FinishReason == FinishReason.Stop && draft.ToString().Trim() is { Length: > 0 } done ? done : null;
+    }
+
+    static IEnumerable<string> Words(string text) =>
+        Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\p{N}]+").Select(m => m.Value.Length > 3 && m.Value.EndsWith('s') ? m.Value[..^1] : m.Value);
+
+    static async Task<LocalModel> Describe(IModel item, CancellationToken cancellation)
+    {
+        var downloaded = await item.IsCachedAsync(cancellation).ConfigureAwait(false);
+        var info = item.Info;
+        return new LocalModel(item.Id, Text(info.License), Text(info.LicenseDescription), info.FileSizeMb, downloaded,
+            downloaded ? await item.GetPathAsync(cancellation).ConfigureAwait(false) : null);
+    }
+
+    static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}
