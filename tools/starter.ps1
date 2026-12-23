@@ -14,7 +14,7 @@ function Get-StarterPath([string]$Path, [switch]$AllowMissing) {
     }
     $at=$root
     foreach ($part in $path.Substring($root.Length).Split([IO.Path]::DirectorySeparatorChar)) {
-        if ($part -match '[. ]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)|^\.(git|config|agents|opencode|claude|github|codex|local-ai-toolkit)$') { throw 'Protected or ambiguous path.' }
+        if ($part -match '[. ]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)|^\.(git|config|agents|opencode|claude|github|codex|local-ai-toolkit|.+-local-ai)$') { throw 'Protected or ambiguous path.' }
         $at=[IO.Path]::Combine($at,$part)
         $dir=[IO.DirectoryInfo]::new($at)
         if ($dir.LinkTarget -or ($dir.Exists -and ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint))) { throw 'Linked project path.' }

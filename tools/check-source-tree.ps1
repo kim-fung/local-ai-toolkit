@@ -37,7 +37,7 @@ foreach ($dir in @('') + @($folders)) {
 $ignored=@(Read-Git ls-files --cached --ignored --exclude-per-directory=.gitignore)
 if ($ignored.Count) { throw "Tracked ignored files: $($ignored.Count). Review git ls-files -ci --exclude-per-directory=.gitignore and unstage unintended files." }
 # Also cover newly added directories and files even if an ignore rule is missing.
-$local='(^|/)(bin|obj|node_modules|__pycache__|\.local|\.local-deps|\.assets|\.local-ai-toolkit)/|^dist/'
+$local='(^|/)(bin|obj|node_modules|__pycache__|\.local|\.local-deps|\.assets|\.local-ai-toolkit|\.[^/]+-local-ai)/|^dist/'
 $files='\.(onnx(\.data)?|gguf|safetensors|nupkg|whl|dll|exe|bin|pfx|pem|key|log|zip|partial)$|(^|/)\.partial-|(^|/)\.env(?!\.example$)(\.|$)'
 $rejected=@($paths | Where-Object { $_ -match $local -or $_ -match $files })
 if ($rejected.Count) { throw "Generated or local-only files: $($rejected.Count). Review the index and keep these files outside source control." }

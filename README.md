@@ -13,7 +13,7 @@ This is an independent project. It is not affiliated with or endorsed by Microso
 
 Run a search on your PC, inspect the matching notice and try a query with no answer. Then add search to an existing app or compare keyword matches with a local model. You choose when to read project files, apply changes or run inference.
 
-**Source-only beta candidate · unreleased.** The first workflow covers Windows x64, PowerShell, a .NET search starter and reviewed search integration. The [support matrix](docs/compatibility.md) distinguishes local tests from experimental integrations. No installer, hosted service or model is included. [Upgrading from a preview?](docs/upgrade.md)
+**Source-only beta.** The first workflow covers Windows x64, PowerShell, a .NET search starter and reviewed search integration. The [support matrix](docs/compatibility.md) distinguishes local tests from experimental integrations. No installer, hosted service or model is included. [Upgrading from a preview?](docs/upgrade.md)
 
 ## Try offline search without a model
 
@@ -29,7 +29,7 @@ cd local-ai-toolkit
 git rev-parse HEAD
 ```
 
-`git rev-parse HEAD` prints the revision to include in feedback. To reproduce the [first public snapshot](https://github.com/kim-fung/local-ai-toolkit/commit/082f1eebbe7af60d26879bc9cc4bd8ad643a0257) in a fresh clone, run `git switch --detach 082f1eebbe7af60d26879bc9cc4bd8ad643a0257`. Otherwise stay on `main`. Review [the launcher](lait.ps1) before running it. For a downloaded archive, compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with an independently trusted digest before extraction.
+`git rev-parse HEAD` prints the revision to include in feedback. Stay on `main` for the latest source, or use the exact commit from the [release notes](https://github.com/kim-fung/local-ai-toolkit/releases) when reproducing a tagged build. Review [the launcher](lait.ps1) before running it. For a downloaded archive, compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\source.zip` with an independently trusted digest before extraction.
 
 From the repository root, preview the demo:
 

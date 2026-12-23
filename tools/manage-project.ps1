@@ -77,7 +77,7 @@ if ($base -notmatch '^[a-z]:\\.+' -or [IO.DriveInfo]::new($base.Substring(0,3)).
 foreach ($path in $HOME,$env:USERPROFILE,$env:APPDATA,$env:LOCALAPPDATA,$env:ProgramData,$env:SystemRoot,$env:ProgramFiles) {
     if ($path -and $base -eq (Get-NormalPath $path)) { throw "Protected global root: $base" }
 }
-if ($base -match '\\(\.opencode|\.agents|\.claude|\.github|\.copilot|\.codex|\.local-ai-toolkit)(\\|$)') {
+if ($base -match '\\(\.opencode|\.agents|\.claude|\.github|\.copilot|\.codex|\.local-ai-toolkit|\.[^\\]+-local-ai)(\\|$)') {
     throw "Protected host or manager directory: $base"
 }
 $scope=$roots[$HostName]

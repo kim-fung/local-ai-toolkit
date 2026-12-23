@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-beta.1 — unreleased
+## 1.0.0-beta.1 — source beta
 
 - **Breaking:** use `./lait` or `./local-ai-toolkit`. Older launchers are retired. Skill IDs, history paths, environment variables, JSON schemas, namespaces and project markers changed. [Migrate manually](docs/upgrade.md#existing-checkouts-and-skills) with a separate checkout.
 

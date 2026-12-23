@@ -5,6 +5,8 @@ obj/
 .local-deps/
 .assets/
 .local-ai-toolkit/
+# Keep earlier project-local management folders private after upgrading.
+.*-local-ai/
 node_modules/
 __pycache__/
 *.onnx

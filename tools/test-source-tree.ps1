@@ -60,9 +60,10 @@ try {
     Expect-Rejection 'examples/demo/temporary/hidden-sample.txt' 'Tracked ignored files'
     foreach ($path in 'hidden-sample.ONNX','models/hidden-sample.onnx.data','hidden-sample.gguf','nested/.env.local',
         'examples/demo/.local/hidden-sample.txt','obj/hidden-sample.cs','hidden-sample.nupkg','hidden-sample.safetensors',
+        'nested/.previous-local-ai/hidden-sample.txt','.local-ai-toolkit/hidden-sample.txt',
         'hidden-sample.PARTIAL','models/.Partial-hidden-sample') {
         Expect-Rejection $path 'Generated or local-only files'
     }
     & $check | Out-Null
-    'PASS: catalogs and guides allowed; 12 staged artifacts, two ignore-rule mismatches and unreadable index rejected.'
+    'PASS: catalogs and guides allowed; 14 staged artifacts, two ignore-rule mismatches and unreadable index rejected.'
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }
