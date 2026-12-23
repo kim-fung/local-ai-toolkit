@@ -20,9 +20,10 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/kim-fung/local-ai-toolkit</PackageProjectUrl>
     <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5110;NU5111</NoWarn>
   </PropertyGroup>
   <ItemGroup Condition="'$(ToolkitFiles)' != ''">
-    <None Include="$(ToolkitFiles)/**/*" Pack="true" PackagePath="tools/$(TargetFramework)/any/toolkit/%(RecursiveDir)" />
+    <None Include="$(ToolkitFiles)/**/*" Pack="true" PackagePath="tools/$(TargetFramework)/any/toolkit/" />
     <None Include="package.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 </Project>
