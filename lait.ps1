@@ -355,7 +355,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'lait 1.0.0-beta.1'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'lait 1.0.0-beta.2'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0

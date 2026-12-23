@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta.2 - source beta
+
+- Rewrite the [README](README.md) around developer tasks, list every product and skill, and cover Windows ML, Foundry Local and Windows AI APIs.
+- Adopt a new project mark and social preview.
+- Add `examples/winui-local-ai/get-feed.ps1`, an opt-in download of the pinned Explorer packages that checks size and SHA-256.
+- Record a real Foundry Local CPU run. Its [fact checks failed](examples/foundry-local-notes/README.md#observed-run-22-december-2026) with the small test model.
+- Show a real Explorer search result in the README and offline guide.
+
 ## 1.0.0-beta.1 — source beta
 
 - **Breaking:** use `./lait` or `./local-ai-toolkit`. Older launchers are retired. Skill IDs, history paths, environment variables, JSON schemas, namespaces and project markers changed. [Migrate manually](docs/upgrade.md#existing-checkouts-and-skills) with a separate checkout.

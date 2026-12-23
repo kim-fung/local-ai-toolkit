@@ -19,7 +19,7 @@
   <a href="docs/product-map.md">Docs</a>
 </p>
 
-<p align="center"><code>1.0.0-beta.1</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
+<p align="center"><code>1.0.0-beta.2</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
 ![Local AI Explorer finding the ferry departure time on line 2 of a sample field log](site/explorer.png)
 
