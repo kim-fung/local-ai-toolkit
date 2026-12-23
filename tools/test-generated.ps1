@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Independent process and external working directory per starter. No user input or live endpoint.
-param([switch]$WinUI)
+param([switch]$WinUI, [string]$FoundryFeed)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
 $cli=Join-Path $repo 'lait.ps1'
@@ -15,6 +15,7 @@ try {
     $env:LAIT_MODEL=$env:LAIT_ELECTRON=''
     $cases=@('dotnet search','dotnet vision','electron search')
     if ($WinUI) { $cases+=@('winui knowledge','winui search') }
+    if ($FoundryFeed) { $FoundryFeed=(Resolve-Path -LiteralPath $FoundryFeed).Path; $cases+='foundry summarize' }
     foreach ($case in $cases) {
         $framework,$goal=$case.Split(' ')
         $dir=(New-Item -ItemType Directory -Path "$root/$case app").FullName
@@ -22,6 +23,7 @@ try {
         Invoke-Checked $cli @('validate','--project',$dir)
         $build=@('build','--apply')
         if ($framework -eq 'winui') { $build+=@('--feed',"$repo/examples/winui-local-ai/.local/feed") }
+        if ($framework -eq 'foundry') { $build+=@('--feed',$FoundryFeed) }
         Push-Location -LiteralPath $dir
         try {
             Invoke-Checked './lait.ps1' $build

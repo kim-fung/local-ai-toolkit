@@ -77,6 +77,7 @@ try {
         if ($IsWindows) {
             Run-Check 'Build local CLI for parity tests' 'dotnet' @('build','cli/lait.csproj','-c','Release','--disable-build-servers')
             Run-Script 'cli/test.ps1'
+            Run-Script 'cli/test-package.ps1'
             Run-Check 'Build MCP server' 'dotnet' @('build','mcp/lait-mcp.csproj','-c','Release','--disable-build-servers')
             Run-Script 'mcp/test.ps1'
         }
