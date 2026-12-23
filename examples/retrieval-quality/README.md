@@ -1,5 +1,7 @@
 # Offline retrieval quality
 
+**Experiment.** See [all examples](../README.md).
+
 **Neither export qualified.** Both hybrids ranked 57 of 64 answerable questions first. They also returned a notice for 14 (FP32) and 13 (Compact) of 16 unsupported details. The calibrated margin removed the last missing-center false accept on each export, while leaving every threshold-only hybrid error on unsupported details intact.
 
 From the checkout root in Windows x64 PowerShell 7:

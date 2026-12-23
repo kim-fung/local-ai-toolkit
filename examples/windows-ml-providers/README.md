@@ -1,5 +1,7 @@
 # Choose hardware with Windows ML
 
+**Featured example.** See [all examples](../README.md).
+
 A small .NET console app that asks Windows ML which hardware it can use, tries an NPU or GPU safely, and falls back to the CPU. It runs a tiny built-in model that adds numbers, so there is nothing else to download.
 
 You need Windows x64, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 52 MB for Windows ML, plus the Windows SDK reference package if you do not have it.

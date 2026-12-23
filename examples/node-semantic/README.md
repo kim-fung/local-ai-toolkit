@@ -1,5 +1,7 @@
 # Offline semantic search from CommonJS
 
+**Featured example.** See [all examples](../README.md).
+
 From the checkout root, use PowerShell 7 and Node on PATH (tested with Node 26).
 Start in a **Node host**, not an Electron renderer. Run the guards and lexical
 searches on synthetic data first. This needs no model, SDK, restore or network:

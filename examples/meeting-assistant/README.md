@@ -1,5 +1,7 @@
 # Meeting notes · native WinUI 3
 
+**Featured example.** See [all examples](../README.md).
+
 Try a synthetic meeting without recording anyone. The editor needs no model. Only the separate, explicitly requested transcription step uses AI. No downloads, service, cloud fallback, deployment or telemetry code in the example.
 
 ## Run from this directory

@@ -1,5 +1,7 @@
 # Runtime lab: reuse or reload?
 
+**Experiment.** See [all examples](../README.md).
+
 From the repository root, PowerShell 7.4+:
 
 ```powershell

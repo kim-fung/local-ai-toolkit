@@ -1,5 +1,7 @@
 # Offline MiniLM performance lab
 
+**Experiment.** See [all examples](../README.md).
+
 Open `index.html` directly in a modern browser with JavaScript enabled. Keep this folder together. No install, server, model access or device inspection. The initial view uses a validated copy of [the recorded worker rows](../inference-bench/workers.txt), not the streaming lab's synthetic fixture.
 
 1. Choose a warm input length and concurrency limit. Compare the two exports on the same row. Each line runs from zero to the larger maximum for that metric. End marks span the four worker values; a single mark represents a single value.

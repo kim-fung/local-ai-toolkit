@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add a working [Foundry Local app](docs/starters.md#generate-a-foundry-local-app): `./lait new summarize` creates one with summaries, chat and answers from your documents. It shows a model's size and license before a download, splits longer text, and lists sentences to check for mistakes.
+- Add `--provider foundry` to put the same code in an existing .NET app, with a preview and undo.
+- Add `./lait evaluate summarize` to compare one or two models on 20 tricky notes or your own.
+- Add a read-only [MCP server](mcp/README.md) so coding agents can look up models and preview changes.
+- Add scripts that [pack `lait` as a .NET tool](docs/compiled-cli.md#install-as-a-net-tool). It is not on NuGet.org.
+- [Feature eight examples](examples/README.md) and group the rest as experiments. Every example now says how far it was tested.
+- Draft [GitHub tests](docs/maintainers/github-tests.md). They are not turned on.
 - Record the Foundry Local starter summarizing with its internet access blocked, using a model already downloaded. The SDK still tries to connect.
 
 ## 1.0.0-beta.3 - source beta

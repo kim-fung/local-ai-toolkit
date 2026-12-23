@@ -46,6 +46,14 @@ foreach ($case in $cases.Keys) {
     }
     throw "Missed broken link: $case"
 }
+$index = @{ 'examples/README.md'='[one](one/README.md)'; 'examples/one/README.md'='# One'; 'examples/shared.ps1'='' }
+$null = & $check -Snapshot $index
+foreach ($text in '# None', "[one](one/README.md)`n[again](one/README.md)") {
+    $index['examples/README.md'] = $text
+    try { $null = & $check -Snapshot $index; $missed = $true }
+    catch { $missed = $false; if (!$_.Exception.Message.Contains('link one/README.md exactly once')) { throw } }
+    if ($missed) { throw "Missed example index problem: $text" }
+}
 $signals = @{
     'old.md' = 'Checked 2000-01-01. Windows App SDK 1.0.0 stable.'
     'other.md' = 'Documentation snapshot: 2000-01-02. Windows App SDK 2.0.0 stable.'

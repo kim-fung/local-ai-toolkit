@@ -1,95 +1,130 @@
 # Choose a local AI example
 
-Run commands from the repository root in a trusted checkout. Each example states its own prerequisites. Nothing in the skill ZIPs runs these tests. Use the supplied synthetic inputs, never customer data. See [compatibility](../docs/compatibility.md) for the scope of the evidence.
+New here? Pick one [featured example](#featured-examples). Everything else is an [experiment](#experiments): a small test of one idea, kept so you can check or copy it.
 
-## Start with an application
+Use a checkout you trust and the made-up sample data, never customer data. Each example lists its own requirements.
 
-| App | First exercise | Boundary |
-|---|---|---|
-| [Knowledge Assistant](knowledge-assistant/README.md) | Create a library, retrieve a notice and inspect a quoted answer. | Explicit persistent libraries; text and Markdown, narrow answer templates. |
-| [Local AI Image Studio](image-studio/README.md) | Compare provisional captions and reviewed alt text before export. | Batch files, exact duplicates and manual OCR; review before publishing. |
-| [Meeting notes](meeting-assistant/README.md) | Turn a timestamped sample into editable decisions, actions and unresolved questions. | The separate Whisper check uses locally synthesized English speech. No microphone. |
-| [Local AI Explorer](local-ai-explorer/README.md) | Search a field log, compare a label and caption, then inspect session timings. | Native WinUI 3; models run on demand. |
-| [Office guide · WinUI 3](winui-local-ai/README.md) | Start here for new Windows examples. Compare a keyword lookup and local MiniLM on the same sample questions. | Unpackaged Windows x64, app-local Windows App SDK, .NET 11 required. |
-| [Knowledge Explorer](knowledge-explorer/README.md) | Search synthetic Markdown, ask a supported question and verify the cited span. Remove the source. | Existing WPF app; collections last one session. MiniLM and Qwen are optional. |
-| [Private notes](private-notes/README.md) | Compare decisions across two sets of notes and fix a label. | Terminal; manual mode or a pinned local Qwen model. |
-| [Receipt review](receipt-review/README.md) | Correct a decimal, reconcile the total and export a reviewed draft. | WPF; controlled receipt. Classic OCR requires package identity. |
-| [Image organizer](image-organizer/README.md) | Import a batch, find exact duplicates and edit tags. | Local index; removing a record leaves originals intact. |
-| [Streaming chat](chat-console/README.md) | Test cancellation, then select an approved local endpoint and model. | Terminal; launch and manage the provider separately. |
-| [Performance dashboard](performance-dashboard/index.html) | Compare cold startup, latency and memory on the same workload. | Offline browser; [recorded results and import format](performance-dashboard/README.md). |
+Looking for the AI features built into Windows on Copilot+ PCs? See [Windows AI APIs](#windows-ai-apis-simulated). That example is **simulated**: it has not produced real AI output.
 
-### Smaller experiments
+## How far each one was tested
 
-- [Choose hardware with Windows ML](windows-ml-providers/README.md): try an NPU or GPU safely and fall back to the CPU.
-- [Foundry Local starter](foundry-local-starter/README.md): summarize a text file with a model on your PC. Copy it to start your own app.
-- [Node semantic search](node-semantic/README.md): use the ESM adapter from CommonJS and keep inference off the renderer.
-- [Platform qualification](../docs/platform-32.md): separate observed machine prerequisites from eligibility and installed-device evidence.
+| Word | Meaning |
+|---|---|
+| **Observed** | The real app or model ran on at least one Windows x64 PC. |
+| **Compiled** | The code built. It was not run for real. |
+| **Simulated** | Tests used stand-in replies or made-up data instead of a real model or service. |
+| **Not recorded** | Tests are included, but the compatibility page has no result for it. |
 
-- [Existing app integration](../docs/integration.md): rehearse a reviewed source addition and two recovery cycles with a disposable C# or Node consumer.
-- [Runtime lab](runtime-lab/README.md): measure cold load, session reuse, concurrency and cancellation.
-- [Windows CPU comparison](../docs/windows-runtime-compare.md): compare two pinned ORT distributions on the same three images.
+None of these means the answers are right, or that your PC will behave the same. See [compatibility](../docs/compatibility.md) for the details and limits.
 
+## Featured examples
 
-- [Qwen3-4B note evaluation](larger-model/README.md): six of eight frozen questions passed; an unsupported question still received a forbidden answer.
+| Example | What it does | What you need | Tested |
+|---|---|---|---|
+| [Foundry Local starter](foundry-local-starter/README.md) | Summarizes a text file with a model on your PC. Copy it to start your own app. | .NET 11 SDK, NuGet access (about 270 MB) and a model | **Observed** on CPU. Small models got facts wrong. No GPU or NPU test. |
+| [Windows ML hardware choice](windows-ml-providers/README.md) | Tries an NPU or GPU safely, then falls back to the CPU. | .NET 11 SDK and NuGet access (about 52 MB). The model is built in. | **Observed** on CPU, including the fallback. No real GPU or NPU test. |
+| [Office guide in WinUI 3](winui-local-ai/README.md) | Compares keyword search with a small search model in a Windows app. Start here for a new Windows app. | .NET SDK 11.0.101 and eight packages. The model is optional. | **Observed** with keywords and with the model. |
+| [Local AI Explorer](local-ai-explorer/README.md) | Searches a log, labels and describes pictures, and runs short prompts in one Windows app. | .NET SDK 11.0.101 and the same eight packages. Models are optional. | **Observed** with four models. |
+| [Node semantic search](node-semantic/README.md) | Searches by meaning from a Node app, with the model in a separate process. | PowerShell 7 and Node. Real search also needs .NET SDK 11.0.101, cached files and a model. | **Observed** on CPU. The model alone matched 5 of 10 sample questions; adding exact ID checks matched 9. |
+| [Knowledge Assistant](knowledge-assistant/README.md) | Saves your text files in a library and answers simple questions with a quote. | .NET SDK 11.0.101 and the same eight packages. Models are optional. | **Observed** with keywords and with two models, on made-up files. |
+| [Document search](document-search/README.md) | Keeps a search index up to date as documents and access change. | .NET SDK 11.0.101 and cached files. The model is optional. | **Observed** with two versions of one model. Meaning-based search returned a match for over half the questions with no answer. |
+| [Meeting notes](meeting-assistant/README.md) | Turns a transcript into decisions, actions and open questions you can edit. | .NET SDK 11.0.101 and the same eight packages. Speech to text is optional. | **Observed** for speech to text: 5 word errors in 63 words from one computer voice. |
 
-- [Generate captions](local-caption/README.md) from two synthetic pictures. Check for unsupported details even when the object is correct.
-- [Bound startup and disposal](worker-lifecycle/README.md) when a superseded request keeps a native worker busy.
+The four Windows apps in this table share [eight packages](winui-local-ai/feed.csv). The Office guide explains how to get them.
 
-- [Knowledge assistant](knowledge/README.md): retrieve an authorized passage, check the answer and citation, then revoke access. Compare with [held-out retrieval results](retrieval-quality/README.md) before generalizing.
-- [Local chat adapters](local-chat/README.md): test an existing Ollama, llama.cpp or LM Studio integration against simulated responses, including cancellation and missing models.
-- [Foundry Local notes](foundry-local-notes/README.md): exercise a synthetic workflow and separately check managed compilation and native library loading.
-- [Direct GenAI](genai-direct/README.md): run one fixed Qwen3 copy task with the native GenAI libraries, without initializing a Foundry manager.
+**Nothing to install?** With PowerShell 7.4 or later, try the [offline search demo](../README.md#try-offline-search-without-a-model).
 
-## Want to run pretrained inference?
+## Experiments
 
-The [CLI guide](../docs/cli.md) prints a suggested starting point without running a workload. Choose an example based on what you need to prove:
+These answer narrow questions. Some record a failed result on purpose. Read the example before you copy its code.
 
-| Developer question | Workflow | Evidence to inspect |
-|---|---|---|
-| Can we generate directly from an existing cache? | [Cached Qwen](cached-qwen/README.md) | Exact-copy failure versus factual and format checks. No Foundry service or SDK activation. |
-| Are my pinned files compatible? | [Artifact doctor](artifact-doctor/README.md) | Ports, declared preprocessing, tokenizer or labels, and digests before session creation. |
-| Does ranking improve? | [Persistent search](document-search/README.md) | 120 documents, 60 answerable questions, 12 negatives, incremental invalidation and false accepts. |
-| Can we change the export safely? | [Model lifecycle](model-lifecycle/README.md) | Reproducible active model/index pair, current permissions, interrupted switches and rollback. |
-| Does quantization help my workload? | [Local inference benchmark](inference-bench/README.md) | Alternating process order, latency samples, throughput, concurrency and memory boundaries. |
-| What changes a prediction? | [Vision robustness](vision-robustness/README.md) | Channel swaps, shifts, occlusion and unfamiliar inputs. Classification supplies no caption. |
+### Windows AI APIs (simulated)
 
-Start with the [Windows ML pretrained walkthrough](pretrained/README.md). The smallest pack contains a 13,964,571-byte MobileNetV2 model and 31,675-byte label index. With approval and the required runtime already present, classify generated pictures. For text, compare FP32 and quantized MiniLM on the same five queries. Both use public pretrained weights and synthetic inputs. The [acquisition command](pretrained/acquisition.md) previews by default; execution is a separate opt-in.
+- [Windows AI operations](windows-ai-operations/README.md): read text, describe a photo or draft text with the AI built into Copilot+ PCs. **Compiled** and **simulated** only. Real use needs a supported PC and an app with package identity.
 
-## Have Node installed? Compare search results
+### Apps to try
+
+- [Image Studio](image-studio/README.md): review picture descriptions in a WinUI app before you export them.
+- [Image organizer](image-organizer/README.md): find exact duplicates and tag pictures from the terminal.
+- [Knowledge Explorer](knowledge-explorer/README.md): search text files in a WPF app and check each quote. Collections last until you close the app.
+- [Private notes](private-notes/README.md): sort meeting notes into decisions and questions in the terminal, by hand or with a model.
+- [Receipt review](receipt-review/README.md): correct a sample receipt in a WPF app and check the total. Text recognition needs package identity.
+- [Streaming chat](chat-console/README.md): chat in the terminal with a model server you run yourself.
+
+### Text and chat models
+
+- [Foundry Local notes](foundry-local-notes/README.md): summarize two sample notes after loading the model once.
+- [Cached Qwen](cached-qwen/README.md): run three Qwen models straight from files already on your PC, without Foundry Local running.
+- [Direct GenAI](genai-direct/README.md): run one fixed copy task with ONNX Runtime GenAI.
+- [Local chat adapters](local-chat/README.md): test Ollama, llama.cpp and LM Studio code against **simulated** replies.
+- [.NET provider switch](dotnet-local-pipeline/README.md): change model providers without repeating output. **Simulated**; no model runs.
+- [Generation quality](generation-quality/README.md): score three Qwen models on eight note questions, including ones with no answer.
+- [Larger model](larger-model/README.md): ask a 4B model the same eight questions. It passed six and answered one it should have refused.
+
+### Search
+
+- [Local search](local-search/README.md): compare word search with a tiny built-in model in Node. No download.
+- [Knowledge console](knowledge/README.md): answer with a quote, then remove access and check that the answer goes away.
+- [Retrieval quality](retrieval-quality/README.md): measure wrong matches on unanswerable questions. **Neither model version passed.**
+- [Model lifecycle](model-lifecycle/README.md): switch a search model and its index together, and go back safely.
+
+### Images and text recognition
+
+- [Pretrained models](pretrained/README.md): label drawings or rank articles with small public models. Start here for ONNX models.
+- [Local captions](local-caption/README.md): describe two generated pictures. The model added a detail that was not there.
+- [Vision robustness](vision-robustness/README.md): see how shifts, noise and hidden parts change an image label.
+- [Desktop OCR](desktop-ocr/README.md): add **Read text** to a WPF app. The tests do not open a WPF window.
+- [Electron captions](electron-image-service/README.md): keep caption work out of the Electron window. **Simulated** model; no packaged app.
+
+### Speed and hardware
+
+- [Windows ML smoke test](windows-ml-smoke/README.md): run and train tiny models to check that Windows ML works.
+- [Windows CPU comparison](windows-runtime-compare/README.md): compare two ONNX Runtime packages on the same three pictures.
+- [Inference benchmark](inference-bench/README.md): measure start time, speed and memory for a search model.
+- [Performance dashboard](performance-dashboard/README.md): view the benchmark's recorded results in a browser.
+- [Performance lab](performance-lab/README.md): learn to compare two sets of timings, using **made-up** numbers.
+- [Runtime lab](runtime-lab/README.md): see what you gain by keeping a model loaded.
+
+### Setup, recovery and rollout
+
+- [Artifact doctor](artifact-doctor/README.md): check that model files and settings match before loading them.
+- [Worker lifecycle](worker-lifecycle/README.md): recover when a model is slow to start or stop. **Simulated**.
+- [Deployment preflight](deployment-preflight/README.md): check a **made-up** rollout for missing files, memory and rollback problems.
+- [Platform qualification](platform-qualification/README.md): list the evidence still missing for each type of PC.
+
+## Quick things to run
+
+Run these from the repository root. They need no model or download.
+
+**With Node:** search by meaning, then see a wrong match.
 
 ```powershell
 node examples/local-search/semantic.cjs guest auto maintenance
 node examples/local-search/semantic.cjs guest auto tune
 ```
 
-The first search ranks **Car repair** highest even though no words match. Its score disappears for the guest after access changes, including on rollback. The second search shows why coverage matters: an unfamiliar audio query can return a car document. [Inspect the training contexts and lexical baseline](local-search/README.md). No external model, download or local folder scan is needed.
+The first search ranks **Car repair** highest even though no words match. The result disappears when the guest loses access. The second is about audio, but it can still return a car document.
 
-## Have PowerShell 7? Check a proposed rollout
+**With PowerShell 7:** check a rollout that should be blocked.
 
 ```powershell
 pwsh -NoProfile -File examples/deployment-preflight/fleet.ps1 -Scenario failed-update
 ```
 
-Expect **exit 2**, even though the x64 package qualifies for testing. [Look for the missing asset, graph, disk and rollback blockers](deployment-preflight/README.md). Run again without `-Scenario failed-update` to compare the eligible fictional plans. Then try the [performance lab](performance-lab/README.md): faster completion can accompany slower first tokens and higher peak memory.
+Expect **exit 2** and a list of reasons. Run it again without `-Scenario failed-update` to see plans that pass.
 
-## Already have the pinned Windows libraries? Train a model
-
-Read the [prerequisites and telemetry limits](windows-ml-smoke/README.md) first. With approval for the local workload, run:
+**With the Windows ML files already cached:** train a tiny model. Read the smoke test's requirements and telemetry limits first.
 
 ```powershell
 pwsh -NoProfile -File examples/windows-ml-smoke/smoke.ps1 -RunLocal -Train
 ```
 
-This fits three centers, writes an ONNX graph in memory, loads the cached runtime and checks its predictions. Look for six individual predictions, a challenge matrix and three elapsed times. Missing or mismatched prerequisites block the run. A correct runtime can still execute an inaccurate model.
+Missing or different files stop the run.
 
-## Connect an existing app
+## Next steps
 
-| Goal | Read first | What the local check exercises |
-|---|---|---|
-| Summarize two private notes | [Foundry Local notes](foundry-local-notes/README.md) | Fake provider, staged assets, fresh session per note, shared load and cleanup. Native adapter awaits target checks. |
-| Read a label or receipt | [Desktop OCR](desktop-ocr/README.md) | Selection, language, late completions, identity and copy eligibility. No installed WPF host. |
-| Generate an image description or short draft | [Windows AI operations](windows-ai-operations/README.md) | Synthetic readiness, filtering, cancellation and disposal; optional projection compilation. |
-| Keep Mac support while adding a Windows backend | [Electron captions](electron-image-service/README.md) | Real child processes and simulated inference. No packaged Electron build. |
-| Change providers without duplicate actions | [.NET pipeline](dotnet-local-pipeline/README.md) | Synthetic providers, cancellation, partial output and rollback. |
-
-For a failure, start with the [first divergent step](../docs/troubleshooting.md). For a new framework, find the [application boundary](../docs/frameworks.md). Keep build, observed behavior, model quality and hardware placement as separate findings.
+- Add search to your app: [integration guide](../docs/integration.md)
+- Pick a command: [CLI guide](../docs/cli.md)
+- Fit local AI into your framework: [framework guide](../docs/frameworks.md)
+- Fix a problem: [troubleshooting](../docs/troubleshooting.md)
+- Get model files: [download steps](pretrained/acquisition.md). They show a preview first and download only when you ask.

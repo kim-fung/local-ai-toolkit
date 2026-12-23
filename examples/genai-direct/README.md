@@ -1,5 +1,7 @@
 # Direct ONNX Runtime GenAI smoke (Windows x64)
 
+**Experiment.** See [all examples](../README.md).
+
 This runs one fixed synthetic copy request using `Microsoft.ML.OnnxRuntimeGenAI.Foundry` 0.20.0, its managed binding and ONNX Runtime 1.32.0. **It does not activate the Foundry Local SDK.** No manager, catalog, host, registration, provider download, service or user prompt is involved. Unlike [cached-qwen](../cached-qwen/README.md), this uses GenAI's tokenizer and generator rather than a hand-written decoding loop.
 
 Use a trusted private checkout on a fixed disk, PowerShell 7 x64, the installed .NET 11.0.101 SDK and 11.0.1 reference pack/runtime. The six MIT packages named in [runtime.psd1](runtime.psd1) must already be in the [reviewed folder feed](../../docs/foundry-build.md#full-lock-and-new-transfer-ledger). No restore or package acquisition is performed. The runner extracts only the listed DLLs and verifies their SHA-256 values before compiling with the installed C# compiler. Two CS1701 warnings were observed when referencing the .NET 8 bindings against .NET 11; the smoke passed on this combination.

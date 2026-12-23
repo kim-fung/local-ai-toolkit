@@ -1,5 +1,7 @@
 # Office guide · unpackaged WinUI 3
 
+**Featured example.** See [all examples](../README.md).
+
 Try the same question with a curated keyword and a local embedding model. The result is a **verbatim sample notice**, not a generated answer. The window accepts only preset synthetic questions. No user documents, chat history, cloud fallback, model acquisition or registration.
 
 ## Build from an approved local feed

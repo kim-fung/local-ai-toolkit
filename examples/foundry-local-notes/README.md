@@ -1,5 +1,7 @@
 # Two synthetic notes, one model load
 
+**Experiment.** See [all examples](../README.md).
+
 **Runs on CPU with a real model; the small model used gets facts wrong. See the [observed run](#observed-run-22-december-2026).** See the [optional offline build checks](../../docs/foundry-build.md) for the package list and limits. `Program.cs` pins `Microsoft.AI.Foundry.Local` to 2.5.0 and uses the in-process SDK. It requests only the local catalog and does not explicitly start a server, install software, download models or providers, or use cloud inference. This is not a network isolation guarantee. Only `garden` (default) and `orbit` are accepted as note names, not note text or paths.
 
 For strict offline qualification, **do not run Notes or register a model**. Use the [read-only isolation check](../../docs/foundry-build.md#strict-offline-qualification) instead. It reports why manager startup is blocked, even with an intact feed.

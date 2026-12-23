@@ -1,5 +1,7 @@
 # Review a synthetic receipt on Windows
 
+**Experiment.** See [all examples](../README.md).
+
 Compare the generated receipt with a deliberately imperfect practice draft. Change **19.9B** to **19.98**, check the merchant, date, currency and amounts, then confirm and choose **Export JSON**. Choose a new `.json` file in a writable local folder. The app does not import files, read the clipboard automatically or need a service. Use synthetic values only. Manual edits are exported as entered and are lost on close.
 
 ## Run offline

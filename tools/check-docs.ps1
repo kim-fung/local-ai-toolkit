@@ -101,5 +101,14 @@ foreach ($link in $links) {
         $issues.Add("${location}: missing heading $($link.Url)")
     }
 }
+$index = 'examples/README.md'
+if ($targets.Contains($index)) {
+    $listed = @($links | Where-Object { $_.File -ceq $index -and $_.Url -cmatch '^[^./][^/]*/README\.md$' } | ForEach-Object { $_.Url.Split('/')[0] })
+    foreach ($target in $targets) {
+        if ($target -cmatch '^examples/([^/]+)$' -and $target -notmatch '\.[a-z0-9]+$' -and @($listed -ceq $Matches[1]).Count -ne 1) {
+            $issues.Add("${index}: link $($Matches[1])/README.md exactly once")
+        }
+    }
+}
 if ($issues.Count) { throw ($issues -join "`n") }
 "Checked $($links.Count) local Markdown links offline."

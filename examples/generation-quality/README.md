@@ -1,5 +1,7 @@
 # Offline generation quality: synthetic note questions
 
+**Experiment.** See [all examples](../README.md).
+
 Frozen before inference: [eight cases and answer key](Corpus.cs). Run once per selected cached Qwen revision, in order, with fresh decoder state per question. No retries or prompt selection. The first four questions form two minimal pairs: switching dates or permit decisions must switch the answer. Then test a superseded date and three unsupported claims (proposal, near-identical names, missing vote). UNKNOWN is required for insufficient evidence. Only the instruction, note and question enter the user message.
 
 Score only the final answer. Ignore surrounding whitespace, case and one terminal period. An exact listed counterclaim is `forbidden`; any other nonmatching text, including extra claims or explanations, is `mismatch`. Empty or rejected output is `incomplete`. Only eight passes qualify. This is strict short-answer accuracy, including formatting, with no partial credit or inference about reasoning, free-form summary quality or broader model performance. No private traces, intermediate tokens or arbitrary input are requested or evaluated.

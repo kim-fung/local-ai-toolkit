@@ -1,5 +1,7 @@
 # Local AI on Windows: synthetic knowledge console
 
+**Experiment.** See [all examples](../README.md).
+
 Run from the repository root with PowerShell 7. All questions and notices are built in. There is no interactive prompt, file import, persistence, download, network inference or Foundry SDK activation.
 
 ```powershell

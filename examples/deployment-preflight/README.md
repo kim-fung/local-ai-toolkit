@@ -1,5 +1,7 @@
 # Can this reader ship offline?
 
+**Experiment.** See [all examples](../README.md).
+
 A desktop app proposes bundling a fictional text reader for a mixed x64 and Arm64 fleet. Compare two workloads and check both packages before scheduling target tests. Run from the repository root with PowerShell 7. The scripts read synthetic manifests only. They need no additional modules, inventory, downloads, model files or elevation.
 
 **Memory budgets:** 2,048 MiB on x64 and 1,536 MiB on Arm64. A model's file size cannot predict peak memory. Measure the largest supported input and intended concurrency on each approved target before shipping. A blocked scenario is an expected result in this exercise.

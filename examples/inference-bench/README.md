@@ -1,5 +1,7 @@
 # Offline MiniLM benchmark
 
+**Experiment.** See [all examples](../README.md).
+
 Use this to estimate startup, latency, throughput and memory for a local embedding workload. Run from the repository root in PowerShell 7. The first command tests refusal, malformed measurements and the saved rows without assets or .NET compilation. The second also runs the full benchmark once and checks the output. For direct output, substitute `run.ps1` for `test.ps1` in the second command.
 
 ```powershell

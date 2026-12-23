@@ -1,5 +1,7 @@
 # Foundry Local starter
 
+**Featured example.** See [all examples](../README.md).
+
 **Want a fuller app?** `./lait new summarize` creates one with summaries, chat, document answers, and size and license checks before a download. This sample is the shortest version to read.
 
 Summarize a text file with a language model running on your PC. A small .NET console app to copy and change, using the [Foundry Local C# SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) 2.5.0.

@@ -2,11 +2,15 @@
 
 This page describes the current preview. It is not a schedule or a commitment to future features.
 
+## Newest work
+
+Working summaries, chat and document answers through Foundry Local, model comparison, an MCP server and a `lait` package you can build yourself. These were tested on one Windows x64 PC, on the CPU. The most useful help now is a run on real hardware: a GPU, an NPU or an Arm64 PC.
+
 ## Scope
 
 The source-only beta focuses on **Windows x64, the PowerShell demo, the .NET keyword search starter and reviewed search integration**. [Start with a known match and an intentional miss](README.md#try-offline-search-without-a-model). No model installation is required for this path.
 
-The repository also includes coding-agent skills, reusable SDK examples and Local AI Explorer. Treat host activation, native deployment, other starters, model-backed chat, OCR, image description, transcription and accelerated inference as experiments. Check the [evidence for each route](docs/compatibility.md) before adopting it.
+The repository also includes coding-agent skills, reusable SDK examples and Local AI Explorer. Treat host activation, native deployment, other starters, model-backed chat and summaries, OCR, image description, transcription and accelerated inference as experiments. Check the [evidence for each route](docs/compatibility.md) before adopting it.
 
 ## Limitations
 

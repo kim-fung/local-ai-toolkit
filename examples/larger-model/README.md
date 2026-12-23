@@ -1,5 +1,7 @@
 # Qwen3-4B on the frozen note questions
 
+**Experiment.** See [all examples](../README.md).
+
 **6/8, quality_failure (exit 1).** On Windows x64 with PowerShell 7.6.11, the first complete run passed both date questions, both permit questions, `correction` and `similar-name`. `proposal` was a **mismatch** (not necessarily a factual error); `missing-vote` was **forbidden** (a listed counterclaim instead of UNKNOWN). Only one of three unsupported questions passed. The threshold remains eight passes.
 
 The runner compiles the pinned [original Corpus.cs](../generation-quality/Corpus.cs) in memory and uses its ordered `Cases`, `Request` and `Grade` directly. Only the synthetic request goes into the Qwen3 user turn. A fixed empty thinking block starts the assistant turn. No system instruction, retrieval, remote model code, server or user input. Each question gets a fresh offline `llama-completion` process, four CPU threads requested, zero GPU layers, temperature zero, 512-token context, at most 64 generated tokens and a 90-second process deadline. The runner checks reported prompt length against 192 after generation and strips only the [b9000 end marker](https://github.com/ggml-org/llama.cpp/blob/1a03cf47f67be591699d1f0f7ca28e1ed6eb8c7e/tools/completion/completion.cpp). Missing marker or blank answer counts as incomplete. Only labels are published.

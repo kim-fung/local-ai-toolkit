@@ -1,5 +1,7 @@
 # Switch a local summary provider without replaying output
 
+**Experiment.** See [all examples](../README.md).
+
 This console example **does not run a model**. Two in-process providers simulate a busy trial and a working incumbent. The caller keeps one `IProvider` contract for both. No SDK for inference, model files, cloud client or external packages are needed.
 
 From this directory with PowerShell and .NET SDK 11.0.101 already installed:

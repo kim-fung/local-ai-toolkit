@@ -30,7 +30,8 @@
 | **[Agent skills](#try-it-in-a-project)** | Have your coding agent choose, build, check and migrate local AI features | `./lait agents install` |
 | **[`lait` CLI](#the-lait-command-line)** | Create projects, add features to an app and check model files | `./lait help` |
 | **[Local AI Explorer](#local-ai-explorer)** | Try local chat, search and vision in a native app and compare timings | [Build it](examples/local-ai-explorer/README.md) |
-| **[Starters](docs/starters.md)** | Begin a new .NET, Electron or WinUI app | `./lait new search` |
+| **[MCP server](mcp/README.md)** | Let your agent look up models, check files and preview changes, read-only | [Set it up](mcp/README.md) |
+| **[Starters](docs/starters.md)** | Begin a new Foundry Local, .NET, Electron or WinUI app | `./lait new summarize` |
 | **[Components](docs/components.md)** | Copy C# or JavaScript search and caption code into your app | [Read the guide](docs/components.md) |
 | **[Examples](examples/README.md)** | Study document search, meeting notes, image tools, benchmarks and more | [Browse](examples/README.md) |
 
@@ -63,7 +64,8 @@ For scripts, use `./lait demo --run-local --json`. If something fails, run `./la
 | I want to | Do this |
 |---|---|
 | Work with a coding agent | [Install a skill](#try-it-in-a-project) and ask for a plan |
-| Start a new app | `./lait new search --framework dotnet`, then follow [starters](docs/starters.md) |
+| Start an app with a real language model | `./lait new summarize`, then follow [the Foundry Local steps](docs/starters.md#generate-a-foundry-local-app) |
+| Start a small app without a model | `./lait new search --framework dotnet`, then follow [starters](docs/starters.md) |
 | Add AI to an app I already have | [Preview an integration](#extend-an-existing-app) |
 | See local models working | [Build Explorer](#local-ai-explorer) or [run MiniLM](examples/node-semantic/README.md) |
 | Know what my setup needs | `./lait setup --goal demo` (or `dotnet`, `electron`, `explorer`) |
@@ -115,7 +117,7 @@ The main skill includes a guide for each part of [Microsoft Foundry on Windows](
 | Technology | Skill guide | Sample | Tested so far |
 |---|---|---|---|
 | **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [Choose hardware](examples/windows-ml-providers/README.md) | Real CPU runs and fallback to CPU. Real GPU and NPU not verified |
-| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Starter app](examples/foundry-local-starter/README.md) | Real CPU runs. A 2B model got 16 of 20 test notes fully right, a 0.5B model 6. Works offline with a downloaded model |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Short sample](examples/foundry-local-starter/README.md) or [full app](docs/starters.md#generate-a-foundry-local-app) | Real CPU runs. A 2B model got 16 of 20 test notes fully right, a 0.5B model 6. Works offline with a downloaded model |
 | **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
 
 Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.
@@ -145,9 +147,11 @@ The manual tools need no model. Model features need model files you supply, and 
 | Preview a new app | `./lait new search --framework dotnet` |
 | Get advice for a feature | `./lait plan search --project PATH` |
 | Preview adding it to your app | `./lait add search --project PATH --integrate --plan` |
+| Preview adding Foundry Local summaries | `./lait add summarize --project PATH --integrate --provider foundry --plan` |
 | List runtimes and models | `./lait runtime list` and `./lait models list` |
 | Check a model file | `./lait models verify --model minilm --path FILE` |
-| Run an evaluation | `./lait evaluate retrieval` |
+| Compare models on tricky notes | `./lait evaluate summarize --project PATH --model ID --other ID` |
+| Check search quality | `./lait evaluate retrieval` |
 
 `./local-ai-toolkit` is the long form. See the [CLI reference](docs/cli.md) for every option.
 
@@ -162,7 +166,7 @@ Replace the path with your own project folder. It must exist and have a `.csproj
 
 The first command gives advice. The second shows the file it would add and an approval ID, without changing your project. The [integration walkthrough](docs/integration.md) covers applying, connecting, testing and undoing it.
 
-Adapters exist for search, chat, summarize, knowledge, OCR, extraction, classification, caption, transcription and embeddings. Apart from search, they are thin interfaces: you supply the model or runtime.
+Adapters exist for search, chat, summarize, knowledge, OCR, extraction, classification, caption, transcription and embeddings. Search works by itself. Summarize, chat and knowledge work with Foundry Local when you add `--provider foundry` to a .NET app. The rest are thin interfaces: you supply the model or runtime.
 
 ## Project status
 

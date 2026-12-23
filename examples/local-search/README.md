@@ -1,5 +1,7 @@
 # Local document search
 
+**Experiment.** See [all examples](../README.md).
+
 Run from the repository root with an existing Node runtime (tested with v26.15.1). Use synthetic queries only. No install, model, network, telemetry, folder scan or UI is involved.
 
 ```powershell

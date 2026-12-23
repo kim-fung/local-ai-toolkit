@@ -1,5 +1,7 @@
 # How easily can a drawing change MobileNetV2’s first choice?
 
+**Experiment.** See [all examples](../README.md).
+
 Run 15 synthetic images twice each, offline. The lab accepts no photos. It uses the [shared drawings and classifier](../pretrained/Vision.cs) and the [protocol frozen before scoring](PROTOCOL.md).
 
 ## Run from the repository root
