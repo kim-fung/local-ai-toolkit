@@ -52,19 +52,21 @@ public sealed partial class Shell : Window
             Stop();
         };
         Closed += (_,_) => { closing = true; active?.Cancel(); };
+        InitNavigation();
         // The viewer centers by desired width, but stretches the frame to MaxWidth.
         // Request the arranged width so short notes cannot shift form inputs.
-        void SizeForms() => PageFrame.Width = (Pages.Children[2].Visibility==Visibility.Visible || Pages.Children[7].Visibility==Visibility.Visible) && Scroll.ActualWidth>0
+        void SizeForms() => PageFrame.Width = new[]{2,7,9,10,11}.Any(i=>Pages.Children[i].Visibility==Visibility.Visible) && Scroll.ActualWidth>0
             ? Math.Min(Scroll.ActualWidth,PageFrame.MaxWidth) : double.NaN;
         Scroll.SizeChanged += (_,_) => SizeForms();
         Nav.SelectionChanged += (_,e) => {
             Stop();
             dismissClear?.Invoke();
             var item = (NavigationViewItem)e.SelectedItem;
-            var index = item == Settings ? 6 : item == Developer ? 7 : item == Lab ? 8 : Nav.MenuItems.OfType<NavigationViewItem>().ToList().IndexOf(item);
+            var index = Array.IndexOf(destinations,item);
             for (int i=0; i<Pages.Children.Count; i++)
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
             SizeForms();
+            PackagedNote.Visibility = Layout.Packaged && index is 1 or 2 or 3 or 4 or 8 ? Visibility.Visible : Visibility.Collapsed;
             Heading.Text = index==0 ? Title : item.Content.ToString();
             Scroll.ChangeView(null,0,null,true);
             if (active==null) Status.Text = Manual.IsOn ? "Manual tools only   •   Models disabled in settings." : Ready;
@@ -76,15 +78,21 @@ public sealed partial class Shell : Window
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
             StarterChoices.Orientation = e.NewSize.Width < 470 ? Orientation.Vertical : Orientation.Horizontal;
             NextActions.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
-            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow})
+            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow,PictureActions,FoundryActions,StorageActions})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
             Generation.Orientation = Results.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
             MediumPanel.Width = SmallPanel.Width = e.NewSize.Width < 440 ? double.NaN : (e.NewSize.Width-18)/2;
         };
         InitLab();
+        InitFoundry();
+        InitStorage();
+        InitMachine();
+        InitPictures();
+        Route(Routes,9,"Foundry Local", "Summarize text or chat with a model saved on this PC.");
+        Route(Routes,11,"This PC", "See what your processor, memory and graphics card mean for local AI.");
         Route(Routes,8,"Playground", "Compare Qwen3 and Qwen2.5 on the same prompt.");
         Route(Routes,1,"Chat", "Draft a short reply with Qwen or extract a sentence.");
-        Route(Routes,3,"Vision", "Compare labels and captions for a synthetic drawing.");
+        Route(Routes,3,"Vision", "Get labels and captions for a drawing or your own picture.");
         OpenSample.Click += (_,_) => {
             Go(2);
             if (sources.Count==0 && Draft.Text.Length==0 && SourcePath.Text.Length==0) LoadSample();
@@ -127,10 +135,13 @@ public sealed partial class Shell : Window
         Manual.Toggled += (_,_) => {
             EnableModels();
             ReviewModel();
+            ShowFoundry();
+            ShowStorage();
             Status.Text = Manual.IsOn ? "Manual tools only. Model buttons disabled." : Ready;
         };
         RemoveSource();
         Draw();
+        EnableModels();
         Go(0);
         if (Environment.GetCommandLineArgs().Contains("--smoke"))
         {
@@ -142,16 +153,23 @@ public sealed partial class Shell : Window
         }
     }
 
-    void Go(int index) => Nav.SelectedItem = index==6 ? Settings : index==7 ? Developer : index==8 ? Lab : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
+    // Same order as the panels in Pages.
+    NavigationViewItem[] destinations = [];
+    void InitNavigation()
+    {
+        NavigationViewItem[] named = [Settings,Developer,Lab,FoundryPage,StoragePage,MachinePage];
+        destinations = [.. Nav.MenuItems.OfType<NavigationViewItem>().Except(named),.. named];
+    }
+    void Go(int index) => Nav.SelectedItem = destinations[index];
 
     void Route(StackPanel host, int index, string title, string detail, string key="")
     {
-        var item = index==8 ? Lab : Nav.MenuItems.OfType<NavigationViewItem>().ElementAt(index);
+        var icon = destinations[index].Icon;
         var row = new Grid { ColumnSpacing=18 };
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new() { Width = new GridLength(1,GridUnitType.Star) });
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        row.Children.Add(new SymbolIcon(((SymbolIcon)item.Icon).Symbol));
+        row.Children.Add(icon is FontIcon font ? new FontIcon { Glyph=font.Glyph, FontSize=20 } : new SymbolIcon(((SymbolIcon)icon).Symbol));
         var copy = new StackPanel { Spacing=3 };
         copy.Children.Add(new TextBlock { Text=title, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap });
         copy.Children.Add(new TextBlock { Text=detail, TextWrapping=TextWrapping.Wrap });
@@ -183,7 +201,8 @@ public sealed partial class Shell : Window
         Go(index);
         if (key==Small) TargetModel.SelectedIndex=2;
         var action = key switch { "MiniLM"=>Rank, "Qwen"=>Send, Small=>Compare, "MobileNet"=>Classify, _=>Describe };
-        Status.Text = Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
+        Status.Text = Layout.Packaged ? "This copy cannot run this model. Use the tools without a model, or Foundry Local (Alt+F)."
+            : Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
             : readiness.ContainsKey(key) ? $"{key} selected. Files verified at last check. Choose {action.Content} when ready."
             : $"{key} selected. Files unchecked. Open Models (Alt+M) to check or choose a manual tool.";
         if (action.IsEnabled) action.Focus(FocusState.Programmatic);
@@ -208,7 +227,7 @@ public sealed partial class Shell : Window
 
     Task CheckModels()
     {
-        if (active!=null || Manual.IsOn) return Task.CompletedTask;
+        if (active!=null || Manual.IsOn || Layout.Packaged) return Task.CompletedTask;
         readiness.Clear();
         sizes.Clear(); PlanText.Text="";
         inventoryFailed=false;
@@ -271,7 +290,7 @@ public sealed partial class Shell : Window
         };
     }
 
-    void EnableModels() => Compare.IsEnabled = VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn;
+    void EnableModels() => Compare.IsEnabled = VerifyFiles.IsEnabled = Send.IsEnabled = Rank.IsEnabled = Describe.IsEnabled = Classify.IsEnabled = !Manual.IsOn && !Layout.Packaged;
 
     void SetBusy(bool running)
     {
@@ -290,17 +309,19 @@ public sealed partial class Shell : Window
     }
 
     // Providers return a UI commit, so cancellation also discards late successes.
-    async Task Run(string name, bool model, Func<CancellationToken,Task<Action>> execute, string? operation=null)
+    // The result is the recorded outcome, or null when nothing ran or the session was cleared.
+    async Task<string?> Run(string name, bool model, Func<CancellationToken,Task<Action>> execute, string? operation=null, string? busy=null)
     {
-        if (active != null || (model && Manual.IsOn)) return;
+        if (active != null || (model && Manual.IsOn)) return null;
+        bool pinned = Catalog.Any(entry=>entry.Key==name);
         dismissClear?.Invoke();
-        if (model && name!=Inventory) SelectModel(name);
+        if (pinned) SelectModel(name);
         using var request = new CancellationTokenSource();
         active = request;
         discardActivity = false;
         var previous = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot) as Control;
         SetBusy(true);
-        Status.Text = name==Inventory ? "Verifying local model files…" : model ? $"{name}   •   Checking files and running on CPU…" : $"{name}…";
+        Status.Text = busy ?? (name==Inventory ? "Verifying local model files…" : model ? $"{name}   •   Checking files and running on CPU…" : $"{name}…");
         var watch = Stopwatch.StartNew();
         string result = "Failed";
         timing = "";
@@ -322,6 +343,7 @@ public sealed partial class Shell : Window
         }
         catch (Exception) when (request.IsCancellationRequested) { result = "Cancelled"; }
         catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or choose a manual tool in Models (Alt+M)."; }
+        catch (Problem problem) { result=problem.Outcome; Status.Text=problem.Message; }
         catch (OutputLimit) { result="Token cap reached"; Status.Text=$"{name}: reply discarded. Raise the cap or ask for a shorter answer."; }
         catch (Exception)
         {
@@ -343,7 +365,7 @@ public sealed partial class Shell : Window
                         inventoryFailed=result!="Completed";
                         if (inventoryFailed) CheckedAt.Text=Status.Text;
                     }
-                    if (model && name!=Inventory) outcomes[name] = result;
+                    if (pinned) outcomes[name] = result;
                     RecordAttempt(name,operation ?? name,result,watch.Elapsed.TotalMilliseconds,timing);
                 }
                 else Status.Text = "Session cleared. No pending work.";
@@ -353,6 +375,7 @@ public sealed partial class Shell : Window
                 if (closeAfterCleanup) Close();
             }
         }
+        return closing || discardActivity ? null : result;
     }
 
     string timing = "";
@@ -500,9 +523,10 @@ public sealed partial class Shell : Window
     void Draw()
     {
         VisionResult.Text = "";
-        bool clock = Choice.SelectedIndex==0;
+        int choice = Choice.SelectedIndex;
+        if (choice<0) return;
         var timer=Stopwatch.StartNew();
-        var rgb = Drawing.Pixels(clock);
+        var rgb = shown = choice==2 && ownPicture!=null ? ownPicture : Drawing.Pixels(choice==0);
         var bitmap = new WriteableBitmap(224,224);
         var bgra = new byte[224*224*4];
         int red = 0;
@@ -515,15 +539,16 @@ public sealed partial class Shell : Window
         using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(bgra);
         bitmap.Invalidate();
         Preview.Source = bitmap;
-        AutomationProperties.SetName(Preview,clock ? "Drawing of a black and white wall clock showing 3:00" : "Drawing of a red octagonal STOP sign against a blue sky");
+        AutomationProperties.SetName(Preview,choice==2 ? "The middle square of your picture, as the models see it" : choice==0 ? "Drawing of a black and white wall clock showing 3:00" : "Drawing of a red octagonal STOP sign against a blue sky");
         Pixels.Text = $"Pixel check   ·   {red/(224.0*224):P1} predominantly red   ·   {pixelMs:N2} ms without a model";
     }
 
     double pixelMs;
+    byte[] shown = [];
 
     Task Analyze(bool caption)
     {
-        var input = JsonSerializer.Serialize(Choice.SelectedIndex==0);
+        var input = JsonSerializer.Serialize(shown);
         VisionResult.Text = "";
         string name = caption ? CaptionModel : "MobileNet";
         return Run(name,true,async token => {
@@ -553,7 +578,8 @@ public sealed partial class Shell : Window
         ReportPath.Text = GuidePath.Text = "";
         readiness.Clear(); CheckedAt.Text = ""; inventoryFailed=false;
         sizes.Clear(); PlanText.Text=""; LabPrompt.Text=""; ResetLab();
-        ClearConversation(); ClearActivity(); RemoveSource(); Choice.SelectedIndex=0; Draw();
+        ClearConversation(); ClearActivity(); RemoveSource(); ForgetPicture();
+        ClearFoundryAnswers(); FoundryFolder.Text = Foundry.DefaultFolder; ForgetModels(); FoundryGoal.SelectedIndex=0; ResetMachine();
         Status.Text = "Session data cleared. Your manual mode preference is unchanged.";
     }
 }

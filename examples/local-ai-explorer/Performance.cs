@@ -69,7 +69,7 @@ public sealed partial class Shell
 
     int ManualPage => CurrentAttempt?.Name switch {
         "Keywords" or "File import" or "MiniLM" => 2,
-        "MobileNet" or CaptionModel => 3,
+        "MobileNet" or CaptionModel or PictureTask => 3,
         _ => 1
     };
 
@@ -81,6 +81,7 @@ public sealed partial class Shell
         Advice.Text=attempt?.Outcome switch {
             "Cleanup incomplete" => "Result discarded. Close Explorer before inspecting temporary worker files.",
             "Cancelled" => "No result saved. Return to the task to retry when ready.",
+            "Failed" or "Timed out" or "Token cap reached" when attempt.Name is FoundryTask or LookUpTask or DownloadTask or PictureTask or PcCheck => "Return to that page and try again. It explains what to change.",
             "Token cap reached" => "Reply discarded. Ask for a shorter answer or raise the Playground cap if available.",
             "Timed out" when attempt.Name!=Inventory => "Try a shorter input or use a manual tool.",
             "Failed" or "Timed out" when attempt.Name==Inventory => "Check PowerShell 7 and the checkout layout, then retry in Models.",

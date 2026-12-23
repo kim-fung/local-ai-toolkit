@@ -11,6 +11,8 @@
     <WindowsAppSDKDeploymentManagerInitialize>false</WindowsAppSDKDeploymentManagerInitialize>
     <SelfContained>false</SelfContained>
     <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <PathMap>$(MSBuildProjectDirectory)=/_/explorer</PathMap>
     <DefaultItemExcludes>$(DefaultItemExcludes);.local/**</DefaultItemExcludes>
     <NuGetAudit>false</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
@@ -27,6 +29,6 @@
     <EmbeddedResource Include="../../templates/winui/Providers.cs;../../templates/winui/Smoke.cs;../../templates/winui/test.ps1" LogicalName="winui/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../templates/dotnet/Program.cs;../../templates/dotnet/test.ps1" LogicalName="dotnet/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../templates/electron/desk.cjs;../../templates/electron/test.cjs;../../templates/electron/test.ps1" LogicalName="electron/%(Filename)%(Extension)" />
-    <Compile Include="../knowledge-explorer/Library.cs;../knowledge-explorer/WorkerJob.cs" />
+    <Compile Include="../knowledge-explorer/Library.cs;../knowledge-explorer/WorkerJob.cs;Workers/Foundry/Contract.cs" />
   </ItemGroup>
 </Project>

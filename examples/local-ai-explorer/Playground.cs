@@ -40,7 +40,7 @@ public sealed partial class Shell
         var result=outcomes.GetValueOrDefault(entry.Key,"Not run");
         ReadinessSummary.Text=$"{files}   /   {SizeOf(entry.Key)}   /   Last run: {result}";
         Recovery.FontWeight=files=="Hash mismatch" ? ReadinessSummary.FontWeight : CheckedAt.FontWeight;
-        Recovery.Text=Manual.IsOn ? "Manual tools only. File checks and model runs are off in Privacy & settings." : files switch {
+        Recovery.Text=Layout.Packaged ? "This copy has no scripts for these models. Build Explorer from the source to check or run them." : Manual.IsOn ? "Manual tools only. File checks and model runs are off in Privacy & settings." : files switch {
             "Missing files" => "Preview acquisition to find the required files. Check again after restoring approved copies.",
             "Hash mismatch" => "Do not use these files. Compare them with the pinned revision, then check again.",
             "Not local" or "Cannot verify" => "Check access to local, unlinked copies of the pinned files, then retry the file check.",
@@ -156,7 +156,7 @@ public sealed partial class Shell
 
     async Task RunLab()
     {
-        if (active!=null || Manual.IsOn) return;
+        if (active!=null || Manual.IsOn || Layout.Packaged) return;
         var input=LabPrompt.Text.ReplaceLineEndings("\n").Trim();
         if (input.Length is 0 or >360 || input.Any(c=>c!='\n' && (c<' ' || c>'~')))
         {

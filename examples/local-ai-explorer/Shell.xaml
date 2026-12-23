@@ -20,10 +20,15 @@
         <NavigationView.MenuItems>
             <NavigationViewItem Content="Home" Icon="Home" AccessKey="H"/>
             <NavigationViewItem Content="Chat" Icon="Message" AccessKey="C"/>
+            <NavigationViewItem x:Name="FoundryPage" Content="Foundry Local" Icon="Comment" AccessKey="F"/>
             <NavigationViewItem Content="Knowledge" Icon="Library" AccessKey="K"/>
             <NavigationViewItem Content="Vision" Icon="Pictures" AccessKey="V"/>
             <NavigationViewItemSeparator/>
             <NavigationViewItem Content="Models" Icon="AllApps" AccessKey="M"/>
+            <NavigationViewItem x:Name="StoragePage" Content="Model storage" Icon="Folder" AccessKey="L"/>
+            <NavigationViewItem x:Name="MachinePage" Content="This PC" AccessKey="T">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE977;"/></NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem Content="Performance" Icon="Clock" AccessKey="P"/>
             <NavigationViewItem x:Name="Developer" Content="Developer" Icon="Edit" AccessKey="D"/>
             <NavigationViewItem x:Name="Lab" Content="Playground" Icon="Switch" AccessKey="G"/>
@@ -36,6 +41,8 @@
                 <Grid x:Name="PageFrame" MaxWidth="850">
                 <StackPanel Padding="36,30,36,32" Spacing="16">
                     <TextBlock x:Name="Heading" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PackagedNote" Visibility="Collapsed" TextWrapping="Wrap" FontWeight="SemiBold"
+                        Text="This copy has no scripts for Qwen, MiniLM, MobileNet or ViT-GPT-2, so their buttons are off. Tools without a model work, and so does Foundry Local (Alt+F)."/>
                     <Grid x:Name="Pages">
                         <StackPanel Spacing="10">
                             <Grid Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="10" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="22" ColumnDefinitions="*,Auto">
@@ -103,10 +110,15 @@
                             <TextBlock x:Name="Citations" IsTextSelectionEnabled="True" TextWrapping="Wrap" FontSize="16" Margin="0,8,0,0"/>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Inspect the same 224 × 224 synthetic drawing with two models. Neither uses your camera or pictures."/>
-                            <ComboBox x:Name="Choice" Header="Drawing" SelectedIndex="0">
-                                <ComboBoxItem Content="Wall clock"/><ComboBoxItem Content="Stop sign"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Try two models on a drawing or your own picture. Your picture is read on this PC only. The original is not changed, uploaded or saved."/>
+                            <ComboBox x:Name="Choice" Header="Picture" SelectedIndex="0">
+                                <ComboBoxItem Content="Wall clock"/><ComboBoxItem Content="Stop sign"/><ComboBoxItem x:Name="OwnChoice" Content="Your picture" IsEnabled="False"/>
                             </ComboBox>
+                            <StackPanel x:Name="PictureActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="PickPicture" Content="Choose a picture"/>
+                                <Button x:Name="PastePicture" Content="Paste picture"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="JPEG, PNG, BMP, GIF or WebP, up to 25 MB. The models see only the middle square, shrunk to 224 × 224 as shown."/>
                             <Image x:Name="Preview" Width="200" Height="200" HorizontalAlignment="Left"/>
                             <TextBlock x:Name="Pixels" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <Button x:Name="Classify" Content="Classify with MobileNet" Style="{ThemeResource AccentButtonStyle}"/>
@@ -163,7 +175,7 @@
                         </StackPanel>
                         <StackPanel Spacing="12">
                             <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>
-                            <TextBlock TextWrapping="Wrap" Text="No account, cloud inference or automatic model checks. Model buttons start a separate process for that request only. Text travels through local pipes, not command arguments."/>
+                            <TextBlock TextWrapping="Wrap" Text="No account, cloud inference or automatic model checks. Foundry Local features can contact Microsoft for the model list and for downloads you approve. Model buttons start a separate process for that request only. Text travels through local pipes, not command arguments."/>
                             <TextBlock TextWrapping="Wrap" Text="Closing clears session memory. Only Save report writes activity and timings. Save guide writes starter instructions and code, never session inputs. Clearing the session won’t delete exports. Worker assets in .local may remain after a crash."/>
                             <ToggleSwitch x:Name="Manual" Header="Manual tools only"/>
                             <TextBlock Style="{StaticResource Note}" Text="Disable all model buttons for this session. You can still extract a sentence, search text and inspect pixels."/>
@@ -228,6 +240,62 @@
                                     <TextBlock x:Name="SmallStats" Style="{StaticResource Note}"/>
                                 </StackPanel>
                             </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Use a language model that Foundry Local has saved on this PC. Your text stays here. Starting a model can contact Microsoft for the model list and send a small usage event without your text."/>
+                            <TextBox x:Name="FoundryFolder" Header="Folder with your models" MaxLength="400"/>
+                            <Button x:Name="FindModels" Content="Find my models"/>
+                            <TextBlock x:Name="FoundryState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <ComboBox x:Name="FoundryModel" Header="Model" HorizontalAlignment="Stretch" PlaceholderText="No model chosen"/>
+                            <ComboBox x:Name="FoundryGoal" Header="What to do" SelectedIndex="0">
+                                <ComboBoxItem Content="Summarize text"/><ComboBoxItem Content="Chat"/>
+                            </ComboBox>
+                            <TextBox x:Name="FoundryText" Header="Text to summarize" MaxLength="8000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" MaxHeight="220"/>
+                            <TextBlock x:Name="FoundryHint" Style="{StaticResource Note}"/>
+                            <StackPanel x:Name="FoundryActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="FoundryRun" Content="Summarize" Style="{ThemeResource AccentButtonStyle}"/>
+                                <Button x:Name="FoundrySample" Content="Use sample text"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Section}" Text="Answers"/>
+                            <TextBlock Style="{StaticResource Note}" Text="Small models make mistakes. Check names, dates and anything with &#x201C;if&#x201D; or &#x201C;unless&#x201D; against your text."/>
+                            <TextBlock x:Name="FoundryDraft" TextWrapping="Wrap" AutomationProperties.LiveSetting="Off"/>
+                            <TextBlock x:Name="FoundryAnswer" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16"/>
+                            <Button x:Name="ClearFoundry" Content="Clear answers…"/>
+                            <StackPanel x:Name="FoundryClearPrompt" Spacing="8" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap" Text="Clear all answers and your text on this page? This cannot be undone."/>
+                                <Button x:Name="KeepFoundry" Content="Keep answers"/>
+                                <Button x:Name="ConfirmFoundry" Content="Clear answers"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="See which models are on this PC, where they are and how much space they use. Listing them reads the folder only."/>
+                            <TextBox x:Name="StorageFolder" Header="Foundry Local folder" MaxLength="400" Text="{Binding Text, ElementName=FoundryFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <StackPanel x:Name="StorageActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="ListModels" Content="List models" Style="{ThemeResource AccentButtonStyle}"/>
+                                <Button x:Name="LookUp" Content="Look up license and size"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Note}" Text="Looking up details asks the Microsoft model catalog, or uses its last saved copy when offline."/>
+                            <TextBlock x:Name="StorageState" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                            <StackPanel x:Name="SavedRows" Spacing="8"/>
+                            <TextBlock Style="{StaticResource Section}" Text="Get another model"/>
+                            <ComboBox x:Name="Candidate" Header="Text models for the processor, smallest first" HorizontalAlignment="Stretch" PlaceholderText="No model chosen"/>
+                            <TextBlock x:Name="CandidateInfo" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <Button x:Name="GetModel" Content="Download…" IsEnabled="False"/>
+                            <StackPanel x:Name="DownloadPrompt" Spacing="8" Visibility="Collapsed">
+                                <TextBlock x:Name="DownloadQuestion" TextWrapping="Wrap"/>
+                                <Button x:Name="KeepDownload" Content="Do not download"/>
+                                <Button x:Name="ConfirmDownload" Content="Download"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Section}" Text="Remove a model"/>
+                            <TextBlock TextWrapping="Wrap" Text="Explorer never deletes models, because other apps may use them. To remove one, close the apps that use it, choose Open folder, go up one level and delete the folder you came from. To use the model again you would have to download it again."/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Look at the parts in this PC and what they mean for running AI models. Nothing is sent anywhere."/>
+                            <Button x:Name="CheckPc" Content="Check this PC" Style="{ThemeResource AccentButtonStyle}"/>
+                            <TextBlock x:Name="PcState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="PcSummary" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/>
+                            <StackPanel x:Name="PcFactsList" Spacing="8"/>
+                            <TextBlock x:Name="PcCaution" Style="{StaticResource Note}" Text="Having a part does not prove a model will run on it. The model, the driver and the app must all support it. Only a test run can tell."/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>

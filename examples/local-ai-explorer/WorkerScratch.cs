@@ -13,7 +13,7 @@ static class WorkerScratch
     // walk sibling run folders, or follow a linked ancestor during recovery.
     public static async Task<string> WithDirectory(Func<string,Task<string>> run)
     {
-        string path = Path.GetFullPath($"../../../.local/run-{Guid.NewGuid():D}",AppContext.BaseDirectory);
+        string path = Path.GetFullPath($".local/run-{Guid.NewGuid():D}",Desk.Layout.Root);
         if (ExistsLocally(path)) throw new IOException("Scratch location already exists.");
         try { return await run(path).ConfigureAwait(false); }
         finally

@@ -1,5 +1,6 @@
 #Requires -Version 7.0
-# Run in a fresh pwsh process. No fetch, install, publish or registration.
+# Run in a fresh pwsh process. No install, publish or registration. Nothing is fetched unless you add -FoundryOnline.
+param([switch]$FoundryOnline)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $local = Join-Path $PSScriptRoot '.local'
@@ -38,3 +39,24 @@ if ($assets.project.restore.sources.Count -ne 1 -or !$assets.project.restore.sou
 }
 dotnet build -c Release --no-restore --disable-build-servers
 if ($LASTEXITCODE) { throw 'Build failed' }
+
+# The Foundry Local worker is optional, because its packages are about 270 MB.
+$feed = Join-Path $PSScriptRoot '../foundry-local-notes/.local-deps/feed'
+$app = Join-Path $PSScriptRoot 'bin/Release/net11.0-windows10.0.26100.0'
+$worker = Join-Path $app 'foundry'
+if (Test-Path -LiteralPath $worker) { Remove-Item -LiteralPath $worker -Recurse -Force }
+if (!$FoundryOnline -and !(Test-Path -LiteralPath $feed)) {
+    'Built without Foundry Local. To add it, run build.ps1 -FoundryOnline, which gets about 270 MB of packages from nuget.org.'
+    return
+}
+Set-Location -LiteralPath "$PSScriptRoot/Workers/Foundry"
+# The lock file pins the content of every package from either source.
+dotnet restore --locked-mode --configfile $(if ($FoundryOnline) { 'online.config' } else { 'offline.config' }) --disable-build-servers
+if ($LASTEXITCODE) { throw 'Foundry Local restore failed' }
+dotnet build -c Release --no-restore --disable-build-servers
+if ($LASTEXITCODE) { throw 'Foundry Local worker build failed' }
+Copy-Item -LiteralPath 'bin/Release/net11.0/win-x64' -Destination $worker -Recurse
+Get-ChildItem -LiteralPath $worker -Filter '*.lib' | Remove-Item
+& "$worker/FoundryWorker.exe" --self-test
+if ($LASTEXITCODE) { throw 'Foundry Local worker self-test failed' }
+'Built with Foundry Local.'
