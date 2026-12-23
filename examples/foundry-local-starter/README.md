@@ -34,7 +34,7 @@ If the model is not there, the app stops. Check the model's size and license, th
 ## Before you rely on it
 
 - **Check every summary.** Small models invent details. Choose a model by testing it on your own examples.
-- **It is not proven offline.** The app summarizes locally, but the SDK can contact Microsoft for its model catalog and a small telemetry event. See the [build notes](../../docs/foundry-build.md).
+- **It works offline once the model is downloaded, but it still tries to connect.** The SDK asks Microsoft for its model catalog at startup and can send a small telemetry event. If your app must make no network attempts, block them and check. See the [build notes](../../docs/foundry-build.md).
 - **Keep a path without AI** in your app for when the model is missing or stops early.
 
 ## What was tested
@@ -49,7 +49,18 @@ If the model is not there, the app stops. Check the model's size and license, th
 
 Bad options, a missing file, an unknown model and a model that was not downloaded all stopped with the codes above.
 
-`--download` fetched the 0.5B model (837 MB) into an empty folder and then summarized. Ctrl+C stopped both a summary and a download with exit 130, within about 7 seconds. After a cancelled download, `list` did not show the model, its partial files stayed on disk, and running the command again finished the job. GPU, NPU and offline use were **not** tested.
+`--download` fetched the 0.5B model (837 MB) into an empty folder and then summarized. Ctrl+C stopped both a summary and a download with exit 130, within about 7 seconds. After a cancelled download, `list` did not show the model, its partial files stayed on disk, and running the command again finished the job. GPU and NPU were **not** tested.
+
+**Offline:** Windows Firewall blocked outbound traffic from `Starter.exe` and `foundry-local-host.exe`. The rest of the PC stayed connected. The 2B model was already in the cache.
+
+| Case | Result |
+|---|---|
+| Summary after a connected run | Same text as when connected, about 22 s instead of 13 s |
+| Summary with no saved app data | Same text, 23 s |
+| `list` | Showed all three downloaded models |
+| Download into an empty folder | Failed with exit 3 and "Model ID not found in the catalog" |
+
+The SDK retried its catalog request before carrying on, and printed connection errors that you can ignore when the model is already downloaded. A fully disconnected PC was not tested. The offline summary was still imperfect: it said no time was agreed for opening the gate "at 7 am".
 
 ## Test a model on 20 tricky notes
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Record the Foundry Local starter summarizing with its internet access blocked, using a model already downloaded. The SDK still tries to connect.
+
 ## 1.0.0-beta.3 - source beta
 
 - Add a [Foundry Local starter](examples/foundry-local-starter/README.md) that summarizes a text file on the CPU, with opt-in model download.
