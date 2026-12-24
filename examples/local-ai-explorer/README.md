@@ -59,7 +59,7 @@ Keyword search ranks whole source lines by distinct matching terms. Each citatio
 - **Your text stays on this PC.** Starting a model can still contact Microsoft for the model list and send a small usage event.
 - **Unfinished answers are thrown away.** An answer cut off at the length limit can lose a "not", so you get a message instead. Your text stays in the box.
 - **Long text is summarized in parts** of up to 600 characters, always whole sentences. If one part fails, there is no summary.
-- **Check the sentences listed under each summary.** They are copied from your text because they contain words such as "not", "never", "if" or "unless", which small models get wrong. The list is a simple English word search and can miss some.
+- **Check the sentences listed under each summary.** They are copied from your text because they contain words such as "not", "never", "if" or "unless", which small models get wrong. Ones that look changed or missing come first. This is a simple English word comparison and can miss some.
 - Chat also sends up to three earlier messages and answers from the page.
 
 The [worker](Workers/Foundry/Program.cs) is a separate program that ends after each request. It never downloads a model to answer you.
@@ -148,7 +148,7 @@ Tested on 23 December 2026 on one Windows x64 virtual machine without a GPU or N
 
 | Check | Result |
 |---|---|
-| Summary, chat and cancel with `qwen3.5-2b-text-generic-cpu:1` | Finished in 11 to 18 s each. A 14-sentence note kept "do not water the ferns" but dropped "Never leave the back gate unlocked", which the sentence list showed |
+| Summary, chat and cancel with `qwen3.5-2b-text-generic-cpu:1` | Finished in 11 to 20 s each. A 14-sentence note kept every condition and negative |
 | License and size lookup | Worked online. Offline was only simulated |
 | Unzipped copy with its own .NET | Passed on the same PC, including the model above. **Not tried on a PC without .NET** |
 | All five pinned models on the built-in samples | Ran and passed |

@@ -34,7 +34,7 @@ $model = 'qwen3.5-2b-text-generic-cpu:1'
 ./run.ps1 chat --model $model
 ```
 
-- **Summaries:** long text is split into parts of up to 600 characters, with one summary for each. If any part fails you get no summary, so nothing goes missing quietly. The app also lists sentences with words like "not", "if" and "unless", because small models sometimes reverse them.
+- **Summaries:** long text is split into parts of up to 600 characters, with one summary for each. If any part fails you get no summary, so nothing goes missing quietly. The app then compares each sentence containing words like "not", "if" and "unless" with the summary, and lists the ones that look changed or missing.
 - **Document answers:** the app finds up to four matching passages in the `.txt` and `.md` files directly inside the folder, by keyword. It shows the passage the model cited. If nothing matches or no passage is cited, it says so.
 - **Chat:** it remembers up to eight turns while it is open and saves nothing.
 
@@ -59,8 +59,16 @@ To compare models on your own notes, run this from the toolkit checkout:
 
 - **Document answers:** six questions about two short files. All three answerable ones were right with the right source, and the other three were declined.
 - **Chat:** it remembered a name until `/clear`.
-- **Long summaries:** a 6,251-character note took about a minute. All 12 names, dates and gate numbers were right, but about four of the 12 summaries said old hinges were not reused when the note only says nobody knew if they could be.
-- **Why parts are small:** with 1,500-character parts the same model turned "Do not water the ferns this week" into "Water the ferns this week". With 600-character parts it got that right, but in a separate dense note it still left out that a fence would be replaced only if the council paid half.
+- **Short notes:** 19 of [20 tricky notes](https://github.com/kim-fung/local-ai-toolkit/tree/main/examples/foundry-local-starter/summary-test) passed the text checks. The other one turned "if the council pays half" into "council pays half", and the app flagged it. `qwen2.5-0.5b-instruct-generic-cpu:4` passed 13.
+- **Longer notes:** two dense notes of about 1,650 characters were kept back until the instructions were final. Compared with the earlier instructions:
+
+| | Earlier | Now |
+|---|---:|---:|
+| Wrong statements | 3 | 2, both flagged by the app |
+| Facts left out | about 17 | about 5 |
+| Length compared with the original | 74% | 75% |
+
+- **Still a problem:** the flagging is a simple word check. It missed a dropped "weather permitting", and a summary that said Ruth had "no time for grandchildren" when they were why she was busy. Small talk is often kept, so dense or chatty text does not get much shorter.
 
 No GPU or NPU was tested.
 

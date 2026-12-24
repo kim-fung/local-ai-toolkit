@@ -228,7 +228,8 @@ public sealed partial class Shell
 
             at("summary with a fake model");
             await Press(FoundrySample);
-            await Task.Delay(200);
+            // A busy PC can deliver the text change late.
+            for (int i=0; i<50 && !FoundryRun.IsEnabled; i++) await Task.Delay(100);
             Require(FoundryRun.IsEnabled && FoundryText.Text==FoundrySampleText,"sample");
             bool drafted = false;
             askFoundry = async (request,progress,_,token) => {
@@ -273,6 +274,8 @@ public sealed partial class Shell
             at("text in small parts");
             Require(string.Join('|',Foundry.ToCheck("Water the roses. Do not water the ferns. Don\u2019t wait!\nCall if it rains. Notes follow. Nothing else"))==
                 "Do not water the ferns.|Don\u2019t wait!|Call if it rains.|Nothing else","conditions and negatives");
+            Require(Foundry.Changed("If the council pays half, we replace the fence.","Council pays half. Fence replaced.").Length==1 &&
+                Foundry.Changed("Do not water the ferns.","Water the ferns.").Length==1 && Foundry.Changed("Do not water the ferns.","The ferns must not be watered.").Length==0,"possible changes");
             var lines = string.Join(" ",Enumerable.Range(1,40).Select(i=>$"Do not water bed number {i} before noon."));
             var split = Foundry.Split(lines)!;
             Require(split.Length>2 && split.All(p=>p.Length<=FoundryLimits.PartCharacters && p.EndsWith('.')) && string.Join(" ",split)==lines,"whole sentences");

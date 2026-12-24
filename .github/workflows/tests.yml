@@ -72,3 +72,5 @@ jobs:
       - run: pwsh -NoProfile -File tools/test-generated.ps1
       - run: pwsh -NoProfile -File tools/test-integration.ps1 -BuildFixtures
       - run: pwsh -NoProfile -File examples/node-semantic/test.ps1
+      - run: dotnet build mcp/lait-mcp.csproj -c Release --disable-build-servers
+      - run: pwsh -NoProfile -File mcp/test.ps1

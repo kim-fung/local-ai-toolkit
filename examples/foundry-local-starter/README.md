@@ -25,7 +25,7 @@ dotnet run -c Release -- list --cache $cache
 dotnet run -c Release -- summarize sample.txt --model qwen3.5-2b-text-generic-cpu:1 --cache $cache
 ```
 
-If the model is not there, the app stops. Check the model's size and license, then add `--download` to fetch it. Text files can be up to 8,000 characters. The summary goes to standard output and everything else to standard error.
+If the model is not there, the app shows its size and license from the catalog and stops. If either is missing, it says so. Add `--download` to accept them and fetch the model. Text files can be up to 8,000 characters. The summary goes to standard output and everything else to standard error.
 
 | Exit code | Meaning |
 |---|---|
@@ -85,6 +85,8 @@ The script flags summaries that miss an expected word or contain a forbidden one
 Time includes starting the app and loading the model. Both were measured on 23 December 2026, when the text check scores were the same.
 
 To use your own notes, pass `-Notes` with a folder of `.txt` files. With an app from `./lait new summarize`, `./lait evaluate summarize` does the same.
+
+[summary-test/long](summary-test/long) has four longer notes with about 16 easy mistakes to make in each. They have no text checks, so read the results yourself. The [full app's README](../../templates/foundry/README.md#what-was-tested) shows how it did.
 
 An AI assistant wrote the notes and read the summaries; nobody checked its reading independently. The notes are short, and the 2B model often stayed close to the original wording, so expect worse on long text. Its mistakes were:
 

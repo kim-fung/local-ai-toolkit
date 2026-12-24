@@ -20,11 +20,13 @@ if (model is not { Downloaded: true }) return;
 await local.LoadAsync(model.Id, token);
 
 var summaries = await local.SummarizeAsync(note, token);   // null: no complete summary
-var check = LocalFoundry.FindSentencesToCheck(note);             // show these beside the summary
+if (summaries is null) return;
+var check = LocalFoundry.FindPossibleChanges(note, string.Join("\n", summaries)); // show these beside the summary
 var answer = await local.AskAsync("When?", passages, token); // null: no supported answer
 var reply = await local.ReplyAsync("Hello", token);        // null: cut off
 ```
 
+- `FindPossibleChanges` compares words, so it can miss mistakes. `FindSentencesToCheck` returns every sentence with a condition or a negative.
 - Pass only passages the current reader may see.
 - Handle one request at a time, away from the UI thread, and offer a way to cancel.
 - Keep your app useful without a model.

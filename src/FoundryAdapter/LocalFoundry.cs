@@ -48,6 +48,8 @@ public sealed class LocalFoundry : IAsyncDisposable
     const int MaxTokens = 512, MaxTurns = 8;
     static readonly Regex Risky = new(@"\b(if|unless|until|except|provided|depends?|depending|only|as long as|not|no|nobody|none|never|neither|nor|without|cannot|\w+n['\u2019]t)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Condition = new(@"\b(if|unless|until|except|provided|depends?|depending|only|as long as)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Negative = new(@"\b(not|no|nobody|none|nothing|never|neither|nor|without|cannot|\w+n['\u2019]t|un\w+ed|reject\w*|refus\w*|declin\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly HashSet<string> Common = new(("a an and any are as at be been by can could did do does for from had has have how i in is it its " +
         "me my of on or our should so that the their there they this to was we were what when where which who whose why will with would you your").Split(' '));
 
@@ -109,8 +111,9 @@ public sealed class LocalFoundry : IAsyncDisposable
         foreach (var part in Split(text))
         {
             var summary = await Generate(new[] { MessageItem.User(
-                "Summarize decisions and open questions in one or two sentences. Preserve names, dates and negations. " +
-                "Do not add reasons the text does not give.\nText: " + part) }, cancellation).ConfigureAwait(false);
+                "Shorten this text. Keep every decision, task, name, date, number, condition and \"not\". " +
+                "If the text says something is unknown, undecided or not done, say so. Leave out small talk. Add nothing. " +
+                "Reply with short sentences only.\nText: " + part) }, cancellation).ConfigureAwait(false);
             if (summary is null) return null;
             summaries.Add(summary);
         }
@@ -161,7 +164,20 @@ public sealed class LocalFoundry : IAsyncDisposable
 
     /// <summary>Sentences with a condition or a negative, such as "unless" or "not". Small models sometimes reverse these, so show them for checking.</summary>
     public static IReadOnlyList<string> FindSentencesToCheck(string text) =>
-        Regex.Split(text, @"(?<=[.!?])\s+|\r?\n").Select(s => s.Trim()).Where(s => Risky.IsMatch(s)).ToArray();
+        Sentences(text).Where(s => Risky.IsMatch(s)).ToArray();
+
+    /// <summary>The sentences to check that a summary seems to leave out, or repeats without their condition or negative. A word comparison, so it can miss mistakes and flag good summaries.</summary>
+    public static IReadOnlyList<string> FindPossibleChanges(string text, string summary)
+    {
+        var lines = Sentences(summary).Select(s => (text: s, words: Content(s))).ToArray();
+        return FindSentencesToCheck(text).Where(sentence =>
+        {
+            var words = Content(sentence);
+            if (words.Count == 0) return true;
+            var near = lines.Where(l => l.words.Count(words.Contains) * 2 >= words.Count).ToArray();
+            return !near.Any(l => (!Condition.IsMatch(sentence) || Condition.IsMatch(l.text)) && (!Negative.IsMatch(sentence) || Negative.IsMatch(l.text)));
+        }).ToArray();
+    }
 
     /// <summary>Split at paragraphs, then sentences, then characters. No text is dropped.</summary>
     public static IReadOnlyList<string> Split(string text, int limit = PartCharacters)
@@ -213,6 +229,10 @@ public sealed class LocalFoundry : IAsyncDisposable
         // A reply cut off at the token limit can drop a negation, so treat it as no reply.
         return final.FinishReason == FinishReason.Stop && draft.ToString().Trim() is { Length: > 0 } done ? done : null;
     }
+
+    static IEnumerable<string> Sentences(string text) => Regex.Split(text, @"(?<=[.!?])\s+|\r?\n").Select(s => s.Trim()).Where(s => s.Length > 0);
+
+    static HashSet<string> Content(string text) => Words(text).Where(w => w.Length > 1 && !Common.Contains(w) && !Risky.IsMatch(w)).ToHashSet();
 
     static IEnumerable<string> Words(string text) =>
         Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\p{N}]+").Select(m => m.Value.Length > 3 && m.Value.EndsWith('s') ? m.Value[..^1] : m.Value);

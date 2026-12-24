@@ -103,6 +103,24 @@ static class Foundry
     public static string[] ToCheck(string text) => [.. Sentences(text).Where(s=>Regex.IsMatch(s,
         @"\b(not|no|never|none|nobody|nothing|neither|nor|without|cannot|if|unless|until|except|only|otherwise|instead)\b|n['\u2019]t\b",RegexOptions.IgnoreCase))];
 
+    static readonly HashSet<string> Common = [.. ("a an and any are as at be been by can could did do does for from had has have he her his i in is it its me my of on or our " +
+        "she should so that the their there they this to us was we were what when where which who will with would you your").Split(' ')];
+
+    // Sentences to check that no summary line seems to carry with its condition or negative. A word comparison, so it can miss mistakes.
+    public static string[] Changed(string text,string summary)
+    {
+        const string condition = @"\b(if|unless|until|except|only|otherwise|instead)\b", negative = @"\b(not|no|never|none|nobody|nothing|neither|nor|without|cannot|un\w+ed|reject\w*|refus\w*|declin\w*)\b|n['\u2019]t\b";
+        var lines = Sentences(summary).Select(s=>(Text:s,Words:Content(s))).ToArray();
+        return [.. ToCheck(text).Where(sentence => {
+            var words = Content(sentence);
+            return words.Count==0 || !lines.Any(l=>l.Words.Count(words.Contains)*2>=words.Count && Kept(condition,l.Text) && Kept(negative,l.Text));
+            bool Kept(string pattern,string line) => !Regex.IsMatch(sentence,pattern,RegexOptions.IgnoreCase) || Regex.IsMatch(line,pattern,RegexOptions.IgnoreCase);
+        })];
+
+        static HashSet<string> Content(string s) => [.. Regex.Matches(s.ToLowerInvariant(),@"[\p{L}\p{N}]+").Select(m=>m.Value.Length>3 && m.Value.EndsWith('s') ? m.Value[..^1] : m.Value)
+            .Where(w=>w.Length>1 && !Common.Contains(w) && !Regex.IsMatch(w,$"{condition}|{negative}"))];
+    }
+
     static IEnumerable<string> Sentences(string text) => Regex.Split(text,@"(?<=[.!?])\s+|\s*\n\s*").Select(s=>s.Trim()).Where(s=>s.Length>0);
 
     public static bool IsId(string? id) => id is { Length: <=120 } && Regex.IsMatch(id,@"^[A-Za-z0-9._-]+(:\d+)?\z");
@@ -242,7 +260,7 @@ public sealed partial class Shell
                     foundryTurns.Insert(0,(text,reply.Text));
                     if (foundryTurns.Count>3) foundryTurns.RemoveAt(3);
                 }
-                foundryLog.Insert(0,$"{(summarize ? "Summary" : $"You: {text}\n\nAnswer")} from {model} in {seconds:N0} s\n{reply.Text}{(summarize ? Reminder(text) : "")}");
+                foundryLog.Insert(0,$"{(summarize ? "Summary" : $"You: {text}\n\nAnswer")} from {model} in {seconds:N0} s\n{reply.Text}{(summarize ? Reminder(text,reply.Text) : "")}");
                 if (foundryLog.Count>10) foundryLog.RemoveAt(10);
                 FoundryAnswer.Text = string.Join("\n\n",foundryLog);
                 if (!summarize) FoundryText.Text = "";
@@ -253,9 +271,14 @@ public sealed partial class Shell
         ShowFoundry();
     }
 
-    static string Reminder(string text) => Foundry.ToCheck(text) is { Length: >0 } lines
-        ? "\n\nCheck the summary against these sentences from your text:\n"+string.Join("\n",lines.Select(l=>$"\u2022 {l}"))
-        : "\n\nNo sentences with words like \u201Cnot\u201D or \u201Cif\u201D were found. Still check names and dates.";
+    static string Reminder(string text,string summary)
+    {
+        var all = Foundry.ToCheck(text);
+        if (all.Length==0) return "\n\nNo sentences with words like \u201Cnot\u201D or \u201Cif\u201D were found. Still check names and dates.";
+        var changed = Foundry.Changed(text,summary);
+        return List("These may be changed or missing in the summary:",changed)+List("Also check the summary against these sentences from your text:",[.. all.Except(changed)]);
+        static string List(string title,string[] lines) => lines.Length==0 ? "" : $"\n\n{title}\n"+string.Join("\n",lines.Select(l=>$"\u2022 {l}"));
+    }
 
     // Late worker output must not reach a page after cancelling, leaving or closing.
     void OnPage(CancellationToken token,Action change) => DispatcherQueue.TryEnqueue(()=>{

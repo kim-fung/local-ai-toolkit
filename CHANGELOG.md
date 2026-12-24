@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Run a set of [tests on GitHub](docs/maintainers/github-tests.md) for pull requests and pushes to `main`.
+- Make Foundry Local summaries more reliable in the app from `./lait new summarize` and in Explorer. On two unseen notes, facts left out fell from about 17 to 5. Sentences that look changed or missing are now flagged. [Results and limits](templates/foundry/README.md#what-was-tested).
+- Show a model's size and license in the short [Foundry Local starter](examples/foundry-local-starter/README.md) before a download.
+- Run a set of [tests on GitHub](docs/maintainers/github-tests.md) for pull requests and pushes to `main`, including the MCP server.
 
 ## 1.0.0-beta.4 - source beta
 

@@ -82,7 +82,7 @@ try
         if (summaries is null) return Fail(4, "No complete summary. Try shorter text or another model.");
         foreach (var summary in summaries) Console.WriteLine(summaries.Count > 1 ? $"- {summary}" : summary);
         Console.Error.WriteLine("Draft from a local model. Check names, dates and decisions against the original.");
-        ShowConditions(text);
+        ShowChecks(text, string.Join("\n", summaries));
         return 0;
     }
     if (command == "ask")
@@ -122,12 +122,13 @@ static string? Read(string folder, List<string> passages, List<string> sources)
     return total == 0 ? "No .txt or .md files in this folder." : passages.Count == 0 ? "The files are empty." : null;
 }
 
-static void ShowConditions(string text)
+static void ShowChecks(string text, string summary)
 {
-    var conditions = LocalFoundry.FindSentencesToCheck(text);
-    if (conditions.Count == 0) return;
-    Console.Error.WriteLine("Small models sometimes reverse these. Compare each one with the summary:");
-    foreach (var sentence in conditions) Console.Error.WriteLine($"  {sentence}");
+    int all = LocalFoundry.FindSentencesToCheck(text).Count;
+    var changed = LocalFoundry.FindPossibleChanges(text, summary);
+    if (changed.Count > 0) Console.Error.WriteLine("These may be changed or missing in the summary:");
+    foreach (var sentence in changed) Console.Error.WriteLine($"  {sentence}");
+    if (all > changed.Count) Console.Error.WriteLine($"{all - changed.Count} other sentence(s) with words like \"not\" or \"if\" look kept. This is a simple word check, so it can miss mistakes.");
 }
 
 static int Sample(bool smoke)
@@ -142,6 +143,8 @@ static int Sample(bool smoke)
     var longText = string.Join("\n\n", Enumerable.Range(1, 400).Select(n => $"Item {n} is agreed. Nobody objected."));
     var parts = LocalFoundry.Split(longText);
     Check(conditions.Count == 1 && LocalFoundry.FindSentencesToCheck("A gift for Life.").Count == 0);
+    Check(LocalFoundry.FindPossibleChanges(note, "The walk goes ahead on Sunday.").Count == 1 && LocalFoundry.FindPossibleChanges(note, "Sunday's walk goes ahead unless it rains.").Count == 0);
+    Check(LocalFoundry.FindPossibleChanges("We will not sell the chairs.", "We will sell the chairs.").Count == 1 && LocalFoundry.FindPossibleChanges("We will not sell the chairs.", "Tea was served.").Count == 1);
     Check(hit.Count == 1 && LocalFoundry.Rank("Is there a swimming pool?", notices).Count == 0);
     Check(parts.Count > 1 && parts.All(p => p.Length <= LocalFoundry.PartCharacters) && string.Join("\n\n", parts) == longText);
     Check(LocalFoundry.Split(new string('x', 25), 10).Sum(p => p.Length) == 25 && LocalFoundry.Split("  ").Count == 0);

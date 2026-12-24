@@ -18,9 +18,9 @@ Keep `pwsh -NoProfile -File` on each line. Some passing tests check that a comma
 |---|---|---:|
 | Docs, skills and file checks | Links between pages, unwanted files, skill layout, and matching versions and licenses | 36 seconds |
 | Command line and starters | `lait` commands with made-up data, and creating starter projects without opening them | 5.5 minutes |
-| .NET and Node code | Building and running the shared code, building new projects, and adding and removing search in sample apps | 2.6 minutes |
+| .NET and Node code | Building and running the shared code, building new projects, adding and removing search in sample apps, and the MCP server | 2.6 minutes |
 
-The times come from one Windows PC on 23 December 2026, before the workflow first ran on GitHub. All 13 commands exited 0 in a new copy with only the latest commit, as GitHub's checkout does. The PC used Windows x64, PowerShell 7, .NET SDK 11.0.101 and Node 26.15.1. The package folder started empty and web proxy settings pointed nowhere, so normal package downloads would have failed.
+The times come from one Windows PC on 23 December 2026, before the workflow first ran on GitHub. They leave out the MCP server, added later. All 13 commands exited 0 in a new copy with only the latest commit, as GitHub's checkout does. The PC used Windows x64, PowerShell 7, .NET SDK 11.0.101 and Node 26.15.1. The package folder started empty and web proxy settings pointed nowhere, so normal package downloads would have failed.
 
 These checks need no model, private package feed, GPU, NPU or secret.
 

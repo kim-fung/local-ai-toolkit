@@ -54,7 +54,11 @@ try
     if (model is null) return Fail(3, "Model ID not found in the catalog.");
     if (!await model.IsCachedAsync(stop.Token))
     {
-        if (!download) return Fail(3, "Model not downloaded. Review its size and license, then add --download.");
+        var info = model.Info;
+        Console.Error.WriteLine($"Model:   {model.Id}");
+        Console.Error.WriteLine($"Size:    {(info.FileSizeMb is > 0 ? $"{info.FileSizeMb:N0} MB" : "not stated in the catalog")}");
+        Console.Error.WriteLine($"License: {(string.IsNullOrWhiteSpace(info.License) ? "not stated in the catalog" : $"{info.License} {info.LicenseDescription}".Trim())}");
+        if (!download) return Fail(3, "Model not downloaded. If you accept the size and license, add --download.");
         try { await model.DownloadAsync(percent => Console.Error.Write($"\rDownloading {percent:0}%"), stop.Token); }
         finally { Console.Error.WriteLine(); }
     }

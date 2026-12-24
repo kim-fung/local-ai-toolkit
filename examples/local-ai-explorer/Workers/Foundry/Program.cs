@@ -112,8 +112,9 @@ async Task<FoundryReply> Answer(IModel model, string text, string[] history, boo
     for (int i = 0; i < history.Length; i++)
         message.AddItem(i % 2 == 0 ? MessageItem.User(history[i]) : MessageItem.Assistant(history[i]));
     message.AddItem(MessageItem.User(summarize
-        ? "Summarize decisions and open questions in one or two sentences. Preserve names, dates and negations. " +
-          "Do not add reasons the text does not give.\nText: " + text
+        ? "Shorten this text. Keep every decision, task, name, date, number, condition and \"not\". " +
+          "If the text says something is unknown, undecided or not done, say so. Leave out small talk. Add nothing. " +
+          "Reply with short sentences only.\nText: " + text
         : text));
     message.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = summarize ? 256 : 512, Temperature = 0.0f } });
     if (!(await session.PreflightRequestAsync(message)).Fits) return new() { Done = true, Error = "too-long" };
