@@ -17,7 +17,11 @@ namespace Desk;
 public partial class App : Application
 {
     Shell? shell;
-    public App() => InitializeComponent();
+    public App()
+    {
+        InitializeComponent();
+        if (Environment.GetCommandLineArgs().Contains("--dark")) RequestedTheme = ApplicationTheme.Dark;
+    }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         shell = new Shell();
@@ -44,6 +48,10 @@ public sealed partial class Shell : Window
     public Shell()
     {
         InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppBar);
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory,"app.ico"));
+        AppBar.PaneToggleRequested += (_,_) => Nav.IsPaneOpen = !Nav.IsPaneOpen;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
         AppWindow.Closing += (_,e) => {
             if (active==null) return;
@@ -67,16 +75,15 @@ public sealed partial class Shell : Window
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
             SizeForms();
             PackagedNote.Visibility = Layout.Packaged && index is 1 or 2 or 3 or 4 or 8 ? Visibility.Visible : Visibility.Collapsed;
-            Heading.Text = index==0 ? Title : item.Content.ToString();
+            Heading.Text = index==0 ? "Try AI on this PC" : item.Content.ToString();
             Scroll.ChangeView(null,0,null,true);
             if (active==null) Status.Text = Manual.IsOn ? "Manual tools only   •   Models disabled in settings." : Ready;
             Refresh();
         };
         Pages.SizeChanged += (_,e) => {
-            // Keep scrolled controls, not just the heading, below the floating pane toggle.
-            Scroll.Margin = new Thickness(0,e.NewSize.Width < 600 ? 44 : 0,0,0);
+            LayOutTiles(e.NewSize.Width < 460 ? 1 : e.NewSize.Width < 680 ? 2 : 3);
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
-            StarterChoices.Orientation = e.NewSize.Width < 470 ? Orientation.Vertical : Orientation.Horizontal;
+            StarterChoices.Orientation = e.NewSize.Width < 510 ? Orientation.Vertical : Orientation.Horizontal;
             NextActions.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
             foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow,PictureActions,FoundryActions,StorageActions})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
@@ -88,11 +95,12 @@ public sealed partial class Shell : Window
         InitStorage();
         InitMachine();
         InitPictures();
-        Route(Routes,9,"Foundry Local", "Summarize text or chat with a model saved on this PC.");
-        Route(Routes,11,"This PC", "See what your processor, memory and graphics card mean for local AI.");
-        Route(Routes,8,"Playground", "Compare Qwen3 and Qwen2.5 on the same prompt.");
-        Route(Routes,1,"Chat", "Draft a short reply with Qwen or extract a sentence.");
-        Route(Routes,3,"Vision", "Get labels and captions for a drawing or your own picture.");
+        Tile(9,"Foundry Local", "Summarize text or chat with a model saved on this PC.");
+        Tile(1,"Chat", "Draft a short reply with Qwen or extract a sentence.");
+        Tile(3,"Vision", "Get labels and captions for a drawing or your own picture.");
+        Tile(8,"Playground", "Compare Qwen3 and Qwen2.5 on the same prompt.");
+        Tile(10,"Model storage", "See your models, their licenses and the space they use.");
+        Tile(11,"This PC", "See what your processor, memory and GPU can run.");
         OpenSample.Click += (_,_) => {
             Go(2);
             if (sources.Count==0 && Draft.Text.Length==0 && SourcePath.Text.Length==0) LoadSample();
@@ -146,10 +154,12 @@ public sealed partial class Shell : Window
         if (Environment.GetCommandLineArgs().Contains("--smoke"))
         {
             copyText = _ => false;
+            // A capture has no window behind it to show through.
+            Root.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
             Environment.ExitCode = 1;
             Nav.IsHitTestVisible = false;
             Nav.PreviewKeyDown += (_,e) => e.Handled=true;
-            Nav.Loaded += Smoke;
+            Nav.Loaded += Environment.GetCommandLineArgs().Contains("--shots") ? Shots : Smoke;
         }
     }
 
@@ -162,14 +172,48 @@ public sealed partial class Shell : Window
     }
     void Go(int index) => Nav.SelectedItem = destinations[index];
 
+    IconElement IconFor(int index) => destinations[index].Icon is FontIcon font ? new FontIcon { Glyph=font.Glyph, FontSize=20 }
+        : new SymbolIcon(((SymbolIcon)destinations[index].Icon).Symbol);
+
+    void Tile(int index, string title, string detail)
+    {
+        var copy = new StackPanel { Spacing=4 };
+        var icon = IconFor(index);
+        icon.HorizontalAlignment = HorizontalAlignment.Left;
+        icon.Margin = new Thickness(0,0,0,10);
+        icon.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"];
+        copy.Children.Add(icon);
+        copy.Children.Add(new TextBlock { Text=title, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap });
+        copy.Children.Add(new TextBlock { Text=detail, TextWrapping=TextWrapping.Wrap, Style=(Style)Nav.Resources["Note"] });
+        var button = new Button { Content=copy, HorizontalAlignment=HorizontalAlignment.Stretch, VerticalAlignment=VerticalAlignment.Stretch,
+            HorizontalContentAlignment=HorizontalAlignment.Stretch, VerticalContentAlignment=VerticalAlignment.Top,
+            CornerRadius=new CornerRadius(8), Padding=new Thickness(20,18,20,20) };
+        AutomationProperties.SetName(button,$"{title}. {detail}");
+        button.Click += (_,_) => OpenRoute(index,"");
+        Tiles.Children.Add(button);
+    }
+
+    void LayOutTiles(int columns)
+    {
+        if (Tiles.ColumnDefinitions.Count==columns) return;
+        Tiles.ColumnDefinitions.Clear();
+        Tiles.RowDefinitions.Clear();
+        for (int i=0; i<columns; i++) Tiles.ColumnDefinitions.Add(new() { Width=new GridLength(1,GridUnitType.Star) });
+        for (int i=0; i<Tiles.Children.Count; i++)
+        {
+            if (i%columns==0) Tiles.RowDefinitions.Add(new() { Height=GridLength.Auto });
+            Grid.SetColumn((FrameworkElement)Tiles.Children[i],i%columns);
+            Grid.SetRow((FrameworkElement)Tiles.Children[i],i/columns);
+        }
+    }
+
     void Route(StackPanel host, int index, string title, string detail, string key="")
     {
-        var icon = destinations[index].Icon;
         var row = new Grid { ColumnSpacing=18 };
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new() { Width = new GridLength(1,GridUnitType.Star) });
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        row.Children.Add(icon is FontIcon font ? new FontIcon { Glyph=font.Glyph, FontSize=20 } : new SymbolIcon(((SymbolIcon)icon).Symbol));
+        row.Children.Add(IconFor(index));
         var copy = new StackPanel { Spacing=3 };
         copy.Children.Add(new TextBlock { Text=title, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap });
         copy.Children.Add(new TextBlock { Text=detail, TextWrapping=TextWrapping.Wrap });
@@ -179,7 +223,7 @@ public sealed partial class Shell : Window
         Grid.SetColumn(arrow,2);
         row.Children.Add(arrow);
         var button = new Button { Content=row, HorizontalAlignment=HorizontalAlignment.Stretch,
-            HorizontalContentAlignment=HorizontalAlignment.Stretch, Padding=new Thickness(18,14,18,14) };
+            HorizontalContentAlignment=HorizontalAlignment.Stretch, CornerRadius=new CornerRadius(8), Padding=new Thickness(18,14,18,14) };
         AutomationProperties.SetName(button,$"{title}. {detail}");
         button.Click += (_,_) => OpenRoute(index,key);
         host.Children.Add(button);

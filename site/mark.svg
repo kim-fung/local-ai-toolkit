@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <title>Local AI Toolkit</title>
-  <g fill="#2563eb">
-  <rect x="15" y="1" width="6" height="8" rx="1.5"/>
-  <rect x="27" y="1" width="6" height="8" rx="1.5"/>
-  <rect x="15" y="39" width="6" height="8" rx="1.5"/>
-  <rect x="27" y="39" width="6" height="8" rx="1.5"/>
-  <rect x="1" y="15" width="8" height="6" rx="1.5"/>
-  <rect x="1" y="27" width="8" height="6" rx="1.5"/>
-  <rect x="39" y="15" width="8" height="6" rx="1.5"/>
-  <rect x="39" y="27" width="8" height="6" rx="1.5"/>
-  <rect x="6" y="6" width="36" height="36" rx="9"/></g>
-  <rect x="12" y="12" width="24" height="24" rx="5" fill="#0c2340"/>
-  <path d="M18 18v12h12" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="30" cy="19" r="3.5" fill="#7ef0d1"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Local AI Toolkit</title><defs><linearGradient id="g" x1="8" y1="6" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#4cc2ff"/><stop offset="1" stop-color="#0067c0"/></linearGradient><linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5fe3cf"/><stop offset="1" stop-color="#12a594"/></linearGradient></defs><path fill="url(#g)" d="M14 5h9a9 9 0 0 1 9 9v13a5 5 0 0 0 5 5h13a9 9 0 0 1 9 9v9a9 9 0 0 1-9 9H14a9 9 0 0 1-9-9V14a9 9 0 0 1 9-9Z"/><circle cx="47.5" cy="16.5" r="11.5" fill="url(#d)"/></svg>

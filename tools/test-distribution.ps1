@@ -108,7 +108,7 @@ try {
     [IO.File]::AppendAllText("$fixture/$notice", "`n")
     $null = Read-Report 1 $options
     [IO.File]::Copy("$repo/$notice", "$fixture/$notice", $true)
-    [IO.File]::Delete("$fixture/site/office-guide.png")
+    [IO.File]::Delete("$fixture/docs/guide/office-guide.png")
     $null = Read-Report 1 $options
     "PASS: eleven publication holds, human and JSON reports, $($changes.Count) digest mutations, one notice mismatch and one missing screenshot."
 } finally {

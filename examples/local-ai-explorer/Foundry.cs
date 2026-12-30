@@ -142,6 +142,7 @@ public sealed partial class Shell
 
     void InitFoundry()
     {
+        FoundryDraft.RegisterPropertyChangedCallback(TextBlock.TextProperty,(_,_) => FoundryDraft.Visibility = FoundryDraft.Text.Length>0 ? Visibility.Visible : Visibility.Collapsed);
         FoundryFolder.Text = Foundry.DefaultFolder;
         FoundryFolder.TextChanged += (_,_) => ForgetModels();
         FindModels.Click += async (_,_) => await ListSaved();

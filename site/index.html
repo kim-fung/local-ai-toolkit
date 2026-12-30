@@ -3,476 +3,126 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A practical guide to building local AI into Windows apps with coding agents. Explore offline search, OCR, chat, ONNX inference and verification.">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#122943">
-  <meta name="theme-color" content="#eef5ff">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-  <title>Local AI Toolkit — A developer’s field guide</title>
-  <link rel="stylesheet" href="guide.css">
+  <title>Local AI Toolkit: local AI for your Windows apps</title>
+  <meta name="description" content="Agent skills, a command line, starter projects and a WinUI app for building Windows features with AI models that run on the PC.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6fb">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14181f">
+  <meta property="og:title" content="Local AI Toolkit">
+  <meta property="og:description" content="Local AI for your Windows apps. Agent skills, a command line, starters and an app to try it in.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kim-fung.github.io/local-ai-toolkit/">
+  <meta property="og:image" content="https://kim-fung.github.io/local-ai-toolkit/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
-  <script defer src="guide.js"></script>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to guide</a>
-<header><div class="wrap bar">
-  <a class="brand" href="#main"><img src="mark.svg" width="38" height="38" alt="">Local AI Toolkit</a>
-  <button id="menu" hidden aria-controls="tasks" aria-expanded="false">Tasks <svg width="16" height="10" aria-hidden="true"><path d="m2 2 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-  <nav id="tasks" aria-label="Developer tasks">
-    <a href="#start">All tasks</a><a href="#existing">Install skill</a><a href="#explore">Explorer</a>
-    <a href="#samples">Samples</a><a href="#library">Docs</a><a href="#help">Help</a>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+  <a class="brand" href="#main"><img src="mark.svg" width="28" height="28" alt="">Local AI Toolkit</a>
+  <nav aria-label="Main">
+    <a href="#start">Start</a>
+    <a href="#parts">What’s inside</a>
+    <a href="#tested">What’s tested</a>
+    <a class="github" href="https://github.com/kim-fung/local-ai-toolkit">GitHub</a>
   </nav>
-</div></header>
+</header>
+
 <main id="main">
-  <div class="hero"><div class="wrap intro">
-    <div><h1>Offline search for <span>Windows apps</span></h1>
-      <p>Search three fictional notices with PowerShell. No model, SDK or coding agent required.</p>
-      <div class="actions"><a class="button" href="#demo">Try the offline demo <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a><a class="text" href="#prompt">Build a prompt</a>
-      </div>
-    </div>
-    <figure><svg viewBox="0 0 480 390" role="img" aria-labelledby="schematic">
-      <title id="schematic">Keyword search on your PC returns a matching notice and its source.</title>
-      <defs>
-        <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#b8cfea"/></pattern>
-        <g id="tile"><path d="M0 0 111 60 217 2v13L111 74 0 14Z" fill="#b3cbff"/><path d="m111 60 106-58v13L111 74Z" fill="#6d98fc"/><path d="M0 0 106-58 217 2 111 60Z" fill="#fff"/></g>
-      </defs>
-      <rect x="5" y="5" width="470" height="365" fill="url(#dots)"/>
-      <g stroke="#2154bb" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M25 225 222 119 451 242 254 350Z" fill="#dceaff" stroke-dasharray="5 6"/>
-        <path d="M51 222 250 329 429 235M65 212l189 101 162-89" stroke="#80a6fa"/>
-        <use href="#tile" x="131" y="222"/><use href="#tile" x="131" y="179"/><use href="#tile" x="131" y="136"/>
-        <path fill="#2458d5" d="m179 136 58-32 62 34-58 32z"/>
-        <g stroke="#fff" stroke-width="3"><path d="m211 133 21-11 34 18-21 11zm10 6 21-11m-10 16 21-11"/></g>
-        <path class="wire" d="M47 116v47l111 60 81 44 83-45 89-49v-52" stroke="#007965" stroke-width="3"/>
-        <path d="M47 163 159 223M322 222l89-49" stroke="#007965"/>
-        <g transform="translate(23 59)"><path fill="#b3cbff" d="M0 7h48v61H0z"/><path fill="#fff" d="M7 0h36l13 13v48H7z"/><path d="M43 0v13h13M17 25h28m-28 9h28m-28 9h17"/></g>
-        <g transform="translate(373 66)"><path d="M0 0h78v52H48l-12 12V52H0Z" stroke="#007965" fill="#d2f7ea"/><path d="m15 23 6 6 11-13m8 4h23m-23 10h15" stroke="#007965" stroke-width="3"/></g>
-        <g fill="#fff" stroke="#007965" stroke-width="3"><circle cx="47" cy="163" r="5"/><circle cx="239" cy="267" r="5"/><circle cx="411" cy="173" r="5"/></g>
-      </g>
-      <g fill="#18365c" font-size="15" font-weight="600" text-anchor="middle"><text x="55" y="40">Notices</text><text x="239" y="54">Keyword search</text><text x="412" y="47">Match</text><text x="253" y="378">Your PC</text></g>
-      <path d="M239 63v31" stroke="#2154bb" stroke-dasharray="3 3"/>
-    </svg></figure>
-  </div></div>
-
-  <section class="wrap spread" id="start">
-    <div><h2>Choose your first task</h2>
-      <noscript><p><a href="#demo">Offline demo</a>, <a href="#starter">.NET starter</a>, <a href="#sdk">Search SDK</a>, <a href="#offline-pack">Offline pack</a>, <a href="#new-app">New app</a>, <a href="#integration">Extend app</a> or <a href="#compare">Compare results</a>.</p></noscript>
-      <div hidden id="chooser"><label for="journey">I want to</label>
-        <select id="journey" aria-controls="workflows"><option value="demo">Try offline search</option><option value="starter">Create a .NET search app</option><option value="sdk">Run the search SDK example</option><option value="offline-pack">Check an offline pack</option><option value="existing">Install the skill</option><option value="new-app">Create a WinUI app</option><option value="integration">Extend an existing app</option><option value="explore">Try Local AI Explorer</option><option value="compare">Compare results</option></select>
-        <a id="view-task" href="#demo">View instructions</a>
-        <span id="journey-status" role="status" aria-live="polite" aria-atomic="true"></span>
-      </div>
-      <div id="stack-picker" hidden>
-        <label for="stack">Framework example</label>
-        <div class="jump"><select id="stack"></select><a id="recipe" href="#tutorials">View example</a></div>
-      </div>
-      <p><strong>Source preview.</strong> This guide prepares text only. For CLI tasks, use PowerShell 7.4+ at the root of a trusted full checkout. Replace placeholders like <code>PATH</code> and <code>C:\work\…</code> with your own quoted local paths.</p>
-      <p>No checkout? <a href="#prompt">Build a first prompt</a> here. Ask what happens to search results when a document becomes private.</p>
-      <p><a href="#tutorials">Find your framework</a>, <a href="#models">compare models</a> or <a href="#routes">choose a runtime</a>.</p>
-      <a href="../docs/tutorials.md">Open the tutorial index</a>
-    </div>
-    <div id="workflows">
-    <section id="demo"><h3>Try offline search</h3>
-      <p>On Windows, open PowerShell 7.4+ at the root of a trusted full checkout. Preview the test without compiling or running it:</p>
-      <pre id="preview-command" data-copy="Preview the keyword demo">./lait demo</pre>
-      <p>Review the <a href="../src/SearchAdapter/LocalSearch.cs">C# adapter</a>. Only if approved, compile it in memory and search the notices:</p>
-      <pre id="demo-command" data-copy="Run the approved keyword demo">./lait demo --run-local</pre>
-      <p>Expect these first two lines:</p>
-      <code class="output">garage charging: Charging is available in the garage. [notice 2]
-swimming pool: No matching notice.</code>
-      <p><strong>Both results mean success.</strong> The miss is intentional: no notice contains both “swimming” and “pool”.</p>
-      <a href="#starter">Next: create a .NET search app (optional)</a>
-    </section>
-    <section id="starter"><h3>Create a .NET search app</h3>
-      <p>From the checkout root, preview the console starter. Building it requires a stable .NET SDK 9+ with its runtime and reference pack.</p>
-      <pre id="starter-command" data-copy="Preview the .NET search starter">./lait new search --framework dotnet</pre>
-      <p>Check the proposed folder beside the checkout. To choose a different new folder, preview again with <code>--destination 'C:\work\Search'</code>, replacing the placeholder path. Only add <code>--apply</code> after approving the destination.</p>
-      <p>Review the generated README and scripts before running them. The starter uses deterministic keyword search on fictional library notices. No model runs. You can <a href="#compare">compare results with an approved local model</a> separately (optional).</p>
-      <a href="../docs/starters.md">Starter instructions</a> or <a href="#sdk">try the JavaScript reader</a>.
-    </section>
-    <section id="sdk"><h3>Run the search SDK example</h3>
-      <p>With Node.js 22 or later, run the <a href="../src/Reader/reader.mjs">JavaScript reader</a> from the root of a trusted full checkout. It uses sample passages and a synthetic encoder, not a downloaded model.</p>
-      <pre id="reader-command" data-copy="Run the JavaScript reader">node src/Reader/reader.mjs</pre>
-      <p>Check the first line: <code>meeting: The meeting date is not approved.</code> The search matches “approved” but keeps <strong>not</strong> in the passage. The last three lines show deliberate failures.</p>
-      <a href="../docs/components.md">Compare the output and use the .NET or JavaScript SDK</a>
-    </section>
-    <section id="offline-pack"><h3>Check an offline pack</h3>
-      <p>In PowerShell 7 at the root of a trusted full checkout, replace <code>PATH</code> with the quoted path to your approved local model folder.</p>
-      <pre id="pack-command" data-copy="Check known model files">./lait models status <span>--directory</span> PATH --json</pre>
-      <p>Check which known files are present. Then review runtime prerequisites separately:</p>
-      <pre id="runtime-command" data-copy="List runtime prerequisites">./lait runtime list --json</pre>
-      <p>These checks don’t install anything or prove a model can run offline. Resolve missing prerequisites before testing with synthetic input.</p>
-      <a href="#routes">Choose a runtime</a> or <a href="#verify">check what ran</a>.
-    </section>
-    <section id="existing"><h3>Install the skill</h3><p>Already installed? <a href="#activation">Check activation</a> before sending project details.</p><div id="agent-picker" hidden><label for="host">Your coding agent</label>
-      <select id="host"><option>OpenCode</option><option>GitHub Copilot CLI</option><option>Claude Code</option><option>Codex</option></select>
-      </div><p>Choose one method per project. If you already have a copy, check its location first. Both methods use this project-relative entry:</p>
-      <noscript>OpenCode example below. For other agents, see the <a href="../docs/host-routes.md">host paths</a>.</noscript>
-      <pre id="path" aria-live="polite">.opencode/skills/local-ai-toolkit/SKILL.md</pre>
-      <details><summary>Managed install on Windows</summary><p>Do not install over a manual copy. In PowerShell 7.4+ from the checkout, replace the placeholder path with your existing project folder and preview:</p>
-        <pre id="command" data-copy="Preview the skill install">./lait agents install --host-name OpenCode --project 'C:\work\MyApp'</pre>
-        <p>Review the destination. If approved, add <code>--apply --expected-plan ID</code>, replacing ID with the Plan ID from that preview. Then verify the same project and host:</p>
-        <pre id="verify-command" data-copy="Verify the managed skill">./lait agents verify --host-name OpenCode --project 'C:\work\MyApp'</pre>
-        <p>For later previews, replace <code>agents verify</code> with <code>agents update</code>, <code>agents rollback</code> or <code>agents uninstall</code>. Use each action’s own reviewed Plan ID. If it changes, preview again. Keep <code>.local-ai-toolkit/</code> out of source control.</p>
-      </details>
-      <details><summary>Manual copy instead</summary>
-        <p>Copy the entire <code>plugins/local-ai-toolkit/skills/local-ai-toolkit</code> folder to the location above, keeping references and scripts together. Skip the managed commands. To uninstall, preserve edits and remove only your manual folder.</p>
-      </details>
-      <h3 id="activation">Check activation</h3>
-      <p id="host-check" aria-live="polite">In OpenCode, check skill permissions and request local-ai-toolkit by name.</p>
-      <p>Open a fresh conversation and confirm the agent reads the project copy of <code>SKILL.md</code>. A listing alone doesn’t prove activation. If the path differs, <a href="../docs/host-routes.md">check host paths and duplicate copies</a> before continuing.</p>
-      <a href="#prompt">Write your first request</a>
-    </section>
-    <section id="new-app"><h3>Create a WinUI knowledge app</h3>
-      <p>In PowerShell 7 at the full checkout root, replace the sample path with a new folder under an existing private directory. Check the <a href="../docs/starters.md">starter prerequisites</a> first.</p>
-      <pre data-copy="Check setup">./lait setup</pre>
-      <pre data-copy="Create the WinUI project">./lait new knowledge --framework winui --destination 'C:\work\Demo'</pre>
-      <p>Review the preview. Only append <code>--apply</code> to the second command if you want to create the project.</p>
-      <details><summary>Validate, build and launch locally</summary>
-        <p>Before building on Windows x64, check for .NET SDK 11.0.101, its matching runtime and all 8 reviewed NuGet archives cached in an approved local feed. See the <a href="../templates/winui/feed.csv">archive list</a>. The checkout does not include the packages. Stop if any are missing.</p>
-        <p>Replace both placeholder paths with the generated project and local feed folders. Review the code before allowing build writes or running the app.</p>
-        <pre data-copy="Validate the WinUI project">./lait validate --project 'C:\work\Demo'</pre>
-        <pre data-copy="Build the WinUI project">./lait build --project 'C:\work\Demo' --feed 'C:\work\Feed' --apply</pre>
-        <pre data-copy="Launch the WinUI project">./lait run --project 'C:\work\Demo' --run-local</pre>
-        <p>Stop if required packages are missing. For a native smoke test instead of an interactive session, append <code>--smoke</code> to the run command. A successful launch does not check answer quality.</p>
-      </details>
-    </section>
-    <section id="explore"><h3>Find a departure in a field log</h3><p>Use the <a href="#explorer">Local AI Explorer demo</a> to compare keyword search with a local model in WinUI. Start with the built-in sample so you don't need to import a file.</p><p>No desktop build? Try the <a href="#verify">C# keyword demo</a>. For document search, image review or meeting notes, <a href="#examples">preview the other apps</a>.</p></section>
-    <section id="integration"><h3>Extend a .NET or Node.js app</h3>
-      <p>In PowerShell 7 at the full checkout root, replace <code>PATH</code> with a quoted path to a trusted local project outside the toolkit. Only proceed if you approve checking root filenames and reading the selected manifest.</p>
-      <pre data-copy="Inspect an existing project">./lait analyze --project PATH --inspect-project</pre>
-      <p>Check the detected stack. If it's wrong, stop and verify the project path. Otherwise, request a search plan.</p>
-      <pre data-copy="Plan search">./lait plan search --project PATH --inspect-project</pre>
-      <p>If the plan says “Advice only”, try the sibling project below. For a supported .NET or Node.js project, preview the keyword search adapter without writing files:</p>
-      <pre data-copy="Preview in-project changes">./lait add search --project PATH --integrate --plan</pre>
-      <p>For another adapter, replace <code>search</code> in the <code>add</code> command with <code>chat</code>, <code>summarize</code>, <code>knowledge</code>, <code>ocr</code> or <code>extraction</code>. Review each feature’s own <code>--integrate --plan</code> preview.</p>
-      <details><summary>Apply a reviewed plan</summary><p>Save your work. Check the target, proposed file and caller instructions. Only if you approve, replace <code>--plan</code> with <code>--apply --expected-plan ID</code>. Use the ID from that exact preview. If it no longer matches, preview again and review the differences.</p><p>For search, apply adds an adapter under <code>LaitSearch/</code>. Connect your app to the function named in the plan, then <a href="#compare">compare results</a>. Adding a file alone does not enable the feature.</p></details>
-      <details><summary>Keep the original project untouched</summary><p>Preview a separate .NET project beside your app. Add <code>--apply</code> only to create the reviewed sibling.</p>
-        <pre>./lait add search --framework dotnet --project PATH</pre></details>
-    </section>
-    <section id="compare"><h3>Compare results against a baseline</h3>
-      <p><a href="../examples/performance-dashboard/index.html">Compare measured retrieval performance</a> at matching input lengths. The recorded timings describe one test machine.</p>
-      <ol><li>Start with the <a href="#verify">synthetic search test</a> or the <a href="#gallery">Explorer field log</a>. Write down the expected source and a question with no answer.</li>
-        <li>Record the keyword result first. Only if you choose to run an approved local model, repeat with the same input and permissions. Record the passage, any unsupported answer and elapsed time.</li>
-        <li>In your own test app, revoke access to a synthetic document and repeat. If restricted text appears, stop and check permissions before tuning the model.</li></ol>
-      <p><strong>Local preview:</strong> qualification is still open. A successful demo does not establish answer quality, offline operation or hardware placement in your app.</p>
-    </section>
-    </div>
-  </section>
-
-  <section class="builder" id="prompt"><div class="wrap spread">
-    <div><h2>Build a first prompt</h2><p>Choose a task. Keep your runtime if it works, or ask for a comparison.</p>
-      <div hidden id="prompt-options">
-      <label for="goal">What are you building?</label>
-      <select id="goal"><option>Search with sources</option><option>Chat or summaries</option><option>Read text in images</option><option>Image descriptions</option><option>Check acceleration</option><option>Classify images</option><option>Update a model offline</option><option>Test answer quality</option><option>Transcribe speech</option></select>
-      <label for="runtime">Existing runtime</label>
-      <select id="runtime"><option value="">Help me choose</option><option>Windows ML</option><option>Foundry Local</option><option>Windows AI APIs</option><option>ONNX Runtime</option><option>Ollama</option><option>llama.cpp</option><option>LM Studio</option><option>My existing integration</option></select>
-      <label class="check"><input type="checkbox" id="cold" checked> First launch must work offline</label>
-      </div>
-      <div id="practice">
-        <p><a href="../examples/local-search/README.md">Search synthetic notices</a> and check what disappears after access changes.</p>
-        <p><a href="../examples/private-notes/README.md">Review a draft</a> for missing decisions and invented details.</p>
-        <p><a href="../examples/receipt-review/README.md">Correct a receipt</a> before exporting the total.</p>
-        <p><a href="../examples/local-caption/README.md">Check a caption</a> against a drawing of a clock.</p>
-        <p><a href="../examples/performance-lab/README.md">Read timing results</a> without inferring which processor ran the model.</p>
-        <p><a href="../examples/vision-robustness/README.md">Challenge a classifier</a> by hiding part of an object.</p>
-        <p><a href="../examples/model-lifecycle/README.md">Recover an interrupted update</a> and check the index still matches.</p>
-      <p><a href="../examples/performance-dashboard/index.html">Compare measured retrieval performance</a> at matching input lengths. The recorded timings describe one test machine.</p>
-        <p><a href="../docs/frameworks.md">Read the Flutter transcription recipe</a> and check that switching clips cancels stale text.</p>
-      </div>
-    </div>
-    <div class="sample"><h3 id="prompt-title">Your agent prompt</h3>
-      <section id="answer" aria-labelledby="prompt-title" aria-live="polite" tabindex="0">Use local-ai-toolkit. Help me search local documents and cite the passages that support each answer. First launch must work offline. Suggest an approach and an alternative. Explain what to verify. Do not edit files or download anything.</section>
-      <button type="button" id="copy" aria-label="Copy prompt: Your configured task" hidden>Copy prompt</button><span role="status" id="status"></span>
-      <p>Paste this into a fresh agent conversation. Look for a concrete test, a fallback and a clear statement of what remains unverified.</p>
-    </div>
-  </div></section>
-
-  <section class="wrap spread" id="models">
-    <div><h2>Compare local models</h2><p>These examples use specific revisions. Graph sizes exclude runtime, labels and tokenizer files. They don’t predict RAM use.</p>
-      <div hidden id="model-tools"><label for="model-query">Search by name, task or format</label><input type="search" id="model-query" placeholder="Try MiniLM or chat" autocomplete="off">
-      <div class="results"><span role="status" id="model-count"></span><button id="clear-models">Clear search</button></div></div>
-    </div>
-    <div><table><caption>Models used in the examples</caption><thead><tr><th>Model</th><th>Task</th><th>Graph or cache</th></tr></thead>
-      <tbody id="model-list">
-        <tr><th scope="row">MiniLM L6 v2</th><td>Search</td><td>FP32 ONNX · 90.4 MB</td></tr>
-        <tr><th scope="row">MiniLM L6 v2</th><td>Search</td><td>AVX2 ONNX · 23.0 MB</td></tr>
-        <tr><th scope="row">MobileNet v2</th><td>Vision</td><td>ONNX · 14.0 MB</td></tr>
-        <tr><th scope="row">Qwen2.5 0.5B Instruct</th><td>Chat</td><td>Small · CPU v4</td></tr>
-        <tr><th scope="row">Qwen3 1.7B</th><td>Chat</td><td>Medium · CPU v2</td></tr>
-        <tr><th scope="row">Qwen3.5 2B Text</th><td>Chat</td><td>Hybrid · CPU v1</td></tr>
-      </tbody></table>
-      <details class="evidence"><summary>How often did search accept a wrong answer?</summary>
-        <p>In the 0.9 preview retrieval test, both hybrid searches ranked the right passage first on 57 of 64 answerable questions. Both failed the acceptance test.</p>
-        <figure class="chart errors"><figcaption>False accepts on 32 unanswerable questions (lower is better)</figcaption>
-          <label>FP32 <meter aria-label="FP32 false accepts" aria-valuetext="14 of 32, lower is better" min="0" max="32" optimum="0" value="14"></meter>14/32</label>
-          <label>Compact <meter aria-label="Compact false accepts" aria-valuetext="13 of 32, lower is better" min="0" max="32" optimum="0" value="13"></meter>13/32</label>
-        </figure>
-        <p>FP32 also rejected 18 of 64 answerable questions and compact rejected 20. Try a notice that gives a departure time but no fare. Ask for the fare. Expect “not stated” even when the notice ranks first. For drafts, check the <a href="#verify">chat results</a>.</p>
-      </details>
-      <p>Check the <a href="../examples/pretrained/README.md">vision and retrieval assets</a> or <a href="../examples/cached-qwen/README.md">Qwen prerequisites</a>. For other variants, read the <a href="../models/catalog/catalog.json">model catalog (JSON)</a>. Verify licensing, memory and output on your target device.</p>
-      <details><summary>Plan for an 8 GB memory budget</summary><p>Compare chat candidates from the local catalog. A recommendation does not confirm that a model is installed or fits alongside your app.</p><pre>./lait models recommend --task chat --memory 8GB</pre></details>
-    </div>
-  </section>
-  <section class="wrap spread" id="routes"><div><h2>Choose a runtime</h2><p>Keep a working setup when it fits. Each approach changes who owns the model, updates and offline setup.</p>
-    <p>Try a <a href="../examples/windows-ml-smoke/README.md">Windows ML prediction</a>, <a href="../examples/foundry-local-notes/README.md">Foundry Local note draft</a> or <a href="../examples/windows-ai-operations/README.md">Windows AI caption</a>. For portable apps, compare <a href="../examples/pretrained/README.md">ONNX inference</a> with <a href="../examples/local-chat/README.md">local chat adapters</a>.</p>
-    <figure class="flow"><figcaption>Embedded inference</figcaption><ol><li>App</li><li>Runtime</li><li>Model</li></ol></figure>
-    <figure class="flow"><figcaption>Local service</figcaption><ol><li>App</li><li>Loopback</li><li>Service + model</li></ol></figure>
-    <p>In the second design, check the separate process for remote forwarding.</p></div>
-    <div class="rows">
-      <details open><summary>Windows ML <small>Existing ONNX graphs</small></summary><p>Explore Windows-managed execution providers while preserving your model and preprocessing. Check operators, drivers and disconnected setup. Test outputs against a known CPU reference.</p></details>
-      <details><summary>Foundry Local <small>Embedded generation</small></summary><p>Evaluate an in-process SDK for a compatible local model. Separate approved setup from ordinary launch. Verify the exact model, provider and native dependencies for each architecture.</p></details>
-      <details><summary>Windows AI APIs <small>OS-managed features</small></summary><p>Check the exact task, OS build, hardware, deployment and readiness. For text recognition on mixed fleets, compare classic Windows OCR with installed languages and desktop package identity. Preserve manual entry.</p></details>
-      <details><summary>ONNX Runtime <small>Portable model execution</small></summary><p>Use an existing binding across platforms when you need explicit runtime control. Match graph, external tensors, labels or tokenizer and preprocessing. A chat application also needs decoding and session management.</p></details>
-      <details><summary>llama.cpp <small>Local GGUF models</small></summary><p>Check the exact model, template, native library and memory budget. Decide whether the app owns an embedded runtime or connects to an approved local server.</p></details>
-      <details><summary>Ollama and LM Studio <small>Existing local endpoints</small></summary><p>Preserve a suitable service. Verify who owns the process and where the model and tools run. Check for cloud forwarding before sending anything private. Keep the app usable if the service stops.</p></details>
-    </div>
-  </section>
-  <section class="wrap spread" id="verify"><div><h2>Check what ran</h2><p>Compilation, correct output, network behavior and device placement need separate evidence.</p>
-    <figure class="chart"><figcaption>Note generation · prompts passed (higher is better)</figcaption>
-      <label>Small <meter aria-label="Small prompts passed" aria-valuetext="1 of 8, higher is better" value="1" max="8" optimum="8"></meter> 1/8</label>
-      <label>Medium <meter aria-label="Medium prompts passed" aria-valuetext="4 of 8, higher is better" value="4" max="8" optimum="8"></meter> 4/8</label>
-      <label>Hybrid <meter aria-label="Hybrid prompts passed" aria-valuetext="5 of 8, higher is better" value="5" max="8" optimum="8"></meter> 5/8</label>
-    </figure>
-    <p>All three produced a forbidden response. Keep drafts editable. Compare the <a href="../examples/generation-quality/README.md">eight synthetic prompts per model</a>.</p></div>
-    <div><h3>Try a keyword search without a model</h3>
-    <p>First <a href="#demo">preview the demo and review the adapter</a>. Only after approval, run this in PowerShell 7.4+ on Windows from the root of a trusted full checkout.</p>
-    <pre data-copy="Run the keyword demo">./lait demo --run-local</pre>
-    <p>Expect a citation for garage charging and no match for a swimming pool. This checks keyword lookup, not semantic search.</p>
-    <h3>Test access changes in Node.js</h3><p>With Node already installed, run this separate example from the checkout root:</p>
-    <pre data-copy="Test revoked access in Node.js">node examples/local-search/semantic.cjs guest auto maintenance</pre>
-    <p>In the synthetic notices, the first query should find “Car repair.” After its access is revoked, the document should stay hidden even when the old index returns.</p>
-    <h3>Test the installed app</h3><ul><li>Compare a known positive and a no-answer case on a supported device.</li><li>Test a clean disconnected first launch separately from a cached restart. Check outbound attempts only with permission.</li><li>Match actual operations to a device trace before claiming GPU or NPU use. If traces are unavailable, report placement as unknown.</li></ul>
-    <p>For an existing implementation, ask <code>local-ai-toolkit-verify</code> to diagnose the earliest mismatch. To change providers, ask <code>local-ai-toolkit-migrate</code> for a reversible plan. Both are optional.</p></div>
-  </section>
-  <section class="wrap spread" id="samples" aria-labelledby="sample-title">
+  <section class="wrap hero">
+    <h1>Local AI for your Windows&nbsp;apps</h1>
     <div>
-      <h2 id="sample-title">Try a sample</h2>
-      <p>First time? Read the <a href="#timing-sample">saved timings</a>, then <a href="#search-sample">test a revoked permission</a>. Neither needs a model.</p>
-      <p>Choose a task by the evidence you need. Run commands yourself from a trusted checkout root. If a file or prerequisite is missing, stop and use the recorded example instead.</p>
-      <div class="jump"><a href="#explorer">See Explorer</a><a href="#examples">Browse all examples</a></div>
-    </div>
-    <div class="rows trials">
-      <details id="timing-sample" open>
-        <summary>Compare two MiniLM exports <small>Recorded · Browser</small></summary>
-        <p>For the interactive view, keep the dashboard folder together and enable JavaScript. <a href="../examples/performance-dashboard/index.html">Open the performance dashboard</a> and choose 10 tokens with a concurrency limit of 2. Leave the saved data in place.</p>
-        <p><strong>Look for:</strong> Compact throughput spans 513.05 to 713.37 requests/s across four workers. A single result hides that spread. These are saved measurements, not your PC’s speed.</p>
-        <p>With Node.js, check the saved rows against the bundled snapshot. Expect a parity pass, not a new benchmark.</p>
-        <pre>node examples/performance-dashboard/test.cjs</pre>
-        <a href="../examples/performance-dashboard/README.md">Read the measurement guide</a>
-      </details>
-      <details id="search-sample">
-        <summary>Keep revoked results out of search <small>Synthetic · Node.js</small></summary>
-        <p>Use an existing Node.js runtime. The sample learns word associations from eight fictional contexts in memory. It reads no personal files.</p>
-        <pre>node examples/local-search/semantic.cjs guest auto maintenance
-node examples/local-search/semantic.cjs guest ocean</pre>
-        <p><strong>Look for:</strong> “Car repair” ranks first under <code>semantic</code>, disappears after the update and stays hidden on rollback. “Car parking” can still appear. If “Car repair” returns, check current permissions before trusting an older index.</p>
-        <p>The second query should return empty lists at every stage. Passing both cases says nothing about real authentication.</p>
-        <a href="../examples/local-search/README.md">Inspect the search fixtures and limits</a>
-      </details>
-      <details id="caption-sample">
-        <summary>Check captions against a clock and a sign <small>Local inference · Windows x64</small></summary>
-        <p>Requires PowerShell 7, .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached DLLs and approved, verified model files. Check the <a href="../examples/local-caption/README.md">caption prerequisites</a> first. Use only assets already on disk.</p>
-        <p>Run the model-free controls first. Stop on any failure. A pass checks the pipeline, not the captions.</p>
-        <pre data-copy="Check caption controls without a model">pwsh -NoProfile -File examples/local-caption/test.ps1</pre>
-        <p>Only with approval for inference, run the two generated images through the cached model:</p>
-        <pre data-copy="Run cached caption inference">pwsh -NoProfile -File examples/local-caption/test.ps1 -RunLocal</pre>
-        <p><strong>Look for:</strong> “clock” on the clock and “stop sign”, “red” and “blue” on the sign. Read both captions for invented details even if the checks pass.</p>
-      </details>
-      <details id="device-sample">
-        <summary>Verify an offline launch <small>Installed app · Target device</small></summary>
-        <p>Use an approved test device with your installed app and synthetic input. Record the app and asset versions. Compare a clean disconnected first launch with a warm restart.</p>
-        <p><strong>Look for:</strong> the expected citation or a clear unavailable state with a manual path. A warm pass cannot clear a failed first launch. Without a trace, leave device placement unknown.</p>
-        <a href="#verify">Review the verification checklist</a>
-      </details>
+      <p>Add search, summaries, chat and image features that run on the PC. Bring your own coding agent, or start from a working project.</p>
+      <div class="actions">
+        <a class="button" href="#start">Get started</a>
+        <a class="button quiet" href="https://github.com/kim-fung/local-ai-toolkit">View on GitHub</a>
+      </div>
     </div>
   </section>
-  <section class="builder" id="gallery">
-    <div class="wrap spread" id="explorer">
-      <div><h2>Local AI Explorer</h2><p>Try search, chat and vision in one WinUI app. Start with a field log and check the result against the original line.</p>
-        <p><a href="../examples/local-ai-explorer/README.md">Review build instructions and model requirements</a></p>
-        <figure class="capture"><a href="explorer.png"><img src="explorer.png" alt="Enlarge Explorer Knowledge showing the departure time found on line 2 of a field log." width="1084" height="771"></a><figcaption>WinUI 3 · Explorer keyword search with its source line</figcaption></figure></div>
-      <div><h3>Run the demo</h3><p>These screenshots show earlier local runs. This guide cannot launch apps. After an approved local build, open Explorer from the full checkout in PowerShell 7:</p>
-        <pre data-copy="Launch Explorer">./lait examples run explorer --run-local</pre>
-        <ol><li>On Home, select <strong>Explore the log</strong>.</li><li>Use <strong>Find keywords</strong> to locate the next departure. Check the ferry time against line 2. No model is needed.</li><li>If cached inference is approved and MiniLM is available, select <strong>Run MiniLM</strong>. Does it find the same line?</li></ol>
-        <p>No Windows x64 build or offline package feed? <a href="#search-sample">Try the Node.js search check</a>.</p>
+
+  <section class="desk" aria-label="Local AI Explorer screenshots">
+    <div class="window">
+      <div class="views">
+        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1401" height="1035" alt="Local AI Explorer home page with a sample field note and six tasks: Foundry Local, Chat, Vision, Playground, Model storage and This PC."></picture>
+        <picture class="view foundry"><source media="(prefers-color-scheme: dark)" srcset="foundry-dark.png"><img src="foundry-light.png" width="1401" height="1035" alt="Explorer summarizing a made-up garden club note, then listing three sentences to check against the original."></picture>
+        <picture class="view knowledge"><source media="(prefers-color-scheme: dark)" srcset="knowledge-dark.png"><img src="knowledge-light.png" width="1401" height="1035" alt="Explorer finding a ferry departure time on line 2 of a sample log."></picture>
       </div>
+      <svg class="caption" viewBox="0 0 178 41" aria-hidden="true"><path d="M24 21h13M83 15h12v12H83zM143 15l12 12m0-12-12 12"/></svg>
     </div>
-    <div class="wrap spread">
-    <div><h2>Office guide</h2><p>In this example, a question about charging an electric car returned a parking notice even though the question never mentioned a garage.</p>
-    <a href="../examples/winui-local-ai/README.md">Explore the WinUI project</a>
-    <p>Prefer another stack? <a href="#examples">Browse the full gallery</a> or <a href="#tutorials">follow a tutorial</a>.</p></div>
-    <figure class="capture"><img src="office-guide.png" alt="Office guide returns the parking garage notice for a question about recharging an electric car." width="744" height="641"><figcaption>WinUI 3 · Cached MiniLM · Fictional office notices</figcaption></figure>
-  </div></section>
-  <section class="wrap spread" id="library" aria-labelledby="library-title">
+    <fieldset class="taskbar">
+      <legend>Show in Explorer</legend>
+      <label><input type="radio" name="view" id="view-home" checked><span>Home</span></label>
+      <label><input type="radio" name="view" id="view-foundry"><span>Summaries</span></label>
+      <label><input type="radio" name="view" id="view-knowledge"><span>Search</span></label>
+    </fieldset>
+  </section>
+  <p class="wrap note">Local AI Explorer, the WinUI 3 app in the toolkit. These are real runs on a CPU with made-up text.</p>
+
+  <section class="wrap split" id="start">
     <div>
-      <h2 id="library-title">Docs &amp; examples</h2>
-      <p>Find a walkthrough for your app or a test you can run. Markdown links open local notes in the full checkout.</p>
-      <p><a href="#routes">Runtime diagrams</a> · <a href="#verify">Benchmarks</a> · <a href="#tutorials">Tutorials</a></p>
-      <div id="filters" hidden>
-        <label for="query">Search these guides and examples</label>
-        <input type="search" id="query" autocomplete="off" aria-describedby="hint">
-        <p id="hint">Try “Flutter”, “receipt-review”, “CLI” or “latency”.</p>
-        <label for="topic">Show</label>
-        <select id="topic"><option value="">All topics</option></select>
-        <div class="results"><span id="count" role="status"></span><button type="button" id="reset">Clear filters</button></div>
-      </div>
+      <h2>See it work before you download a model</h2>
+      <p>You need Windows, PowerShell 7.4 or later, and Git. The demo searches three made-up notices by keyword, so there’s no model or SDK to set up.</p>
+      <p>The second result is correct. No notice mentions both “swimming” and “pool”.</p>
+      <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/starters.md">Then create an app that uses a real model</a></p>
     </div>
-    <div class="rows" id="entries">
-      <section>
-        <h3>PowerShell CLI</h3>
-        <details><summary>Plan an integration <small>Start with an existing app</small></summary>
-          <p>Use PowerShell 7 at the root of a trusted checkout. The CLI is separate from the skill. These commands print guidance without creating files or installing anything.</p>
-          <pre>./lait guide --goal existing
-./lait init --goal ocr --provider LocalOCR --host-name Codex</pre>
-          <p>For the long launcher name, use <code>./local-ai-toolkit guide --goal existing</code>.</p>
-          <p>For a receipt app, compare a synthetic total with the printed amount before enabling export. Keep manual correction available.</p></details>
-        <details><summary>Preview project analysis <small>Choose what to inspect</small></summary>
-          <p>From the checkout root, preview the scope without accessing the project path:</p>
-          <pre>./lait analyze --project 'C:\work\sample'</pre>
-          <p>Only add <code>--inspect-markers</code> with permission for a one-time metadata check on a trusted, fixed local project outside synced folders. The check examines ancestors for links and looks for five root markers. It does not read file contents. A marker suggests a stack, not a confirmed dependency.</p>
-          <p>To read the selected manifest instead, <a href="#integration">plan search for .NET or Node.js</a>.</p></details>
-        <details><summary>Check model compatibility and diagnose quality</summary>
-          <p>Run these advisory checks from the checkout root:</p>
-          <pre>./lait models compatibility --model compact --goal search
-./lait diagnose --issue quality</pre>
-          <p>Compact fits the search example. The knowledge runner needs FP32 search plus a generator. Exit zero means the lookup finished, not that the model is present or compatible. For a wrong answer, check the retrieved passage first.</p>
-          <p><a href="../docs/cli.md">Read the CLI commands and permission limits</a></p></details>
-      </section>
-      <section id="tutorials">
-        <h3>Framework tutorials</h3>
-        <p>Choose your stack and copy the request into your coding agent. These are test plans, not installed app results. Use synthetic data. Compare the suggested wiring with the <a href="../docs/frameworks.md">framework cookbook</a>.</p>
-        <details id="winui"><summary>Walk through WinUI search</summary>
-          <p class="request">Use local-ai-toolkit. Plan local search in WinUI 3 behind ISearch. Start with a fictional parking notice. Show how to cancel query A while query B runs. Only B may update the view. Advice only, no file access, downloads or execution.</p>
-          <p>In the office guide, start with keywords and note the first notice. With an approved cached MiniLM model, repeat the same question. Compare the passage with the original notice, then try Cancel and check that no stale answer replaces the next result. See the <a href="../examples/winui-local-ai/README.md">WinUI prerequisites</a>.</p></details>
-        <details><summary>WinUI 3 <small>Plan a new native Windows app</small></summary>
-          <ol><li>Choose MSIX or unpackaged deployment. Test the build you intend to ship outside Visual Studio. For a framework-dependent build, confirm the target PC has the matching Windows App SDK runtime.</li><li>Check whether the chosen AI API requires package identity. For MSIX, compare the running process’s identity with the package manifest. Check a separate worker independently. Don’t assume an unpackaged executable has identity.</li><li>If identity is missing, keep manual editing available. Test that path separately from a missing model or unsupported device.</li></ol>
-          <p>Already using WPF? Keep the existing app and try the <a href="../examples/desktop-ocr/README.md">receipt OCR example</a>.</p></details>
-        <details id="wpf"><summary>WPF <small>Read a receipt with OCR</small></summary>
-          <p class="request">Use local-ai-toolkit. Sketch a WPF receipt scanner with one ScanSession per view. Test a late 12.50 result after switching to a blank receipt. Keep manual entry if Windows OCR is unavailable. Advice only, no file access, downloads or execution.</p>
-          <ol><li>Check package identity in the process doing Windows OCR and confirm the printed language is installed. Otherwise keep manual entry.</li><li>Give each view a scan session. Clear it on the dispatcher before decoding a new image. Ignore old decodes and pass only the current grayscale image to the worker.</li><li>Switch from a synthetic receipt showing <code>12.50</code> to a blank one mid-scan. The old amount must never become available to copy. Reselect the receipt and compare every digit.</li></ol>
-          <p><a href="../examples/desktop-ocr/README.md">Connect the scan session</a></p></details>
-        <details id="electron"><summary>Electron <small>Suggest image alt text</small></summary>
-          <p class="request">Use local-ai-toolkit. Design a local Electron caption worker with narrow preload calls. Test two windows with synthetic images. Neither may cancel the other’s request. Preserve saved alt text on failure. Advice only, no file access, downloads or execution.</p>
-          <ol><li>Expose describe and cancel through preload. Send asset and request IDs. Check the frame and ownership in the main process before starting a worker.</li><li>Invalidate the request when the selection changes. Only publish a suggestion for the current image. Leave saved text alone until the author accepts.</li><li>With Node installed, run the simulated service tests from the checkout root. Expect cancellation and worker failure cases to pass without a model.</li></ol>
-          <pre>node --test examples/electron-image-service/service.test.cjs examples/electron-image-service/caption.test.cjs</pre>
-          <p><a href="../examples/electron-image-service/README.md">Inspect the worker tests</a>. Repeat with the packaged app before trusting the integration.</p></details>
-        <details id="node"><summary>Node.js <small>Classify a support ticket</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan a Node.js ticket classifier using an in-memory chat provider. Test “printer” and a provider timeout. Show when to route to manual review instead of retrying. Advice only, no file access, downloads or execution.</p>
-          <p>With Node installed, run the local chat tests from the checkout root. The replies come from memory.</p>
-          <pre>node --test examples/local-chat/chat.test.mjs</pre>
-          <p>Follow the <a href="../examples/local-chat/README.md">chat adapter example</a> with the deterministic provider. Expect <code>printer</code> to return <code>support</code>. Check the missing model case: stop before chat and let the operator choose a verified model. Never retry a timed-out action automatically.</p></details>
-        <details><summary>WinUI 3 <small>Stream a summary in two windows</small></summary>
-          <ol><li>Give each window its own request ID and dispatcher queue. Stream a synthetic note into an editable draft.</li><li>On navigation, invalidate the ID and cancel. Check the ID again inside the callback. If posting fails, release resources on the worker side.</li><li>Close one window mid-stream. Only the surviving window should finish, with no text from the other note.</li></ol>
-          <p><a href="../docs/frameworks.md">Check the installed host</a></p></details>
-        <details id="maui"><summary>.NET MAUI <small>Keep descriptions editable across platforms</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan a .NET MAUI photo describer for a drawing of a clock. Keep Windows dependencies out of other targets. Show how to preserve my caption when a late result arrives after navigation. Advice only, no file access, downloads or execution.</p>
-          <ol><li>Inject a photo describer into the page model. Register Windows dependencies only for the Windows build. Keep the existing provider elsewhere.</li><li>Cancel on page departure. Reopen the photo while the previous request drains and ignore its late result.</li><li>Test a second target without the Windows binaries. When no provider is available, the original description should still be editable.</li></ol>
-          <p><a href="../docs/frameworks.md">Compare platform boundaries</a></p></details>
-        <details id="winforms"><summary>WinForms <small>Classify a file</small></summary>
-          <p class="request">Use local-ai-toolkit. Sketch a WinForms image classifier. Post labels back to the owning form only while its job is current. Show a missing label map test with a synthetic image. Advice only, no file access, downloads or execution.</p>
-          <p>Expect a missing asset message, not a guessed label. Restore the matching map in the test build and close the form during inference. Check for clean exit without a late dialog.</p></details>
-        <details id="tauri"><summary>Tauri 2 <small>Recover an interrupted index</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan a Tauri 2 document indexer. Authorize the window in Rust and use app-owned IDs. Test a missing sidecar while updating a fictional timetable. Advice only, no file access, downloads or execution.</p>
-          <p>Start with a complete index of public departures. Interrupt the next build. Search should still return authorized entries from the previous index. Check the installed helper and architecture before retrying.</p></details>
-        <details id="flutter"><summary>Flutter desktop <small>Transcribe a clip</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan offline Flutter transcription through a Windows plugin. Switch from a synthetic “north” clip to “south” mid-decode. Show how Dart rejects late partials by request ID. No microphone. Advice only, no file access, downloads or execution.</p>
-          <p>Only “south” should appear after the switch. Test a bundle without plugin registration. Keep playback available and report transcription unavailable. Check registration before replacing the model.</p></details>
-        <details id="python"><summary>Python <small>Cancel batch embeddings</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan a bounded Python embedding queue. With one worker and two synthetic batches, cancel the queued batch and then the active one. Explain when capacity returns. Advice only, no file access, downloads or execution.</p>
-          <p>Check a stop flag between items. Discard late vectors and release the worker slot only after it finishes. Simulate a storage error and confirm the original index remains active.</p></details>
-        <details id="dotnet"><summary>.NET console <small>Summarize piped notes</small></summary>
-          <p class="request">Use local-ai-toolkit. Design a .NET console summary command for “Meeting moved to Friday”. Keep progress off standard output. Test cancellation after the first token and a missing cache. Advice only, no file access, downloads or execution.</p>
-          <p>Expect a nonzero exit with no partial summary or input in diagnostics. Check cache access under the deployed account before reading notes. See the <a href="../examples/foundry-local-notes/README.md">notes adapter</a>.</p></details>
-        <details id="cpp"><summary>Native C++ <small>Cancel one ONNX classification</small></summary>
-          <p class="request">Use local-ai-toolkit. Outline native C++ ONNX inference for two synthetic images. Give each run its own options and input lifetime. Cancel one. Show how to drain both before unloading. Advice only, no file access, downloads or execution.</p>
-          <p>Compare the surviving label to its single-run reference. If both jobs stop, check for shared cancellation state. Distinguish a missing provider from user cancellation.</p></details>
-        <details id="avalonia"><summary>Avalonia <small>Search notes in two windows</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan an Avalonia view model for local note search. Share an index of fictional notices but scope each query to its window. Test closing one during a search. Advice only, no file access, downloads or execution.</p>
-          <p>Recheck ownership on the UI dispatcher. The second window should still find its notice. On a target without the Windows runtime, offer keyword search.</p></details>
-        <details id="blazor"><summary>Blazor <small>Keep a selection on the PC</small></summary>
-          <p class="request">Use local-ai-toolkit. Map where selected text travels in Blazor Hybrid versus interactive server rendering. Plan a local summary of “Gate opens at six”. Reject any route that sends it off this PC. Advice only, no file access, downloads or execution.</p>
-          <p>Trace the synthetic selection from input event to worker in the proposed design. If a remote server receives it, keep manual editing instead. Check navigation cancels the draft.</p></details>
-        <details id="webview"><summary>WebView2 <small>Describe a selected image</small></summary>
-          <p class="request">Use local-ai-toolkit. Plan WebView2 captioning for a drawing of a boat. Bind each asset ID to a document and validate origin and ownership in the host. Test same-origin navigation during inference. Advice only, no file access, downloads or execution.</p>
-          <p>The new document must receive no old reply. Revoke the old job on navigation and require a fresh selection before retrying.</p></details>
-        <details id="react-native"><summary>React Native Windows <small>Label a photo after remount</small></summary>
-          <p class="request">Use local-ai-toolkit. Design a React Native Windows classifier with a native module that resolves a selected asset ID. Remount the screen with the same synthetic image during inference. Advice only, no file access, downloads or execution.</p>
-          <p>Detach the old listener and invalidate its job. Only a fresh request may show a label. Check module registration separately from missing weights.</p></details>
-      </section>
-      <section id="examples">
-        <h3>Example gallery</h3>
-        <p><a href="#samples">Choose a sample by evidence tier</a> or <a href="#library">search the library</a>. Read prerequisites first. Use synthetic inputs and assets you already have.</p>
-        <p>The three WinUI commands below only preview a launch. Run them in PowerShell 7 from a trusted full checkout. Read the linked prerequisites first. Only after an approved local build, append <code>--run-local</code> to the command for the app you want to open.</p>
-        <ul class="gallery">
-          <li><a href="#explorer">Local AI Explorer</a>Compare keyword and semantic search in a WinUI field log, then explore chat and vision.</li>
-          <li><a href="../examples/knowledge-assistant/README.md">Knowledge Assistant</a>Search a synthetic text or Markdown file and check the cited line. Models start off. Libraries save source copies and recent questions locally. Removing the original does not erase the copy.
-            <pre data-copy="Preview Knowledge Assistant">./lait examples run assistant</pre></li>
-          <li><a href="../examples/image-studio/README.md">Image Studio</a>Review a batch of pictures and edit descriptions before export. Model suggestions need human approval. Enter visible lettering manually.
-            <pre data-copy="Preview Image Studio">./lait examples run studio</pre></li>
-          <li><a href="../examples/meeting-assistant/README.md">Meeting Assistant</a>Edit the synthetic transcript and check actions against the source. Rules can miss negation. Transcription is optional, and exported notes include the transcript.
-            <pre data-copy="Preview Meeting Assistant">./lait examples run meeting</pre></li>
-          <li><a href="../examples/node-semantic/README.md">Node.js semantic search bridge</a>Compare keyword search with optional cached CPU inference from a CommonJS host. The worker searches synthetic fixtures, not your files. A missing model blocks inference.</li>
-          <li><a href="../examples/winui-local-ai/README.md">Local AI in WinUI 3</a>Start a new native Windows app with the Windows App SDK. Check packaging and process identity before testing AI features.</li>
-          <li><a href="../examples/knowledge-explorer/README.md">Knowledge explorer</a>Import synthetic text in WPF and check a highlighted passage against its source. Keyword search needs no model. Remove the source to revoke its snapshot in this collection.</li>
-          <li><a href="../examples/private-notes/README.md">Private notes</a>Label synthetic decisions and questions with <code>-Manual</code>. Compare suggestions only with approved cached Qwen assets. Terminal history can retain text.</li>
-          <li><a href="../examples/receipt-review/README.md">Receipt review</a>Correct <code>19.9B</code> to <code>19.98</code> and verify every field before exporting JSON. This practice error is simulated. Stay in manual mode without the package identity required for OCR.</li>
-          <li><a href="../examples/image-organizer/README.md">Image organizer</a>Index synthetic PNG or JPEG files with <code>-ManualOnly</code>. Exact duplicates share annotations. Keep the plain-text library of paths and tags private. Model guesses are optional.</li>
-          <li><a href="../examples/chat-console/README.md">Streaming chat console</a>Preview a destination without connecting. Tests use synthetic replies on temporary loopback servers. Before approving live chat, verify the service, installed model and absence of forwarding.</li>
-          <li><a href="../examples/performance-dashboard/README.md">Performance dashboard guide</a>Compare MiniLM throughput at the same input length and concurrency. The dashboard shows recorded worker measurements, not a benchmark of this device.<a href="../examples/performance-dashboard/index.html">Open the offline dashboard</a></li>
-          <li><a href="../examples/local-caption/README.md">Local caption checks</a>Start with model-free controls. Real inference requires verified assets and uses a generated clock and stop sign. Two fixtures cannot establish caption accuracy.</li>
-          <li><a href="../examples/worker-lifecycle/README.md">Worker lifecycle</a>Simulate a slow startup in Node.js without a model. A timeout releases the caller but does not prove the worker stopped. Keep manual operation available.</li>
-          <li><a href="../examples/local-search/README.md">Search without a model download</a>Compare keywords with learned matches in synthetic notices.</li>
-          <li><a href="../examples/knowledge/README.md">Answer with citations</a>Test a follow-up question after access to a passage changes.</li>
-          <li><a href="../examples/document-search/README.md">Update a persistent index</a>Check stale results and questions with no answer.</li>
-          <li><a href="../examples/retrieval-quality/README.md">Measure retrieval quality</a>Compare ranking with false accepts on held-out queries.</li>
-          <li><a href="../examples/generation-quality/README.md">Score generated notes</a>Check omissions, unsupported answers and formatting.</li>
-          <li><a href="../examples/local-chat/README.md">Test local chat adapters</a>Simulate Ollama, llama.cpp and LM Studio replies and cancellation in Node.js.</li>
-          <li><a href="../examples/cached-qwen/README.md">Generate with cached Qwen</a>Compare exact copying with factual accuracy.</li>
-          <li><a href="../examples/genai-direct/README.md">Test ONNX Runtime GenAI directly</a>Run a fixed copy task on Windows x64 with reviewed local assets. This checks generation without starting Foundry Local.</li>
-          <li><a href="../examples/foundry-local-notes/README.md">Summarize two notes</a>Simulate Foundry Local sessions with a shared model load.</li>
-          <li><a href="../examples/dotnet-local-pipeline/README.md">Switch .NET providers</a>Test rollback without repeating partial output.</li>
-          <li><a href="../examples/desktop-ocr/README.md">Read text in WPF</a>Check OCR language, image selection and late results.</li>
-          <li><a href="../examples/electron-image-service/README.md">Caption images in Electron</a>Exercise worker cleanup with synthetic pixels and simulated inference.</li>
-          <li><a href="../examples/windows-ai-operations/README.md">Draft with Windows AI APIs</a>Simulate readiness, filtering and cancellation in C#.</li>
-          <li><a href="../examples/pretrained/README.md">Run pretrained ONNX models</a>Classify generated pictures or compare MiniLM embeddings with approved assets.</li>
-          <li><a href="../examples/vision-robustness/README.md">Challenge a classifier</a>Change channels, shift the image or hide part of the subject.</li>
-          <li><a href="../examples/windows-ml-smoke/README.md">Train a tiny Windows ML model</a>Compare predictions against known labels.</li>
-          <li><a href="../examples/artifact-doctor/README.md">Check model files</a>Inspect input names, preprocessing and digests before loading.</li>
-          <li><a href="../examples/model-lifecycle/README.md">Recover an interrupted update</a>Restore a matching model and index with current permissions.</li>
-          <li><a href="../examples/deployment-preflight/README.md">Check deployment plans</a>Find missing assets and disk limits in a fictional fleet.</li>
-          <li><a href="../examples/inference-bench/README.md">Benchmark local inference</a>Compare latency, throughput and memory under load.</li>
-          <li><a href="../examples/performance-lab/README.md">Interpret timing results</a>Separate first-token latency from total completion time.</li>
-        </ul>
-      </section>
-      <section>
-        <h3>Runtime comparisons</h3>
-        <details><summary>Windows ML or ONNX Runtime?</summary><p>For an existing ONNX graph, compare Windows-managed providers with a portable binding you control. Keep the same inputs, preprocessing and CPU reference. Check unsupported operations and deployment size before comparing latency. <a href="#routes">Review runtime requirements</a>.</p></details>
-        <details><summary>Embedded generation or a local service?</summary><p>With embedded Foundry Local or llama.cpp, plan for native dependencies, model loading and cleanup in your app. With an existing Ollama, LM Studio or llama.cpp server, test a missing model and service outage instead. Verify the actual processing location either way. <a href="../docs/providers.md">Compare deployment paths</a>.</p></details>
-        <details><summary>Windows AI APIs or a bundled model?</summary><p>For a supported OS task, test readiness on the oldest target device. If you need the same model revision across platforms, compare a bundled model against the extra storage, licensing and update work. Keep a manual path when neither is ready.</p></details>
-      </section>
-      <section>
-        <h3>Quality evidence</h3>
-        <details><summary>When should my app hide a citation?</summary><p>Recheck the source, account and current permissions before display. Reject stale results and preserve negations. See the <a href="../examples/node-semantic/README.md">Node reader example</a>.</p></details>
-        <details><summary>Can I trust a search result?</summary><p>In the 0.9 preview, FP32 and compact hybrid retrieval each ranked the right passage first for 57 of 64 answerable questions. They also accepted 14 and 13 of 32 negative questions respectively. Both failed. Show the supporting passage and allow “no answer”.</p><p><a href="../examples/retrieval-quality/README.md">Read the retrieval checks and limits</a></p></details>
-        <details><summary>Can I save a generated note automatically?</summary><p>Keep review and manual editing. In the 0.9 preview note test, Small passed 1 of 8 prompts, Medium 4 and Hybrid 5. Each produced a forbidden response. Passing the separate knowledge checks did not predict safe drafts.</p></details>
-      </section>
-      <section id="help">
-        <h3>Troubleshooting</h3>
-        <details><summary>The plan ID changed or the CLI refused a write</summary><p>Stop before applying. Compare the project path, feature and proposed files with the <a href="#integration">integration preview</a>. If the manifest or destination changed, review a fresh plan. Never reuse an old ID. For an unsupported project, keep the original untouched and preview a sibling instead.</p></details>
-        <details><summary>Copy is blocked in my browser</summary><p>Select the text directly, then use Copy from the context menu or press Ctrl+C. Paste into a plain text editor first. Check the target path and permission flags before using a command. No browser settings need to change.</p></details>
-        <details><summary>The CLI does not recognize a command</summary><p>Check that you are at the root of the full checkout, not inside the copied skill or a source selection. Compare <code>./lait help</code> with the local <a href="../docs/cli.md">CLI guide</a>. To check host names without inspecting your machine, run:</p><pre>./lait agents list</pre></details>
-        <details><summary>The agent cannot find the skill</summary><p>Compare the active project path with <a href="#existing">the selected host’s path</a>. Check for duplicate copies and missing references. Open a fresh conversation and ask which file was used. Discovery alone does not prove activation.</p></details>
-        <details><summary>Offline launch fails with a missing model</summary><p>Check the exact model revision and cache access under the installed app’s account. Keep input editable. If approved files are present, correct the configuration with permission and retry disconnected. Otherwise report the missing prerequisite instead of downloading or switching services.</p></details>
-        <details><summary>The GPU is listed but inference is slow</summary><p>Time loading and warm inference separately on the same synthetic input. Compare against CPU output. Look for fallback in approved operation traces. Without a trace, report placement as unknown. <a href="../docs/troubleshooting.md">Find the first mismatch</a>.</p></details>
-      </section>
-      <section>
-        <h3>FAQ</h3>
-        <details><summary>Does this page run a model?</summary><p>No. Search filters this page in memory. The prompt builder produces text only. Check your coding agent’s data policy before sharing project details.</p></details>
-        <details><summary>Does localhost mean my data stays local?</summary><p>No. A service can forward requests or invoke remote tools. Check the configured model, tools and network behavior with synthetic input and permission before using private data.</p></details>
-        <details><summary>Why can’t I open an example?</summary><p>The skill folder alone does not include samples. Open <code>site/index.html</code> from the full checkout alongside <code>examples</code>, <code>docs</code>. If the browser offers to save a Markdown file, open the existing file in your editor instead.</p></details>
-      </section>
+    <div class="terminal">
+      <div class="tab"><span>PowerShell</span><button type="button" id="copy" hidden>Copy commands</button></div>
+      <pre tabindex="0" aria-label="Commands and expected output"><code id="commands">git clone https://github.com/kim-fung/local-ai-toolkit.git
+cd local-ai-toolkit
+./lait demo --run-local</code>
+
+<samp>garage charging: Charging is available in the garage. [notice 2]
+swimming pool: No matching notice.</samp></pre>
+      <span class="status" id="copied" role="status"></span>
     </div>
+  </section>
+
+  <section class="wrap" id="parts">
+    <h2>Take the parts you need</h2>
+    <ul class="rows">
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/install.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg>
+        <span><strong>Agent skills</strong>Teach Copilot, Claude Code, Codex or OpenCode to choose, build and check a local AI feature.</span><code>./lait agents install</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/starters.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4zM12 12v4m-2-2h4"/></svg>
+        <span><strong>Starters</strong>Begin with a small app for Foundry Local, .NET, Electron or WinUI.</span><code>./lait new summarize</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/integration.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M13.5 6l-3 12"/></svg>
+        <span><strong>Add to an existing app</strong>See the exact file it would add before anything changes.</span><code>./lait add search</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/local-ai-explorer/README.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M9 9v10"/></svg>
+        <span><strong>Local AI Explorer</strong>Try chat, summaries, search and vision, and see what your PC can run. You build it from source.</span><code>WinUI 3</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/mcp/README.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v5m8-5v5M6 9h12v3a6 6 0 0 1-12 0zM12 18v3"/></svg>
+        <span><strong>MCP server</strong>Let your agent look up models and check files. It can read but not change anything.</span><code>Read-only</code></a></li>
+    </ul>
+  </section>
+
+  <section class="wrap split" id="tested">
+    <div>
+      <h2>What’s been tested</h2>
+      <p>So far everything has run on the CPU of a Windows x64 PC. Arm64 PCs, GPUs and NPUs haven’t been tested on real hardware yet.</p>
+      <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/compatibility.md">Read the full compatibility list</a></p>
+    </div>
+    <dl class="results">
+      <div><dt>Foundry Local</dt><dd>Real summaries and chat on the CPU, including offline. A 2B model got 16 of 20 test notes fully right. A 0.5B model got 6.</dd></div>
+      <div><dt>Windows ML</dt><dd>Real predictions on the CPU, and a safe return to the CPU when other hardware isn’t available.</dd></div>
+      <div><dt>Windows AI APIs</dt><dd>The sample compiles. It hasn’t run on a Copilot+ PC.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap close">
+    <h2>Have a PC with an NPU?</h2>
+    <p>A test from a real device would help most right now, even if it fails.</p>
+    <a class="button" href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/windows-ml-providers/README.md">Run the hardware check</a>
   </section>
 </main>
-<footer><div class="wrap bar"><span>Local AI Toolkit · Independent source preview · 1.0.0-beta.4 · MIT</span><a href="#main">Back to top</a></div></footer>
-</body></html>
+
+<footer class="wrap">
+  <p>1.0.0-beta.5 · <a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/product-map.md">Docs</a> · <a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/SECURITY.md">Security</a></p>
+  <p>An independent project, not affiliated with or endorsed by Microsoft.</p>
+</footer>
+</body>
+</html>

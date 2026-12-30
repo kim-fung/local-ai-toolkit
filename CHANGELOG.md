@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.5 - source beta
 
+- List the chat models Foundry Local offers your PC, with size, license and CPU, GPU or NPU, using `catalog` in the app from `./lait new summarize`.
+- Add `hardware` and `--hardware NAME` to the same app, to set up and use a GPU or NPU. `./lait evaluate summarize` accepts it too. Not yet tested on a real GPU or NPU.
+- Add `--install` and `--strict` to the [Windows ML hardware sample](examples/windows-ml-providers/README.md): offer to install missing GPU or NPU support, and refuse to run quietly on the CPU.
+- Build the Windows ML and short Foundry Local samples for Arm64 on a Windows on Arm PC. Neither has been run there yet.
 - Make Foundry Local summaries more reliable in the app from `./lait new summarize` and in Explorer. On two unseen notes, facts left out fell from about 17 to 5. Sentences that look changed or missing are now flagged. [Results and limits](templates/foundry/README.md#what-was-tested).
 - Show a model's size and license in the short [Foundry Local starter](examples/foundry-local-starter/README.md) before a download.
+- Redesign Local AI Explorer with a Windows 11 look, a new logo and a clearer home page.
+- Add a [website](site/index.html). The offline guide moved to [docs/guide](docs/guide/index.html).
 - Run a set of [tests on GitHub](docs/maintainers/github-tests.md) for pull requests and pushes to `main`, including the MCP server.
 
 ## 1.0.0-beta.4 - source beta
@@ -55,7 +61,7 @@
 - Compose cancellable asynchronous embeddings with [.NET passage search](docs/components.md). Search rechecks current access before encoding each passage and before returning a match.
 - Review the previous revision’s catalog binding separately from active model integrity in the [model lifecycle example](examples/model-lifecycle/README.md).
 - Check receipt text line by line with the [OCR guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md). See [binding evidence](docs/maintainers/binding-checks.md) for the exact compilation scope.
-- Use the [offline field guide](site/index.html) in light or dark mode. Read failure counts separately from pass counts.
+- Use the [offline field guide](docs/guide/index.html) in light or dark mode. Read failure counts separately from pass counts.
 - Explorer now asks before clearing a whole session. Cancel an active operation without deleting previous results, then use Privacy & settings if you also want to clear the session.
 
 ## 0.89.0-preview.1

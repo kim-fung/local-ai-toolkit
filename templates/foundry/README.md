@@ -18,12 +18,27 @@ To build without the internet, pass a folder of packages with `--feed PATH`.
 
 ```powershell
 ./run.ps1 models                                             # models this app already has
+./run.ps1 catalog                                            # chat models you could download, with size and license
 ./run.ps1 info qwen3.5-2b-text-generic-cpu:1                 # size and license
 ./run.ps1 download qwen3.5-2b-text-generic-cpu:1             # shows them again, downloads nothing
 ./run.ps1 download qwen3.5-2b-text-generic-cpu:1 --yes       # downloads it
 ```
 
 If you already have models from the Foundry Local command line, add `--cache "$env:USERPROFILE\.foundry\cache\models"` to each command.
+
+## Use a GPU or NPU
+
+```powershell
+./run.ps1 hardware                                           # what this PC is offered, downloads nothing
+./run.ps1 catalog --hardware NAME                            # sets it up, then lists the models that can use it
+./run.ps1 summarize sample.txt --model MODEL --hardware NAME
+```
+
+- **`--hardware NAME` is your yes.** The first time, it downloads support files from the hardware maker, under its license. Foundry Local does not give their size. On a Snapdragon PC the name should be `QNNExecutionProvider`.
+- **Add it to every command that uses a GPU or NPU model.** Foundry Local forgets it when the app closes, and hides those models without it.
+- **Pick a GPU or NPU model too.** `--hardware` does not move a CPU model to other hardware. `catalog` and `info` show what each model is made for. That is the catalog's label. To see what really ran, watch the NPU or GPU graph in Task Manager.
+
+On this project's test PC, which has neither, `hardware` lists nothing. Setting one up has **not** been tested.
 
 ## Use it
 
@@ -38,7 +53,7 @@ $model = 'qwen3.5-2b-text-generic-cpu:1'
 - **Document answers:** the app finds up to four matching passages in the `.txt` and `.md` files directly inside the folder, by keyword. It shows the passage the model cited. If nothing matches or no passage is cited, it says so.
 - **Chat:** it remembers up to eight turns while it is open and saves nothing.
 
-Ctrl+C cancels. Exit codes: 0 finished, 2 wrong options or file, 3 model unknown or not downloaded, 4 failed or cut off, 130 cancelled.
+Ctrl+C cancels. Exit codes: 0 finished, 2 wrong options or file, 3 model unknown or not downloaded, 4 failed or cut off, 5 GPU or NPU setup failed, 130 cancelled.
 
 ## Before you rely on it
 
@@ -52,6 +67,8 @@ To compare models on your own notes, run this from the toolkit checkout:
 ```powershell
 ./lait evaluate summarize --project PATH --model MODEL --other MODEL --notes FOLDER --run-local
 ```
+
+Add `--hardware NAME` to compare GPU or NPU models.
 
 ## What was tested
 
@@ -70,8 +87,8 @@ To compare models on your own notes, run this from the toolkit checkout:
 
 - **Still a problem:** the flagging is a simple word check. It missed a dropped "weather permitting", and a summary that said Ruth had "no time for grandchildren" when they were why she was busy. Small talk is often kept, so dense or chatty text does not get much shorter.
 
-No GPU or NPU was tested.
+On 30 December 2026, `catalog` listed 37 chat models, all for the CPU. No GPU or NPU was tested.
 
 ## Arm64
 
-`./build.ps1 -Architecture arm64` builds for Windows on Arm. That build has never been run on an Arm PC.
+On a Windows on Arm PC, `./build.ps1` builds for Arm64. From an x64 PC, use `./build.ps1 -Architecture arm64`. That build has never been run on an Arm PC.

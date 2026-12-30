@@ -38,11 +38,15 @@ In **Settings > Actions > General**, the workflow relies on these choices:
 
 To stop the tests, turn Actions off on that page or delete the workflow file. GitHub explains each choice in [Managing Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository).
 
+## The website
+
+A second [workflow](../../.github/workflows/pages.yml) publishes the `site` folder with GitHub Pages when a push to `main` changes it. It never runs for pull requests. Unlike the tests, it can write to Pages, but not to the repository. In **Settings > Pages**, the source must be **GitHub Actions**. Only the `site` folder and the social image are published, so its links to the docs go to GitHub.
+
 ## Risks
 
 - **Pull requests run other people's code.** They can change the scripts and the workflow itself. Read the changes, including `.github/`, before you approve a run. The code runs on a temporary GitHub machine with internet access.
 - **Never switch to `pull_request_target`.** It runs with the main repository's trust and can expose secrets or write access to a pull request.
-- **Add no secrets.** These tests do not need any. The workflow can only read the repository, and checkout does not leave its token in the Git settings.
+- **Add no secrets.** These tests do not need any. The test workflow can only read the repository, and checkout does not leave its token in the Git settings.
 - **Do not use your own PC as a runner.** A pull request could run code on it.
 - **`windows-latest` changes over time.** A test can start failing with no change in this repository.
 - **GitHub's machines differ from the test PC.** They have short temporary folder names, a different drive, slower CPUs and Node 24 instead of Node 26.
@@ -62,13 +66,15 @@ The setup steps should reuse these copies. If a future image drops one, the step
 
 ## Check the pinned actions
 
-A version tag can be moved. A full commit ID cannot, so the workflow uses IDs and keeps the version in a comment. On 23 December 2026 each ID matched its tag in the official repository:
+A version tag can be moved. A full commit ID cannot, so the workflows use IDs and keep the version in a comment. On 23 December 2026 (30 December for the two Pages actions) each ID matched its tag in the official repository:
 
 | Action | Version | Release |
 |---|---|---|
 | `actions/checkout` | v7.0.1 | [Release](https://github.com/actions/checkout/releases/tag/v7.0.1) |
 | `actions/setup-dotnet` | v6.1.0 | [Release](https://github.com/actions/setup-dotnet/releases/tag/v6.1.0) |
 | `actions/setup-node` | v7.2.0 | [Release](https://github.com/actions/setup-node/releases/tag/v7.2.0) |
+| `actions/upload-pages-artifact` | v5.0.1 | [Release](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.1) |
+| `actions/deploy-pages` | v5.0.1 | [Release](https://github.com/actions/deploy-pages/releases/tag/v5.0.1) |
 
 Check again before use:
 
@@ -76,6 +82,8 @@ Check again before use:
 git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
 git ls-remote https://github.com/actions/setup-dotnet refs/tags/v6.1.0
 git ls-remote https://github.com/actions/setup-node refs/tags/v7.2.0
+git ls-remote https://github.com/actions/upload-pages-artifact refs/tags/v5.0.1
+git ls-remote https://github.com/actions/deploy-pages refs/tags/v5.0.1
 ```
 
 If a line ending in `^{}` also appears, use that ID. To update, read the release notes, then change the ID and the comment together.

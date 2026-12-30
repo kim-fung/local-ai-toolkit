@@ -158,7 +158,7 @@ const groups = Array.from(field('entries').children, section => {
   const title = section.querySelector('h3').textContent;
   topic.add(new Option(title, title));
   const items = Array.from(section.querySelectorAll('details, .gallery li'), row => {
-    const folder = row.querySelector('a[href^="../examples/"]')?.getAttribute('href').split('/')[2] ?? '';
+    const folder = row.querySelector('a[href^="../../examples/"]')?.getAttribute('href').split('/')[3] ?? '';
     return { row, text: `${title} ${row.textContent} ${folder}`.toLowerCase() };
   });
   return { section, title, items };

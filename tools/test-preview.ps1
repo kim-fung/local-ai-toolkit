@@ -49,7 +49,9 @@ try {
 <title>Local AI Toolkit</title><link href='data:,'><link href='guide.css'><script src="guide.js"></script>
 <a id='Start' href="#%53tart">$version</a><a href='../README.md?view=1'>read</a>
 <img src='one%20two.png'><a href='index.html#Start'>return</a>
+<a href='https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/install.md'>install</a>
 "@
+    Write-Fixture 'docs/guide/index.html' "<title>Local AI Toolkit</title><a id='Top' href='../../site/index.html#Start'>$version</a>"
     Write-Fixture 'site/guide.js' "throw new Error('Must not run')"
     Write-Fixture 'site/guide.css' 'body {background:url("one%20two.png")}'
     Write-Fixture 'site/one two.png' 'file presence only'
@@ -101,6 +103,11 @@ try {
     Expect-Rejection $page 'one%20two.png' 'missing.png' 'missing'
     Expect-Rejection $page '../README.md' '../../README.md' 'outside checkout'
     Expect-Rejection $page 'guide.js' 'https://example.invalid/guide.js' 'local relative link'
+    Expect-Rejection $page 'blob/main/docs/install.md' 'blob/main/docs/gone.md' 'missing'
+    Expect-Rejection $page 'local-ai-toolkit/blob/main/docs/install.md' 'other/blob/main/docs/install.md' 'local relative link'
+    Expect-Rejection 'docs/guide/index.html' '../../site/index.html#Start' 'https://github.com/kim-fung/local-ai-toolkit' 'local relative link'
+    Expect-Rejection 'docs/guide/index.html' '#Start' '#Gone' 'fragment'
+    Expect-Rejection 'docs/guide/index.html' $version $other 'current preview'
     Expect-Rejection 'site/guide.css' 'one%20two.png' 'gone.png' 'missing'
     'Preview consistency mutation tests passed.'
 } finally {

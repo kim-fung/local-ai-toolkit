@@ -5,12 +5,12 @@
 <h1 align="center">Local AI Toolkit</h1>
 
 <p align="center">
-  <strong>Add AI that runs on the PC to your Windows app.</strong><br>
-  Agent skills, a command line, starter projects and a WinUI 3 workbench<br>
-  for Windows ML, Foundry Local, Windows AI APIs and ONNX Runtime.
+  <strong>Local AI for your Windows apps.</strong><br>
+  Agent skills, a command line, starter projects and an app to try it in.
 </p>
 
 <p align="center">
+  <a href="https://kim-fung.github.io/local-ai-toolkit/">Website</a> ·
   <a href="#try-offline-search-without-a-model">Quick start</a> ·
   <a href="#try-it-in-a-project">Agent skills</a> ·
   <a href="#local-ai-explorer">Explorer</a> ·
@@ -19,9 +19,11 @@
   <a href="docs/product-map.md">Docs</a>
 </p>
 
-<p align="center"><code>1.0.0-beta.4</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
+<p align="center"><code>1.0.0-beta.5</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
-![Local AI Explorer finding the ferry departure time on line 2 of a sample field log](site/explorer.png)
+![Two Local AI Explorer windows: the home page, and a made-up note summarized on the CPU with sentences to double-check](site/explorer.png)
+
+Build Windows features with Windows ML, Foundry Local, Windows AI APIs or ONNX Runtime. Work with your own coding agent, or start from a project that already runs.
 
 ## What's in the toolkit
 
@@ -59,16 +61,7 @@ This is plain keyword search over three made-up notices, not AI. It confirms you
 
 For scripts, use `./lait demo --run-local --json`. If something fails, run `./lait readiness --demo`.
 
-## Pick your path
-
-| I want to | Do this |
-|---|---|
-| Work with a coding agent | [Install a skill](#try-it-in-a-project) and ask for a plan |
-| Start an app with a real language model | `./lait new summarize`, then follow [the Foundry Local steps](docs/starters.md#generate-a-foundry-local-app) |
-| Start a small app without a model | `./lait new search --framework dotnet`, then follow [starters](docs/starters.md) |
-| Add AI to an app I already have | [Preview an integration](#extend-an-existing-app) |
-| See local models working | [Build Explorer](#local-ai-explorer) or [run MiniLM](examples/node-semantic/README.md) |
-| Know what my setup needs | `./lait setup --goal demo` (or `dotnet`, `electron`, `explorer`) |
+**Next:** [start an app with a real language model](docs/starters.md#generate-a-foundry-local-app), [install a skill for your agent](#try-it-in-a-project), or [add AI to an app you already have](#extend-an-existing-app).
 
 ## Try it in a project
 
@@ -124,7 +117,7 @@ Device and packaging requirements differ by API. See [compatibility](docs/compat
 
 ## Local AI Explorer
 
-A native WinUI 3 workbench for seeing what local AI can do on your PC.
+A native Windows 11 style app for seeing what local AI can do on your PC.
 
 - **Knowledge:** search your own text and compare keyword matches with MiniLM, with the source line cited
 - **Chat and Playground:** compare two small Qwen models on the same prompt

@@ -36,7 +36,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Lait.Integration;
 
 /// <summary>Facts to show before a download. Size and license are null when the catalog does not give them.</summary>
-public sealed record LocalModel(string Id, string? License, string? LicenseDetails, double? SizeMb, bool Downloaded, string? Folder);
+public sealed record LocalModel(string Id, string? License, string? LicenseDetails, double? SizeMb, bool Downloaded, string? Folder, string? Device = null);
+
+/// <summary>GPU or NPU support Foundry Local offers this PC. Ready means it is set up in this process.</summary>
+public sealed record LocalHardware(string Name, bool Ready);
 
 /// <summary>An answer and the passage it cites.</summary>
 public sealed record LocalAnswer(string Text, int Index, string Passage);
@@ -77,6 +80,32 @@ public sealed class LocalFoundry : IAsyncDisposable
         foreach (var item in await catalog.GetCachedModelsAsync(cancellation).ConfigureAwait(false))
             found.Add(await Describe(item, cancellation).ConfigureAwait(false));
         return found;
+    }
+
+    /// <summary>Chat models Foundry Local offers this PC. GPU and NPU models can be missing until UseHardwareAsync has run in this process.</summary>
+    public async Task<IReadOnlyList<LocalModel>> CatalogAsync(CancellationToken cancellation = default)
+    {
+        var found = new List<LocalModel>();
+        foreach (var family in await catalog.ListModelsAsync(cancellation).ConfigureAwait(false))
+            foreach (var item in family.Variants)
+                if (item.Info.Task is null or "" || item.Info.Task.Contains("chat", StringComparison.OrdinalIgnoreCase))
+                    found.Add(await Describe(item, cancellation).ConfigureAwait(false));
+        return found.DistinctBy(m => m.Id).OrderBy(m => m.SizeMb ?? double.MaxValue).ToArray();
+    }
+
+    /// <summary>GPU and NPU support offered for this PC. Downloads nothing.</summary>
+    public IReadOnlyList<LocalHardware> ListHardware() => manager.DiscoverEps().Select(e => new LocalHardware(e.Name, e.IsRegistered)).ToArray();
+
+    /// <summary>Set up GPU or NPU support by name. Needed once in every process, and downloads it if this PC does not have it, so ask first.</summary>
+    public async Task UseHardwareAsync(string name, Action<double>? progress = null, CancellationToken cancellation = default)
+    {
+        var match = ListHardware().FirstOrDefault(h => string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException("Foundry Local does not offer that hardware support on this PC.", nameof(name));
+        if (match.Ready) return;
+        // Always pass a name. An empty list means every provider.
+        var result = await manager.DownloadAndRegisterEpsAsync(new[] { match.Name }, (_, percent) => progress?.Invoke(percent), cancellation).ConfigureAwait(false);
+        cancellation.ThrowIfCancellationRequested();
+        if (!ListHardware().Any(h => h.Name == match.Name && h.Ready)) throw new InvalidOperationException($"{match.Name} could not be set up. {result.Status}".Trim());
     }
 
     /// <summary>Size, license and location of an exact model ID, or null if it is unknown.</summary>
@@ -242,7 +271,8 @@ public sealed class LocalFoundry : IAsyncDisposable
         var downloaded = await item.IsCachedAsync(cancellation).ConfigureAwait(false);
         var info = item.Info;
         return new LocalModel(item.Id, Text(info.License), Text(info.LicenseDescription), info.FileSizeMb, downloaded,
-            downloaded ? await item.GetPathAsync(cancellation).ConfigureAwait(false) : null);
+            downloaded ? await item.GetPathAsync(cancellation).ConfigureAwait(false) : null,
+            info.Runtime?.DeviceType.ToString());
     }
 
     static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;

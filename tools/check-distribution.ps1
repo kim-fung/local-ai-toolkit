@@ -11,17 +11,17 @@ $expected = @{
     sdk='762AA9ED4E5D0B1E6C15B773BA761F17FBE246AA3782AD147E54773172E26B15'
     'local-ai-toolkit-verify'='1142CEBDCC2C4DB7FAB0AB969A03DC7B673CD112A71CB50DD52E6D15FC3B9B08'
     'local-ai-toolkit-migrate'='341664B19186D8D6616DD3B4557135D234FF657024E90278BB5046FE402A21FD'
-    plugin='73C018FC1123AC7210D8F80A8B06AE1603B2A34C61F82972A12A8CC4DA39F51F'
-    catalog='A4C398C9CB251BA9EFAC2F47F48C2E736472FC92FB62CDE4236918EE7B1B5C45'
+    plugin='BCEE09A7B9CEBABCBBF8760792CA17F3DD664466217ED7B518C70DE96F31695C'
+    catalog='E587F0746A7BC877FE5C7AA8765376A8905A4487CC1587465BC830F04A1A2DDE'
     models='707BA6926C6718B0B99322F54D9BC4C9266DD63EFEB0205D68C98A45A6F9741C'
-    guide='DE7B45FF75711EE1E758A051F7E599D1CBFDE32F308516F0D55C9BE4D5F4824A'
-    starters='757B846684BF61A90B3351693003E2E291A91038EF4B69DCAA02750473E78475'
+    guide='6B0453C916CEDBB7E55827C1E3185C8E4C67319FBBEEB1B5D11CA46054506903'
+    starters='CBFF41F7C909D47BF9336602274C80AD87F82AEEA6EE9EB7C941FB05A47B94F1'
     dotnet='5B80B95EAAB391E5984EA3CB9AD07E4648B8ACA87D7A854FFBB10877D3774E1E'
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
-    foundry='6CAAD74AEF7B450D3BF907AB163F6359E15731FD20585BE076A1A0DCC5CEB440'
+    foundry='8A0A6B3EB05CC8200BF9A8723A22ADD31B8236B2CB7CAAB7F6248FBD7C4C968F'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='B7FA6E67E17BB7B1F02E32FFD4888A80E250D63A42D9D5CCC268D91E5AA4D97E'
-    register='AEFD689EC44B0817BFEBB78A1A1529D5BCB67A358A177CED81688CC622CDB08F'
+    source='850C171CCCA5990E2361841C8D79CE9D7BE92DE160302349C1EF5CE812759123'
+    register='DE4BA45790BF200F7F3EE4EA00FA62DD577346EEFB0F026C3D1AB443EB6EB8B8'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -65,9 +65,11 @@ try {
     Add-Review models @('models/catalog/catalog.json','examples/pretrained/assets.json','examples/local-caption/assets.ps1','examples/local-caption/Caption.cs',
         'examples/cached-qwen/pins.psd1','examples/cached-qwen/Tokenizer.cs','examples/cached-qwen/README.md',
         'examples/genai-direct/Program.cs','examples/larger-model/run.ps1') 'Trace metadata, prompt formats, tokenizer code and recorded output separately from external weights.'
-    $guide = @('index.html','guide.css','guide.js','mark.svg','office-guide.png','explorer.png')
-    Assert-Payload "$root/site" $guide
-    Add-Review guide @($guide | ForEach-Object { "site/$_" }) 'Confirm screenshot permissions, privacy, controls, icons, fonts and branding before reuse.'
+    $site = @('index.html','site.css','site.js','mark.svg','explorer.png','home-light.png','home-dark.png','foundry-light.png','foundry-dark.png','knowledge-light.png','knowledge-dark.png')
+    $guide = @('index.html','guide.css','guide.js','office-guide.png')
+    Assert-Payload "$root/site" $site
+    Assert-Payload "$root/docs/guide" $guide
+    Add-Review guide (@($site | ForEach-Object { "site/$_" }) + @($guide | ForEach-Object { "docs/guide/$_" })) 'Confirm screenshot permissions, privacy, controls, icons, fonts and branding before reuse.'
     $routes += Route 'offline-guide' 'guide'
     Add-Review starters (@('templates/inputs.json','tools/project-entry.ps1') + $LegalFiles) 'Verify the generated file list and both legal texts in each actual output.'
     if ($inventory.starters.sha256 -cne $expected.starters) { $problem = 'Review drift: check the starter list, launcher and legal files.'; throw 'Review drift' }

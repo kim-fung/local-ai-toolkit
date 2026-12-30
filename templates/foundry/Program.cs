@@ -3,32 +3,42 @@ using Lait.Integration;
 
 const string Usage = """
     models [--cache DIR]                         Models already on this PC
+    catalog [--cache DIR]                        Chat models you could download
+    hardware                                     GPU and NPU support for this PC
     info MODEL [--cache DIR]                     Size, license and location
     download MODEL [--cache DIR] [--yes]         Show size and license; --yes downloads
     summarize FILE --model MODEL [--cache DIR]
     ask QUESTION --folder DIR --model MODEL [--cache DIR]
     chat --model MODEL [--cache DIR]
     sample                                       Built-in example, no model
+
+    Add --hardware NAME to any command except hardware and sample to use a GPU or NPU.
+    The first time, this downloads support files from its maker.
     """;
 const int MaxCharacters = 60_000;
 
 var words = new List<string>();
-string? modelId = null, cache = null, folder = null;
+var seen = new HashSet<string>();
+string? modelId = null, cache = null, folder = null, hardware = null;
 bool yes = false;
 for (int i = 0; i < args.Length; i++)
 {
+    if (args[i] is "--model" or "--cache" or "--hardware" or "--folder" &&
+        (!seen.Add(args[i]) || i + 1 == args.Length || args[i + 1].StartsWith("--") || string.IsNullOrWhiteSpace(args[i + 1]))) return Fail(2, Usage);
     if (args[i] == "--yes") yes = true;
-    else if (args[i] == "--model" && i + 1 < args.Length) modelId = args[++i];
-    else if (args[i] == "--cache" && i + 1 < args.Length) cache = Path.GetFullPath(args[++i]);
-    else if (args[i] == "--folder" && i + 1 < args.Length) folder = Path.GetFullPath(args[++i]);
+    else if (args[i] == "--model") modelId = args[++i];
+    else if (args[i] == "--cache") cache = Path.GetFullPath(args[++i]);
+    else if (args[i] == "--hardware") hardware = args[++i];
+    else if (args[i] == "--folder") folder = Path.GetFullPath(args[++i]);
     else if (args[i].StartsWith("--")) return Fail(2, Usage);
     else words.Add(args[i]);
 }
 string command = words.FirstOrDefault() ?? "";
 bool usesModel = command is "summarize" or "ask" or "chat";
-int expected = command is "models" or "chat" or "sample" or "smoke" ? 1 : 2;
-if (command is not ("models" or "info" or "download" or "sample" or "smoke") && !usesModel || words.Count != expected ||
-    usesModel != modelId is not null || (command == "ask") != folder is not null || yes && command != "download")
+int expected = command is "models" or "catalog" or "hardware" or "chat" or "sample" or "smoke" ? 1 : 2;
+if (command is not ("models" or "catalog" or "hardware" or "info" or "download" or "sample" or "smoke") && !usesModel || words.Count != expected ||
+    usesModel != modelId is not null || (command == "ask") != folder is not null || yes && command != "download" ||
+    hardware is not null && command is "hardware" or "sample" or "smoke")
     return Fail(2, Usage);
 
 if (command is "sample" or "smoke") return Sample(command == "smoke");
@@ -49,6 +59,32 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
 try
 {
     await using var local = await LocalFoundry.StartAsync("LaitFoundryStarter", cache, stop.Token);
+    if (command == "hardware")
+    {
+        var offered = local.ListHardware();
+        foreach (var item in offered) Console.WriteLine(item.Name);
+        Console.Error.WriteLine(offered.Count == 0 ? "No GPU or NPU support is offered for this PC. Models run on the CPU."
+            : "To use one, add --hardware NAME to other commands. The first time, this downloads it. Its maker's license applies.");
+        return 0;
+    }
+    if (hardware is not null)
+    {
+        if (!local.ListHardware().Any(h => string.Equals(h.Name, hardware, StringComparison.OrdinalIgnoreCase)))
+            return Fail(3, "This PC does not offer that hardware support. See: hardware");
+        Console.Error.WriteLine($"Setting up {hardware}");
+        try { await local.UseHardwareAsync(hardware, percent => Console.Error.Write($"\r{percent:0}%"), stop.Token); }
+        catch (Exception e) when (e is not OperationCanceledException) { return Fail(5, $"Could not set up {hardware}: {e.Message}"); }
+        finally { Console.Error.WriteLine(); }
+    }
+    if (command == "catalog")
+    {
+        var offered = await local.CatalogAsync(stop.Token);
+        foreach (var item in offered)
+            Console.WriteLine($"{item.Device ?? "?",-4} {(item.SizeMb is { } size ? $"{size:N0} MB" : "size unknown"),12}  {item.License ?? "license unknown",-16} {item.Id}{(item.Downloaded ? " (on this PC)" : "")}");
+        Console.Error.WriteLine(offered.Count == 0 ? "No models found. Check your connection."
+            : hardware is null ? "GPU and NPU models can be hidden until you add --hardware NAME. See: hardware" : "No model was downloaded.");
+        return 0;
+    }
     if (command == "models")
     {
         var found = await local.ListAsync(stop.Token);
@@ -59,21 +95,23 @@ try
 
     var id = usesModel ? modelId! : words[1];
     var model = await local.FindAsync(id, stop.Token);
-    if (model is null) return Fail(3, "Model ID not found. Check the spelling, and your connection if it is not downloaded yet.");
+    if (model is null) return Fail(3, "Model ID not found. Check the spelling, your connection if it is not downloaded yet, and --hardware if it needs a GPU or NPU.");
     if (command is "info" or "download")
     {
         Console.WriteLine($"Model:    {model.Id}");
+        Console.WriteLine($"Made for: {model.Device ?? "unknown"}");
         Console.WriteLine($"Size:     {(model.SizeMb is { } mb ? $"{mb:N0} MB" : "unknown")}");
         Console.WriteLine($"License:  {model.License ?? "unknown"}{(model.LicenseDetails is { } more ? $" ({more})" : "")}");
         Console.WriteLine($"On PC:    {model.Folder ?? "no"}");
         if (command == "info" || model.Downloaded) return 0;
-        if (!yes) { Console.WriteLine("Nothing downloaded. If you accept the size and license, repeat with --yes."); return 0; }
+        if (!yes) { Console.WriteLine("No model downloaded. If you accept the size and license, repeat with --yes."); return 0; }
         try { await local.DownloadAsync(id, percent => Console.Error.Write($"\rDownloading {percent:0}%"), stop.Token); }
         finally { Console.Error.WriteLine(); }
         Console.WriteLine("Downloaded.");
         return 0;
     }
     if (!model.Downloaded) return Fail(3, $"Model not downloaded. See its size and license first: download {id}");
+    if (hardware is not null && model.Device == "CPU") Console.Error.WriteLine("This model is made for the CPU, so --hardware does not speed it up. See: catalog --hardware NAME");
     await local.LoadAsync(id, stop.Token);
 
     if (command == "summarize")

@@ -2,25 +2,45 @@ using System.Diagnostics;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.Windows.AI.MachineLearning;
 
-const string Usage = "Usage: Providers [--prefer npu|gpu|cpu] [--include-software]";
+const string Usage = "Usage: Providers [--prefer npu|gpu|cpu] [--include-software] [--install] [--strict]";
 string preferred = "npu";
-bool includeSoftware = false, probe = false;
+bool includeSoftware = false, probe = false, install = false, strict = false;
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--include-software") includeSoftware = true;
     else if (args[i] == "--probe") probe = true;
+    else if (args[i] == "--install") install = true;
+    else if (args[i] == "--strict") strict = true;
     else if (args[i] == "--prefer" && i + 1 < args.Length && args[i + 1] is ("npu" or "gpu" or "cpu")) preferred = args[++i];
     else { Console.Error.WriteLine(Usage); return 2; }
 }
 
 try
 {
-    // Registers providers already on this PC. EnsureReadyAsync and
-    // EnsureAndRegisterCertifiedAsync can download, so they are not used here.
+    // Missing providers are only downloaded with --install and a yes.
     var catalog = ExecutionProviderCatalog.GetDefault();
     var providers = catalog?.FindAllProviders() ?? [];
     Console.WriteLine($"Windows ML providers for this PC: {providers.Length}");
     foreach (var provider in providers) Console.WriteLine($"  {provider.Name}: {provider.ReadyState}");
+    if (install)
+    {
+        var missing = providers.Where(p => p.ReadyState == ExecutionProviderReadyState.NotPresent && p.Certification == ExecutionProviderCertification.Certified).ToArray();
+        if (missing.Length == 0) Console.WriteLine("Nothing to install.");
+        foreach (var provider in missing)
+        {
+            Console.WriteLine($"Windows can download {provider.Name}. Its size is not given. License: https://learn.microsoft.com/windows/ai/new-windows-ml/third-party-notices");
+            Console.Write("Install it? [y/N] ");
+            if (Console.ReadLine()?.Trim() is not ("y" or "Y")) { Console.WriteLine("Skipped."); continue; }
+            var result = await provider.EnsureReadyAsync();
+            Console.WriteLine(result.Status == ExecutionProviderReadyResultState.Success ? "Installed." : $"Not installed: {result.DiagnosticText}");
+        }
+    }
+    // An installed provider can still need preparing in each new process, including the test one.
+    foreach (var provider in providers.Where(p => p.ReadyState == ExecutionProviderReadyState.NotReady && p.Certification == ExecutionProviderCertification.Certified))
+    {
+        var result = await provider.EnsureReadyAsync();
+        if (result.Status != ExecutionProviderReadyResultState.Success) Console.WriteLine($"{provider.Name} could not be prepared: {result.DiagnosticText}");
+    }
     if (catalog is not null) await catalog.RegisterCertifiedAsync();
 }
 catch (Exception e) { Console.WriteLine($"Provider catalog unavailable, continuing without it: {e.Message}"); }
@@ -44,7 +64,9 @@ try
         {
             using var options = new SessionOptions();
             options.AppendExecutionProvider(env, [device], new Dictionary<string, string>());
-            Run(options, $"{device.EpName} on {type}");
+            // Without this, ONNX Runtime can quietly run parts of a model on the CPU.
+            if (strict) options.AddSessionConfigEntry("session.disable_cpu_ep_fallback", "1");
+            Run(options, strict ? $"{device.EpName}, all on the {type}" : $"{device.EpName} on {type}, though parts may have used the CPU");
             return 0;
         }
         if (probe) return 1;
@@ -64,14 +86,18 @@ static bool IsSoftware(OrtEpDevice device) =>
 static async Task<bool> Probe(string[] args)
 {
     var start = new ProcessStartInfo(Environment.ProcessPath!) { RedirectStandardOutput = true, RedirectStandardError = true };
-    foreach (var arg in args) start.ArgumentList.Add(arg);
+    // Under "dotnet Providers.dll" the process is dotnet itself, which needs the app's path.
+    if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet") start.ArgumentList.Add(typeof(Program).Assembly.Location);
+    foreach (var arg in args.Where(a => a != "--install")) start.ArgumentList.Add(arg);
     start.ArgumentList.Add("--probe");
     using var child = Process.Start(start)!;
-    var output = Task.WhenAll(child.StandardOutput.ReadToEndAsync(), child.StandardError.ReadToEndAsync());
+    var output = child.StandardOutput.ReadToEndAsync();
+    var errors = child.StandardError.ReadToEndAsync();
     using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
     try { await child.WaitForExitAsync(limit.Token); }
     catch (OperationCanceledException) { child.Kill(true); return false; }
     await output;
+    if (child.ExitCode != 0) Console.WriteLine($"Test process ended with 0x{child.ExitCode:X}. {(await errors).Trim()}");
     return child.ExitCode == 0;
 }
 

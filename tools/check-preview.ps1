@@ -41,7 +41,7 @@ foreach ($file in 'cli/lait.csproj','mcp/lait-mcp.csproj') {
 }
 
 $preview = '\b[0-9]+\.[0-9]+\.[0-9]+-(?:preview|beta)\.[0-9]+\b'
-foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/maintainers/preview-checks.md','site/index.html','CHANGELOG.md') {
+foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/maintainers/preview-checks.md','site/index.html','docs/guide/index.html','CHANGELOG.md') {
     $text = [IO.File]::ReadAllText("$root/$file")
     if ($file -eq 'CHANGELOG.md') {
         $text = [regex]::Match($text, '(?m)^## [0-9][^\r\n]*').Value
@@ -86,18 +86,26 @@ if ($readme -cnotmatch '<img\s+[^>]*src="site/mark\.svg"' -or
 }
 foreach ($asset in 'site/mark.svg','site/explorer.png') { $null = Resolve-GuideFile 'README.md' $asset }
 
-$page = 'site/index.html'
-$html = [IO.File]::ReadAllText("$root/$page") -replace '(?s)<!--.*?-->',''
-if (!$html.Contains('<title>Local AI Toolkit')) { throw 'site/index.html: expected current product title' }
-$ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+# The website links to this repository on GitHub, because only its own folder is
+# published. Those links must still name a file here. The guide works offline.
+$repository = 'https://github.com/kim-fung/local-ai-toolkit'
+$pageIds = @{}
 $links = [Collections.Generic.List[object]]::new()
-foreach ($tag in [regex]::Matches($html, '<[a-zA-Z][^>]*>')) {
-    if ($tag.Value -match '^<base\b') { throw 'Unsupported guide base URL' }
-    foreach ($attr in [regex]::Matches($tag.Value, '(?i)\s(id|href|src)\s*=\s*(?:"([^"]*)"|''([^'']*)''|([^\s>]+))')) {
-        $value = [Net.WebUtility]::HtmlDecode($attr.Groups[2].Value + $attr.Groups[3].Value + $attr.Groups[4].Value)
-        if ($attr.Groups[1].Value -eq 'id') {
-            if (!$value -or !$ids.Add($value)) { throw "${page}: empty or duplicate id $value" }
-        } elseif ($value -cne 'data:,') { $links.Add(@{source=$page; url=$value}) }
+foreach ($page in 'site/index.html','docs/guide/index.html') {
+    $html = [IO.File]::ReadAllText("$root/$page") -replace '(?s)<!--.*?-->',''
+    if (!$html.Contains('<title>Local AI Toolkit')) { throw "${page}: expected current product title" }
+    $ids = $pageIds[$page] = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($tag in [regex]::Matches($html, '<[a-zA-Z][^>]*>')) {
+        if ($tag.Value -match '^<base\b') { throw 'Unsupported guide base URL' }
+        foreach ($attr in [regex]::Matches($tag.Value, '(?i)\s(id|href|src|srcset)\s*=\s*(?:"([^"]*)"|''([^'']*)''|([^\s>]+))')) {
+            $value = [Net.WebUtility]::HtmlDecode($attr.Groups[2].Value + $attr.Groups[3].Value + $attr.Groups[4].Value)
+            if ($attr.Groups[1].Value -eq 'id') {
+                if (!$value -or !$ids.Add($value)) { throw "${page}: empty or duplicate id $value" }
+            } elseif ($page -ceq 'site/index.html' -and $tag.Value -cmatch '^<a\s' -and
+                ($value -ceq $repository -or $value.StartsWith("$repository/blob/main/", [StringComparison]::Ordinal))) {
+                if ($value -cne $repository) { $null = Resolve-GuideFile 'README.md' (($value.Substring("$repository/blob/main/".Length) -split '#',2)[0]) }
+            } elseif ($value -cne 'data:,') { $links.Add(@{source=$page; url=$value}) }
+        }
     }
 }
 $styles = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -107,7 +115,7 @@ for ($i = 0; $i -lt $links.Count; $i++) {
     if (!$url) { throw "${source}: empty link" }
     $path, $fragment = $url -split '#',2
     $target = Resolve-GuideFile $source ([uri]::UnescapeDataString(($path -split '\?',2)[0]))
-    if ($fragment -and ($target -cne $page -or !$ids.Contains([uri]::UnescapeDataString($fragment)))) {
+    if ($fragment -and (!$pageIds.ContainsKey($target) -or !$pageIds[$target].Contains([uri]::UnescapeDataString($fragment)))) {
         throw "${source}: missing or unsupported fragment $url"
     }
     if ($target.EndsWith('.css') -and $styles.Add($target)) {
@@ -118,5 +126,5 @@ for ($i = 0; $i -lt $links.Count; $i++) {
         }
     }
 }
-if (!$links.Count -or !$ids.Count) { throw 'Missing guide links or IDs' }
+if (!$links.Count -or @($pageIds.Values | Where-Object Count -eq 0).Count) { throw 'Missing guide links or IDs' }
 "Checked preview $version, collection, legal copies and $($links.Count) static guide links offline."

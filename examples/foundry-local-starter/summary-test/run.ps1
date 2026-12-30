@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$App,
     [Parameter(Mandatory)][string[]]$Model,
     [string]$Cache,
+    [string]$Hardware,
     [string]$Notes = "$PSScriptRoot/notes.json",
     [string]$Report
 )
@@ -30,13 +31,13 @@ function Invoke-App([string[]]$Tokens) {
     $process = [Diagnostics.Process]::Start($start)
     try {
         $out = $process.StandardOutput.ReadToEndAsync()
-        $null = $process.StandardError.ReadToEndAsync()
+        $errors = $process.StandardError.ReadToEndAsync()
         $peak = 0L
         while (!$process.WaitForExit(100)) {
             try { $process.Refresh(); $peak = [math]::Max($peak, $process.PeakWorkingSet64) } catch { }
             if ($timer.Elapsed.TotalMinutes -gt 10) { throw 'The app did not finish within 10 minutes.' }
         }
-        [pscustomobject]@{ code=$process.ExitCode; text=$out.Result.Trim(); seconds=[math]::Round($timer.Elapsed.TotalSeconds, 1); peakMB=[math]::Round($peak / 1MB) }
+        [pscustomobject]@{ code=$process.ExitCode; text=$out.Result.Trim(); errors=$errors.Result.Trim(); seconds=[math]::Round($timer.Elapsed.TotalSeconds, 1); peakMB=[math]::Round($peak / 1MB) }
     } finally {
         if (!$process.HasExited) { $process.Kill($true) }
         $process.Dispose()
@@ -52,14 +53,16 @@ try {
             [IO.File]::WriteAllText($file, $note.text)
             $tokens = @('summarize', $file, '--model', $id)
             if ($Cache) { $tokens += '--cache', $Cache }
+            if ($Hardware) { $tokens += '--hardware', $Hardware }
             $run = Invoke-App $tokens
-            if ($run.code -in 2, 3, 130) { throw "The app stopped with exit $($run.code) on '$($note.id)'. Check the model ID, --cache and note length." }
+            # Exit 4 with this message means the model gave no complete summary. Anything else is a setup problem, not a result.
+            if ($run.code -and !($run.code -eq 4 -and $run.errors -match 'No complete summary')) { throw "The app stopped with exit $($run.code) on '$($note.id)'. Check the model ID, --cache, --hardware and note length.`n$($run.errors)" }
             $summary = $run.text
             $missing = @($note.must | Where-Object { $_ -and $summary -notmatch $_ })
             $forbidden = @($note.mustNot | Where-Object { $_ -and $summary -match $_ })
             $status = if ($run.code) { 'none' } elseif ($missing.Count -or $forbidden.Count) { 'check' } elseif (!@($note.must).Count -and !@($note.mustNot).Count) { 'read' } else { 'pass' }
             Write-Host "$status  $($note.id)  $($run.seconds) s"
-            [pscustomobject]@{ model=$id; id=$note.id; status=$status; seconds=$run.seconds; peakMB=$run.peakMB; text=$note.text; summary=$summary; missing=$missing; forbidden=$forbidden }
+            [pscustomobject]@{ model=$id; requestedHardware=$Hardware; id=$note.id; status=$status; seconds=$run.seconds; peakMB=$run.peakMB; text=$note.text; summary=$summary; missing=$missing; forbidden=$forbidden }
         }
     }
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }

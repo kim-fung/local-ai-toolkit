@@ -6,7 +6,7 @@
 
 Summarize a text file with a language model running on your PC. A small .NET console app to copy and change, using the [Foundry Local C# SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) 2.5.0.
 
-You need Windows x64, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 270 MB of packages. No model is included.
+You need Windows, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 270 MB of packages. No model is included.
 
 ## Run it
 
@@ -24,6 +24,8 @@ $cache = "$env:USERPROFILE\.foundry\cache\models"
 dotnet run -c Release -- list --cache $cache
 dotnet run -c Release -- summarize sample.txt --model qwen3.5-2b-text-generic-cpu:1 --cache $cache
 ```
+
+On a Windows on Arm PC it builds for Arm64, which has not been run yet. This sample uses CPU models only. For a GPU or NPU, use the [full app](../../templates/foundry/README.md#use-a-gpu-or-npu).
 
 If the model is not there, the app shows its size and license from the catalog and stops. If either is missing, it says so. Add `--download` to accept them and fetch the model. Text files can be up to 8,000 characters. The summary goes to standard output and everything else to standard error.
 

@@ -93,8 +93,8 @@ public sealed partial class Shell
 
     static Border Card(UIElement content,string name)
     {
-        var card = new Border { Child=content, CornerRadius=new CornerRadius(6), BorderThickness=new Thickness(1),
-            Background=(Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["LayerFillColorDefaultBrush"],
+        var card = new Border { Child=content, CornerRadius=new CornerRadius(8), BorderThickness=new Thickness(1),
+            Background=(Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
             BorderBrush=(Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"] };
         AutomationProperties.SetName(card,name);
         return card;

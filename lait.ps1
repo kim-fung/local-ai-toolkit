@@ -69,7 +69,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   examples run knowledge                   [-Model Small|Medium|Hybrid] [-RunLocal] (default Medium)
   evaluate retrieval                       [-RunLocal]
   evaluate generation                      [-Model Small|Medium|Hybrid] [-RunLocal]
-  evaluate summarize                       --project PATH --model ID [--other ID] [--cache DIR] [--notes PATH] [--destination NEW.json] [--run-local]
+  evaluate summarize                       --project PATH --model ID [--other ID] [--cache DIR] [--hardware NAME] [--notes PATH] [--destination NEW.json] [--run-local]
   benchmark local                          -Directory PATH [-RunLocal]
   benchmark                               [-RunBenchmark]
   test                                    [--run-tests] (skips SDK execution and integration builds)
@@ -358,7 +358,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
 }
 
 try {
-    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'lait 1.0.0-beta.4'; exit 0 }
+    if ($args.Count -eq 1 -and $args[0] -in '--version','-Version') { 'lait 1.0.0-beta.5'; exit 0 }
     if ((!$args.Count -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) -or ($args.Count -eq 1 -and $args[0] -eq 'menu')) {
         . "$PSScriptRoot/tools/guide-project.ps1"
         $explicitMenu=$args.Count -gt 0
@@ -435,7 +435,7 @@ try {
         'report' {}
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
         'evaluate retrieval' { $grant='RunLocal' }
-        'evaluate summarize' { $required='Project','Model'; $optional='Other','Cache','Notes','Destination'; $grant='RunLocal' }
+        'evaluate summarize' { $required='Project','Model'; $optional='Other','Cache','Hardware','Notes','Destination'; $grant='RunLocal' }
         'examples list' {}
         { $_ -in 'examples run winui','examples run explorer','examples run assistant','examples run studio','examples run meeting' } { $grant='RunLocal' }
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
@@ -610,7 +610,7 @@ try {
     }
     if ($command -eq 'evaluate summarize') {
         if (!$options.RunLocal) {
-            'Dry run: summarize 20 tricky made-up notes with each model, then report text checks, time and memory. Add --run-local to run your built Foundry starter. --notes takes your own .txt folder or notes.json. No downloads.'
+            'Dry run: summarize 20 tricky made-up notes with each model, then report text checks, time and memory. Add --run-local to run your built Foundry starter. --notes takes your own .txt folder or notes.json. No model downloads. With --hardware NAME, missing GPU or NPU support is downloaded.'
             exit 0
         }
         . "$PSScriptRoot/tools/starter.ps1"
@@ -619,7 +619,7 @@ try {
         $app="$folder/bin/Release/net11.0/win-$arch/Desk.exe"
         if (!(Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Build the Foundry starter first: ./lait build --project PATH --apply' }
         $params=@{App=$app;Model=@($options.Model;$options.Other | Where-Object { $_ })}
-        foreach ($pair in @('Cache','Cache'),@('Notes','Notes'),@('Destination','Report')) { if ($options[$pair[0]]) { $params[$pair[1]]=$options[$pair[0]] } }
+        foreach ($pair in @('Cache','Cache'),@('Hardware','Hardware'),@('Notes','Notes'),@('Destination','Report')) { if ($options[$pair[0]]) { $params[$pair[1]]=$options[$pair[0]] } }
         & "$PSScriptRoot/examples/foundry-local-starter/summary-test/run.ps1" @params
         exit 0
     }
