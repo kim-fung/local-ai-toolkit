@@ -1,50 +1,56 @@
-# Choose how to run local AI on Windows
+# Compare ways to run AI on Windows
 
-Start with one [workload](workloads.md), a representative input and an acceptance test. Decide who controls the model, what is already present on the target PC and whether first use must work disconnected. The guidance installs nothing and supplies no models. See [compatibility](compatibility.md) for the checks actually run.
+Start from what your app must do, who installs the model and which PCs you need to support. No option here is the default. If what you use now works well, you may not need to change it.
 
-## Define local before choosing a provider
+Our own evidence is in the [compatibility page](compatibility.md). The rest comes from each project's documentation, checked in December 2026.
 
-For same-PC inference, keep inputs, derived data (including embeddings), prompts, outputs and processing on the intended Windows device. A LAN server, a forwarded port and a cloud model behind a local API cross that boundary. Confirm the actual host for remote desktop, virtual machines and redirected devices. Separately review where the coding agent sends project context. Use synthetic fixtures in prompts.
+## At a glance
 
-For HTTP, identify the approved process, restrict the listener and client to loopback, check access controls and reject proxies or redirects that leave the device. Verify the resolved model and disable external tools, web search and remote fallback. Include logs, telemetry, crash reports, synced folders and caches in the review. If the boundary is uncertain, withhold real data and offer a manual path.
+| Option | Good for | Your users need | You look after |
+|---|---|---|---|
+| [Ollama](https://docs.ollama.com/) or [LM Studio](https://lmstudio.ai/docs) | Using models you already have, prototypes and your own tools | The same app, with its server running and the model downloaded | A clear message when the server is off |
+| [Foundry Local](https://learn.microsoft.com/windows/ai/foundry-local/get-started) | Chat, summaries and speech in an app you ship | Nothing extra to install. The model downloads on first use | Which model to use, the download and its license |
+| [Windows ML](https://learn.microsoft.com/windows/ai/new-windows-ml/overview) | Your own ONNX model on a CPU, GPU or NPU | A supported Windows version. GPU and NPU support can download separately | The model, plus preparing its input and reading its output |
+| [Windows AI APIs](https://learn.microsoft.com/windows/ai/apis/) | Built-in tasks, such as reading text in a picture | A supported PC, usually a Copilot+ PC. [Support differs by feature](https://learn.microsoft.com/windows/ai/apis/#supported-hardware) | App packaging and a fallback for other PCs |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Shipping a GGUF model with full control | Nothing extra, if you include it | Native files for each type of PC, updates and the model |
+| [ONNX Runtime](https://onnxruntime.ai/docs/) | The same model on Windows and other systems | Nothing extra, if you include it | Native files, hardware support and updates |
+| No model | Exact words, codes, totals and fixed rules | Nothing | Ordinary code |
 
-## Match the deployment to the app
+You can combine them. For example, use a Windows AI API where the PC supports it, Foundry Local elsewhere, and a manual step when neither works.
 
-| Developer constraint | Deployment path | What can block it |
-|---|---|---|
-| Search invoice numbers exactly or validate a total | Use a local index, parser or decimal arithmetic. Keep the original visible for correction. | Test leading zeros, locale, duplicate IDs and malformed input. If the text already exists, skip OCR. |
-| Reuse a working speech, OCR or vision engine | Keep the existing local engine behind a task-specific adapter. Inventory language packs, native binaries and data directories under the deployed account. | A missing language pack or an online recognition mode can change behavior. Check offline operation and redistribution terms. |
-| Use a Windows-provided task such as text recognition or image description | Check the individual [Windows AI API](https://learn.microsoft.com/windows/ai/apis/) against the shipped Windows App SDK channel, OS build, hardware, access and language requirements. Check availability before requesting model preparation. | Support varies by API. Preparation can require a download. Handle missing, removed and unavailable components. Check classic Windows.Media.Ocr identity rules separately. |
-| Bring an ONNX graph and use Windows-managed acceleration | With [Windows ML](https://learn.microsoft.com/windows/ai/new-windows-ml/distributing-your-app), choose framework-dependent deployment for a shared, serviced runtime or self-contained deployment if the app owns runtime updates. Supply the graph and preprocessing assets. | Check execution provider (EP) availability separately from runtime deployment. Verify that target drivers, operators and shapes work under the offline policy. |
-| Pin the same graph and runtime across platforms | For standalone [ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/), package compatible native libraries per architecture, model and external weights, label map and preprocessing. Declare EP order and allowed CPU fallback. | Verify library loading outside the checkout and inspect graph partitioning if placement matters. A selected EP can cover only part of a graph. |
-| Embed catalog-based generation in the app | For the [Foundry Local SDK](https://learn.microsoft.com/azure/foundry-local/concepts/foundry-local-architecture), plan for the in-process native runtime, appropriate model variant, EP dependencies and a cache visible to the deployed user. Record the resolved model revision. | The hosted catalog and acquisition path can need connectivity. Check cold and cached startup separately. Identify any existing service-based integration before changing its lifecycle. |
-| Own a quantized GGUF model | Use [llama.cpp](https://github.com/ggml-org/llama.cpp) in-process or an app-owned [llama-server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) bound to loopback. Pair an approved local file with a compatible build, backend, chat template and context budget. | Check model architecture, quantization, memory under long prompts and rights to ship weights. Drain requests before unloading or stopping an owned helper. |
-| Connect to an existing Ollama service | Confirm the endpoint, locally stored model identity and [local-only mode](https://docs.ollama.com/faq). Send a bounded synthetic request and handle an unavailable service without starting or changing it. | Cloud models and web search can send data off-device. A familiar model name or local URL alone is insufficient. |
-| Use an existing LM Studio model during development | Confirm the [server binding](https://lmstudio.ai/docs/cli/serve/server-start), authentication policy, local runtime and model ID. Specify the required API operations and test the app with the server stopped. | A developer's running server may be absent on another PC. Keep LAN sharing off and review integrations. Treat the server as a separate prerequisite unless distribution rights and ownership are established. |
+## Questions that usually decide it
 
-## When the model or host narrows the choice
+1. **Can your users install another app?** If not, Ollama and LM Studio are better for development than for shipping.
+2. **Which PCs must it work on?** If some have no NPU, you need an option that also runs on a CPU, or a feature that can be turned off.
+3. **Which model format do you have?** GGUF files suit Ollama, LM Studio and llama.cpp. ONNX files suit Windows ML and ONNX Runtime. Foundry Local uses models from its own catalog.
+4. **Must it work offline the first time?** Then include or install every file beforehand and test with the network off. A model that works offline later may still need a download first.
+5. **Do you need a chat model at all?** Search, labels and reading text often work better with a small model made for that task, or with none.
 
-| Starting point | Compare | First test that could change the decision |
-|---|---|---|
-| A working PyTorch model with custom operations | Keep the pinned Python worker if its footprint and servicing fit. Consider [ONNX export](https://docs.pytorch.org/docs/stable/onnx.html) to remove that dependency from the shipped app. | Run both paths on identical inputs at minimum and maximum supported shapes. Compare scores within a declared tolerance and check labels near the decision threshold. A successful export alone is insufficient. |
-| An app-owned language model in ONNX form | Compare [ONNX Runtime GenAI](https://onnxruntime.ai/docs/genai/) with a catalog runtime when you need to pin the tokenizer and generation settings. Check the required [model bundle](https://learn.microsoft.com/windows/ai/new-windows-ml/command-line/samples/generative-model-bundle): graphs, weights, tokenizer and `genai_config.json` must match the runtime. | Start with an empty cache and the approved bundle. Check prompt formatting, stop tokens, first-token delay and peak memory at the context limit. A bare classifier-style ONNX session is not a generation pipeline. |
-| Inference must stay in a browser worker | Use [Transformers.js](https://github.com/huggingface/transformers.js) for a supported task pipeline or [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/ep-webgpu.html) for direct graph inputs. Compare WebGPU with an explicitly tested WebAssembly CPU path. | With a fresh profile and networking disabled, check local model, tokenizer, worker and WASM asset resolution. Deny GPU access and measure CPU latency or report unavailable. A cached browser demo can hide remote dependencies. |
+## Windows ML or ONNX Runtime?
 
-## Choose acceleration separately
+Windows ML includes ONNX Runtime, so the code is similar. Windows ML can find, download and update GPU and NPU support for you. With ONNX Runtime on its own, you choose and ship those parts, which also works on other systems.
 
-Start with a correct baseline. Compare the same task end to end, including preprocessing, transfers and cold compilation. If the workload already meets its budget, weigh any gain against additional packages, drivers and test targets.
+In [our one comparison](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/docs/windows-runtime-compare.md), both gave **identical scores** for the same image model on a CPU, with similar speed. That is no reason to switch if one already works for you. We did not compare GPUs or NPUs.
 
-- **Mixed Windows fleet:** check the [Windows ML provider matrix](https://learn.microsoft.com/windows/ai/new-windows-ml/supported-execution-providers) for the deployed version. [DirectML](https://learn.microsoft.com/windows/win32/direct3d12/dml-redirect) is in maintenance mode; regression-test existing GPU deployments rather than assuming a rewrite is needed. The native [Windows ML WebGPU EP](https://learn.microsoft.com/windows/ai/new-windows-ml/webgpu-ep) is distinct from browser WebGPU. Test it separately on the target driver.
-- **Known Intel targets:** compare direct OpenVINO with the OpenVINO EP if the app already consumes ONNX. For [NPU compilation](https://docs.openvino.ai/2026/openvino-workflow/running-inference/inference-devices-and-modes/npu-device.html), verify the driver and compile the actual shapes. Record compile time separately from repeat inference.
-- **A fixed accelerator and a measured bottleneck:** compare the matching EP with direct SDK integration, for example Qualcomm QNN, AMD Ryzen AI or NVIDIA TensorRT for RTX. Check the exact chip, OS, runtime, precision and redistribution terms before committing to a vendor build. Require a concrete benefit such as a needed operator or lower measured latency. Retest compiled artifacts after driver changes and keep a path for unsupported machines.
+## Does "local" really mean local?
 
-For each path, distinguish provider discovery, successful session creation and observed execution. If only some nodes run on the accelerator, report the split and transfer cost. If traces are unavailable, report placement unknown. See the [2026 landscape](landscape-2026.md) for specialist tools and handoffs.
+- Ollama can also run [cloud models](https://docs.ollama.com/faq), and both Ollama and LM Studio can be set up to use other PCs. Check the settings before you send private text.
+- A library can contact the internet to look for models or updates, even when the model runs on the PC.
+- Your coding agent may send code and text to an online model while you build.
 
-## Plan the handoff
+## Try before you decide
 
-1. **Before deployment:** record the process owner, target architecture, model source, license, version, integrity check, storage budget and rollback unit. Separate runtime, driver, model and tokenizer rights. Obtain approval before acquisition, installation or settings changes.
-2. **First launch:** if the PC must work offline from day one, account for every required asset in the approved image or app payload. On a clean disconnected profile, a missing dependency should produce an actionable status and preserve input. Test cached use separately after authorized provisioning.
-3. **During inference:** follow the [framework recipe](frameworks.md). Use a known fixture, cancel mid-operation and simulate an unavailable engine. Check observed network activity across the app and helpers as well as disconnected behavior. Record any unobserved traffic or placement as unknown.
-4. **On change:** compare outputs against the same fixtures, including errors and cancellations. Keep the previous working configuration recoverable. For embeddings, keep the old index paired with its encoder until the replacement passes retrieval and access checks.
+Test the same task, with your own examples, on the slowest PC you support:
 
-First-party references reviewed 2026-12-21. Recheck the pinned version and distribution terms for the intended target. These checks describe work to perform; they do not establish offline operation or hardware placement.
+1. Is the answer right? Read it yourself, including cases where it should say it does not know.
+2. How long does the first run take, and the next ones?
+3. How much memory does it use while other apps are open?
+4. What happens when the model is missing, the PC is offline or someone cancels?
+
+For summaries, [`evaluate summarize`](cli.md#knowledge-and-evaluation) times models on your own notes and shows you every summary. To see which hardware Windows ML can use on a PC, run the [hardware sample](../examples/windows-ml-providers/README.md).
+
+## Next
+
+- [Create an app for a model you have](cli.md#create-an-app-for-a-model-you-have)
+- [Create a Foundry Local app](starters.md#generate-a-foundry-local-app)
+- [Fit local AI into your app framework](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/docs/frameworks.md) (archived)

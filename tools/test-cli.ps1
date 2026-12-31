@@ -161,9 +161,9 @@ try {
         if ($LASTEXITCODE -or $preview -notmatch 'Choices show guidance' -or $preview -match 'FAILED:|USAGE:') { throw "Menu choice $choice failed" }
         $cases++
     }
-    Check 0 '(?s)^\./lait .*RunBenchmark' @('help')
+    Check 0 '(?s)^\./lait .*models installed' @('help')
     Check 0 '(?s)models installed.*help --all.*Most commands show a preview first' @('--help')
-    Check 0 '(?s)agents install.*agents verify.*RunBenchmark.*WritePackages' @('help','--all')
+    Check 0 '(?s)agents install.*agents verify.*WritePackages' @('help','--all')
     Check 2 'USAGE:' @('help','--all','--apply')
     Check 2 'USAGE:' @('help','--al')
     if ($IsWindows) {
@@ -205,7 +205,7 @@ try {
     }
     Check 0 'search: MiniLM' @('examples','list')
     Check 0 'No service' @('guide','-Goal','chat')
-    Check 0 'without weights' @('guide','-Goal','search')
+    Check 0 'search by meaning.*node-semantic' @('guide','-Goal','search')
     Check 0 'winui-local-ai.*qualify -Target winui' @('guide','-Goal','winui')
     foreach ($target in 'winui','ocr','cpu','gpu','npu','foundry') {
         Check 0 "(?s)^UNVERIFIED: $target .*disconnected first launch.*target-qualification" @('qualify','-Target',$target)
@@ -232,8 +232,8 @@ try {
     }
     Check 0 'readiness' @('diagnose')
     Check 0 'models verify' @('diagnose','-Issue','assets')
-    Check 0 'evaluate retrieval.*evaluate generation' @('diagnose','-Issue','quality')
-    Check 0 'benchmark local' @('diagnose','-Issue','speed')
+    Check 0 'evaluate summarize' @('diagnose','-Issue','quality')
+    Check 0 'evaluate summarize' @('diagnose','-Issue','speed')
     Check 0 'doctor' @('diagnose','-Issue','skill')
     Check 0 'Fixed label' @('models','compatibility','-Model','vision','-Goal','vision')
     Check 0 '(?s)minilm-avx2.onnx, vocab.txt.*AVX2' @('models','compatibility','-Model','compact','-Goal','search')
@@ -242,13 +242,11 @@ try {
     Check 0 'knowledge -Model Medium' @('models','compatibility','-Model','Medium','-Goal','knowledge')
     Check 0 'Unsupported pairing' @('models','compatibility','-Model','Small','-Goal','vision')
     Check 0 'Dry run:.*-RunLocal' @('examples','run','qwen','-Model','Hybrid')
-    Check 0 'Dry run:.*no model files required.*-RunLocal' @('examples','run','documents','-Model','Lexical')
-    foreach ($export in 'FP32','Compact') {
-        Check 0 'Dry run:.*\$env:TEMP/local-ai-toolkit/models.*-RunLocal' @('examples','run','documents','-Model',$export)
-    }
-    Check 0 'Dry run:.*-RunLocal' @('benchmark','local','-Directory',$data)
     Check 1 'Missing:' @('models','verify','vision','-Directory',$data)
-    Check 0 'synthetic-only' @('benchmark','-RunBenchmark')
+    foreach ($old in @('benchmark'),@('benchmark','local','-Directory',$data),@('benchmark','-RunBenchmark'),@('evaluate','retrieval','-RunLocal'),@('evaluate','generation','-Model','Hybrid'),
+        @('examples','run','documents','-Model','Compact'),@('examples','run','assistant'),@('examples','run','studio','--run-local')) {
+        Check 2 'ARCHIVED:.*tree/v1\.0\.0-beta\.6/examples/[a-z-]+ and ARCHIVE\.md' $old
+    }
     if ($IsWindows) {
         Check 0 'Dry run:' @('install','-Project',$data,'-HostName','Codex')
         foreach ($name in 'VSCode','VisualStudio') {
@@ -354,7 +352,7 @@ foreach ($changed in 'privateSentinel invalid source after load','public class U
     $script:cases++
     Check 0 'Redacted report template' @('report')
     Check 0 'new search --framework dotnet.*new search --framework electron' @('guide','--goal','search')
-    Check 0 'image descriptions.*electron-image-service.*fixed labels only' @('guide','-Goal','vision')
+    Check 0 'image descriptions.*local-caption.*fixed labels only' @('guide','-Goal','vision')
     Check 2 'recommend -Goal' @('recommend')
     Check 0 'Foundry Local.*llama.cpp' @('recommend','-Goal','chat')
     Check 0 'Windows ML.*ONNX Runtime' @('recommend','-Goal','search')
@@ -365,17 +363,15 @@ foreach ($changed in 'privateSentinel invalid source after load','public class U
     Check 2 'BLOCKED:.*WinUI' @('examples','run','winui','-RunLocal')
     Check 0 'Dry run:.*Local AI Explorer.*-RunLocal' @('examples','run','explorer')
     Check 2 'BLOCKED:.*WinUI' @('examples','run','explorer','--run-local')
-    foreach ($app in 'assistant','studio','meeting') {
+    foreach ($app in @('meeting')) {
         Check 0 'Dry run:.*WinUI 3.*-RunLocal' @('examples','run',$app)
         Check 2 'BLOCKED:.*WinUI' @('examples','run',$app,'--run-local')
     }
-    Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
+    Check 0 '(?s)Separate applications.*local-ai-explorer.*windows-ml-providers.*ARCHIVE' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
-    Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
     Check 0 'Dry run:.*20 tricky.*totals only.*--run-local' @('evaluate','summarize','--project','C:\none','--model','a:1')
     Check 0 'summarize the notes in C:\\mine\..*shows every note and summary, and saves' @('evaluate','summarize','--project','C:\none','--model','a:1','--notes','C:\mine','--show-text','--destination','C:\r.json')
     Check 2 'Required: -Model' @('evaluate','summarize','--project','C:\none')
-    Check 0 'Dry run:.*generation-quality/run.ps1.*Medium.*-RunLocal' @('evaluate','generation')
     Copy-Item -LiteralPath "$repo/examples/pretrained/assets.ps1" -Destination $assets
     $items=Get-Content -LiteralPath "$repo/examples/pretrained/assets.json" -Raw | ConvertFrom-Json
     foreach ($item in $items) {
@@ -465,16 +461,11 @@ exit 0
     }
     Check 0 'fixture Vision' @('examples','run','vision','-Directory',$data,'-RunLocal')
     Check 2 'fixture Retrieval' @('examples','run','search','-RunLocal','-Directory',$data)
-    foreach ($example in 'cached-qwen','document-search','inference-bench') {
+    foreach ($example in @('cached-qwen')) {
         $stub=New-Item -ItemType Directory -Path "$copy/examples/$example"
         @'
 [CmdletBinding()]param([string]$Model,[string]$Action,[string]$Mode,[string]$Directory,[switch]$RunLocal)
 if (!$RunLocal) { throw 'Missing explicit grant' }
-if ($Directory) {
-    if (!(Test-Path -LiteralPath $Directory)) {throw 'Missing fixture path'}
-    'fixture benchmark local'
-    exit 2
-}
 "fixture $Model $Action$Mode"
 if ($Model -eq 'Small') {exit 1}
 exit 0
@@ -482,18 +473,10 @@ exit 0
     }
     Check 0 'fixture Medium Generate' @('examples','run','qwen','-Model','Medium','-RunLocal')
     Check 1 'fixture Small Generate' @('examples','run','qwen','-Model','Small','-RunLocal')
-    Check 0 'fixture Compact Evaluate' @('examples','run','documents','-Model','Compact','-RunLocal')
-    Check 2 'fixture benchmark local' @('benchmark','local','-Directory',$data,'-RunLocal')
-    New-Item -ItemType Directory -Path "$copy/examples/knowledge","$copy/examples/retrieval-quality" | Out-Null
+    New-Item -ItemType Directory -Path "$copy/examples/knowledge" | Out-Null
     '[CmdletBinding()]param($Model,[switch]$RunLocal); "knowledge $Model $RunLocal"; exit 1' | Set-Content -LiteralPath "$copy/examples/knowledge/run.ps1"
-    '[CmdletBinding()]param([switch]$RunLocal); "retrieval $RunLocal"; exit 2' | Set-Content -LiteralPath "$copy/examples/retrieval-quality/run.ps1"
-    New-Item -ItemType Directory -Path "$copy/examples/generation-quality" | Out-Null
-    '[CmdletBinding()]param($Model,[switch]$RunLocal); "generation $Model $RunLocal"; exit 1' | Set-Content -LiteralPath "$copy/examples/generation-quality/run.ps1"
     Check 1 'knowledge Medium True' @('examples','run','knowledge','-RunLocal')
     Check 1 'knowledge Hybrid True' @('examples','run','knowledge','-Model','Hybrid','-RunLocal')
-    Check 2 'retrieval True' @('evaluate','retrieval','-RunLocal')
-    Check 1 'generation Medium True' @('evaluate','generation','-RunLocal')
-    Check 1 'generation Hybrid True' @('evaluate','generation','-Model','Hybrid','-RunLocal')
     foreach ($name in 'install','update','uninstall','rollback') {
         Check 0 "fixture $name Claude sample True" @($name,'-Project',$data,'-HostName','Claude','-Skill','sample','-Apply')
     }
@@ -507,7 +490,6 @@ exit 0
     Check 0 'fixture install Copilot sample False' @('install','-Project',$data,'-HostName','VSCode','-Skill','sample')
     Check 0 'Dry run:.*SDK contract checks.*skips SDK execution, integration builds.*-RunTests' @('test')
     Check 1 'fixture skip=True' @('test','--run-tests')
-    Check 0 'Dry run:.*-RunBenchmark' @('benchmark')
     Check 0 'Dry run:.*-WritePackages' @('package','-Destination',$out)
     if (Test-Path -LiteralPath $out) { throw 'Package preview created output' }
     Check 0 ([regex]::Escape("fixture destination=$out")) @('package','-Destination',$out,'-WritePackages')
@@ -527,12 +509,11 @@ exit 0
         @('readiness','--demo','--run-local'), @('readiness','--demo','-Demo'), @('readiness','--demo','--project',$data),
         @('demo','--json','-Json'), @('demo','--json','--apply'), @('demo','--json','--inspect'),
         @('recommend','-Goal','chat','-Inspect'), @('recommend','-Goal','other'),
-        @('recommend','-Goal','chat','-Provider','./tool.ps1'), @('evaluate','generation','-Run'),
-        @('evaluate','generation','-Model','Other'), @('evaluate','retrieval','-Model','Medium'),
-        @('evaluate','retrieval','-Inspect'), @('examples','run','knowledge','-Model','FP32','-RunLocal'),
+        @('recommend','-Goal','chat','-Provider','./tool.ps1'),
+        @('evaluate','summarize','-Run'), @('examples','run','knowledge','-Model','FP32','-RunLocal'),
         @('guide','-Apply'), @('guide','-Goal','other'), @('examples','run','qwen','-Model','FP32','-RunLocal'),
-        @('examples','run','qwen','-RunLocal'), @('examples','run','documents','-Model','Small'),
-        @('benchmark','local','-Directory',$data,'-RunBenchmark'), @('examples','run','qwen','-Model','Small','-Run'),
+        @('examples','run','qwen','-RunLocal'),
+        @('examples','run','documentsx'), @('examples','run','qwen','-Model','Small','-Run'),
         @('help','-Apply'), @('test','-RunLocal'), @('install','-Apply'),
         @('install','-Project','-Apply','-HostName','Codex'),
         @('doctor','-Project',$data,'-HostName','Codex','-Apply'),
@@ -560,7 +541,7 @@ exit 0
         @('models','list','-Directory',$data), @('examples','run','compact','-RunLocal'),
         @('examples','run','vision','-Directory',$data,'-RunLocal','-ImageFile','input.ppm'),
         @('examples','run','search','-Directory',$data,'-RunLocal','-Ask'),
-        @('benchmark','-RunBenchmark','-runbenchmark'), @('package','-Destination',$out,'-Apply')
+        @('package','-Destination',$out,'-Apply')
     )) { Check 2 'USAGE:' $bad }
     foreach ($name in 'lait','local-ai-toolkit') {
         $cli=Join-Path $copy "$name.ps1"

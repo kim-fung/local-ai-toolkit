@@ -17,7 +17,7 @@ pwsh -NoProfile -File examples/local-caption/test.ps1 -RunLocal
 
 For inference alone use `run.ps1 -Real`. Both modes require PowerShell 7, .NET SDK 11.0.101, runtime/reference pack 11.0.1 and the existing DLL cache checked by [ort-runtime.ps1](../ort-runtime.ps1) (Microsoft.Windows.AI.MachineLearning 2.5.96, System.Numerics.Tensors 9.0.0). No package restore. The .NET 8 assembly reference can produce CS1701 under this compiler. Real mode requests CPU, checks ORT 1.28.3 and disables ORT telemetry. No provider-placement or network trace is claimed.
 
-The [image organizer](../image-organizer/README.md#generate-a-provisional-caption-for-one-image) compiles a separate entry point for explicitly selected images. It shares the verified model and decoder, not the synthetic command's input handling.
+The [image organizer](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/image-organizer/README.md#generate-a-provisional-caption-for-one-image) compiles a separate entry point for explicitly selected images. It shares the verified model and decoder, not the synthetic command's input handling.
 
 ## Source and accounting
 

@@ -13,16 +13,16 @@ $expected = @{
     'local-ai-toolkit-migrate'='341664B19186D8D6616DD3B4557135D234FF657024E90278BB5046FE402A21FD'
     plugin='4F1CD3C6892C2E9BDE9ABAD4C85A987E8F689052C5A4AC0407AFD53FB4073A45'
     catalog='15BCF486B68B07379D6626B5189CF3839C72807B03740800CEE76A501AFE38C1'
-    models='707BA6926C6718B0B99322F54D9BC4C9266DD63EFEB0205D68C98A45A6F9741C'
-    guide='5335F97635407177DED3E2B55C57ACD63E47B309372F86D629DB6632B624AC2B'
+    models='1A4E7E3E29BF211E7331DFF661F0BC053A9D0CBD093815EA3F3ADD713BA87D8C'
+    website='6A5FDCD0E4AC167426CDA6F5FA2E653E42BF62ECE2FA9C91567BBC5ACD34EB2A'
     starters='5FF5AD49A7F289330870134FCAA3E0CF7CF3C003258D135698E63E60DFA21A7A'
     dotnet='13FDEE94F4A12F3BF8B90BE548C9F29A16BDF4DAD33ADC46BDE9C91964C1BBC2'
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
     foundry='E92143751309A51CF8F40B5E49CE5A2C0E3FF7F93F0B9BC71420416872A7BF18'
     server='D8EE44D504192C16A2A2CF3481A1B90426737589B0A0837A201216839C047B62'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='BB0F023D468081075EA5A47334ED1A0B59D8747FD9760658E7ABAC47369A454B'
-    register='EAEA7B65A065A86F5D744AB3C3F2DEBC8264FDE37FF8003181D7BC94B79ED646'
+    source='3E84F8522E8ED0459B27B20B0DFD33A467471FFA7D3C391D39F4F8568855D2A7'
+    register='1E8A96977ACD25D8933731A3A69B1F2AB78D2CB0AD7D86E789641F4AB2BAE34E'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -64,14 +64,11 @@ try {
     $routes += Route catalog @($inventory.Keys)
 
     Add-Review models @('models/catalog/catalog.json','examples/pretrained/assets.json','examples/local-caption/assets.ps1','examples/local-caption/Caption.cs',
-        'examples/cached-qwen/pins.psd1','examples/cached-qwen/Tokenizer.cs','examples/cached-qwen/README.md',
-        'examples/genai-direct/Program.cs','examples/larger-model/run.ps1') 'Trace metadata, prompt formats, tokenizer code and recorded output separately from external weights.'
+        'examples/cached-qwen/pins.psd1','examples/cached-qwen/Tokenizer.cs','examples/cached-qwen/README.md') 'Trace metadata, prompt formats, tokenizer code and recorded output separately from external weights.'
     $site = @('index.html','site.css','site.js','mark.svg','explorer.png','home-light.png','home-dark.png','foundry-light.png','foundry-dark.png','knowledge-light.png','knowledge-dark.png','models-light.png','models-dark.png')
-    $guide = @('index.html','guide.css','guide.js','office-guide.png')
     Assert-Payload "$root/site" $site
-    Assert-Payload "$root/docs/guide" $guide
-    Add-Review guide (@($site | ForEach-Object { "site/$_" }) + @($guide | ForEach-Object { "docs/guide/$_" })) 'Confirm screenshot permissions, privacy, controls, icons, fonts and branding before reuse.'
-    $routes += Route 'offline-guide' 'guide'
+    Add-Review website @($site | ForEach-Object { "site/$_" }) 'Confirm screenshot permissions, privacy, controls, icons, fonts and branding before reuse.'
+    $routes += Route 'website' 'website'
     Add-Review starters (@('templates/inputs.json','tools/project-entry.ps1') + $LegalFiles) 'Verify the generated file list and both legal texts in each actual output.'
     if ($inventory.starters.sha256 -cne $expected.starters) { $problem = 'Review drift: check the starter list, launcher and legal files.'; throw 'Review drift' }
     $inputs = Read-Manifest $root 'templates/inputs.json'
@@ -92,10 +89,8 @@ try {
     Add-Review source @(
         'SECURITY.md','docs/package-licenses.md','docs/gpt2-license.txt','tools/sdk-contracts.json','examples/ort-runtime.ps1','tools/test-vision-fixture.ps1',
         'docs/branding/README.md','docs/branding/social-preview.svg','docs/branding/social-preview.png',
-        'examples/genai-direct/runtime.psd1','examples/winui-local-ai/feed.csv','examples/meeting-assistant/README.md',
-        'examples/desktop-ocr/packages.lock.json','examples/dotnet-local-pipeline/packages.lock.json',
+        'examples/winui-local-ai/feed.csv','examples/meeting-assistant/README.md',
         'examples/foundry-local-notes/managed.lock.json','examples/foundry-local-notes/packages.lock.json',
-        'examples/image-studio/packages.lock.json','examples/knowledge-assistant/packages.lock.json',
         'examples/local-ai-explorer/packages.lock.json','examples/local-ai-explorer/Workers/Foundry/packages.lock.json',
         'examples/local-ai-explorer/packages.net10.lock.json','examples/local-ai-explorer/Workers/Foundry/packages.net10.lock.json','examples/meeting-assistant/packages.lock.json',
         'examples/winui-local-ai/packages.lock.json',

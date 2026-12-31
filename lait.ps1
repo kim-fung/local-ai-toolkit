@@ -14,7 +14,6 @@ Local AI Toolkit · ./local-ai-toolkit is the long form.
   new summarize         Preview a Foundry Local app: summaries, chat, documents
   agents list           Find the project skill route for your host
   models list           Show expected files, not installed models
-  benchmark             Preview a synthetic comparison (-RunBenchmark to run)
   help --all            Show all commands, options and execution grants
   --version             Show the checkout version
 Most commands show a preview first. Building an app or using --hardware can download files. See docs/cli.md.
@@ -67,16 +66,11 @@ For noninteractive use, supply -Goal with guide or recommend.
   models verify                            --model minilm|compact|mobilenetv2 --path FILE [--json]
   models verify vision|search|compact|all  -Directory PATH
   examples list
-  examples run winui|explorer|assistant|studio|meeting  [--run-local] (open prebuilt WinUI 3 app)
+  examples run winui|explorer|meeting      [--run-local] (open prebuilt WinUI 3 app)
   examples run vision|search               -Directory PATH [-RunLocal]
-  examples run documents                   -Model Lexical|FP32|Compact [-RunLocal]
   examples run qwen                        -Model Small|Medium|Hybrid [-RunLocal]
   examples run knowledge                   [-Model Small|Medium|Hybrid] [-RunLocal] (default Medium)
-  evaluate retrieval                       [-RunLocal]
-  evaluate generation                      [-Model Small|Medium|Hybrid] [-RunLocal]
   evaluate summarize                       --project PATH --model ID [--other ID] [--cache DIR] [--hardware NAME] [--notes PATH] [--destination NEW.json] [--show-text] [--run-local]
-  benchmark local                          -Directory PATH [-RunLocal]
-  benchmark                               [-RunBenchmark]
   test                                    [--run-tests] (skips SDK execution and integration builds)
   package                                 -Destination NEW_PATH [-WritePackages]
 HOST: OpenCode, Copilot, Claude or Codex. Default skill: local-ai-toolkit.
@@ -398,6 +392,15 @@ try {
         $quickHelp
         exit 0
     }
+    $archived=@{
+        'examples run assistant'='knowledge-assistant'; 'examples run studio'='image-studio'; 'examples run documents'='document-search'
+        'evaluate retrieval'='retrieval-quality'; 'evaluate generation'='generation-quality'
+        'benchmark'='performance-lab'; 'benchmark local'='inference-bench'
+    }
+    if ($archived.ContainsKey($command)) {
+        "ARCHIVED: $command is not in this version. See https://github.com/kim-fung/local-ai-toolkit/tree/v1.0.0-beta.6/examples/$($archived[$command]) and ARCHIVE.md."
+        exit 2
+    }
     $required=@()
     $optional=@()
     $flags=@()
@@ -441,11 +444,10 @@ try {
         'readiness' { $grant='Inspect'; $flags='Demo','Json' }
         'qualify' { $required=@('Target') }
         'report' {}
-        { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
-        'evaluate retrieval' { $grant='RunLocal' }
+        'examples run knowledge' { $optional=@('Model'); $grant='RunLocal' }
         'evaluate summarize' { $required='Project','Model'; $optional='Other','Cache','Hardware','Notes','Destination'; $grant='RunLocal'; $flags=@('ShowText') }
         'examples list' {}
-        { $_ -in 'examples run winui','examples run explorer','examples run assistant','examples run studio','examples run meeting' } { $grant='RunLocal' }
+        { $_ -in 'examples run winui','examples run explorer','examples run meeting' } { $grant='RunLocal' }
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
             $required=@('Directory')
         }
@@ -453,12 +455,10 @@ try {
             $required=@('Directory')
             $grant='RunLocal'
         }
-        { $_ -in 'examples run documents','examples run qwen' } {
+        'examples run qwen' {
             $required=@('Model')
             $grant='RunLocal'
         }
-        'benchmark local' { $required=@('Directory'); $grant='RunLocal' }
-        'benchmark' { $grant='RunBenchmark' }
         'test' { $grant='RunTests' }
         'package' { $required=@('Destination'); $grant='WritePackages' }
         default { Reject-Usage 'Unknown or incomplete command' }
@@ -469,7 +469,7 @@ try {
         if ($token -cmatch '\A-([A-Za-z]+)\z') { $key=$Matches[1] }
         elseif ($token -cmatch '\A--([A-Za-z]+(?:-[A-Za-z]+)*)\z') {
             $key=$Matches[1]
-            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages';'inspect-project'='InspectProject';'show-paths'='ShowPaths';'show-text'='ShowText';'expected-plan'='ExpectedPlan'}
+            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'write-packages'='WritePackages';'inspect-project'='InspectProject';'show-paths'='ShowPaths';'show-text'='ShowText';'expected-plan'='ExpectedPlan'}
             if ($longNames.ContainsKey($key)) { $key=$longNames[$key] }
             elseif ($key.Contains('-')) { Reject-Usage 'Unknown long option' }
         } else { Reject-Usage 'Expected a named option' }
@@ -606,10 +606,10 @@ try {
             existing='Start with ./lait init -Goal ocr (replace ocr with your task). Preview ./lait analyze -Project <existing-project> for optional marker checks. Use ./lait diagnose if blocked.'
             install='Preview a managed copy: ./lait install -HostName OpenCode -Project <existing-project>. See docs/project-manager.md before -Apply.'
             winui='For a new Windows desktop app, start with examples/winui-local-ai/README.md. Keep inference behind a service, make cancellation explicit and retain a manual path. Preview the installed checks with ./lait qualify -Target winui. Existing WPF apps can keep their UI.'
-            search='Preview ./lait new search --framework dotnet. For Electron instead: ./lait new search --framework electron. Try node examples/local-search/search.cjs guest solar panel without weights. For 120 notices: ./lait examples run documents -Model Compact. Review examples/document-search/README.md first.'
-            vision='For image descriptions see examples/local-caption/README.md (synthetic images), examples/electron-image-service/README.md (simulated worker) or examples/windows-ai-operations/README.md (check device eligibility). For fixed labels only, review examples/pretrained/README.md and preview: ./lait examples run vision -Directory <verified-pack>.'
+            search='Preview ./lait new search --framework dotnet. For Electron instead: ./lait new search --framework electron. For search by meaning, see examples/winui-local-ai/README.md or examples/node-semantic/README.md.'
+            vision='For image descriptions see examples/local-caption/README.md (synthetic images) or examples/windows-ai-operations/README.md (check device eligibility). For fixed labels only, review examples/pretrained/README.md and preview: ./lait examples run vision -Directory <verified-pack>.'
             chat='Read examples/cached-qwen/README.md. Preview ./lait examples run qwen -Model Medium for three fixed synthetic prompts. Requires exact cached files. No service or download.'
-            performance='Use ./lait benchmark for a synthetic comparison. Preview a real encoder benchmark with ./lait benchmark local -Directory <verified-pack>. See examples/inference-bench/README.md.'
+            performance='Time a model on your own notes: ./lait evaluate summarize --project PATH --model NAME --notes FOLDER. To see which hardware Windows ML can use, see examples/windows-ml-providers/README.md.'
             release='Read docs/dependency-notices.md and docs/install.md. Preview ./lait package -Destination <new-directory>. Verify each archive with tools/verify-release.ps1 and an independently trusted digest.'
         }
         $goal=$options.Goal
@@ -664,21 +664,17 @@ try {
     if ($command -eq 'examples list') {
         'vision: MobileNetV2 classification on generated images'
         'search: MiniLM retrieval on built-in text'
-        'documents: retrieval evaluation on synthetic campus notices; fixed staged pack for FP32/Compact'
         'qwen: three fixed synthetic generations on an exact local Qwen cache revision'
         'knowledge: retrieve evidence and generate an answer locally (default Medium)'
         'Separate applications (see examples/README.md for prerequisites and commands):'
-        '  Native workspaces: assistant (document library), studio (image review), meeting (transcripts)'
-        '  Desktop: local-ai-explorer (./lait examples run explorer), winui-local-ai (./lait examples run winui), knowledge-explorer and receipt-review (WPF)'
-        '  Terminal: private-notes, image-organizer, chat-console'
-        '  Browser: examples/performance-dashboard/index.html'
+        '  Desktop: local-ai-explorer (./lait examples run explorer), winui-local-ai (./lait examples run winui), meeting-assistant (./lait examples run meeting)'
+        '  Terminal: foundry-local-starter, windows-ml-providers, node-semantic'
+        'Older examples are in ARCHIVE.md.'
         exit 0
     }
     $windowsApps=@{
         'examples run winui'=@('winui-local-ai','Desk','Office guide')
         'examples run explorer'=@('local-ai-explorer','Explorer','Local AI Explorer')
-        'examples run assistant'=@('knowledge-assistant','Assistant','Knowledge assistant')
-        'examples run studio'=@('image-studio','Studio','Image studio')
         'examples run meeting'=@('meeting-assistant','Meeting','Meeting notes')
     }
     if ($windowsApps.ContainsKey($command)) {
@@ -725,45 +721,13 @@ try {
         & "$PSScriptRoot/examples/knowledge/run.ps1" -Model $model -RunLocal
         exit $LASTEXITCODE
     }
-    if ($words[0] -eq 'evaluate') {
-        $runner='examples/retrieval-quality/run.ps1'
-        $params=@{}
-        $description='Both MiniLM exports; inspect the qualification results even on exit 0.'
-        if ($command -eq 'evaluate generation') {
-            $runner='examples/generation-quality/run.ps1'
-            $params.Model=if ($options.Model) { $options.Model } else { 'Medium' }
-            if ($params.Model -notin 'Small','Medium','Hybrid') { Reject-Usage 'Unknown generation model' }
-            $description="Eight note questions ($($params.Model)); exit 1 on quality failure."
-        }
+    if ($command -eq 'examples run qwen') {
+        if ($options.Model -notin 'Small','Medium','Hybrid') {Reject-Usage 'Unknown model for this example'}
         if (!$options.RunLocal) {
-            "Dry run: $command with $runner. $description Add -RunLocal to run locally."
+            "Dry run: stage a verified copy of the selected local Qwen cache and generate three synthetic answers ($($options.Model)). Add -RunLocal to permit compilation and execution."
             exit 0
         }
-        & "$PSScriptRoot/$runner" @params -RunLocal
-        exit $LASTEXITCODE
-    }
-    if ($options.Model) {
-        $qwen=$command -eq 'examples run qwen'
-        $allowed=if($qwen){'Small','Medium','Hybrid'}else{'Lexical','FP32','Compact'}
-        if ($options.Model -notin $allowed) {Reject-Usage 'Unknown model for this example'}
-        if (!$options.RunLocal) {
-            $detail=if($qwen){'stage a verified copy of the selected local Qwen cache and generate three synthetic answers'}
-            elseif($options.Model -eq 'Lexical'){'evaluate synthetic documents in a temporary store; no model files required'}
-            else{'evaluate synthetic documents using the MiniLM pack staged under $env:TEMP/local-ai-toolkit/models'}
-            "Dry run: $detail ($($options.Model)). Add -RunLocal to permit compilation and execution."
-            exit 0
-        }
-        if ($qwen) { & "$PSScriptRoot/examples/cached-qwen/run.ps1" -RunLocal -Model $options.Model -Mode Generate }
-        else { & "$PSScriptRoot/examples/document-search/run.ps1" -RunLocal -Model $options.Model -Action Evaluate }
-        exit $LASTEXITCODE
-    }
-    if ($command -eq 'benchmark local') {
-        $directory=Resolve-AssetRoot $options.Directory
-        if (!$options.RunLocal) {
-            'Dry run: compare FP32 and Compact via eight fresh workers. Use -RunLocal to run verified cached models.'
-            exit 0
-        }
-        & "$PSScriptRoot/examples/inference-bench/run.ps1" -Directory $directory -RunLocal
+        & "$PSScriptRoot/examples/cached-qwen/run.ps1" -RunLocal -Model $options.Model -Mode Generate
         exit $LASTEXITCODE
     }
     if ($options.Directory) {
@@ -780,10 +744,8 @@ try {
         $destination=Resolve-AssetRoot $options.Destination
         if (Test-Path -LiteralPath $destination) { throw 'Destination already exists' }
         $plan="build committed packages and checksums in $destination"
-    } elseif ($command -eq 'test') {
-        $plan='run tools/test-all.ps1 -SkipExamples with temporary fixtures, SDK contract checks and packages; skips SDK execution, integration builds and Node/.NET examples'
     } else {
-        $plan='compare synthetic performance-lab samples using temporary JSON files'
+        $plan='run tools/test-all.ps1 -SkipExamples with temporary fixtures, SDK contract checks and packages; skips SDK execution, integration builds and Node/.NET examples'
     }
     if (!$options[$grant]) {
         "Dry run: $plan. Repeat with -$grant to proceed."
@@ -794,16 +756,6 @@ try {
         'examples' {
             & "$PSScriptRoot/examples/pretrained/run.ps1" -Task $task -Directory $directory -RunLocal
             exit $LASTEXITCODE
-        }
-        'benchmark' {
-            $lab="$PSScriptRoot/examples/performance-lab"
-            $path=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/lait-$([guid]::NewGuid()).json"
-            [IO.Directory]::CreateDirectory((Split-Path $path)) | Out-Null
-            try {
-                & "$lab/fixture.ps1" | ConvertTo-Json | Set-Content -LiteralPath $path
-                & "$lab/compare.ps1" -Path $path
-                exit $LASTEXITCODE
-            } finally { Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue }
         }
         'test' { & "$PSScriptRoot/tools/test-all.ps1" -SkipExamples }
         'package' { & "$PSScriptRoot/tools/package-all.ps1" -Destination $destination }

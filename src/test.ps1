@@ -49,8 +49,6 @@ try {
         if ($LASTEXITCODE) { throw 'JavaScript search checks failed' }
         node --test javascript/captions.test.mjs
         if ($LASTEXITCODE) { throw 'JavaScript caption checks failed' }
-        node ../examples/electron-image-service/review.mjs
-        if ($LASTEXITCODE) { throw 'Caption review example failed' }
     }
 } finally {
     foreach ($key in $prior.Keys) { [Environment]::SetEnvironmentVariable($key, $prior[$key]) }

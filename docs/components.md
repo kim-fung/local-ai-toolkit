@@ -120,7 +120,7 @@ The [.NET reader](../src/Reader/Program.cs) and [Node reader](../src/Reader/read
 
 ## Review a caption without saving it
 
-Run `pwsh -NoProfile -File src/test.ps1 -WithNode` to exercise both caption callers along with the readers. The [.NET desk](../src/CaptionDesk/Program.cs) demonstrates a delayed reply, manual preview and revoked access. Run `node examples/electron-image-service/review.mjs` for the [two-window JavaScript example](../examples/electron-image-service/review.mjs) with in-memory IPC. Neither needs an image or a live model.
+Run `pwsh -NoProfile -File src/test.ps1 -WithNode` to exercise both caption callers along with the readers. The [.NET desk](../src/CaptionDesk/Program.cs) demonstrates a delayed reply, manual preview and revoked access. See the archived [two-window JavaScript example](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/electron-image-service/review.mjs) with in-memory IPC. Neither needs an image or a live model.
 
 | Host | How to connect it |
 |---|---|
@@ -129,7 +129,7 @@ Run `pwsh -NoProfile -File src/test.ps1 -WithNode` to exercise both caption call
 
 Both hosts accept at most 500 UTF-16 units before trimming edge whitespace, including U+0085 and U+FEFF. Blank text is rejected. The .NET provider receives the full immutable request. Resolve its exact account, photo and revision, never a mutable current selection. Pass a per-request cancellation token so `CanDisplay` can reject a queued preview even after the call finishes.
 
-A suggestion is never a saved edit. Map only **known absence** to `CaptionStatus.Unavailable` (no text) or `{ status: 'unavailable' }`. A refused, malformed, failed or partial response leaves the preview blank. Never infer absence from a thrown exception. For a manual suggestion, use the currently permitted text and label it as manual. Clear any existing display when access changes. See the [fallback table](tutorials/06-captions.md#decide-what-to-show-when-a-suggestion-fails).
+A suggestion is never a saved edit. Map only **known absence** to `CaptionStatus.Unavailable` (no text) or `{ status: 'unavailable' }`. A refused, malformed, failed or partial response leaves the preview blank. Never infer absence from a thrown exception. For a manual suggestion, use the currently permitted text and label it as manual. Clear any existing display when access changes. See the [fallback table](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/docs/tutorials/06-captions.md#decide-what-to-show-when-a-suggestion-fails).
 
 The .NET call waits for provider settlement and reports cancellation with `OperationCanceledException`. A JavaScript request can settle before its aborted worker exits. In both cases the host must bound concurrent work, enforce deadlines, and manage native resources separately. A cancellation request does not prove worker termination.
 
@@ -159,7 +159,7 @@ console.log(await session.request(photo), preview);
 session.dispose();
 ```
 
-Use an opaque `item` (1–64 ASCII letters, digits, `_` or `-`) and exact, nonblank `account` and `revision` strings up to 256 UTF-16 units. `describe` receives the frozen selection plus `{ token, signal }`. Return exactly `{ status: 'ok', caption }` for a complete suggestion or `{ status: 'unavailable' }` for a known missing capability. `publish` receives `null` to clear or `{ token, source, caption }` to display, with source `manual` or `generated`. Keep the token local and render only from this synchronous callback. The request promise reports `shown`, `blank` or `cancelled`; it does not carry the caption. See the [service integration](../examples/electron-image-service/README.md#run-a-suggestion-review-without-electron) for cancellation and worker error mapping.
+Use an opaque `item` (1–64 ASCII letters, digits, `_` or `-`) and exact, nonblank `account` and `revision` strings up to 256 UTF-16 units. `describe` receives the frozen selection plus `{ token, signal }`. Return exactly `{ status: 'ok', caption }` for a complete suggestion or `{ status: 'unavailable' }` for a known missing capability. `publish` receives `null` to clear or `{ token, source, caption }` to display, with source `manual` or `generated`. Keep the token local and render only from this synchronous callback. The request promise reports `shown`, `blank` or `cancelled`; it does not carry the caption. See the [service integration](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/electron-image-service/README.md#run-a-suggestion-review-without-electron) for cancellation and worker error mapping.
 
 ## Ranking and evidence checks
 

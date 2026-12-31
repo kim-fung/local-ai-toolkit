@@ -2,7 +2,7 @@
 
 ![Local AI Toolkit: local AI for your Windows apps](social-preview.png)
 
-The [logo](../../site/mark.svg) is an L for "local", with a dot in its corner: AI that stays close to home. It appears in the README, the website, the offline guide and Local AI Explorer. The [social image](social-preview.png) is 1280 × 640 and has an [editable SVG](social-preview.svg). It uses fonts already on the PC, so line widths can change on another system.
+The [logo](../../site/mark.svg) is an L for "local", with a dot in its corner: AI that stays close to home. It appears in the README, the website and Local AI Explorer. The [social image](social-preview.png) is 1280 × 640 and has an [editable SVG](social-preview.svg). It uses fonts already on the PC, so line widths can change on another system.
 
 | Color | Value |
 |---|---|

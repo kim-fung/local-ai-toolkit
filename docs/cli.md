@@ -108,7 +108,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md) and next steps without inspecting a host or project. For managed files, see [Manage one project skill](#manage-one-project-skill). |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
 | `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). A successful launch confirms process creation only. Check the window and sample ferry lookup separately. Model requests require separate in-app action. |
-| `examples run assistant`, `examples run studio`, `examples run meeting` | Preview a native example. Only add `--run-local` to launch after reviewing and building it. The assistant can reopen previously saved libraries. |
+| `examples run meeting` | Preview the meeting notes app. Only add `--run-local` to launch it, after you have reviewed and built it. |
 
 ## Start with an existing project
 
@@ -262,19 +262,17 @@ For **complete packs** checked separately, choose `vision`, `search`, `compact` 
 ./lait examples run search -Directory 'C:\fixtures\models'
 ```
 
-Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the FP32 Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. `compact` is a `models verify` selection; for Compact inference choose `examples run documents -Model Compact` or `benchmark local`.
+Append **`-RunLocal`** to one `examples run` command to authorize temporary copies, compilation and local inference. Vision classifies generated drawings. Search uses the FP32 Retrieval task to rank fictional articles. Both require Windows x64 and the [pretrained runner's cached prerequisites](../examples/pretrained/README.md). Missing assets or runtime components stop execution. `compact` is a `models verify` selection.
 
-## Larger local examples
+## Larger local example
 
-All three workflows require Windows x64, the pinned .NET SDK 11.0.101, .NET 11.0.1 and [cached runtime DLLs](../examples/ort-runtime.ps1), including the lexical document evaluation. Compact and `benchmark local` also require AVX2. Only the explicit grants below enable these workloads.
+This needs Windows x64, the pinned .NET SDK 11.0.101, .NET 11.0.1 and [cached runtime DLLs](../examples/ort-runtime.ps1).
 
 ```powershell
-./lait examples run documents -Model Compact
 ./lait examples run qwen -Model Medium
-./lait benchmark local -Directory 'C:\fixtures\models'
 ```
 
-These commands preview by default. Append `-RunLocal` only for the selected approved workload. [Document search](../examples/document-search/README.md) accepts `Lexical`, `FP32` or `Compact` and evaluates a synthetic corpus using a temporary store. Neural modes expect the existing pack at the documented temporary path. [Qwen](../examples/cached-qwen/README.md) accepts `Small`, `Medium` or `Hybrid` and uses the matching cached files for three fixed synthetic requests. A failed exact-copy check returns 1, even when both other generations complete. The [local benchmark](../examples/inference-bench/README.md) runs eight fresh CPU workers sequentially using both MiniLM exports. It is separate from the synthetic benchmark below.
+It previews by default. Add `-RunLocal` to run it. [Qwen](../examples/cached-qwen/README.md) accepts `Small`, `Medium` or `Hybrid` and uses the matching cached files for three fixed synthetic requests. A failed exact-copy check returns 1, even when both other generations complete.
 
 ## Knowledge and evaluation
 
@@ -284,8 +282,7 @@ Preview each workload separately:
 
 ```powershell
 ./lait examples run knowledge
-./lait evaluate retrieval
-./lait evaluate generation
+./lait evaluate summarize --project PATH --model NAME
 ```
 
 Use **`-RunLocal`** only for an approved workload. The commands below permit local execution, including temporary compilation and use of cached assets. Review the indicated runner first. If prerequisites are missing, stop and review the requirements; these commands do not fetch missing files.
@@ -293,21 +290,17 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 | Approved command after `./lait` | Runner and scope |
 | --- | --- |
 | `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
-| `evaluate retrieval -RunLocal` | [Retrieval quality](../examples/retrieval-quality/README.md) runs both exports. Exit 0 means the experiment completed. Read the separate qualification results. |
 | `evaluate summarize --project PATH --model ID --run-local` | Summarizes [20 tricky notes](../examples/foundry-local-starter/README.md#test-a-model-on-20-tricky-notes) with an app the toolkit created and reports checks, time and memory. The output has totals and note numbers only. `--show-text` adds file names, notes and summaries, also to a saved report. Add `--other ID` to compare, `--notes PATH` for your own, `--cache DIR` for another model folder, `--hardware NAME` for GPU or NPU models and `--destination NEW.json` to save. Exit 0 means it ran, not that the summaries are right. |
-| `evaluate generation -RunLocal` | [Generation quality](../examples/generation-quality/README.md) runs eight fixed questions on Medium. Select another cache with `-Model Small` or `-Model Hybrid`. Quality failures return 1. The separate `examples/cached-qwen/test.ps1 -RunLocal` regression checks previously observed outcomes, including a known Small miss. |
 
-## Benchmark, test and package
+## Test and package
 
 ```powershell
-./lait benchmark
 ./lait test
 ./lait package -Destination 'C:\builds\new-release'
 ```
 
 | Append to the matching command | Effect |
 | --- | --- |
-| `-RunBenchmark` | Writes temporary JSON and runs the [performance lab](../examples/performance-lab/README.md) on invented observations. The `synthetic-only` result makes no hardware performance claim. |
 | `-RunTests` (`./lait test --run-tests`) | Runs [test-all.ps1](../tools/test-all.ps1) with `-SkipExamples`: temporary fixtures, SDK contract checks and packaging checks. Requires Git and committed package inputs. Skips the SDK execution suite (`src/test.ps1`), generated project and integration builds, feature and media adapter builds, compiled CLI parity and Node and .NET examples. A pass does not qualify those paths. |
 | `-WritePackages` | Runs [package-all.ps1](../tools/package-all.ps1) from committed Git inputs. Creates parent directories, temporary build files, archives and `SHA256SUMS`. Choose a new local directory outside the checkout without links. Nothing is published. |
 

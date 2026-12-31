@@ -118,7 +118,7 @@ To get a model, use any of the [options above](#ways-to-run-ai-on-windows). For 
 | **[MCP server](mcp/README.md)** | Let your agent see which models you have. Read-only |
 | **[Add to an existing app](#extend-an-existing-app)** | Preview one file that adds search or Foundry Local summaries |
 | **[Copyable code](docs/components.md)** | Take single C# or JavaScript files |
-| **[Examples](examples/README.md)** | See complete samples, including Windows ML, Foundry Local and Windows AI APIs |
+| **[Examples](examples/README.md)** | See complete samples, including Windows ML, Foundry Local and Windows AI APIs. Older ones are in the [archive](ARCHIVE.md) |
 
 Your models are never changed. The toolkit downloads no model unless you ask an app to, and never switches to a cloud service. Commands that change files or run code default to a preview.
 

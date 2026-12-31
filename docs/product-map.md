@@ -35,8 +35,6 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 |---|---|---|
 | Model-free | The demo above, or the keyword mode in a built [Explorer](../examples/local-ai-explorer/README.md). | A matching line shows keyword retrieval, not inference. |
 | Local model | [MiniLM search](../examples/node-semantic/README.md) with separately supplied runtime and model files for a real run. | Check the returned passage against the question. A successful run can still miss the answer. |
-| External provider | [Local chat](../examples/local-chat/README.md) with a separately running local provider for live replies. | In-memory tests exercise the adapter without testing the provider. |
-| Recorded | Open the [performance dashboard](../examples/performance-dashboard/index.html) locally. | The numbers describe previous runs, not your device. |
 
 ## Choose one task
 
@@ -53,8 +51,8 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 
 ## Go further
 
-- **Commands and examples:** [CLI reference](cli.md) · [Tutorials](tutorials.md) · [Offline guide](guide/index.html)
-- **App design:** [Frameworks](frameworks.md) · [Reusable components](components.md) · [Providers](providers.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
-- **Evidence:** [Recorded measurements](../examples/performance-dashboard/README.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
+- **Commands and examples:** [CLI reference](cli.md) · [Examples](../examples/README.md) · [Archive](../ARCHIVE.md)
+- **App design:** [Compare options](providers.md) · [Reusable components](components.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
+- **Evidence:** [What was tested](compatibility.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
 Preview target: `1.0.0-beta.6`. Check `./lait --version` for your checkout. This map describes local use, not a published package.

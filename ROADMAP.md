@@ -11,7 +11,6 @@ This is not a schedule or a promise.
 1. Three to five developers who have not seen the project create an app on their own PCs. We fix what stops them.
 2. A first real run of the [Windows AI APIs code](examples/windows-ai-operations/README.md) on a Copilot+ PC, starting with reading text in a picture. It stays experimental until then.
 3. Windows ML runs on Intel and AMD NPUs. If you have one, [please try it](examples/windows-ml-providers/README.md).
-4. Fewer examples and guides, so the useful ones are easier to find.
 
 What we learn from those developers decides what comes after. Two ideas are waiting: one report that compares Foundry Local, Ollama and LM Studio on your own notes, and an example with `Microsoft.Extensions.AI`.
 

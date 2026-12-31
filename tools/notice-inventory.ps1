@@ -5,15 +5,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $feed = 'examples/winui-local-ai/feed.csv'
 # Expected target sizes in the selected snapshot, including intentionally empty graphs.
-$desktop = @{ 'net11.0' = 0 }
 $windows = @{ 'net11.0-windows10.0.26100' = 7; 'net11.0-windows10.0.26100/win-x64' = 2 }
 $locks = [ordered]@{
-    'examples/desktop-ocr/packages.lock.json' = $desktop
-    'examples/dotnet-local-pipeline/packages.lock.json' = $desktop
     'examples/foundry-local-notes/managed.lock.json' = @{ 'net11.0' = 11; 'net11.0/win-x64' = 0 }
     'examples/foundry-local-notes/packages.lock.json' = @{ 'net11.0' = 17; 'net11.0/win-x64' = 3 }
-    'examples/image-studio/packages.lock.json' = $windows
-    'examples/knowledge-assistant/packages.lock.json' = $windows
     'examples/local-ai-explorer/packages.lock.json' = $windows
     'examples/local-ai-explorer/Workers/Foundry/packages.lock.json' = @{ 'net11.0' = 17; 'net11.0/win-x64' = 3 }
     'examples/local-ai-explorer/packages.net10.lock.json' = @{ 'net10.0-windows10.0.26100' = 7; 'net10.0-windows10.0.26100/win-x64' = 2 }

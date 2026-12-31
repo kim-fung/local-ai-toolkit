@@ -107,7 +107,7 @@ try {
         $fixture.Replace('"unknown"','["unknown"]'),
         $fixture.Replace('"unavailable as-is"','"ready"'),
         $fixture.Replace('"x64"','" "'),
-        $fixture.Replace('"examples/larger-model/README.md"','null'),
+        $fixture.Replace('"docs/compatibility.md"','null'),
         $fixture.Replace('"nominalMillions":500','"nominalMillions":"500"'),
         $fixture.Replace('491400032','-1'),
         $fixture.Replace('a-fixture','MINILM'))) {

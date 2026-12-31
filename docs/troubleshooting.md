@@ -14,13 +14,13 @@ Separate factual meaning from the exact output contract. In [the Qwen exercise](
 
 ## Search gives an answer to every question
 
-Test questions with no relevant document separately from answerable questions. [The larger search fixture](../examples/document-search/README.md) shows how an apparently strong first result can still be irrelevant. Inspect site-name overlap, duplicate records and the score margin. Select a cutoff on a separate calibration set. A more restrictive cutoff can reject correct results too. Check the active encoder and catalog with [the lifecycle example](../examples/model-lifecycle/README.md); never restore a stale catalog to fix relevance.
+Test questions with no relevant document separately from answerable questions. [The larger search fixture](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/document-search/README.md) shows how an apparently strong first result can still be irrelevant. Inspect site-name overlap, duplicate records and the score margin. Select a cutoff on a separate calibration set. A more restrictive cutoff can reject correct results too. Check the active encoder and catalog with [the lifecycle example](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/model-lifecycle/README.md); never restore a stale catalog to fix relevance.
 
 ## The app uses the wrong provider
 
 Follow one request from the saved preference through active flags, eligibility checks, adapter creation and the actual call. Compare with the [selection guide](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/selection.md). If a working route was explicitly requested, identify the first override before proposing a switch.
 
-**Replay:** In a double, make the selected provider unavailable. Count calls to each route. With mandatory acceleration, expect explicit unavailability and zero CPU retries. With local-only input, expect zero remote calls. For the [Electron example](../examples/electron-image-service/README.md), lose the worker after selection: expect `unavailable` and no second delivery of the image. Check actual hardware separately below.
+**Replay:** In a double, make the selected provider unavailable. Count calls to each route. With mandatory acceleration, expect explicit unavailability and zero CPU retries. With local-only input, expect zero remote calls. For the [Electron example](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/electron-image-service/README.md), lose the worker after selection: expect `unavailable` and no second delivery of the image. Check actual hardware separately below.
 
 ## The model disappears after restart
 
@@ -38,11 +38,11 @@ Stop at the denied operation. Distinguish setup permission, registration, model 
 
 Compare the failing **process** architecture with its published runtime, native libraries, worker or sidecar and packaged graph assets. Check the installed relative paths against the release manifest. A graph can be present while its external data is absent.
 
-**Replay:** In the [fleet exercise](../examples/deployment-preflight/README.md), `failed-update` should leave x64 eligible and block Arm64 on graph, assets, update space and rollback. These are fictional policies. Keep the prior complete bundle until the replacement loads, returns the expected output and survives an offline rollback on each target.
+**Replay:** In the [fleet exercise](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/deployment-preflight/README.md), `failed-update` should leave x64 eligible and block Arm64 on graph, assets, update space and rollback. These are fictional policies. Keep the prior complete bundle until the replacement loads, returns the expected output and survives an offline rollback on each target.
 
 ## OCR or captions fail only in the installed app
 
-Check package identity in the process doing inference. For [Windows.Media.Ocr](../examples/desktop-ocr/README.md), keep manual entry available if identity is absent. With identity confirmed, check the requested language and image dimensions. For the [Windows AI caption adapter](../examples/windows-ai-operations/README.md), inspect the shipped manifest, runtime initialization and feature readiness independently.
+Check package identity in the process doing inference. For [Windows.Media.Ocr](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/desktop-ocr/README.md), keep manual entry available if identity is absent. With identity confirmed, check the requested language and image dimensions. For the [Windows AI caption adapter](../examples/windows-ai-operations/README.md), inspect the shipped manifest, runtime initialization and feature readiness independently.
 
 **Replay:** Exercise each failed gate separately with doubles. Expect no inference after a failed prerequisite. For installed OCR acceptance, launch through the intended shortcut, compare a printed `12.50` with the result and try a blank receipt. Record any packaging change as a separate decision.
 
@@ -50,12 +50,12 @@ Check package identity in the process doing inference. For [Windows.Media.Ocr](.
 
 Log request IDs and the order of cancellation, worker completion, disposal and publication. Invalidate the old request immediately. Keep borrowed input alive until the task settles and release capacity only after cleanup. Check ownership again when publishing.
 
-**Replay:** [Hold A, select B](frameworks.md#reproduce-a-late-result), then complete A with success and again in a separate run with an error. Neither may change B. In desktop OCR, retry after A drains. In the [notes workflow](../examples/foundry-local-notes/README.md), count one unload per successful load and withhold the summary on cleanup failure.
+**Replay:** [Hold A, select B](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/docs/frameworks.md#reproduce-a-late-result), then complete A with success and again in a separate run with an error. Neither may change B. In desktop OCR, retry after A drains. In the [notes workflow](../examples/foundry-local-notes/README.md), count one unload per successful load and withhold the summary on cleanup failure.
 
 ## The NPU looks busy but the app is slow
 
 1. **Check output first.** In the [RGB smoke test](../examples/windows-ml-smoke/README.md), `804000` should yield `RED` with scores `0.75, 0, -0.75`. A reversed result warrants checking channel order before timing.
 2. **Establish placement.** Match the request and graph partitions to runtime traces. Separate CPU preprocessing from graph work. A requested provider or busy device leaves placement unknown. Report mixed execution when supported by the trace. See [evidence requirements](../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/proof.md).
-3. **Compare equivalent work.** Hold input, quality and device constant. Compare the incumbent and permitted CPU baseline. Separate cold load from warm runs; include queueing, copies and rendering. For streaming, split first-token delay from throughput. Record failures and peak memory alongside latency. The [performance lab](../examples/performance-lab/README.md) uses synthetic timings.
+3. **Compare equivalent work.** Hold input, quality and device constant. Compare the incumbent and permitted CPU baseline. Separate cold load from warm runs; include queueing, copies and rendering. For streaming, split first-token delay from throughput. Record failures and peak memory alongside latency. The [performance lab](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/performance-lab/README.md) uses synthetic timings.
 
 Close each case in the [verification worksheet](../plugins/local-ai-toolkit/skills/local-ai-toolkit-verify/references/verification.md) with **passed, failed, blocked or skipped**, the evidence level from the [matrix](compatibility.md), and the next unresolved check. A timeout is a failure; missing permission is a blocker.

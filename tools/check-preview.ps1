@@ -41,7 +41,7 @@ foreach ($file in 'cli/lait.csproj','mcp/lait-mcp.csproj') {
 }
 
 $preview = '\b[0-9]+\.[0-9]+\.[0-9]+-(?:preview|beta)\.[0-9]+\b'
-foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/maintainers/preview-checks.md','site/index.html','docs/guide/index.html','CHANGELOG.md') {
+foreach ($file in 'README.md','SECURITY.md','CONTRIBUTING.md','docs/compatibility.md','docs/product-map.md','docs/install.md','docs/maintainers/preview-checks.md','site/index.html','CHANGELOG.md') {
     $text = [IO.File]::ReadAllText("$root/$file")
     if ($file -eq 'CHANGELOG.md') {
         $text = [regex]::Match($text, '(?m)^## [0-9][^\r\n]*').Value
@@ -87,14 +87,14 @@ if ($readme -cnotmatch '<img\s+[^>]*src="site/mark\.svg"' -or
 foreach ($asset in 'site/mark.svg','site/explorer.png') { $null = Resolve-GuideFile 'README.md' $asset }
 
 # The website links to this repository on GitHub, because only its own folder is
-# published. Those links must still name a file here. The guide works offline.
+# published. Those links must still name a file here.
 $repository = 'https://github.com/kim-fung/local-ai-toolkit'
 $readmeSections = @([regex]::Matches($readme, '(?m)^#{2,6} +(.+?)\s*$') | ForEach-Object {
     $_.Groups[1].Value.ToLowerInvariant() -replace '[^\w\- ]','' -replace ' ','-'
 })
 $pageIds = @{}
 $links = [Collections.Generic.List[object]]::new()
-foreach ($page in 'site/index.html','docs/guide/index.html') {
+foreach ($page in @('site/index.html')) {
     $html = [IO.File]::ReadAllText("$root/$page") -replace '(?s)<!--.*?-->',''
     if (!$html.Contains('<title>Local AI Toolkit')) { throw "${page}: expected current product title" }
     $ids = $pageIds[$page] = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)

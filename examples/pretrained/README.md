@@ -8,7 +8,7 @@ Classify drawings with MobileNetV2 or rank synthetic help articles with MiniLM. 
 
 Use x64 PowerShell 7 on Windows and a reviewed checkout. Read the [runtime requirements](../windows-ml-smoke/README.md#local-prerequisites-and-limits) and [DLL pins](../ort-runtime.ps1). The runner requires the existing x64 .NET SDK 11.0.101, runtime and reference pack 11.0.1, cached Windows ML 2.5.96 and System.Numerics.Tensors 9.0.0. It checks the hashes of three copied DLLs. The .NET host, compiler, reference pack and shared runtime are trusted installed prerequisites checked for presence; the host can apply runtime roll-forward policy. No installation or restore occurs. `Compact` and `Compare` additionally require AVX2.
 
-Run the offline guard checks first. They use temporary synthetic assets only. They do not fetch or execute models. For existing pinned artifacts, the [artifact doctor](../artifact-doctor/README.md) can compare the app's declared preprocessing, companion order and actual graph ports before native loading.
+Run the offline guard checks first. They use temporary synthetic assets only. They do not fetch or execute models. For existing pinned artifacts, the [artifact doctor](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/artifact-doctor/README.md) can compare the app's declared preprocessing, companion order and actual graph ports before native loading.
 
 ```powershell
 pwsh -NoProfile -File examples/pretrained/test.ps1

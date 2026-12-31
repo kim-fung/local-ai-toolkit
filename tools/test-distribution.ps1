@@ -37,13 +37,13 @@ $scope = @{
     'local-ai-toolkit-migrate'=@('local-ai-toolkit-migrate')
     plugin=$plugin
     catalog=$plugin + 'catalog'
-    'offline-guide'=@('guide')
+    website=@('website')
     'starter-dotnet'=@('starters','dotnet')
     'starter-electron'=@('starters','electron')
     'starter-foundry'=@('starters','foundry')
     'starter-server'=@('starters','server')
     'starter-winui'=@('starters','winui')
-    source=$plugin + @('catalog','models','guide','starters','dotnet','electron','foundry','server','winui','source')
+    source=$plugin + @('catalog','models','website','starters','dotnet','electron','foundry','server','winui','source')
 }
 foreach ($name in $scope.Keys) {
     $rows = @($real.routes | Where-Object { $_.route -ceq $name })
@@ -62,7 +62,7 @@ $sdk = Get-Content -Raw -LiteralPath "$repo/src/inputs.json" | ConvertFrom-Json 
 foreach ($file in $sdk.shared + $sdk.dotnet + $sdk.javascript) {
     if ($file -cnotin $source) { throw "Missing SDK input: $file" }
 }
-if (($source -cmatch '^examples/.+\.lock\.json$').Count -ne 12 -or
+if (($source -cmatch '^examples/.+\.lock\.json$').Count -ne 8 -or
     ($source -cmatch '^src/(FeatureAdapters|FoundryAdapter|MediaAdapters|SearchAdapter)/[^/]+\.(cs|mjs)$').Count -ne 21 -or
     ($source | Group-Object -CaseSensitive | Where-Object Count -gt 1)) { throw 'Wrong source coverage.' }
 $text = pwsh -NoProfile -NonInteractive -File $check
@@ -88,7 +88,7 @@ try {
         'plugins/local-ai-toolkit/skills/local-ai-toolkit-migrate/references/transitions.md',
         'plugins/local-ai-toolkit/plugin.json','.github/plugin/marketplace.json',
         'SECURITY.md','examples/ort-runtime.ps1','examples/foundry-local-notes/managed.lock.json',
-        'examples/foundry-local-notes/packages.lock.json','examples/desktop-ocr/packages.lock.json',
+        'examples/foundry-local-notes/packages.lock.json','examples/meeting-assistant/packages.lock.json',
         'src/inputs.json','src/LocalPipeline/Pipeline.cs','src/javascript/captions.mjs',
         'src/SearchAdapter/LocalSearch.cs','src/FeatureAdapters/local-chat.mjs','src/MediaAdapters/LocalCaption.cs'
     )
@@ -109,7 +109,7 @@ try {
     [IO.File]::AppendAllText("$fixture/$notice", "`n")
     $null = Read-Report 1 $options
     [IO.File]::Copy("$repo/$notice", "$fixture/$notice", $true)
-    [IO.File]::Delete("$fixture/docs/guide/office-guide.png")
+    [IO.File]::Delete("$fixture/site/home-light.png")
     $null = Read-Report 1 $options
     "PASS: twelve publication holds, human and JSON reports, $($changes.Count) digest mutations, one notice mismatch and one missing screenshot."
 } finally {

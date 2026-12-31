@@ -11,7 +11,7 @@
       "note": "One synthetic counting response streamed through llama.cpp b9000. Temporary server and model removed.",
       "license": "Apache-2.0; check runtime and distribution terms separately",
       "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67",
-      "report": "examples/chat-console/README.md"
+      "report": "docs/compatibility.md"
     },
     {
       "id": "qwen3-4b-gguf", "task": "text", "name": "Qwen3-4B Q4_K_M",
@@ -21,7 +21,7 @@
       "note": "Failed strict note quality: 6/8, including one forbidden counterclaim. Require review.",
       "license": "Apache-2.0; verify redistribution terms",
       "source": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
-      "report": "examples/larger-model/README.md"
+      "report": "docs/compatibility.md"
     },
     {
       "id": "vit-gpt2-ort", "task": "captioning", "name": "ViT-GPT2 quantized ONNX",

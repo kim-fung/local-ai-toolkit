@@ -36,6 +36,6 @@ Compare the version with the [README](../README.md). After reviewing the adapter
 
 ## 3. Recheck optional workloads separately
 
-The project version says nothing about a model's eligibility. Keep existing assets and indexes together, verify the correct graph and companion files, then review [rollback eligibility](../examples/model-lifecycle/README.md) before switching. Never restore an index that would reintroduce revoked documents. Rebuild [Explorer](../examples/local-ai-explorer/README.md) to refresh embedded starter excerpts. Validate any host discovery in a fresh session; a listing alone cannot confirm activation.
+The project version says nothing about a model's eligibility. Keep existing assets and indexes together, verify the correct graph and companion files, then review [rollback eligibility](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/model-lifecycle/README.md) before switching. Never restore an index that would reintroduce revoked documents. Rebuild [Explorer](../examples/local-ai-explorer/README.md) to refresh embedded starter excerpts. Validate any host discovery in a fresh session; a listing alone cannot confirm activation.
 
 The Electron example now rejects model IDs containing `cloud` or `remote` and waits for the configured desktop process to exit. This name check cannot guarantee local execution. Review the provider's configuration separately and keep sensitive input out of trials.

@@ -11,7 +11,7 @@ Local AI Toolkit
   6  Find a model
   7  Check my environment
   8  Troubleshoot a problem
-  9  Preview a benchmark
+  9  See the examples
   ?  All commands
 Choices show guidance or previews. Press Enter to leave.
 '@
@@ -25,7 +25,7 @@ Choices show guidance or previews. Press Enter to leave.
         '6' { 'models','search' }
         '7' { 'readiness' }
         '8' { 'diagnose' }
-        '9' { 'benchmark' }
+        '9' { 'examples','list' }
         '?' { 'help' }
         default { Reject-Usage 'Unknown menu choice' }
     }
@@ -111,8 +111,8 @@ function Show-DiagnosticPlan([string]$Issue='setup') {
     $checks=@{
         setup='Preview ./lait readiness. Separate missing SDK or runtime prerequisites from model failures. If blocked, keep the manual path.'
         assets='Compare ./lait models list with the intended pack. For staged files use models verify with the matching selection. Stop on a digest mismatch; never run an unverified replacement.'
-        quality='Preview ./lait evaluate retrieval first. If sources are correct, preview ./lait evaluate generation. Check qualification separately from exit status; return sources alone on generation failure.'
-        speed='Preview ./lait benchmark local -Directory <verified-pack>. Compare cold and warm latency separately and recheck quality before switching exports. The synthetic benchmark cannot establish device speed.'
+        quality='For search, check that the right source comes back before you blame the model. For summaries, preview ./lait evaluate summarize --project PATH --model NAME --show-text and read every one. Exit 0 means it ran, not that the answers are right.'
+        speed='Time a model on the same notes with ./lait evaluate summarize --project PATH --model NAME. The first run includes loading, so compare later runs too, and recheck quality before you switch.'
         skill='Use ./lait doctor -Project <existing-project> -HostName <host> for a managed copy. Check host and skill ID before considering update or rollback. A clean copy does not prove host discovery.'
     }
     if (!$checks.ContainsKey($Issue)) { Reject-Usage 'Unknown issue' }
@@ -143,7 +143,7 @@ function Show-ModelFit([string]$Model,[string]$Goal) {
     . "$PSScriptRoot/../examples/pretrained/assets.ps1"
     $files=Select-Assets $tasks[$Model]
     "Required: $($files.name -join ', '). Check staged files with ./lait models verify $Model -Directory <verified-pack>."
-    if ($Model -eq 'compact') { 'Requires AVX2. Preview ./lait examples run documents -Model Compact with the documented staging path.' }
+    if ($Model -eq 'compact') { 'Requires AVX2. Compare it with the FP32 model using examples/pretrained/README.md.' }
     elseif ($Model -eq 'vision') { 'Fixed label classification only, not captioning or OCR.' }
     else { 'FP32 retrieval only. Compare with keyword search before integrating.' }
 }

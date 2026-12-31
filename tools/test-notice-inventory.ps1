@@ -11,9 +11,9 @@ $text = (& "$repo/$script") -join "`n"
 $report = $json | ConvertFrom-Json -AsHashtable
 $c = $report.counts
 if ($report.publication -cne 'blocked' -or $report.reportingDecision -cne 'github-only' -or $report.reportingVerification -cne 'pending' -or
-    $c.locks -ne 12 -or $c.direct -ne 16 -or $c.transitive -ne 116 -or $c.packageVersions -ne 33 -or
+    $c.locks -ne 8 -or $c.direct -ne 12 -or $c.transitive -ne 102 -or $c.packageVersions -ne 33 -or
     $c.feedOnly -ne 1 -or $c.missing -ne 25 -or $c.pointerOnly -ne 8 -or
-    $report.targets.Count -ne 22 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
+    $report.targets.Count -ne 16 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 1 -or
     $text -cnotmatch 'Publication blocked' -or $text -cnotmatch 'Feed only' -or $text -cnotmatch 'Direct examples/' -or
     $text -cnotmatch 'Transitive examples/' -or $text -cnotmatch 'license evidence: missing') { throw 'Incomplete report' }
 
@@ -55,7 +55,7 @@ $web = $index['Microsoft.Web.WebView2@1.0.3719.77']
 $ref = $index['Microsoft.Windows.SDK.NET.Ref@10.0.26100.87']
 if ($old.uses.Count -ne 1 -or $old.uses[0].source -cne $managed -or $new.uses[0].source -cne $native -or
     $new.licenseEvidence -cne 'missing' -or $ref.uses.Count -ne 0 -or $ref.feedEvidence.source -cne $feed -or
-    $web.uses.Count -ne 12 -or $web.feedEvidence.terms -cne 'LICENSE.txt' -or
+    $web.uses.Count -ne 8 -or $web.feedEvidence.terms -cne 'LICENSE.txt' -or
     @($web.uses | Where-Object { $_.project -ceq 'winui-local-ai' -and $_.type -ceq 'Transitive' }).Count -ne 2) {
     throw 'Incorrect scope, version or feed join'
 }
@@ -117,4 +117,4 @@ try {
 } finally {
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }
-'Notice inventory: deterministic text and JSON, 12 locks, 33 package versions, 15 mutations passed.'
+'Notice inventory: deterministic text and JSON, 8 locks, 33 package versions, 15 mutations passed.'

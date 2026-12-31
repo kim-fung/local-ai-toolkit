@@ -31,6 +31,12 @@
 - Refuse to add Foundry Local code to a project that already has `LocalFoundry.cs`.
 - Stop the C# and JavaScript code for Ollama and LM Studio after 10 minutes, and refuse replies over 4 MB.
 
+**Fewer examples and guides**
+
+- Move 27 older examples, the tutorials and several guides out of the project. [The archive](ARCHIVE.md) links to each one in beta 6.
+- `examples run assistant`, `examples run studio`, `examples run documents`, `evaluate retrieval`, `evaluate generation`, `benchmark` and `benchmark local` now only say where the archived example is, and exit with 2.
+- Rewrite the [comparison guide](docs/providers.md) in plain language.
+
 **Other changes**
 
 - Build [Local AI Explorer](examples/local-ai-explorer/README.md) with the .NET 10 or .NET 11 SDK. The app is now built in `bin/Release/app`. Its older Qwen, MiniLM, MobileNet and ViT-GPT-2 tools still need .NET SDK 11.0.101.
@@ -59,7 +65,7 @@
 - Make Foundry Local summaries more reliable in the app from `./lait new summarize` and in Explorer. On two unseen notes, facts left out fell from about 17 to 5. Sentences that look changed or missing are now flagged. [Results and limits](templates/foundry/README.md#what-was-tested).
 - Show a model's size and license in the short [Foundry Local starter](examples/foundry-local-starter/README.md) before a download.
 - Redesign Local AI Explorer with a Windows 11 look, a new logo and a clearer home page.
-- Add a [website](site/index.html). The offline guide moved to [docs/guide](docs/guide/index.html).
+- Add a [website](site/index.html). The offline guide moved to [docs/guide](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/docs/guide/index.html).
 - Run a set of [tests on GitHub](docs/maintainers/github-tests.md) for pull requests and pushes to `main`, including the MCP server.
 
 ## 1.0.0-beta.4 - source beta
@@ -109,9 +115,9 @@
 - Compare generated files with a new checkout before upgrading. Validation recognizes the 0.89 launcher and keeps older inputs out of automatic execution.
 - Review the [package license evidence](docs/package-licenses.md) separately from the files actually shipped. Publication remains blocked.
 - Compose cancellable asynchronous embeddings with [.NET passage search](docs/components.md). Search rechecks current access before encoding each passage and before returning a match.
-- Review the previous revision’s catalog binding separately from active model integrity in the [model lifecycle example](examples/model-lifecycle/README.md).
+- Review the previous revision’s catalog binding separately from active model integrity in the [model lifecycle example](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/examples/model-lifecycle/README.md).
 - Check receipt text line by line with the [OCR guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md). See [binding evidence](docs/maintainers/binding-checks.md) for the exact compilation scope.
-- Use the [offline field guide](docs/guide/index.html) in light or dark mode. Read failure counts separately from pass counts.
+- Use the [offline field guide](https://github.com/kim-fung/local-ai-toolkit/blob/v1.0.0-beta.6/docs/guide/index.html) in light or dark mode. Read failure counts separately from pass counts.
 - Explorer now asks before clearing a whole session. Cancel an active operation without deleting previous results, then use Privacy & settings if you also want to clear the session.
 
 ## 0.89.0-preview.1

@@ -4,7 +4,7 @@
 
 Use [Recognition.cs](Recognition.cs) to transcribe printed lines on a qualified Copilot+ PC. Call `await Recognition.ReadAsync(gates, bitmap, token)` for a selected image. The adapter uses `TextRecognizer`, not the caption generator. It returns detected lines in provider order separated by LF, without layout or confidence information. Compare the draft against the original, especially digits and small print. Never feed it into another model automatically. See the [device qualification matrix and evidence](../../docs/windows-api-qualification.md).
 
-Use [Caption.cs](Caption.cs) in an existing packaged C# desktop app when someone wants a short, editable description of an ordinary photo. A generated caption can invent details. Require review before use. Keep manual authoring available, especially for sensitive imagery. Avoid medical, legal or financial decisions. For exact transcription see [desktop OCR](../desktop-ocr/).
+Use [Caption.cs](Caption.cs) in an existing packaged C# desktop app when someone wants a short, editable description of an ordinary photo. A generated caption can invent details. Require review before use. Keep manual authoring available, especially for sensitive imagery. Avoid medical, legal or financial decisions. For exact transcription see [desktop OCR](https://github.com/kim-fung/local-ai-toolkit/tree/v1.0.0-beta.6/examples/desktop-ocr).
 
 Add [TextDraft.cs](TextDraft.cs) for a single user-written prompt, such as “Draft a two-sentence reminder for Friday's book club.” The host can offer the result for editing. Require human review of names, dates and claims. Never execute generated instructions.
 
