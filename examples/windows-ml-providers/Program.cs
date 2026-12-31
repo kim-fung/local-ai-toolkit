@@ -40,6 +40,7 @@ try
     {
         var result = await provider.EnsureReadyAsync();
         if (result.Status != ExecutionProviderReadyResultState.Success) Console.WriteLine($"{provider.Name} could not be prepared: {result.DiagnosticText}");
+        else Console.WriteLine($"  {provider.Name}: prepared for this run");
     }
     if (catalog is not null) await catalog.RegisterCertifiedAsync();
 }

@@ -38,7 +38,9 @@ If you already have models from the Foundry Local command line, add `--cache "$e
 - **Add it to every command that uses a GPU or NPU model.** Foundry Local forgets it when the app closes, and hides those models without it.
 - **Pick a GPU or NPU model too.** `--hardware` does not move a CPU model to other hardware. `catalog` and `info` show what each model is made for. That is the catalog's label. To see what really ran, watch the NPU or GPU graph in Task Manager.
 
-On this project's test PC, which has neither, `hardware` lists nothing. Setting one up has **not** been tested.
+- **Check the license behind the link too.** On 31 December 2026 the catalog labeled one NPU model MIT, but the license it linked to was Apache 2.0.
+
+This worked with an NPU on one [Snapdragon PC](#on-a-snapdragon-pc). GPUs have not been tested here.
 
 ## Use it
 
@@ -59,7 +61,7 @@ Ctrl+C cancels. Exit codes: 0 finished, 2 wrong options or file, 3 model unknown
 
 - Small models make mistakes. Compare every summary and answer with the original.
 - A cited passage shows where to look. It does not prove the answer is right.
-- With a downloaded model the app works offline, but it still tries to reach Microsoft for the model catalog.
+- With a downloaded model the app works offline, but it still tries to reach Microsoft for the model catalog. That adds up to about 25 seconds and prints connection errors you can ignore. NPU models have not been retested offline since a [fix](#on-a-snapdragon-pc).
 - Anyone who can run the app can ask about every file in the folder you give it.
 
 To compare models on your own notes, run this from the toolkit checkout:
@@ -87,8 +89,24 @@ Add `--hardware NAME` to compare GPU or NPU models.
 
 - **Still a problem:** the flagging is a simple word check. It missed a dropped "weather permitting", and a summary that said Ruth had "no time for grandchildren" when they were why she was busy. Small talk is often kept, so dense or chatty text does not get much shorter.
 
-On 30 December 2026, `catalog` listed 37 chat models, all for the CPU. No GPU or NPU was tested.
+On 30 December 2026, `catalog` listed 37 chat models, all for the CPU.
+
+### On a Snapdragon PC
+
+31 December 2026, beta 5 on a Surface Laptop with a Snapdragon X2 Elite and 64 GB of memory. An AI assistant ran the tests, scored the 20 short notes without seeing which model wrote each summary, and saved the scores before looking.
+
+| | CPU: `qwen3.5-2b-text-generic-cpu:1` | NPU: `qwen2.5-1.5b-instruct-qnn-npu:3` |
+|---|---:|---:|
+| Right / minor problem / wrong | 15 / 4 / 1 | 9 / 5 / 6 |
+| Passed the text checks | 19 of 20 | 14 of 20 |
+| Middle time per note, with loading | 16.9 s | 15.1 s |
+| Peak memory | 2,234 MB | 3,303 MB |
+
+- **The NPU did real work.** Its use rose from 0% to 94% while the app wrote a long reply. The two models are different, so the times do not compare the hardware.
+- **The NPU model was less reliable.** It copied `sample.txt` instead of shortening it, missed when the gate opens, and repeated one sentence 21 times in a list of 24. Choose by testing on your own text, not by hardware.
+- **Scores depend on the reader.** The project's owner read ten of the hardest summaries and called all ten right. The assistant had called only one of them right.
+- **Offline failed in beta 5.** With Wi-Fi off, the app could not find the NPU model it had already downloaded. Foundry Local keeps one list of models, and it can be saved without NPU models. The app now also looks in the model folder. That fix passed on a CPU with the catalog blocked, but has **not** been run on an NPU yet.
 
 ## Arm64
 
-On a Windows on Arm PC, `./build.ps1` builds for Arm64. From an x64 PC, use `./build.ps1 -Architecture arm64`. That build has never been run on an Arm PC.
+On a Windows on Arm PC, `./build.ps1` builds for Arm64. From an x64 PC, use `./build.ps1 -Architecture arm64`. It ran natively on one [Snapdragon PC](#on-a-snapdragon-pc).

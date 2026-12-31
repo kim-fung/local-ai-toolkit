@@ -126,7 +126,7 @@ try
     if (command == "ask")
     {
         var answer = await local.AskAsync(words[1], passages, stop.Token);
-        if (answer is null) { Console.WriteLine("No supported answer found in these files."); return 0; }
+        if (answer is null) { Console.WriteLine("No supported answer found in these files."); Console.Error.WriteLine("Small models can miss an answer that is there, so check the files yourself."); return 0; }
         Console.WriteLine(answer.Text);
         Console.WriteLine($"Source: {sources[answer.Index]}: \"{answer.Passage}\"");
         Console.Error.WriteLine("Check the answer against the source.");
@@ -162,6 +162,7 @@ static string? Read(string folder, List<string> passages, List<string> sources)
 
 static void ShowChecks(string text, string summary)
 {
+    if (summary.Length >= text.Length * 0.95) Console.Error.WriteLine("This is not shorter than your text. The model may have copied it, so try another model.");
     int all = LocalFoundry.FindSentencesToCheck(text).Count;
     var changed = LocalFoundry.FindPossibleChanges(text, summary);
     if (changed.Count > 0) Console.Error.WriteLine("These may be changed or missing in the summary:");

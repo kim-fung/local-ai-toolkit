@@ -25,7 +25,7 @@ dotnet run -c Release -- list --cache $cache
 dotnet run -c Release -- summarize sample.txt --model qwen3.5-2b-text-generic-cpu:1 --cache $cache
 ```
 
-On a Windows on Arm PC it builds for Arm64, which has not been run yet. This sample uses CPU models only. For a GPU or NPU, use the [full app](../../templates/foundry/README.md#use-a-gpu-or-npu).
+On a Windows on Arm PC it builds for Arm64, which has not been run yet. This sample uses CPU models only. For a GPU or NPU, use the [full app](../../templates/foundry/README.md#use-a-gpu-or-npu), which has run on a Snapdragon PC.
 
 If the model is not there, the app shows its size and license from the catalog and stops. If either is missing, it says so. Add `--download` to accept them and fetch the model. Text files can be up to 8,000 characters. The summary goes to standard output and everything else to standard error.
 

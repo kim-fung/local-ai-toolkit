@@ -6,5 +6,5 @@ if (!(Test-Path -LiteralPath $exe)) { throw 'Build first: ./build.ps1' }
 $words = @($args)
 if (!$words.Count -or ($words.Count -eq 1 -and $words[0] -eq '-RunLocal')) { $words = @('sample') }
 elseif ($words.Count -eq 1 -and $words[0] -eq '-Smoke') { $words = @('smoke') }
-& $exe @words
+if ($MyInvocation.ExpectingInput) { $input | & $exe @words } else { & $exe @words }
 exit $LASTEXITCODE

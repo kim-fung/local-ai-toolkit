@@ -21,7 +21,7 @@ try {
         Assert-Blocked 'runtime pin' -OptIn
         if (@(Get-ChildItem $cache -Force).Count -ne 1) { throw 'Unexpected extraction' }
     }
-    'Larger-model guards passed'
+    if ($IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64') { 'Larger-model guards passed' } else { 'Larger-model approval guard passed. Skipped: runtime guards, which need Windows x64' }
 } finally {
     if (Test-Path $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }

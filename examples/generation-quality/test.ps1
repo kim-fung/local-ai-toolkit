@@ -59,4 +59,5 @@ try {
     $env:USERPROFILE=$prior
     if (Test-Path -LiteralPath $root) {Remove-Item -LiteralPath $root -Recurse -Force}
 }
-'PASS: answer rules, counterclaims, opt-in, synthetic cache guards and exit contract; no model loaded.'
+$x64=$IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64'
+"PASS: answer rules, counterclaims, opt-in$(if ($x64) {', synthetic cache guards'}) and exit contract; no model loaded.$(if (!$x64) {' Skipped: cache guards, which need Windows x64.'})"

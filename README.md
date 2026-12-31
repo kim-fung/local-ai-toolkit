@@ -109,8 +109,8 @@ The main skill includes a guide for each part of [Microsoft Foundry on Windows](
 
 | Technology | Skill guide | Sample | Tested so far |
 |---|---|---|---|
-| **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [Choose hardware](examples/windows-ml-providers/README.md) | Real CPU runs and fallback to CPU. Real GPU and NPU not verified |
-| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Short sample](examples/foundry-local-starter/README.md) or [full app](docs/starters.md#generate-a-foundry-local-app) | Real CPU runs. A 2B model got 16 of 20 test notes fully right, a 0.5B model 6. Works offline with a downloaded model |
+| **Windows ML**: run your own ONNX models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) | [Choose hardware](examples/windows-ml-providers/README.md) | Real CPU, GPU and NPU runs with a tiny model, and fallback to CPU. The GPU and NPU were on one Snapdragon PC |
+| **Foundry Local**: run catalog language models | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/foundry-local.md) | [Short sample](examples/foundry-local-starter/README.md) or [full app](docs/starters.md#generate-a-foundry-local-app) | Real CPU runs. A 2B model got 16 of 20 test notes fully right, a 0.5B model 6. Works offline with a downloaded CPU model. An NPU model ran on one Snapdragon PC but [made more mistakes](templates/foundry/README.md#on-a-snapdragon-pc) |
 | **Windows AI APIs**: built-in OCR, image description, Phi Silica | [Guide](plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ai-apis.md) | [Three operations](examples/windows-ai-operations/README.md) | Compiles. Workflow simulated, no device run |
 
 Device and packaging requirements differ by API. See [compatibility](docs/compatibility.md) before you commit to one.

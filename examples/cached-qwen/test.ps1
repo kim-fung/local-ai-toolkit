@@ -9,10 +9,11 @@ if($pins.Count -ne 3){throw 'Unexpected model count'}
 $root=Join-Path ([IO.Path]::GetTempPath()) "local-ai-toolkit/qwen-controls-$([guid]::NewGuid())"
 $prior=$env:USERPROFILE
 $priorTemp=$env:TEMP
+$x64=$IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64'
 try {
     New-Item -ItemType Directory -Path $root | Out-Null
     $env:USERPROFILE=$root
-    if ($IsWindows -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64') {
+    if ($x64) {
         $env:TEMP=$root
         $pack=New-Item -ItemType Directory -Path "$root/local-ai-toolkit/models"
         foreach ($mode in 'Knowledge','Conversation') {
@@ -32,7 +33,7 @@ try {
         foreach($digest in $entry.Files.Values){if($digest -cnotmatch '^[A-F0-9]{64}$'){throw 'Invalid pin'}}
         $output=& $runner -Model $id -Mode Generate
         if($LASTEXITCODE -ne 2 -or $output -notmatch 'opt-in required'){throw 'Missing opt-in refusal'}
-        if(!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64'){continue}
+        if(!$x64){continue}
         $output=& $runner -Model $id -Mode Generate -RunLocal
         if($LASTEXITCODE -ne 2 -or $output -notmatch 'missing .*no acquisition'){throw 'Missing file gate'}
         $fake=New-Item -ItemType Directory -Path "$root/.foundry/cache/models/Microsoft/$($entry.Folder)"
@@ -45,7 +46,7 @@ try {
     $env:USERPROFILE=$prior
     if(Test-Path -LiteralPath $root){Remove-Item -LiteralPath $root -Recurse -Force}
 }
-'PASS: Qwen opt-in, layout and synthetic cache guards; no real model opened.'
+"PASS: Qwen opt-in$(if ($x64) {', layout and synthetic cache guards'} else {' and layout. Skipped: cache guards, which need Windows x64'}); no real model opened."
 if ($RunLocal) {
     # Explicit opt-in: pin the recorded outcomes, including the known exact-copy miss.
     foreach($id in 'Small','Medium','Hybrid') {

@@ -25,8 +25,10 @@ SOFTWARE.
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,15 +55,20 @@ public sealed class LocalFoundry : IAsyncDisposable
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex Condition = new(@"\b(if|unless|until|except|provided|depends?|depending|only|as long as)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex Negative = new(@"\b(not|no|nobody|none|nothing|never|neither|nor|without|cannot|\w+n['\u2019]t|un\w+ed|reject\w*|refus\w*|declin\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex NamesHardware = new(@"""provider_options""\s*:\s*\[\s*[^\]\s]", RegexOptions.CultureInvariant);
     static readonly HashSet<string> Common = new(("a an and any are as at be been by can could did do does for from had has have how i in is it its " +
         "me my of on or our should so that the their there they this to was we were what when where which who whose why will with would you your").Split(' '));
 
     readonly FoundryLocalManager manager;
     readonly ICatalog catalog;
+    readonly string folder;
+    readonly Dictionary<string, IModel> opened = new(StringComparer.Ordinal);
+    readonly List<string> registered = new();
     readonly List<(string User, string Reply)> turns = new();
     IModel? model;
+    bool hardwareReady;
 
-    LocalFoundry(FoundryLocalManager manager, ICatalog catalog) => (this.manager, this.catalog) = (manager, catalog);
+    LocalFoundry(FoundryLocalManager manager, ICatalog catalog, string folder) => (this.manager, this.catalog, this.folder) = (manager, catalog, folder);
 
     /// <summary>Start the SDK. It tries to reach the model catalog and continues without it. No model is downloaded.</summary>
     public static async Task<LocalFoundry> StartAsync(string appName, string? cache = null, CancellationToken cancellation = default)
@@ -69,7 +76,9 @@ public sealed class LocalFoundry : IAsyncDisposable
         var settings = new Configuration { AppName = appName, DisableNonessentialTelemetry = true, ModelCacheDir = cache };
         await FoundryLocalManager.CreateAsync(settings, NullLogger.Instance, cancellation).ConfigureAwait(false);
         var manager = FoundryLocalManager.Instance;
-        try { return new LocalFoundry(manager, await manager.GetCatalogAsync(cancellation).ConfigureAwait(false)); }
+        // The SDK's default folder when no cache is given.
+        var folder = cache ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "." + appName, "cache", "models");
+        try { return new LocalFoundry(manager, await manager.GetCatalogAsync(cancellation).ConfigureAwait(false), folder); }
         catch { manager.Dispose(); throw; }
     }
 
@@ -79,6 +88,8 @@ public sealed class LocalFoundry : IAsyncDisposable
         var found = new List<LocalModel>();
         foreach (var item in await catalog.GetCachedModelsAsync(cancellation).ConfigureAwait(false))
             found.Add(await Describe(item, cancellation).ConfigureAwait(false));
+        foreach (var (id, path) in Downloads())
+            if (!found.Any(m => m.Id == id)) found.Add(new LocalModel(id, null, null, null, true, path));
         return found;
     }
 
@@ -101,22 +112,23 @@ public sealed class LocalFoundry : IAsyncDisposable
     {
         var match = ListHardware().FirstOrDefault(h => string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException("Foundry Local does not offer that hardware support on this PC.", nameof(name));
-        if (match.Ready) return;
+        if (match.Ready) { hardwareReady = true; return; }
         // Always pass a name. An empty list means every provider.
         var result = await manager.DownloadAndRegisterEpsAsync(new[] { match.Name }, (_, percent) => progress?.Invoke(percent), cancellation).ConfigureAwait(false);
         cancellation.ThrowIfCancellationRequested();
         if (!ListHardware().Any(h => h.Name == match.Name && h.Ready)) throw new InvalidOperationException($"{match.Name} could not be set up. {result.Status}".Trim());
+        hardwareReady = true;
     }
 
     /// <summary>Size, license and location of an exact model ID, or null if it is unknown.</summary>
     public async Task<LocalModel?> FindAsync(string id, CancellationToken cancellation = default) =>
-        await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false) is { } item
+        await Open(id, cancellation).ConfigureAwait(false) is { } item
             ? await Describe(item, cancellation).ConfigureAwait(false) : null;
 
     /// <summary>Download a model. Call only after showing its size and license and getting a clear yes.</summary>
     public async Task DownloadAsync(string id, Action<float>? progress = null, CancellationToken cancellation = default)
     {
-        var item = await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false)
+        var item = await Open(id, cancellation).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Model ID not found.");
         await item.DownloadAsync(progress, cancellation).ConfigureAwait(false);
     }
@@ -124,7 +136,7 @@ public sealed class LocalFoundry : IAsyncDisposable
     /// <summary>Load a downloaded model. Never downloads one.</summary>
     public async Task LoadAsync(string id, CancellationToken cancellation = default)
     {
-        var next = await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false);
+        var next = await Open(id, cancellation).ConfigureAwait(false);
         if (next is null || !await next.IsCachedAsync(cancellation).ConfigureAwait(false))
             throw new InvalidOperationException("Model not downloaded.");
         await UnloadAsync().ConfigureAwait(false);
@@ -230,7 +242,14 @@ public sealed class LocalFoundry : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { await UnloadAsync().ConfigureAwait(false); }
+        try
+        {
+            await UnloadAsync().ConfigureAwait(false);
+            if (registered.Count == 0) return;
+            // Leave no record behind for other apps that share this folder. The model files stay.
+            var local = await manager.GetCatalogAsync(CatalogType.Local, CancellationToken.None).ConfigureAwait(false);
+            foreach (var id in registered) await local.UnregisterModelAsync(id, CancellationToken.None).ConfigureAwait(false);
+        }
         finally { manager.Dispose(); }
     }
 
@@ -266,13 +285,53 @@ public sealed class LocalFoundry : IAsyncDisposable
     static IEnumerable<string> Words(string text) =>
         Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\p{N}]+").Select(m => m.Value.Length > 3 && m.Value.EndsWith('s') ? m.Value[..^1] : m.Value);
 
+    async Task<IModel?> Open(string id, CancellationToken cancellation)
+    {
+        if (opened.TryGetValue(id, out var item)) return item;
+        item = await catalog.GetModelVariantAsync(id, cancellation).ConfigureAwait(false);
+        // Offline, the SDK finds downloads through one saved list, which can leave out GPU and NPU models. Use the files instead.
+        if (item is null && Downloads().FirstOrDefault(d => d.Id == id).Path is { } path)
+        {
+            var local = await manager.GetCatalogAsync(CatalogType.Local, cancellation).ConfigureAwait(false);
+            item = await local.GetModelVariantAsync(id, cancellation).ConfigureAwait(false);
+            if (item is null)
+            {
+                item = await local.RegisterModelAsync(path, id, new ModelInfoBuilder().SetStringProperty("task", "chat-completion"), cancellation).ConfigureAwait(false);
+                registered.Add(id);
+            }
+        }
+        if (item is not null) opened[id] = item;
+        return item;
+    }
+
+    /// <summary>Finished downloads on disk. Models that name other hardware count only once it is set up.</summary>
+    IEnumerable<(string Id, string Path)> Downloads()
+    {
+        if (!Directory.Exists(folder)) yield break;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true };
+        foreach (var file in Directory.EnumerateFiles(folder, "inference_model.json", options)) // Written when a download finishes.
+        {
+            string? id = null;
+            var path = Path.GetDirectoryName(file)!;
+            try
+            {
+                var config = File.ReadAllText(Path.Combine(path, "genai_config.json"));
+                if (!hardwareReady && NamesHardware.IsMatch(config)) continue;
+                using var json = JsonDocument.Parse(File.ReadAllText(file));
+                id = json.RootElement.GetProperty("Name").GetString();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or KeyNotFoundException) { }
+            if (!string.IsNullOrWhiteSpace(id)) yield return (id!, path);
+        }
+    }
+
     static async Task<LocalModel> Describe(IModel item, CancellationToken cancellation)
     {
         var downloaded = await item.IsCachedAsync(cancellation).ConfigureAwait(false);
         var info = item.Info;
         return new LocalModel(item.Id, Text(info.License), Text(info.LicenseDescription), info.FileSizeMb, downloaded,
             downloaded ? await item.GetPathAsync(cancellation).ConfigureAwait(false) : null,
-            info.Runtime?.DeviceType.ToString());
+            info.Runtime?.DeviceType is DeviceType.CPU or DeviceType.GPU or DeviceType.NPU ? info.Runtime.DeviceType.ToString() : null);
     }
 
     static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;

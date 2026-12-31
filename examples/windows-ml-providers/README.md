@@ -19,7 +19,7 @@ dotnet run -c Release -- --install     # offer to install missing GPU or NPU sup
 dotnet run -c Release -- --strict      # refuse to run any part on the CPU
 ```
 
-On a Windows on Arm PC it builds for Arm64. That build has not been run yet.
+On a Windows on Arm PC it builds and runs as a native Arm64 app.
 
 On a PC with no NPU, expect output like this:
 
@@ -53,4 +53,12 @@ To use your own model, replace the bytes in `Run` with `new InferenceSession(pat
 | NPU or GPU requested, none available | Fell back to the CPU |
 | Software adapter through DirectML | The child process crashed (`0xC0000409`) and the app fell back to the CPU |
 
-Windows ML offered this machine no extra providers, so registering one was **not** exercised. No NPU or real GPU run has been tested. On 30 December 2026 `--install` found nothing to install here, so its download is untested, and `--strict` has not been tried on a device that works. Without `--strict`, the app says that parts may have used the CPU. See the [Windows ML guide](../../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) for checking that.
+31 December 2026, beta 5 on a Surface Laptop with a Snapdragon X2 Elite:
+
+| Case | Result |
+|---|---|
+| NPU | Ran with `QNNExecutionProvider`. With `--strict`, all of it ran on the NPU |
+| GPU | Ran with `DmlExecutionProvider`. With `--strict`, all of it ran on the GPU |
+| `--install` | Nothing to install, because Windows already had the NPU support |
+
+The app shows `NotReady` for support that is installed but not prepared yet, then prepares it for that run. These runs only add small numbers, so they say nothing about speed or larger models. Downloading missing support is still **untested**. Without `--strict`, the app says that parts may have used the CPU. See the [Windows ML guide](../../plugins/local-ai-toolkit/skills/local-ai-toolkit/references/windows-ml.md) for checking that.

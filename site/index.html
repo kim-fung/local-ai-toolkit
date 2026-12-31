@@ -105,19 +105,19 @@ swimming pool: No matching notice.</samp></pre>
   <section class="wrap split" id="tested">
     <div>
       <h2>What’s been tested</h2>
-      <p>So far everything has run on the CPU of a Windows x64 PC. Arm64 PCs, GPUs and NPUs haven’t been tested on real hardware yet.</p>
+      <p>Most tests ran on the CPU of a Windows x64 PC. The Foundry Local app and the Windows ML sample also ran on the NPU of a Snapdragon PC.</p>
       <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/compatibility.md">Read the full compatibility list</a></p>
     </div>
     <dl class="results">
-      <div><dt>Foundry Local</dt><dd>Real summaries and chat on the CPU, including offline. A 2B model got 16 of 20 test notes fully right. A 0.5B model got 6.</dd></div>
-      <div><dt>Windows ML</dt><dd>Real predictions on the CPU, and a safe return to the CPU when other hardware isn’t available.</dd></div>
+      <div><dt>Foundry Local</dt><dd>Real summaries and chat on the CPU, including offline. A 2B model got 16 of 20 test notes fully right. On a Snapdragon PC, a 1.5B model on the NPU got 9 and a 2B model on the CPU got 15.</dd></div>
+      <div><dt>Windows ML</dt><dd>Real CPU runs, and a safe return to the CPU when other hardware isn’t available. A tiny model ran fully on a Snapdragon NPU and GPU.</dd></div>
       <div><dt>Windows AI APIs</dt><dd>The sample compiles. It hasn’t run on a Copilot+ PC.</dd></div>
     </dl>
   </section>
 
   <section class="wrap close">
-    <h2>Have a PC with an NPU?</h2>
-    <p>A test from a real device would help most right now, even if it fails.</p>
+    <h2>Have an Intel or AMD NPU?</h2>
+    <p>So far we’ve only tested one Snapdragon PC. A result from yours would help, even if it fails.</p>
     <a class="button" href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/windows-ml-providers/README.md">Run the hardware check</a>
   </section>
 </main>

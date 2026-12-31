@@ -7,6 +7,10 @@
 - Add a **My models** page to [Local AI Explorer](examples/local-ai-explorer/README.md#find-the-models-on-this-pc) with the same list, duplicate check and code. The old Models page is now called **Model check**.
 - Let coding agents see the models on your PC, without folder paths, using `list_installed_models` and `use_installed_model` in the [MCP server](mcp/README.md#tools).
 - Support .NET 10 as well as .NET 11 in the app from `./lait new summarize`, the Windows ML and short Foundry Local samples, the `lait` .NET tool and the MCP server. With the .NET 10 SDK, the MCP server is built in `mcp/bin/Release/net10.0`, so use that path in your agent's settings. Building Local AI Explorer still needs .NET 11, and its ZIP includes .NET.
+- Test on a real [Snapdragon PC](templates/foundry/README.md#on-a-snapdragon-pc) for the first time. The Windows ML sample and the Foundry Local app both ran natively on Arm64 and used the NPU. The NPU language model made more mistakes than the CPU one.
+- Fix a downloaded NPU model that could not be found without internet. The fix has passed on a CPU with the model catalog blocked, but not yet on an NPU. To update an existing app, replace its `LocalFoundry.cs`.
+- Say when a summary is no shorter than the original, and that a small model can miss an answer that is there.
+- Let you pipe text into `./run.ps1 chat`, show when Windows ML hardware support is prepared, and let the project's tests run without .NET 8 build files.
 
 ## 1.0.0-beta.5 - source beta
 

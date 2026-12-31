@@ -27,7 +27,7 @@ var reply = await local.ReplyAsync("Hello", token);        // null: cut off
 ```
 
 - `CatalogAsync` lists chat models to choose from. `ListHardware` shows GPU and NPU support for this PC.
-- `UseHardwareAsync` sets one up. It can download files, so ask first. Call it each time your app starts, before you look up a GPU or NPU model. It is untested on real hardware.
+- `UseHardwareAsync` sets one up. It can download files, so ask first. Call it each time your app starts, before you look up a GPU or NPU model. It has worked with one [Snapdragon NPU](../../templates/foundry/README.md#on-a-snapdragon-pc).
 - `FindPossibleChanges` compares words, so it can miss mistakes. `FindSentencesToCheck` returns every sentence with a condition or a negative.
 - Pass only passages the current reader may see.
 - Handle one request at a time, away from the UI thread, and offer a way to cancel.
