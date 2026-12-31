@@ -13,10 +13,11 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics.Imaging;
+using Lait.Integration;
 
 namespace Desk;
 
-// Checks for This PC, own pictures, Foundry Local and Model storage. Models, downloads and the clipboard are fakes.
+// Checks for This PC, own pictures, Foundry Local, Model storage and My models. Models, downloads and the clipboard are fakes.
 public sealed partial class Shell
 {
     static void Require(bool ok,string what) { if (!ok) throw new InvalidOperationException(what); }
@@ -43,6 +44,7 @@ public sealed partial class Shell
         await CheckMachinePage(at);
         await CheckPictures(at);
         await CheckFoundryPages(at);
+        await CheckMyModels(at);
         ClearSession();
     }
 
@@ -434,6 +436,131 @@ public sealed partial class Shell
         row = (StackPanel)((Border)SavedRows.Children[0]).Child;
         await Press(row.Children.OfType<Button>().Single());
         Require(Status.Text.StartsWith("Could not open the folder"),"folder gone");
+    }
+
+    async Task CheckMyModels(Action<string> at)
+    {
+        var real = (modelFolders,openFolder,copyText,foundryInstalled);
+        var root = Path.Combine(AppContext.BaseDirectory,$"smoke-my-models-{Guid.NewGuid():N}");
+        string At(params string[] parts) { var path = Path.Combine([root,.. parts]); Directory.CreateDirectory(Path.GetDirectoryName(path)!); return path; }
+        // A valid header with no settings, then filler.
+        byte[] Gguf(byte fill,int size=2<<20) { var data = new byte[size]; Array.Fill(data,fill,24,size-24); "GGUF"u8.CopyTo(data); data[4]=3; return data; }
+        IEnumerable<Border> Cards() => MyModelRows.Children.OfType<Border>();
+        StackPanel Row(string name) => (StackPanel)Cards().Single(c=>AutomationProperties.GetName(c).StartsWith(name+".")).Child;
+        async Task StepsShown(StackPanel row) { for (int i=0; i<100 && row.Children.OfType<StackPanel>().Count()<2; i++) await Task.Delay(20); await Task.Delay(100); }
+        Button Action(StackPanel row,int index) => (Button)row.Children.OfType<StackPanel>().First().Children[index];
+        try
+        {
+            at("My models empty state");
+            ModelFolder[] folders = [new(ModelScan.Foundry,Path.Combine(root,"foundry")),new(ModelScan.LmStudio,Path.Combine(root,"lm")),
+                new(ModelScan.Ollama,Path.Combine(root,"ollama")),new(ModelScan.HuggingFace,Path.Combine(root,"hub"))];
+            modelFolders = () => folders;
+            ResetMyModels();
+            Go(12);
+            Require(MyModelsState.Text.StartsWith("Not looked") && !ScanCopies.IsEnabled && MyModelRows.Children.Count==0 && AppFilter.Visibility==Visibility.Collapsed,"empty");
+            await Capture("my-models-empty");
+            await Press(ScanModels);
+            await Settle();
+            Require(MyModelsState.Text.StartsWith("No models found") && MyModelsNote.Text.Contains("Foundry Local, LM Studio, Ollama, Hugging Face"),"no apps");
+
+            at("My models list");
+            const string Tiny = "tiny-text-generic-cpu:1", Long = "A-very-long-model-name-with-many-parts-and-no-spaces-Instruct-Q4_K_M";
+            File.WriteAllText(At("foundry","Microsoft","tiny-1","v1","inference_model.json"),$$"""{"Name":"{{Tiny}}"}""");
+            File.WriteAllBytes(At("foundry","Microsoft","tiny-1","v1","model.onnx"),new byte[3<<20]);
+            File.WriteAllBytes(At("lm","maker","One",Long+".gguf"),Gguf(1));
+            File.WriteAllBytes(At("lm","maker","Two","Other.gguf"),Gguf(2));
+            File.WriteAllText(At("lm","maker","Bad","Broken.gguf"),"not a model");
+            File.WriteAllBytes(At("hub","models--org--copy","snapshots","11111111","copy.gguf"),Gguf(1));
+            File.WriteAllBytes(At("hub","models--org--tensors","snapshots","22222222","model.safetensors"),new byte[5000]);
+            File.WriteAllText(At("ollama","manifests","registry.ollama.ai","library","far","cloud"),"""{"schemaVersion":2,"layers":[]}""");
+            await Press(ScanModels);
+            await Settle();
+            Require(MyModelsState.Text.StartsWith("7 models") && Cards().Count()==7 && ScanCopies.IsEnabled && AppFilter.Items.Count==5,"list");
+            Require(!Cards().Any(c=>AutomationProperties.GetName(c).Contains(root)) && !history[0].Detail.Contains("tiny"),"no paths or names in history");
+            Require(AutomationProperties.GetName(Cards().Single(c=>AutomationProperties.GetName(c).StartsWith("Broken"))).Contains("could not be read"),"broken file");
+            Require(Row("far:cloud").Children.OfType<StackPanel>().First().Children.Count==1,"online model has no folder");
+            await Capture("my-models");
+            string? opened = null;
+            openFolder = path => opened = path;
+            await Press(Action(Row("Other"),1));
+            Require(opened==Path.Combine(root,"lm","maker","Two"),"open folder");
+            openFolder = _ => throw new IOException();
+            await Press(Action(Row("Other"),1));
+            Require(Status.Text.StartsWith("Could not open the folder"),"folder gone");
+            AppFilter.SelectedItem = ModelScan.LmStudio;
+            Require(Cards().Count()==3,"filter");
+            await Task.Delay(300);
+
+            at("My models code");
+            var row = Row(Long);
+            await Press(Action(row,0));
+            await StepsShown(row);
+            var steps = row.Children.OfType<StackPanel>().Last();
+            var code = steps.Children.OfType<TextBox>().Single();
+            var copies = steps.Children.OfType<Button>().ToArray();
+            string copiedText = "";
+            copyText = text => { copiedText = text; return true; };
+            Require(code.Text.Contains("LocalServer(1234)") && (string)Action(row,0).Content=="Hide steps","C#");
+            await Press(copies[0]);
+            Require(copiedText.Contains("AskAsync(\"NAME\"") && Status.Text=="Code copied.","copy code");
+            await Press(copies[1]);
+            Require(copiedText.Contains("class LocalServer") && copiedText.Contains("MIT License"),"copy helper");
+            steps.StartBringIntoView();
+            await Capture("my-models-code");
+            await CheckNarrow("my-models-narrow",12,steps);
+            steps.Children.OfType<ComboBox>().Single().SelectedIndex = 1;
+            await Press(copies[1]);
+            Require(code.Text.Contains("local-server.mjs") && copiedText.Contains("export async function ask") && (string)copies[1].Content=="Copy local-server.mjs","JavaScript");
+            copyText = _ => throw new InvalidOperationException();
+            await Press(copies[0]);
+            Require(Status.Text.StartsWith("Could not copy"),"clipboard failure");
+            await Press(Action(row,0));
+            Require(row.Children.OfType<StackPanel>().Count()==1 && (string)Action(row,0).Content=="Use in my app","hidden again");
+
+            at("My models duplicates");
+            await Press(ScanCopies);
+            await Settle();
+            string Copies() => string.Join("\n",CopyRows.Children.Select(c=>c is TextBlock t ? t.Text : AutomationProperties.GetName(c)));
+            Require(Copies().Contains("2 copies of one 2 MB file") && Copies().Contains("LM Studio: "+Long) && Copies().Contains("Hugging Face: org/copy") && !Copies().Contains("Other"),"one group");
+            Scroll.ChangeView(null,0,null,true);
+            await Capture("my-models-duplicates");
+            var pending = FindCopies();
+            Stop();
+            await pending;
+            Require(Copies().StartsWith("Duplicate check cancelled"),"duplicate cancel");
+            pending = FindMyModels();
+            Stop();
+            await pending;
+            Require(MyModelsState.Text.StartsWith("Search cancelled") && Cards().Count()==0,"cancel");
+            modelFolders = () => throw new IOException();
+            await FindMyModels();
+            Require(MyModelsState.Text.StartsWith("Could not look") && ScanModels.IsEnabled,"failure");
+
+            at("My models to Foundry Local");
+            modelFolders = () => folders;
+            FoundryFolder.Text = Path.Combine(root,"foundry");
+            await Task.Delay(200);
+            await FindMyModels();
+            Go(12);
+            await Task.Delay(300);
+            row = Row(Tiny);
+            await Press(Action(row,0));
+            await StepsShown(row);
+            await Press(row.Children.OfType<StackPanel>().Last().Children.OfType<Button>().Single());
+            await Settle();
+            Require(Pages.Children[9].Visibility==Visibility.Visible && (string)FoundryModel.SelectedItem==Tiny,"try it");
+            FoundryFolder.Text = Path.Combine(root,"none");
+            await Task.Delay(200);
+            await TryInFoundry(Tiny);
+            Require(FoundryState.Text.StartsWith("That model is not in the folder"),"other folder");
+            ClearSession();
+            Require(scan==null && MyModelRows.Children.Count==0 && MyModelsState.Text.StartsWith("Not looked"),"cleared");
+        }
+        finally
+        {
+            (modelFolders,openFolder,copyText,foundryInstalled) = real;
+            if (Directory.Exists(root)) Directory.Delete(root,true);
+        }
     }
 
     // Every control needs a name, keyboard focus and room at the narrow size.

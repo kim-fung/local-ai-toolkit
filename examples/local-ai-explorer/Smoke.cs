@@ -503,7 +503,7 @@ public sealed partial class Shell
             AttemptPicker.SelectedIndex=1;
             Check(Metrics.Text.Contains("Timed out") && Advice.Text.Contains("shorter"));
             AttemptPicker.SelectedIndex=0;
-            Check(Focused(AttemptPicker) && Advice.Text.Contains("Models"));
+            Check(Focused(AttemptPicker) && Advice.Text.Contains("Model check"));
             await Capture("performance-detail");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
             await Capture("performance-narrow");

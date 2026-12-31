@@ -63,7 +63,7 @@ public sealed partial class Shell : Window
         InitNavigation();
         // The viewer centers by desired width, but stretches the frame to MaxWidth.
         // Request the arranged width so short notes cannot shift form inputs.
-        void SizeForms() => PageFrame.Width = new[]{2,7,9,10,11}.Any(i=>Pages.Children[i].Visibility==Visibility.Visible) && Scroll.ActualWidth>0
+        void SizeForms() => PageFrame.Width = new[]{2,7,9,10,11,12}.Any(i=>Pages.Children[i].Visibility==Visibility.Visible) && Scroll.ActualWidth>0
             ? Math.Min(Scroll.ActualWidth,PageFrame.MaxWidth) : double.NaN;
         Scroll.SizeChanged += (_,_) => SizeForms();
         Nav.SelectionChanged += (_,e) => {
@@ -85,7 +85,7 @@ public sealed partial class Shell : Window
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
             StarterChoices.Orientation = e.NewSize.Width < 510 ? Orientation.Vertical : Orientation.Horizontal;
             NextActions.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
-            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow,PictureActions,FoundryActions,StorageActions})
+            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow,PictureActions,FoundryActions,StorageActions,MyModelActions})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
             Generation.Orientation = Results.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
             MediumPanel.Width = SmallPanel.Width = e.NewSize.Width < 440 ? double.NaN : (e.NewSize.Width-18)/2;
@@ -94,12 +94,13 @@ public sealed partial class Shell : Window
         InitFoundry();
         InitStorage();
         InitMachine();
+        InitMyModels();
         InitPictures();
         Tile(9,"Foundry Local", "Summarize text or chat with a model saved on this PC.");
         Tile(1,"Chat", "Draft a short reply with Qwen or extract a sentence.");
         Tile(3,"Vision", "Get labels and captions for a drawing or your own picture.");
         Tile(8,"Playground", "Compare Qwen3 and Qwen2.5 on the same prompt.");
-        Tile(10,"Model storage", "See your models, their licenses and the space they use.");
+        Tile(12,"My models", "Find the models already on this PC and use them in your app.");
         Tile(11,"This PC", "See what your processor, memory and GPU can run.");
         OpenSample.Click += (_,_) => {
             Go(2);
@@ -167,7 +168,7 @@ public sealed partial class Shell : Window
     NavigationViewItem[] destinations = [];
     void InitNavigation()
     {
-        NavigationViewItem[] named = [Settings,Developer,Lab,FoundryPage,StoragePage,MachinePage];
+        NavigationViewItem[] named = [Settings,Developer,Lab,FoundryPage,StoragePage,MachinePage,MyModelsPage];
         destinations = [.. Nav.MenuItems.OfType<NavigationViewItem>().Except(named),.. named];
     }
     void Go(int index) => Nav.SelectedItem = destinations[index];
@@ -239,7 +240,7 @@ public sealed partial class Shell : Window
         if (NeedsFallback(key))
         {
             OpenFallback();
-            Status.Text=$"{key}: {readiness.GetValueOrDefault(key,"File check incomplete")}. {Status.Text} Return to Models (Alt+M) to recheck.";
+            Status.Text=$"{key}: {readiness.GetValueOrDefault(key,"File check incomplete")}. {Status.Text} Return to Model check (Alt+M) to recheck.";
             return;
         }
         Go(index);
@@ -248,7 +249,7 @@ public sealed partial class Shell : Window
         Status.Text = Layout.Packaged ? "This copy cannot run this model. Use the tools without a model, or Foundry Local (Alt+F)."
             : Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
             : readiness.ContainsKey(key) ? $"{key} selected. Files verified at last check. Choose {action.Content} when ready."
-            : $"{key} selected. Files unchecked. Open Models (Alt+M) to check or choose a manual tool.";
+            : $"{key} selected. Files unchecked. Open Model check (Alt+M) to check or choose a manual tool.";
         if (action.IsEnabled) action.Focus(FocusState.Programmatic);
         else if (key!=Small) FocusFallback();
         else LabPrompt.Focus(FocusState.Programmatic);
@@ -386,7 +387,7 @@ public sealed partial class Shell : Window
             Status.Text = "Worker cleanup incomplete. Result discarded.";
         }
         catch (Exception) when (request.IsCancellationRequested) { result = "Cancelled"; }
-        catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or choose a manual tool in Models (Alt+M)."; }
+        catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or choose a manual tool in Model check (Alt+M)."; }
         catch (Problem problem) { result=problem.Outcome; Status.Text=problem.Message; }
         catch (OutputLimit) { result="Token cap reached"; Status.Text=$"{name}: reply discarded. Raise the cap or ask for a shorter answer."; }
         catch (Exception)
@@ -623,7 +624,7 @@ public sealed partial class Shell : Window
         readiness.Clear(); CheckedAt.Text = ""; inventoryFailed=false;
         sizes.Clear(); PlanText.Text=""; LabPrompt.Text=""; ResetLab();
         ClearConversation(); ClearActivity(); RemoveSource(); ForgetPicture();
-        ClearFoundryAnswers(); FoundryFolder.Text = Foundry.DefaultFolder; ForgetModels(); FoundryGoal.SelectedIndex=0; ResetMachine();
+        ClearFoundryAnswers(); FoundryFolder.Text = Foundry.DefaultFolder; ForgetModels(); FoundryGoal.SelectedIndex=0; ResetMachine(); ResetMyModels();
         Status.Text = "Session data cleared. Your manual mode preference is unchanged.";
     }
 }

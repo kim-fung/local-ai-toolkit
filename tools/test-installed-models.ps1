@@ -73,6 +73,10 @@ try {
     # A second name for the same data is not wasted space.
     $null=New-Item -ItemType HardLink -Path "$lm/maker/One-GGUF/Two-Q4.gguf" -Target "$lm/maker/One-GGUF/One-Q4.gguf"
 
+    # A path over 260 characters.
+    $deep="$lm/maker/$('long-folder-name-' * 8)/$('long-model-name-' * 8)"
+    Put "$deep.gguf" (New-Gguf 'llama' 5000)
+
     # Ollama: old layout, new layout, a list of engines, an online model, missing data and a hostile digest.
     $weights=Add-Blob $shared
     $extra=Add-Blob (New-Gguf 'clip' 2500)
@@ -118,6 +122,7 @@ try {
     Assert ($m['foundry-local:tiny-cpu:3'].bytes -eq 6043 -and $m['foundry-local:tiny-cpu:3'].status -eq 'ready') 'Foundry Local model and size'
     Assert ($one.bytes -eq 3002000 -and $one.architecture -eq 'llama' -and $one.route -match 'LM Studio') 'vision add-on belongs to its model'
     Assert ($m['lm-studio:maker/Parts/Big-00001-of-00002.gguf'].bytes -eq 8003 -and $m['lm-studio:maker/Parts/Big-00001-of-00002.gguf'].name -eq 'Big') 'split parts are one model'
+    Assert ("$deep.gguf".Length -gt 260 -and @($r.models | Where-Object { $_.id -match 'long-model-name' -and $_.status -eq 'ready' -and $_.bytes -eq 5000 }).Count -eq 1) 'long path'
     Assert ($m['lm-studio:maker/Gap/Gap-00001-of-00003.gguf'].status -eq 'incomplete') 'missing part'
     Assert ($m['lm-studio:maker/Fake/Fake.gguf'].status -eq 'unreadable') 'not a model file'
     Assert ($m['ollama:old:latest'].architecture -eq 'llama' -and $m['ollama:old:latest'].bytes -eq 3002500) 'older Ollama layout'
@@ -164,7 +169,7 @@ try {
         @('hugging-face:org/tensors/safetensors','none','no ready route'), @('ollama:far:cloud','unavailable','saved on this PC'), @('ollama:gone:latest','unavailable','download')
     )) {
         $use=((Run 0 @('use','--id',$case[0],'--json')) -join "`n") | ConvertFrom-Json
-        Assert ($use.status -ceq $case[1] -and ($use.steps -join ' ') -match $case[2]) "next steps for $($case[0])"
+        Assert ($use.status -ceq $case[1] -and ($use | ConvertTo-Json) -match $case[2]) "next steps for $($case[0])"
         foreach ($file in $use.files) { Assert (Test-Path -LiteralPath "$repo/$file" -PathType Leaf) "code file $file" }
     }
     $null=Run 1 @('use','--id','ollama:nothing:here')

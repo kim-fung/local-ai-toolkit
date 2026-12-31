@@ -38,7 +38,8 @@
             <NavigationViewItem Content="Vision" Icon="Pictures" AccessKey="V"/>
             <NavigationViewItem x:Name="Lab" Content="Playground" Icon="Switch" AccessKey="G"/>
             <NavigationViewItemHeader Content="Manage"/>
-            <NavigationViewItem Content="Models" Icon="AllApps" AccessKey="M"/>
+            <NavigationViewItem x:Name="MyModelsPage" Content="My models" Icon="AllApps" AccessKey="Y"/>
+            <NavigationViewItem Content="Model check" Icon="Accept" AccessKey="M"/>
             <NavigationViewItem x:Name="StoragePage" Content="Model storage" Icon="Folder" AccessKey="L"/>
             <NavigationViewItem x:Name="MachinePage" Content="This PC" AccessKey="T">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE977;"/></NavigationViewItem.Icon>
@@ -194,7 +195,7 @@
                             <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock x:Name="Advice" Style="{StaticResource Note}"/>
                             <Button x:Name="ManualRoute" Content="Open sentence extraction"/>
-                            <Button x:Name="ReviewFiles" Content="Open Models" Visibility="Collapsed"/>
+                            <Button x:Name="ReviewFiles" Content="Open Model check" Visibility="Collapsed"/>
                             </StackPanel></Border>
                             <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
                             <TextBlock Style="{StaticResource Section}" Margin="0" Text="Activity report"/>
@@ -351,6 +352,20 @@
                             <TextBlock x:Name="PcSummary" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/>
                             <StackPanel x:Name="PcFactsList" Spacing="8"/>
                             <TextBlock x:Name="PcCaution" Style="{StaticResource Note}" Text="Having a part does not prove a model will run on it. The model, the driver and the app must all support it. Only a test run can tell."/>
+                        </StackPanel>
+                        <StackPanel Spacing="12">
+                            <TextBlock Style="{StaticResource Note}" Text="Find the AI models that Foundry Local, LM Studio, Ollama and Hugging Face have saved on this PC, and see how to use them in your own app. Nothing is changed, run or sent anywhere."/>
+                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
+                            <StackPanel x:Name="MyModelActions" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="ScanModels" Content="Find models" Style="{ThemeResource AccentButtonStyle}"/>
+                                <Button x:Name="ScanCopies" Content="Check for duplicates" IsEnabled="False"/>
+                            </StackPanel>
+                            <TextBlock x:Name="MyModelsState" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="MyModelsNote" Style="{StaticResource Note}"/>
+                            <ComboBox x:Name="AppFilter" Header="Show" MinWidth="200" Visibility="Collapsed"/>
+                            </StackPanel></Border>
+                            <StackPanel x:Name="CopyRows" Spacing="8"/>
+                            <StackPanel x:Name="MyModelRows" Spacing="8"/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>

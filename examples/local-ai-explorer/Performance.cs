@@ -81,13 +81,13 @@ public sealed partial class Shell
         Advice.Text=attempt?.Outcome switch {
             "Cleanup incomplete" => "Result discarded. Close Explorer before inspecting temporary worker files.",
             "Cancelled" => "No result saved. Return to the task to retry when ready.",
-            "Failed" or "Timed out" or "Token cap reached" when attempt.Name is FoundryTask or LookUpTask or DownloadTask or PictureTask or PcCheck => "Return to that page and try again. It explains what to change.",
+            "Failed" or "Timed out" or "Token cap reached" when attempt.Name is FoundryTask or LookUpTask or DownloadTask or PictureTask or PcCheck or ModelSearch or CopySearch => "Return to that page and try again. It explains what to change.",
             "Token cap reached" => "Reply discarded. Ask for a shorter answer or raise the Playground cap if available.",
             "Timed out" when attempt.Name!=Inventory => "Try a shorter input or use a manual tool.",
-            "Failed" or "Timed out" when attempt.Name==Inventory => "Check PowerShell 7 and the checkout layout, then retry in Models.",
+            "Failed" or "Timed out" when attempt.Name==Inventory => "Check PowerShell 7 and the checkout layout, then retry in Model check.",
             "Failed" when attempt.Name=="File import" => "Paste the text or choose an unlinked local UTF-8 file.",
-            "Failed" => "Review local files and runtime in Models (Alt+M), or continue without a model.",
-            "Completed" when attempt.Name==Inventory => "Check finished. Review individual file results in Models (Alt+M).",
+            "Failed" => "Review local files and runtime in Model check (Alt+M), or continue without a model.",
+            "Completed" when attempt.Name==Inventory => "Check finished. Review individual file results in Model check (Alt+M).",
             _ => ""
         };
         Metrics.Visibility=attempt==null ? Visibility.Collapsed : Visibility.Visible;

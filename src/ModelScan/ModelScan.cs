@@ -120,7 +120,7 @@ namespace Lait.Integration
                 models.AddRange(found);
                 reports.Add(new(folder.App, folder.Path, reader.Limited ? "limit" : found.Count > 0 ? "found" : "empty", reader.Skipped));
             }
-            return new([.. models.OrderBy(m => m.App, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)], reports);
+            return new(models.OrderBy(m => m.App, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToArray(), reports);
         }
 
         /// <summary>
@@ -162,10 +162,10 @@ namespace Lait.Integration
                 {
                     var copies = same.Select(s => s.File).ToArray();
                     var ids = copies.Select(c => c.Identity).ToHashSet();
-                    groups.Add(new(size.Key, copies, [.. uses.Where(u => ids.Contains(u.File.Identity)).Select(u => u.Model).Distinct().Order(StringComparer.Ordinal)]));
+                    groups.Add(new(size.Key, copies, uses.Where(u => ids.Contains(u.File.Identity)).Select(u => u.Model).Distinct().Order(StringComparer.Ordinal).ToArray()));
                 }
             }
-            return new([.. groups.OrderByDescending(g => g.ExtraBytes)], unreadable);
+            return new(groups.OrderByDescending(g => g.ExtraBytes).ToArray(), unreadable);
         }
 
         static string? OpenRoot(string path, out string problem)
@@ -286,7 +286,9 @@ namespace Lait.Integration
                     var snapshots = Path.Combine(repo, "snapshots");
                     if (!Directory.Exists(snapshots) || (File.GetAttributes(repo) & FileAttributes.ReparsePoint) != 0) continue;
                     var known = new HashSet<string>();
-                    var versions = new DirectoryInfo(snapshots).EnumerateDirectories("*", Everything).OrderByDescending(d => d.LastWriteTimeUtc).ToArray();
+                    DirectoryInfo[] versions;
+                    try { versions = [.. new DirectoryInfo(snapshots).EnumerateDirectories("*", Everything).OrderByDescending(d => d.LastWriteTimeUtc)]; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Skipped++; continue; }
                     foreach (var version in versions)
                     {
                         if ((version.Attributes & FileAttributes.ReparsePoint) != 0) { Skipped++; continue; }
@@ -476,7 +478,8 @@ namespace Lait.Integration
         static (string Path, string Identity, long Bytes)? Inspect(string path, bool folder)
         {
             const uint shareAll = 7, openExisting = 3, folderAccess = 0x02000000;
-            using var handle = CreateFile(path, 0, shareAll, IntPtr.Zero, openExisting, folder ? folderAccess : 0, IntPtr.Zero);
+            // This prefix allows paths over 260 characters, which model caches can reach.
+            using var handle = CreateFile(@"\\?\" + Path.GetFullPath(path), 0, shareAll, IntPtr.Zero, openExisting, folder ? folderAccess : 0, IntPtr.Zero);
             if (handle.IsInvalid || !GetFileDetails(handle, out var details)) return null;
             var text = new StringBuilder(32_768);
             uint length = GetFinalPathName(handle, text, (uint)text.Capacity, 0);

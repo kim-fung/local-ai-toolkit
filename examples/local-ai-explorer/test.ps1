@@ -25,6 +25,7 @@ if ($process.ExitCode -ne 0) {
 $pages=@('home','this-pc-empty','this-pc','this-pc-narrow','this-pc-real','own-picture','own-picture-narrow','own-picture-failed')
 $pages+='foundry-empty','foundry-busy','foundry','foundry-narrow','foundry-cut-off','foundry-cancelled','foundry-confirm'
 $pages+='storage-empty','storage-offline','storage-models','storage-confirm','storage-narrow','storage-downloading'
+$pages+='my-models-empty','my-models','my-models-code','my-models-narrow','my-models-duplicates'
 if ($packaged) { $pages+='packaged-models','packaged-chat' }
 else {
     $pages+='knowledge','chat','vision','models','performance','settings','developer','developer-narrow'
@@ -47,7 +48,7 @@ foreach ($page in $pages) {
     if ($image.LastWriteTimeUtc -lt $start -or $image.Length -lt 1024) { throw "Missing capture: $page" }
 }
 if ($packaged) { 'PASS: packaged copy with its own .NET. Model scripts are off, tools without a model work, and the newer pages passed with fakes.' }
-else { 'PASS: twelve WinUI pages at two sizes with synthetic inputs, clear confirmations, exports, recovery, worker cleanup, history and manual mode. Foundry Local, downloads and hardware failures used fakes.' }
+else { 'PASS: thirteen WinUI pages at two sizes with synthetic inputs, clear confirmations, exports, recovery, worker cleanup, history and manual mode. Foundry Local, downloads and hardware failures used fakes.' }
 'PASS: real hardware list from a child process, and real decoding of synthetic pictures.'
 if ($RunLocal) {
     $ran=@($models | Where-Object State -eq 'ran' | ForEach-Object Name | Sort-Object)
