@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.6 - source beta
 
 - List the models already saved on your PC by Foundry Local, LM Studio, Ollama, Hugging Face and llama.cpp with `./lait models installed --inspect`. It is read-only, and `--duplicates` finds copies that waste space.
 - Show how to use one of them in your app with `./lait models use`, including C# and JavaScript code for Ollama and LM Studio. That code has only been tested with a made-up server. [How it works](docs/cli.md#find-models-already-on-this-pc).
@@ -8,7 +8,7 @@
 - Let coding agents see the models on your PC, without folder paths, using `list_installed_models` and `use_installed_model` in the [MCP server](mcp/README.md#tools).
 - Support .NET 10 as well as .NET 11 in the app from `./lait new summarize`, the Windows ML and short Foundry Local samples, the `lait` .NET tool and the MCP server. With the .NET 10 SDK, the MCP server is built in `mcp/bin/Release/net10.0`, so use that path in your agent's settings. Building Local AI Explorer still needs .NET 11, and its ZIP includes .NET.
 - Test on a real [Snapdragon PC](templates/foundry/README.md#on-a-snapdragon-pc) for the first time. The Windows ML sample and the Foundry Local app both ran natively on Arm64 and used the NPU. The NPU language model made more mistakes than the CPU one.
-- Fix a downloaded NPU model that could not be found without internet. The fix has passed on a CPU with the model catalog blocked, but not yet on an NPU. To update an existing app, replace its `LocalFoundry.cs`.
+- Fix a downloaded NPU model that could not be found without internet. It now works on a Snapdragon NPU with Wi-Fi off. To update an existing app, replace its `LocalFoundry.cs`.
 - Say when a summary is no shorter than the original, and that a small model can miss an answer that is there.
 - Let you pipe text into `./run.ps1 chat`, show when Windows ML hardware support is prepared, and let the project's tests run without .NET 8 build files.
 

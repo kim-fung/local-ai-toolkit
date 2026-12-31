@@ -61,7 +61,7 @@ Ctrl+C cancels. Exit codes: 0 finished, 2 wrong options or file, 3 model unknown
 
 - Small models make mistakes. Compare every summary and answer with the original.
 - A cited passage shows where to look. It does not prove the answer is right.
-- With a downloaded model the app works offline, but it still tries to reach Microsoft for the model catalog. That adds up to about 25 seconds and prints connection errors you can ignore. NPU models have not been retested offline since a [fix](#on-a-snapdragon-pc).
+- With a downloaded model the app works offline, but it still tries to reach Microsoft for the model catalog. That can add up to about 25 seconds, and prints connection errors you can ignore.
 - Anyone who can run the app can ask about every file in the folder you give it.
 
 To compare models on your own notes, run this from the toolkit checkout:
@@ -105,7 +105,7 @@ On 30 December 2026, `catalog` listed 37 chat models, all for the CPU.
 - **The NPU did real work.** Its use rose from 0% to 94% while the app wrote a long reply. The two models are different, so the times do not compare the hardware.
 - **The NPU model was less reliable.** It copied `sample.txt` instead of shortening it, missed when the gate opens, and repeated one sentence 21 times in a list of 24. Choose by testing on your own text, not by hardware.
 - **Scores depend on the reader.** The project's owner read ten of the hardest summaries and called all ten right. The assistant had called only one of them right.
-- **Offline failed in beta 5.** With Wi-Fi off, the app could not find the NPU model it had already downloaded. Foundry Local keeps one list of models, and it can be saved without NPU models. The app now also looks in the model folder. That fix passed on a CPU with the catalog blocked, but has **not** been run on an NPU yet.
+- **It works offline since beta 6.** Foundry Local keeps one list of models, and it can be saved without NPU models. With Wi-Fi off and such a list, beta 5 could not find the NPU model it had already downloaded. The app now also looks in the model folder. In the same test it answered in chat and ran a summary, which again copied the note, and Windows showed it using the NPU. The CPU model worked offline too.
 
 ## Arm64
 

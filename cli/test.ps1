@@ -32,7 +32,7 @@ function Compare-Command([string[]]$Tokens, [int]$Code, [bool]$Creates = $false)
         $content = Get-Content -LiteralPath $report -Raw
         Remove-Item -LiteralPath $report
     }
-    if ($Tokens[0] -ceq '--version' -and $expected.Out.TrimEnd("`r","`n") -cne 'lait 1.0.0-beta.5') {
+    if ($Tokens[0] -ceq '--version' -and $expected.Out.TrimEnd("`r","`n") -cne 'lait 1.0.0-beta.6') {
         throw "Unexpected version: $expected"
     }
     $actual = Invoke-Child $exe $Tokens
