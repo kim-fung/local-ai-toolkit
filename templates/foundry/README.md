@@ -2,7 +2,7 @@
 
 A .NET console app that runs a language model on this PC. All the model code is in `LocalFoundry.cs`, which you can copy into another app.
 
-You need Windows and the .NET 11 SDK. The first build downloads about 270 MB of packages. No model is included, and none is downloaded unless you say `--yes`.
+You need Windows and the .NET 10 or 11 SDK. The first build downloads about 270 MB of packages. No model is included, and none is downloaded unless you say `--yes`.
 
 ## Build it and try the sample
 
@@ -12,7 +12,7 @@ You need Windows and the .NET 11 SDK. The first build downloads about 270 MB of 
 ./lait test --apply
 ```
 
-To build without the internet, pass a folder of packages with `--feed PATH`.
+To build without the internet, pass a folder of packages with `--feed PATH`. The app targets .NET 10 and also runs on .NET 11. With only the .NET 11 SDK, the first build also downloads the .NET 10 build files. A folder made for an older version of this app may be missing a few packages.
 
 ## Pick a model
 

@@ -1,6 +1,7 @@
 #Requires -Version 7.0
+param([ValidateSet('net10.0','net11.0')][string]$Framework = $(if ((dotnet --version) -like '10.*') { 'net10.0' } else { 'net11.0' }))
 $ErrorActionPreference = 'Stop'
-$bin = "$PSScriptRoot/bin/Release/net11.0"
+$bin = "$PSScriptRoot/bin/Release/$Framework"
 $exe = "$bin/lait.exe"
 $scriptPath = "$PSScriptRoot/../lait.ps1"
 $pwsh = "$env:ProgramFiles/PowerShell/7/pwsh.exe"
@@ -56,7 +57,7 @@ function Test-Launcher {
     'PASS lait.exe completion source parses without registration'
 
     $fixture = "$work/fixture"
-    $copy = "$fixture/cli/bin/Release/net11.0"
+    $copy = "$fixture/cli/bin/Release/$Framework"
     $null = New-Item -ItemType Directory -Path $copy -Force
     Copy-Item "$bin/lait.*" -Destination $copy
     Set-Content -LiteralPath "$fixture/local-ai-toolkit.ps1" -Value 'exit 93'

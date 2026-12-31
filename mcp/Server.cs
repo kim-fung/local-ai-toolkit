@@ -42,7 +42,7 @@ sealed class Server(Toolkit toolkit, Stream input, Stream output)
         await Task.WhenAny(Task.Run(ReadAsync), disconnected.Task);
         foreach (var (id, source) in active)
             if (source is null) Reply(id, Subscription(id), true);
-        // Cancellation kills each child tree. KillOnParentExit covers a server that is terminated.
+        // Cancellation kills each child tree. KillOnParentExit, or a job on .NET 10, covers a server that is terminated.
         stopping.Cancel();
     }
 

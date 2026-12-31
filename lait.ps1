@@ -627,7 +627,9 @@ try {
         . "$PSScriptRoot/tools/starter.ps1"
         $folder=Get-StarterPath $options.Project
         $arch=[Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
-        $app="$folder/bin/Release/net11.0/win-$arch/Desk.exe"
+        $app="$folder/bin/Release/net10.0/win-$arch/Desk.exe"
+        # Apps made before beta 6 use .NET 11.
+        if (!(Test-Path -LiteralPath $app -PathType Leaf)) { $app="$folder/bin/Release/net11.0/win-$arch/Desk.exe" }
         if (!(Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Build the Foundry starter first: ./lait build --project PATH --apply' }
         $params=@{App=$app;Model=@($options.Model;$options.Other | Where-Object { $_ })}
         foreach ($pair in @('Cache','Cache'),@('Hardware','Hardware'),@('Notes','Notes'),@('Destination','Report')) { if ($options[$pair[0]]) { $params[$pair[1]]=$options[$pair[0]] } }

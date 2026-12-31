@@ -76,3 +76,33 @@ jobs:
       - run: pwsh -NoProfile -File examples/node-semantic/test.ps1
       - run: dotnet build mcp/lait-mcp.csproj -c Release --disable-build-servers
       - run: pwsh -NoProfile -File mcp/test.ps1
+
+  dotnet-10:
+    name: .NET 10
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      # The runner can have newer SDKs, so pin this checkout and the generated app to .NET 10.
+      - run: |
+          $pin='{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}'
+          Set-Content global.json $pin
+          Set-Content "$env:RUNNER_TEMP/global.json" $pin
+          if ((dotnet --version) -notlike '10.*') { throw 'Expected the .NET 10 SDK' }
+      - run: dotnet build cli/lait.csproj -c Release --disable-build-servers
+      - run: pwsh -NoProfile -File cli/test.ps1
+      - run: dotnet build mcp/lait-mcp.csproj -c Release --disable-build-servers
+      - run: pwsh -NoProfile -File mcp/test.ps1
+      - run: dotnet build examples/windows-ml-providers/Providers.csproj -c Release
+      - run: dotnet build examples/foundry-local-starter/Starter.csproj -c Release
+      - name: Generate, build and check the Foundry Local app without a model
+        working-directory: ${{ runner.temp }}
+        run: |
+          & "$env:GITHUB_WORKSPACE/lait.ps1" new summarize --destination "$env:RUNNER_TEMP/Notes" --apply
+          & "$env:RUNNER_TEMP/Notes/build.ps1"
+          & "$env:RUNNER_TEMP/Notes/test.ps1"

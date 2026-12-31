@@ -103,7 +103,7 @@ Checkout validation, approved builds and approved runs stop on mismatches, inclu
 
 ## Generate a Foundry Local app
 
-This one runs a real language model: summaries, chat and answers from your documents, each with a check to do before you trust it. You need the .NET 11 SDK. Building downloads about 270 MB of packages, and models are a separate, explicit step.
+This one runs a real language model: summaries, chat and answers from your documents, each with a check to do before you trust it. You need the .NET 10 or 11 SDK. Building downloads about 270 MB of packages, and models are a separate, explicit step.
 
 ```powershell
 $app = 'C:\work\Notes'

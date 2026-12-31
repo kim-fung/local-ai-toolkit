@@ -8,18 +8,18 @@ Without the server, an agent has to find the right `./lait` command and parse it
 
 ## Build
 
-You need Windows x64, PowerShell 7.4+ in `Program Files\PowerShell\7`, and the .NET SDK 11.0.101. There are no package references and nothing is downloaded. From the root of a trusted checkout:
+You need Windows x64, PowerShell 7.4+ in `Program Files\PowerShell\7`, and the .NET 10 or 11 SDK. There are no package references and nothing is downloaded. From the root of a trusted checkout:
 
 ```powershell
 dotnet build ./mcp/lait-mcp.csproj -c Release --disable-build-servers
 pwsh -NoProfile -NonInteractive -File ./mcp/test.ps1
 ```
 
-The test takes about a minute and ends with `MCP server checks passed.` Keep `lait-mcp.exe` where the build puts it, in `mcp/bin/Release/net11.0`. It only runs the `lait.ps1` in its own checkout, whatever folder the agent starts it from.
+The test takes about a minute and ends with `MCP server checks passed.` Keep `lait-mcp.exe` where the build puts it, in `mcp/bin/Release/net11.0`, or `net10.0` with the .NET 10 SDK. It only runs the `lait.ps1` in its own checkout, whatever folder the agent starts it from.
 
 ## Connect your agent
 
-Replace `C:\work\local-ai-toolkit` with your checkout. Your agent starts and stops the server itself. The formats below come from each vendor's documentation, checked 2026-12-23.
+Replace `C:\work\local-ai-toolkit` with your checkout, and `net11.0` with `net10.0` if you built with the .NET 10 SDK. Your agent starts and stops the server itself. The formats below come from each vendor's documentation, checked 2026-12-23.
 
 ### GitHub Copilot CLI and VS Code
 

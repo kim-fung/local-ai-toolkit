@@ -6,7 +6,7 @@
 
 Summarize a text file with a language model running on your PC. A small .NET console app to copy and change, using the [Foundry Local C# SDK](https://learn.microsoft.com/azure/foundry-local/reference/reference-sdk-current) 2.5.0.
 
-You need Windows, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 270 MB of packages. No model is included.
+You need Windows, the .NET 10 or 11 SDK and access to a NuGet feed. The first build downloads about 270 MB of packages. No model is included.
 
 ## Run it
 

@@ -30,7 +30,9 @@ sealed class Toolkit(string root, string pwsh, TimeSpan timeout)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
+#if NET11_0_OR_GREATER
             KillOnParentExit = true,
+#endif
             WorkingDirectory = root,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -45,6 +47,9 @@ sealed class Toolkit(string root, string pwsh, TimeSpan timeout)
         start.Environment["POWERSHELL_UPDATECHECK"] = "Off";
 
         using var child = Process.Start(start) ?? throw new InvalidOperationException();
+#if !NET11_0_OR_GREATER
+        using var job = WorkerJob.Attach(child);
+#endif
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(timeout);
         using var stop = limit.Token.Register(() => Kill(child));

@@ -1,10 +1,10 @@
 # Local AI Toolkit: optional compiled launcher (`lait.exe`)
 
-[lait.ps1](cli.md) is the primary command. This Windows launcher is portable **with its trusted checkout**, not a standalone executable. It needs the .NET 11 runtime and `Program Files\PowerShell\7\pwsh.exe`. For other PowerShell locations, call the script directly. No install, PATH entry, profile edit or service is needed.
+[lait.ps1](cli.md) is the primary command. This Windows launcher is portable **with its trusted checkout**, not a standalone executable. It needs the .NET 10 or 11 runtime and `Program Files\PowerShell\7\pwsh.exe`. For other PowerShell locations, call the script directly. No install, PATH entry, profile edit or service is needed.
 
 ## Build and compare
 
-From the checkout root in a fresh PowerShell session with the .NET 11 SDK and matching host pack already installed:
+From the checkout root in a fresh PowerShell session with the .NET 10 or 11 SDK and its matching host pack already installed. The .NET 10 SDK builds into `net10.0` instead of `net11.0`, so change the path below to match:
 
 ```powershell
 $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'

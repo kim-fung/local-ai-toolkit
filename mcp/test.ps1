@@ -1,7 +1,8 @@
 #Requires -Version 7.4
 # Drives the built server over real stdio. No network, models or packages.
+param([ValidateSet('net10.0','net11.0')][string]$Framework=$(if ((dotnet --version) -like '10.*') { 'net10.0' } else { 'net11.0' }))
 $ErrorActionPreference='Stop'
-$bin="$PSScriptRoot/bin/Release/net11.0"
+$bin="$PSScriptRoot/bin/Release/$Framework"
 if (!(Test-Path -LiteralPath "$bin/lait-mcp.exe")) { throw 'Build first: dotnet build ./mcp/lait-mcp.csproj -c Release --disable-build-servers' }
 $modern='2026-07-28'
 $prefix='io.modelcontextprotocol/'
@@ -343,9 +344,9 @@ function Test-Toolkit {
     Assert ((Stop-Server $server) -eq 0) 'toolkit shutdown'
 }
 
-$null=New-Item -ItemType Directory -Path $work,"$fixture/mcp/bin/Release/net11.0" -Force
+$null=New-Item -ItemType Directory -Path $work,"$fixture/mcp/bin/Release/$Framework" -Force
 try {
-    Copy-Item "$bin/lait-mcp.*" -Destination "$fixture/mcp/bin/Release/net11.0"
+    Copy-Item "$bin/lait-mcp.*" -Destination "$fixture/mcp/bin/Release/$Framework"
     Copy-Item "$PSScriptRoot/invoke.ps1" -Destination "$fixture/mcp"
     $null=New-Item -ItemType Directory -Path "$fixture/plugins/local-ai-toolkit/skills/local-ai-toolkit/references" -Force
     Set-Content -LiteralPath "$fixture/plugins/local-ai-toolkit/skills/local-ai-toolkit/SKILL.md" -Value '# Guide'
@@ -365,7 +366,7 @@ switch ($args[2]) {
 [ordered]@{schema='decoy';command='decoy';args=$args} | ConvertTo-Json -Compress
 exit 0
 '@
-    $exe="$fixture/mcp/bin/Release/net11.0/lait-mcp.exe"
+    $exe="$fixture/mcp/bin/Release/$Framework/lait-mcp.exe"
     Test-Protocol
     Test-Legacy
     $server=Start-Server $exe

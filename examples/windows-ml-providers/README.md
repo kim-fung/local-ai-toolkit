@@ -4,7 +4,7 @@
 
 A small .NET console app that asks Windows ML which hardware it can use, tries an NPU or GPU safely, and falls back to the CPU. It runs a tiny built-in model that adds numbers, so there is nothing else to download.
 
-You need Windows, the .NET 11 SDK and access to a NuGet feed. The first build downloads about 52 MB for Windows ML, plus the Windows SDK reference package if you do not have it.
+You need Windows, the .NET 10 or 11 SDK and access to a NuGet feed. The first build downloads about 52 MB for Windows ML, plus the Windows SDK reference package if you do not have it.
 
 ## Run it
 

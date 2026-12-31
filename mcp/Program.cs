@@ -7,11 +7,11 @@ using Lait.Mcp;
 Console.SetOut(Console.Error);
 if (args.Length > 0) return Fail("no arguments are accepted. See mcp/README.md.");
 
-// Only trust the checkout containing mcp/bin/<configuration>/net11.0, never the caller's cwd.
+// Only trust the checkout containing mcp/bin/<configuration>/<framework>, never the caller's cwd.
 var mcp = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Parent;
 if (mcp?.Name != "mcp" || mcp.Parent is not { } checkout ||
     !File.Exists(Path.Combine(checkout.FullName, "lait.ps1")) || !File.Exists(Path.Combine(mcp.FullName, "invoke.ps1")))
-    return Fail("expected lait.ps1 in the checkout above mcp/bin/<configuration>/net11.0.");
+    return Fail("expected lait.ps1 in the checkout above mcp/bin/<configuration>/<framework>.");
 
 var pwsh = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
     "PowerShell", "7", "pwsh.exe");
