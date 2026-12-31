@@ -76,6 +76,8 @@ namespace Lait.Integration
             using var json = await SendAsync(request, cancellation).ConfigureAwait(false);
             try
             {
+                // LM Studio answers with the loaded model if the chosen one cannot chat.
+                if (json.RootElement.TryGetProperty("model", out var used) && used.GetString() != model) throw new InvalidDataException("The server used a different model. Choose one that can chat.");
                 var choice = json.RootElement.GetProperty("choices")[0];
                 if (choice.GetProperty("finish_reason").GetString() != "stop") throw new InvalidDataException("The reply was cut off.");
                 var text = choice.GetProperty("message").GetProperty("content").GetString();

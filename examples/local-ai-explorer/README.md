@@ -6,7 +6,7 @@ Open an unpackaged WinUI 3 workbench for short prompts, cited text search and sy
 
 ## Build and open
 
-Use a trusted writable checkout on fixed, unlinked Windows x64 storage. This example targets Windows SDK 10.0.26100.0 and expects PowerShell 7.4+, x64 .NET SDK **11.0.101** and .NET **11.0.1**. Windows App SDK files are app-local; .NET is framework-dependent. Keep the Release directory and surrounding checkout together. To run it elsewhere, [make a ZIP](#make-a-zip-to-run-elsewhere).
+Use a trusted writable checkout on fixed, unlinked Windows x64 storage. This example targets Windows SDK 10.0.26100.0 and expects PowerShell 7.4+ and the x64 .NET **10** or **11** SDK. It was tested with SDK 10.0.405 and 11.0.101. Windows App SDK files are app-local; .NET is framework-dependent. Keep the Release directory and surrounding checkout together. To run it elsewhere, [make a ZIP](#make-a-zip-to-run-elsewhere).
 
 The eight approved archives in [feed.csv](../winui-local-ai/feed.csv) must be in `examples/winui-local-ai/.local/feed`; [get-feed.ps1](../winui-local-ai/get-feed.ps1) can fetch them from nuget.org. Follow the [offline feed preflight](../winui-local-ai/README.md) to check the folder before building. Stop if any package is missing or fails a check. The build checks sizes, SHA-256 and signatures with offline revocation, restores against the lock and that feed only, and uses a private `.local/packages` cache. It does not perform an online audit or install tools.
 
@@ -14,10 +14,10 @@ From PowerShell at the checkout root, build in a separate process, then launch *
 
 ```powershell
 pwsh -NoProfile -File ./examples/local-ai-explorer/build.ps1
-& ./examples/local-ai-explorer/bin/Release/net11.0-windows10.0.26100.0/Explorer.exe
+& ./examples/local-ai-explorer/bin/Release/app/Explorer.exe
 ```
 
-**Foundry Local is optional.** If `examples/foundry-local-notes/.local-deps/feed` holds its packages, the build includes the Foundry Local worker. If not, the build still works and the page says what is missing. To add it, run `build.ps1 -FoundryOnline`, which gets about 270 MB of packages from nuget.org. The [lock file](Workers/Foundry/packages.lock.json) fixes the content of each one.
+**Foundry Local is optional.** If `examples/foundry-local-notes/.local-deps/feed` holds its packages, the build includes the Foundry Local worker. If not, the build still works and the page says what is missing. To add it, run `build.ps1 -FoundryOnline`, which gets about 270 MB of packages from nuget.org. A lock file for [.NET 10](Workers/Foundry/packages.net10.lock.json) and [.NET 11](Workers/Foundry/packages.lock.json) fixes the content of each one.
 
 The repository launcher for the existing build is `./lait examples run explorer --run-local`. Launching the window does not consent to inference. Review local build output before running it.
 
@@ -68,7 +68,7 @@ The [worker](Workers/Foundry/Program.cs) is a separate program that ends after e
 ## Find the models on this PC
 
 1. Open **My models** and choose **Find models**. Explorer looks in the usual folders and follows the same settings as [`./lait models installed`](../../docs/cli.md#find-models-already-on-this-pc).
-2. Choose **Use in my app** on a model for its next steps. Ollama and LM Studio models come with C# and JavaScript code to copy. That code has only been tested with a made-up server.
+2. Choose **Use in my app** on a model for its next steps. Ollama and LM Studio models come with C# and JavaScript code to copy. That code has been [tested with both apps](../../docs/cli.md#find-models-already-on-this-pc).
 3. **Check for duplicates** compares whole files with matching sizes, so it can take minutes. You can cancel.
 
 **Nothing is changed, downloaded or run.** "Should run" means the app that saved the model runs that kind of file. It is not a test. Folder paths are not shown, but model names are, so check a screenshot before sharing it.
@@ -90,7 +90,7 @@ pwsh -NoProfile -File ./examples/local-ai-explorer/package.ps1
 pwsh -NoProfile -File ./examples/local-ai-explorer/package.ps1 -Destination C:\work\explorer.zip -Apply
 ```
 
-The ZIP is about 90 MB and has its own copy of .NET 11.0.1, so the other PC needs nothing installed. Unzip it to a folder you can write to and open `Explorer.exe`.
+The ZIP is about 90 MB and has its own copy of the .NET it was built with, so the other PC needs nothing installed. Unzip it to a folder you can write to and open `Explorer.exe`.
 
 - **It is not signed.** Windows may warn about it or block it.
 - **Models are not included.** Foundry Local uses models already saved on that PC.
@@ -121,7 +121,7 @@ For **Python**, **TypeScript** and **C++**, select **search → Built-in rules**
 
 ## Local boundary and prerequisites for model runs
 
-No automatic model discovery or download, cloud fallback, service or account. Each model button authorizes one local operation. The network is used only by Foundry Local features you start. Use only approved existing assets and review the linked manifests and license terms. The optional model paths expect `%ProgramFiles%\PowerShell\7\pwsh.exe`, the SDK/runtime above in `%ProgramFiles%\dotnet`, and the cached managed/native DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) under `%USERPROFILE%\.nuget\packages` (Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0). Workers use ONNX Runtime 1.28.3 CPU and disable ORT telemetry.
+No automatic model discovery or download, cloud fallback, service or account. Each model button authorizes one local operation. The network is used only by Foundry Local features you start. Use only approved existing assets and review the linked manifests and license terms. The optional model paths expect `%ProgramFiles%\PowerShell\7\pwsh.exe`, .NET SDK 11.0.101 with .NET 11.0.1 in `%ProgramFiles%\dotnet`, even if you built Explorer with .NET 10, and the cached managed/native DLLs pinned by [ort-runtime.ps1](../ort-runtime.ps1) under `%USERPROFILE%\.nuget\packages` (Microsoft.Windows.AI.MachineLearning 2.5.96 and System.Numerics.Tensors 9.0.0). Workers use ONNX Runtime 1.28.3 CPU and disable ORT telemetry.
 
 | Task | Existing files | Worker sources |
 | --- | --- | --- |

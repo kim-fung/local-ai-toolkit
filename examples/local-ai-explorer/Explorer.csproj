@@ -1,10 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
+    <!-- Restore is offline, so build for the installed SDK. -->
+    <LaitFramework Condition="'$(LaitFramework)' == '' and '$(BundledNETCoreAppTargetFrameworkVersion)' == '10.0'">net10.0</LaitFramework>
+    <LaitFramework Condition="'$(LaitFramework)' == ''">net11.0</LaitFramework>
+    <TargetFramework>$(LaitFramework)-windows10.0.26100.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <WindowsSdkPackageVersion>10.0.26100.87</WindowsSdkPackageVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PlatformTarget>x64</PlatformTarget>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin/$(Configuration)/app/</OutputPath>
     <UseWinUI>true</UseWinUI>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <WindowsPackageType>None</WindowsPackageType>
@@ -18,6 +25,7 @@
     <NuGetAudit>false</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode>true</RestoreLockedMode>
+    <NuGetLockFilePath Condition="'$(LaitFramework)' == 'net10.0'">packages.net10.lock.json</NuGetLockFilePath>
     <DisableImplicitLibraryPacksFolder>true</DisableImplicitLibraryPacksFolder>
     <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
     <RestoreSources>$(MSBuildProjectDirectory)/../winui-local-ai/.local/feed</RestoreSources>

@@ -2,19 +2,24 @@
 # Makes an unsigned ZIP of the built app with its own copy of .NET. Preview only unless you add -Apply.
 param([string]$Destination, [switch]$Apply)
 $ErrorActionPreference = 'Stop'
-$build = Join-Path $PSScriptRoot 'bin/Release/net11.0-windows10.0.26100.0'
+$build = Join-Path $PSScriptRoot 'bin/Release/app'
 $local = Join-Path $PSScriptRoot '.local'
 $checkout = [IO.Path]::GetFullPath("$PSScriptRoot/../..")
-$dotnet = Join-Path $env:ProgramFiles 'dotnet'
-$runtime = @('host/fxr/11.0.1', 'shared/Microsoft.NETCore.App/11.0.1')
 # dotnet publish leaves these compiled WinUI files out.
 $extra = @('App.xbf', 'Shell.xbf', 'Explorer.pri')
 
 foreach ($need in @('Explorer.exe') + $extra) {
     if (!(Test-Path -LiteralPath "$build/$need")) { throw "Build Explorer first. Missing: $need" }
 }
+# Include the newest installed .NET of the version Explorer was built for.
+$major = ((Get-Content -LiteralPath "$build/Explorer.runtimeconfig.json" -Raw | ConvertFrom-Json).runtimeOptions.framework.version -split '\.')[0]
+$found = @(dotnet --list-runtimes) -match "^Microsoft\.NETCore\.App $major\.\d+\.\d+ " | Sort-Object { [version]($_ -split ' ')[1] } | Select-Object -Last 1
+if ($found -notmatch '^\S+ (\S+) \[(.+)\]$') { throw "Install the x64 .NET $major SDK that built Explorer." }
+$version = $Matches[1]
+$dotnet = Split-Path (Split-Path $Matches[2])
+$runtime = @("host/fxr/$version", "shared/Microsoft.NETCore.App/$version")
 foreach ($folder in $runtime) {
-    if (!(Test-Path -LiteralPath "$dotnet/$folder")) { throw "Install the x64 .NET SDK 11.0.101. Missing: $folder" }
+    if (!(Test-Path -LiteralPath "$dotnet/$folder")) { throw "The .NET $major installation is incomplete. Missing: $folder" }
 }
 $foundry = Test-Path -LiteralPath "$build/foundry/FoundryWorker.exe"
 if ($Destination) {
@@ -26,7 +31,7 @@ if ($Destination) {
 }
 
 "Local AI Explorer, unsigned ZIP for Windows x64"
-"  .NET: 11.0.1 included, so nothing needs to be installed"
+"  .NET: $version included, so nothing needs to be installed"
 "  Foundry Local: $(if ($foundry) { 'included' } else { 'not included, because this build does not have it' })"
 "  Models: none included"
 "  Left out: scripts for Qwen, MiniLM, MobileNet and ViT-GPT-2. Their buttons are off in this copy."
@@ -46,12 +51,14 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) "explorer-package-$([guid]::NewGui
 $app = Join-Path $stage 'Local AI Explorer'
 $finished = $false
 try {
-    # These apps look for .NET only inside the package.
-    dotnet publish "$PSScriptRoot/Explorer.csproj" -c Release --no-build --disable-build-servers -o $app -p:AppHostRelativeDotNet=./dotnet | Out-Null
+    # These apps look for .NET only inside the package. The .NET 10 SDK rejects this path as an argument.
+    $env:AppHostRelativeDotNet = './dotnet'
+    dotnet publish "$PSScriptRoot/Explorer.csproj" -c Release --no-build --disable-build-servers -o $app | Out-Null
     if ($LASTEXITCODE) { throw 'Could not collect the app files' }
     foreach ($name in $extra) { Copy-Item -LiteralPath "$build/$name" -Destination $app }
     if ($foundry) {
-        dotnet publish "$PSScriptRoot/Workers/Foundry/FoundryWorker.csproj" -c Release --no-build --disable-build-servers -o "$app/foundry" -p:AppHostRelativeDotNet=../dotnet | Out-Null
+        $env:AppHostRelativeDotNet = '../dotnet'
+        dotnet publish "$PSScriptRoot/Workers/Foundry/FoundryWorker.csproj" -c Release --no-build --disable-build-servers -o "$app/foundry" | Out-Null
         if ($LASTEXITCODE) { throw 'Could not collect the Foundry Local files' }
     }
     Get-ChildItem -LiteralPath $app -Recurse -File | Where-Object Extension -in '.pdb', '.lib' | Remove-Item
@@ -63,7 +70,8 @@ try {
     $licenses = New-Item -ItemType Directory "$app/licenses"
     Copy-Item -LiteralPath "$checkout/LICENSE" -Destination "$licenses/Local-AI-Toolkit-LICENSE.txt"
     foreach ($name in 'LICENSE.txt', 'ThirdPartyNotices.txt') { Copy-Item -LiteralPath "$dotnet/$name" -Destination "$licenses/dotnet-$name" }
-    $locks = @("$PSScriptRoot/packages.lock.json") + $(if ($foundry) { "$PSScriptRoot/Workers/Foundry/packages.lock.json" })
+    $lockName = if ($major -eq '10') { 'packages.net10.lock.json' } else { 'packages.lock.json' }
+    $locks = @("$PSScriptRoot/$lockName") + $(if ($foundry) { "$PSScriptRoot/Workers/Foundry/$lockName" })
     foreach ($lock in $locks) {
         foreach ($group in (Get-Content -LiteralPath $lock -Raw | ConvertFrom-Json -AsHashtable).dependencies.Values) {
             foreach ($id in $group.Keys) {

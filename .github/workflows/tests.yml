@@ -100,6 +100,11 @@ jobs:
       - run: pwsh -NoProfile -File mcp/test.ps1
       - run: dotnet build examples/windows-ml-providers/Providers.csproj -c Release
       - run: dotnet build examples/foundry-local-starter/Starter.csproj -c Release
+      - name: Build Local AI Explorer without opening it
+        run: |
+          pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1 -Download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pwsh -NoProfile -File examples/local-ai-explorer/build.ps1 -FoundryOnline
       - name: Generate, build and check the Foundry Local app without a model
         working-directory: ${{ runner.temp }}
         run: |

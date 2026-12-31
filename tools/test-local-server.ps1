@@ -26,7 +26,7 @@ try {
     $caf=[string][char]0xE9
     if ($server.AskAsync('good',"Caf$caf`?",$none).GetAwaiter().GetResult() -cne "1 user false: Caf$caf`?") { throw 'Reply' }
     $cases+=2
-    foreach ($model in 'cut','empty','odd','broken','huge') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidDataException' }
+    foreach ($model in 'cut','empty','odd','broken','huge','swapped') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidDataException' }
     foreach ($model in 'moved','fails') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'HttpRequestException' }
     if ((Invoke-RestMethod "http://127.0.0.1:$port/hits").hits -ne 0) { throw 'Followed a redirect' }
     foreach ($model in 'unknown','big:120b-cloud') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidOperationException' }

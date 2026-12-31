@@ -15,7 +15,7 @@ From the trusted checkout root on Windows with PowerShell 7.4+, run `./lait setu
 | `./lait setup --goal demo` | No separate SDK or model. Expect notice 2 and one intentional miss. |
 | `./lait setup --goal dotnet` | Stable .NET SDK 9+ with matching runtime and reference pack for build and smoke. Expect `PASS: synthetic provider replies`. |
 | `./lait setup --goal electron` | Node 22+ for build and smoke. Expect `PASS: search example` from [Node checks](../templates/electron/README.md), not a desktop window. |
-| `./lait setup --goal explorer` | Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
+| `./lait setup --goal explorer` | Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
 
 For either starter, replace `C:\work\Guide` throughout with a new private path outside the checkout. If tools are missing, stop after validation and try the demo. For Explorer, follow the [offline feed instructions](../examples/winui-local-ai/README.md) before building. Check the staged files from the checkout root:
 
@@ -199,7 +199,7 @@ The list covers the usual folders of Foundry Local, LM Studio, Ollama and Huggin
 - **`--duplicates` reads whole files** when their sizes match, so it can take minutes. Ctrl+C stops it. Names that share the same data count once. Remove extra copies in the app they belong to.
 - **Folder paths are hidden** unless you add `--show-paths`. Model names are always shown, so check the output before sharing it.
 
-For Ollama and LM Studio models, `models use` points to one file to copy: [LocalServer.cs](../src/LocalServer/LocalServer.cs) for .NET 8 or later, or [local-server.mjs](../src/LocalServer/local-server.mjs) for Node.js. Both contact only this PC. The app that answers could still pass a request to an online model, so check its settings before sending private text. This code has been tested with a made-up server, not yet with Ollama or LM Studio. The Ollama folder layout has also only been tested with made-up files.
+For Ollama and LM Studio models, `models use` points to one file to copy: [LocalServer.cs](../src/LocalServer/LocalServer.cs) for .NET 8 or later, or [local-server.mjs](../src/LocalServer/local-server.mjs) for Node.js. Both contact only this PC. The app that answers could still pass a request to an online model, so check its settings before sending private text. On 31 December 2026 the code listed models, answered, stopped when cancelled and refused unknown names with Ollama 0.40.26 and LM Studio's background app 0.1.6, using one 28B model on a CPU. Finding saved models worked with both too. The LM Studio desktop app and a GPU were not tested.
 
 ## Verify staged assets and preview examples
 

@@ -16,7 +16,9 @@ $env:NUGET_SCRATCH = "$local\scratch"
 $env:NUGET_CERT_REVOCATION_MODE = 'offline'
 $env:TEMP = $env:TMP = "$local\tmp"
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
-if ((dotnet --version) -ne '11.0.101') { throw 'Expected x64 SDK 11.0.101' }
+$sdk = dotnet --version
+if ($sdk -notmatch '^(10|11)\.0\.\d+$') { throw "Expected the x64 .NET 10 or 11 SDK, found $sdk" }
+$framework = "net$($Matches[1]).0"
 $plan = Import-Csv -LiteralPath ../winui-local-ai/feed.csv
 $feed = (Resolve-Path ../winui-local-ai/.local/feed).Path
 if (@(Get-ChildItem -Force -LiteralPath $feed).Count -ne $plan.Count) { throw 'Expected only the eight feed.csv archives' }
@@ -42,7 +44,7 @@ if ($LASTEXITCODE) { throw 'Build failed' }
 
 # The Foundry Local worker is optional, because its packages are about 270 MB.
 $feed = Join-Path $PSScriptRoot '../foundry-local-notes/.local-deps/feed'
-$app = Join-Path $PSScriptRoot 'bin/Release/net11.0-windows10.0.26100.0'
+$app = Join-Path $PSScriptRoot 'bin/Release/app'
 $worker = Join-Path $app 'foundry'
 if (Test-Path -LiteralPath $worker) { Remove-Item -LiteralPath $worker -Recurse -Force }
 if (!$FoundryOnline -and !(Test-Path -LiteralPath $feed)) {
@@ -55,7 +57,7 @@ dotnet restore --locked-mode --configfile $(if ($FoundryOnline) { 'online.config
 if ($LASTEXITCODE) { throw 'Foundry Local restore failed' }
 dotnet build -c Release --no-restore --disable-build-servers
 if ($LASTEXITCODE) { throw 'Foundry Local worker build failed' }
-Copy-Item -LiteralPath 'bin/Release/net11.0/win-x64' -Destination $worker -Recurse
+Copy-Item -LiteralPath "bin/Release/$framework/win-x64" -Destination $worker -Recurse
 Get-ChildItem -LiteralPath $worker -Filter '*.lib' | Remove-Item
 & "$worker/FoundryWorker.exe" --self-test
 if ($LASTEXITCODE) { throw 'Foundry Local worker self-test failed' }

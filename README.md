@@ -131,7 +131,7 @@ A native Windows 11 style app for seeing what local AI can do on your PC.
 The manual tools need no model. Model features run on the CPU.
 
 > [!IMPORTANT]
-> There is no ready-made download. You can build Explorer and [make an unsigned ZIP](examples/local-ai-explorer/README.md#make-a-zip-to-run-elsewhere) that includes .NET. Building needs .NET SDK 11.0.101 and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses without downloading; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
+> There is no ready-made download. You can build Explorer and [make an unsigned ZIP](examples/local-ai-explorer/README.md#make-a-zip-to-run-elsewhere) that includes .NET. Building needs the .NET 10 or 11 SDK and eight NuGet packages. `pwsh -NoProfile -File examples/winui-local-ai/get-feed.ps1` lists them and their licenses without downloading; add `-Download` to fetch them from nuget.org and check each against its pinned hash, or `-Source` to use your own package feed.
 
 [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`.
 

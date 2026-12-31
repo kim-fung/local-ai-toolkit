@@ -54,6 +54,8 @@ export async function ask(port, model, message, { signal } = {}) {
   const reply = await send(port, '/v1/chat/completions', {
     model, stream: false, temperature: 0, messages: [{ role: 'user', content: message }],
   }, signal);
+  // LM Studio answers with the loaded model if the chosen one cannot chat.
+  if (reply?.model !== undefined && reply.model !== model) throw new Error('The server used a different model. Choose one that can chat.');
   const choice = reply?.choices?.[0];
   if (typeof choice?.message?.content !== 'string') throw new Error('The server sent an unexpected reply.');
   if (choice.finish_reason !== 'stop') throw new Error('The reply was cut off.');

@@ -10,4 +10,5 @@ LICENSE text eol=lf
 *.yml text eol=lf
 
 examples/**/packages.lock.json text eol=crlf
+examples/**/packages.net10.lock.json text eol=crlf
 examples/**/managed.lock.json text eol=crlf

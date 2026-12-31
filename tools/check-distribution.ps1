@@ -20,8 +20,8 @@ $expected = @{
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
     foundry='EC289C9BB1EACA50AB2F48C45B098999CFDFF065766CE171FEB36DF76EC9D8AE'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='97F670E1F2FB5BF6AE9BAA77981A64CFCFAD3DE8A053C7726E7C685AFD4130B8'
-    register='DBA68E357B38CA4790431486D5192C3CF432541ADC1C750E9A625C47A838A241'
+    source='D01C82BB16A807AE2CD2CBF8B49FE032FBB092126B4167565FE034B3BB54B7F4'
+    register='EAEA7B65A065A86F5D744AB3C3F2DEBC8264FDE37FF8003181D7BC94B79ED646'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -94,7 +94,8 @@ try {
         'examples/desktop-ocr/packages.lock.json','examples/dotnet-local-pipeline/packages.lock.json',
         'examples/foundry-local-notes/managed.lock.json','examples/foundry-local-notes/packages.lock.json',
         'examples/image-studio/packages.lock.json','examples/knowledge-assistant/packages.lock.json',
-        'examples/local-ai-explorer/packages.lock.json','examples/local-ai-explorer/Workers/Foundry/packages.lock.json','examples/meeting-assistant/packages.lock.json',
+        'examples/local-ai-explorer/packages.lock.json','examples/local-ai-explorer/Workers/Foundry/packages.lock.json',
+        'examples/local-ai-explorer/packages.net10.lock.json','examples/local-ai-explorer/Workers/Foundry/packages.net10.lock.json','examples/meeting-assistant/packages.lock.json',
         'examples/winui-local-ai/packages.lock.json',
         'src/inputs.json','LICENSE','NOTICE.md','src/Directory.Build.props','src/NuGet.Config',
         'src/LocalPipeline/LocalPipeline.csproj','src/LocalPipeline/CaptionReview.cs','src/LocalPipeline/Notices.cs',

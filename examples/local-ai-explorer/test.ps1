@@ -2,7 +2,7 @@
 # -App tests another copy of the app, such as an unzipped package.
 param([switch]$RunLocal, [string]$App, [string]$FoundryModel, [string]$FoundryCache, [string]$Picture)
 $ErrorActionPreference='Stop'
-$dir=if ($App) { (Resolve-Path -LiteralPath $App).Path } else { Join-Path $PSScriptRoot 'bin/Release/net11.0-windows10.0.26100.0' }
+$dir=if ($App) { (Resolve-Path -LiteralPath $App).Path } else { Join-Path $PSScriptRoot 'bin/Release/app' }
 $packaged=Test-Path -LiteralPath "$dir/packaged.txt"
 if ($packaged -and ($RunLocal -or $Picture)) { throw 'A packaged copy has no model scripts. Use -FoundryModel instead.' }
 $arguments=@('--smoke')

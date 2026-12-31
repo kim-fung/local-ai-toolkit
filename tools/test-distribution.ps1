@@ -61,7 +61,7 @@ $sdk = Get-Content -Raw -LiteralPath "$repo/src/inputs.json" | ConvertFrom-Json 
 foreach ($file in $sdk.shared + $sdk.dotnet + $sdk.javascript) {
     if ($file -cnotin $source) { throw "Missing SDK input: $file" }
 }
-if (($source -cmatch '^examples/.+\.lock\.json$').Count -ne 10 -or
+if (($source -cmatch '^examples/.+\.lock\.json$').Count -ne 12 -or
     ($source -cmatch '^src/(FeatureAdapters|FoundryAdapter|MediaAdapters|SearchAdapter)/[^/]+\.(cs|mjs)$').Count -ne 21 -or
     ($source | Group-Object -CaseSensitive | Where-Object Count -gt 1)) { throw 'Wrong source coverage.' }
 $text = pwsh -NoProfile -NonInteractive -File $check

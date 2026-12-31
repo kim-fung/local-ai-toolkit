@@ -16,6 +16,8 @@ $locks = [ordered]@{
     'examples/knowledge-assistant/packages.lock.json' = $windows
     'examples/local-ai-explorer/packages.lock.json' = $windows
     'examples/local-ai-explorer/Workers/Foundry/packages.lock.json' = @{ 'net11.0' = 17; 'net11.0/win-x64' = 3 }
+    'examples/local-ai-explorer/packages.net10.lock.json' = @{ 'net10.0-windows10.0.26100' = 7; 'net10.0-windows10.0.26100/win-x64' = 2 }
+    'examples/local-ai-explorer/Workers/Foundry/packages.net10.lock.json' = @{ 'net10.0' = 24; 'net10.0/win-x64' = 3 }
     'examples/meeting-assistant/packages.lock.json' = $windows
     'examples/winui-local-ai/packages.lock.json' = $windows
 }

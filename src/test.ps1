@@ -5,6 +5,7 @@ $settings = @{
     DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
     DOTNET_CLI_HOME = "$PSScriptRoot/.local"
     DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+    DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
     NUGET_PACKAGES = "$PSScriptRoot/.local/packages"
 }
 $prior = @{}

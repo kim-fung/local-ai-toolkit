@@ -334,7 +334,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
             $recovery='Keep any edits and compare against a fresh destination if validation fails. Missing build tools? Stop after validation and try ./lait setup --goal demo.'
         }
         'explorer' {
-            $prerequisites+='Writable fixed storage, Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0.'
+            $prerequisites+='Writable fixed storage, Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0.'
             $steps=@(
                 'Stage the eight original signed archives in examples/winui-local-ai/feed.csv directly in examples/winui-local-ai/.local/feed without overwriting. Preview them and their licenses with pwsh -NoProfile -File ./examples/winui-local-ai/get-feed.ps1, then add -Download, or request them from your package administrator.'
                 'pwsh -NoProfile -File ./examples/winui-local-ai/check-feed.ps1 -Directory "$PWD/examples/winui-local-ai/.local/feed"'
@@ -683,7 +683,8 @@ try {
             exit 2
         }
         $folder=$PSScriptRoot
-        foreach ($part in 'examples',$app,'bin','Release','net11.0-windows10.0.26100.0') {
+        $output=if ($binary -eq 'Explorer') {'app'} else {'net11.0-windows10.0.26100.0'}
+        foreach ($part in 'examples',$app,'bin','Release',$output) {
             $folder=Join-Path $folder $part
             $item=Get-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
             if (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {

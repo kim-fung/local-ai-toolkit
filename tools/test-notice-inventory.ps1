@@ -11,9 +11,9 @@ $text = (& "$repo/$script") -join "`n"
 $report = $json | ConvertFrom-Json -AsHashtable
 $c = $report.counts
 if ($report.publication -cne 'blocked' -or $report.reportingDecision -cne 'github-only' -or $report.reportingVerification -cne 'pending' -or
-    $c.locks -ne 10 -or $c.direct -ne 13 -or $c.transitive -ne 83 -or $c.packageVersions -ne 26 -or
-    $c.feedOnly -ne 1 -or $c.missing -ne 18 -or $c.pointerOnly -ne 8 -or
-    $report.targets.Count -ne 18 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
+    $c.locks -ne 12 -or $c.direct -ne 16 -or $c.transitive -ne 116 -or $c.packageVersions -ne 33 -or
+    $c.feedOnly -ne 1 -or $c.missing -ne 25 -or $c.pointerOnly -ne 8 -or
+    $report.targets.Count -ne 22 -or @($report.targets | Where-Object { $_.count -eq 0 }).Count -ne 3 -or
     $text -cnotmatch 'Publication blocked' -or $text -cnotmatch 'Feed only' -or $text -cnotmatch 'Direct examples/' -or
     $text -cnotmatch 'Transitive examples/' -or $text -cnotmatch 'license evidence: missing') { throw 'Incomplete report' }
 
@@ -42,6 +42,7 @@ foreach ($line in Get-Content -LiteralPath "$repo/docs/package-licenses.md") {
         '^Microsoft\.(AI\.Foundry\.Local(\.Runtime)?@2\.5\.0|ML\.OnnxRuntime(\.Managed)?@1\.32\.0|ML\.OnnxRuntimeGenAI\.(Foundry|Managed)@0\.20\.0)$' { 'MIT file'; break }
         '^(Betalgo\.Ranul\.OpenAI@9\.1\.0|System\.Numerics\.Tensors@9\.0\.0|Microsoft\.Bcl\.AsyncInterfaces@9\.0\.0)$' { 'MIT expression'; break }
         '^Microsoft\.Extensions\.(AI\.Abstractions@9\.[58]\.0|(Configuration(\.Binder)?|Diagnostics|Http|Options\.ConfigurationExtensions)@9\.0\.0|(DependencyInjection|Logging)@9\.0\.9)$' { 'MIT expression'; break }
+        '^(Microsoft\.Extensions\.((Configuration|Diagnostics)\.Abstractions@9\.0\.0|((DependencyInjection|Logging)\.Abstractions|Options|Primitives)@9\.0\.9)|System\.ComponentModel\.Annotations@5\.0\.0)$' { 'MIT expression'; break }
         default { throw "Review new package license: $key" }
     }
     if ($label -cne $category) { throw "Review changed license evidence: $key" }
@@ -54,7 +55,7 @@ $web = $index['Microsoft.Web.WebView2@1.0.3719.77']
 $ref = $index['Microsoft.Windows.SDK.NET.Ref@10.0.26100.87']
 if ($old.uses.Count -ne 1 -or $old.uses[0].source -cne $managed -or $new.uses[0].source -cne $native -or
     $new.licenseEvidence -cne 'missing' -or $ref.uses.Count -ne 0 -or $ref.feedEvidence.source -cne $feed -or
-    $web.uses.Count -ne 10 -or $web.feedEvidence.terms -cne 'LICENSE.txt' -or
+    $web.uses.Count -ne 12 -or $web.feedEvidence.terms -cne 'LICENSE.txt' -or
     @($web.uses | Where-Object { $_.project -ceq 'winui-local-ai' -and $_.type -ceq 'Transitive' }).Count -ne 2) {
     throw 'Incorrect scope, version or feed join'
 }
@@ -112,8 +113,8 @@ try {
     $changed = & "$fixture/$script" -Json | ConvertFrom-Json
     $extra = @($changed.packages | Where-Object version -eq '1.0.3719.78')
     if ($extra.Count -ne 1 -or $extra[0].uses.Count -ne 2 -or $extra[0].feedEvidence -or
-        $extra[0].licenseEvidence -cne 'missing' -or $changed.counts.packageVersions -ne 27) { throw 'Version evidence leaked' }
+        $extra[0].licenseEvidence -cne 'missing' -or $changed.counts.packageVersions -ne 34) { throw 'Version evidence leaked' }
 } finally {
     if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }
-'Notice inventory: deterministic text and JSON, 10 locks, 26 package versions, 15 mutations passed.'
+'Notice inventory: deterministic text and JSON, 12 locks, 33 package versions, 15 mutations passed.'

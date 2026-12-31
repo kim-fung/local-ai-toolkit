@@ -21,7 +21,7 @@ function Check-Setup {
         demo='No separate SDK or model needed.'
         dotnet='For build and smoke: stable .NET SDK 9+ with matching runtime and reference pack.'
         electron='For build and smoke: Node 22+. No Electron executable or package install needed.'
-        explorer='Writable fixed storage, Windows x64, x64 .NET SDK 11.0.101, .NET 11.0.1, Windows SDK target 10.0.26100.0.'
+        explorer='Writable fixed storage, Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0.'
     }
     $starterChecks=@(
         "./lait validate --project 'C:\work\Guide'"

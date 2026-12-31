@@ -19,7 +19,7 @@ test('lists models and returns a reply', async () => {
 });
 
 test('rejects replies that cannot be trusted', async () => {
-  for (const model of ['cut', 'empty', 'odd', 'broken', 'moved', 'fails']) await assert.rejects(ask(port, model, 'hi'), undefined, model);
+  for (const model of ['cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'swapped']) await assert.rejects(ask(port, model, 'hi'), undefined, model);
   assert.deepEqual(await (await fetch(`http://127.0.0.1:${port}/hits`)).json(), { hits: 0 });
 });
 

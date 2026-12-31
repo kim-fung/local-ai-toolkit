@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Build [Local AI Explorer](examples/local-ai-explorer/README.md) with the .NET 10 or .NET 11 SDK. The app is now built in `bin/Release/app`. Its older Qwen, MiniLM, MobileNet and ViT-GPT-2 tools still need .NET SDK 11.0.101.
+- Test the C# and JavaScript code for Ollama and LM Studio with the real apps for the first time: Ollama 0.40.26 and LM Studio's background app 0.1.6.
+- Fix a wrong answer from LM Studio. If you choose a model that cannot chat, such as an embedding model, LM Studio replies with whichever model is loaded. The code now stops with an error. To update an existing app, replace its `LocalServer.cs` or `local-server.mjs`.
+- Stop `src/test.ps1` from adding a folder to your Windows PATH. If you ran it before, you can remove the entry ending in `src/.local\.dotnet\tools`.
+
 ## 1.0.0-beta.6 - source beta
 
 - List the models already saved on your PC by Foundry Local, LM Studio, Ollama, Hugging Face and llama.cpp with `./lait models installed --inspect`. It is read-only, and `--duplicates` finds copies that waste space.
