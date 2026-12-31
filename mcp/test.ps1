@@ -137,10 +137,11 @@ function Test-Protocol {
     Assert ($reply.method -ceq 'notifications/subscriptions/acknowledged' -and $reply.params._meta["${prefix}subscriptionId"] -eq $id -and !$reply.params.notifications.Count) 'subscription is acknowledged without unsupported types'
 
     $tools=(Invoke-Request $server 'tools/list').result.tools
-    Assert ($tools.Count -eq 12 -and !@($tools | Where-Object {
+    Assert ($tools.Count -eq 14 -and !@($tools | Where-Object {
         $_.name -cnotmatch '\A[a-z_]{1,64}\z' -or $_.inputSchema.type -cne 'object' -or $_.inputSchema.additionalProperties -ne $false -or
-        !$_.annotations.readOnlyHint -or $_.annotations.openWorldHint -or $_.description.Length -gt 1000 }).Count) '12 tools with closed schemas and read-only annotations'
+        !$_.annotations.readOnlyHint -or $_.annotations.openWorldHint -or $_.description.Length -gt 1000 }).Count) '14 tools with closed schemas and read-only annotations'
     Assert (!@($tools | Where-Object { $_.inputSchema.properties.project -and $_.description -cnotmatch "READS THE USER'S PROJECT" }).Count) 'tools that read a project say so'
+    Assert (@($tools | Where-Object { $_.name -cmatch 'installed_model' -and $_.description -cmatch "^READS THIS PC'S MODEL FOLDERS" }).Count -eq 2) 'tools that read model folders say so'
 
     $server.Process.StandardInput.Close()
     $reply=Read-Message $server
@@ -159,7 +160,7 @@ function Test-Legacy {
     Assert $true 'initialize negotiates 2025-11-25 and 2025-06-18, and offers the latest otherwise'
     Send-Line $kept '{"jsonrpc":"2.0","method":"notifications/initialized"}'
     $reply=Invoke-Request $kept 'tools/list' -Legacy
-    Assert ($reply.result.tools.Count -eq 12 -and !$reply.result.Contains('resultType') -and !$reply.result.Contains('ttlMs')) 'earlier clients get results in their own format'
+    Assert ($reply.result.tools.Count -eq 14 -and !$reply.result.Contains('resultType') -and !$reply.result.Contains('ttlMs')) 'earlier clients get results in their own format'
     $result=Invoke-Tool $kept 'read_skill_guide' -Legacy
     Assert (!$result.isError -and !$result.Contains('resultType')) 'earlier clients can call tools'
     Assert ((Invoke-Request $kept 'ping' -Legacy).result.Count -eq 0) 'ping after initialization'
@@ -180,6 +181,8 @@ function Test-Templates($Server) {
         ,@('describe_model',@{model='minilm';compare_with='phi-4-mini'},@('compare','--model','minilm','--other','phi-4-mini'))
         ,@('list_model_files',@{},@('models','list','--json'))
         ,@('verify_model_file',@{model='minilm';path=$path},@('models','verify','--model','minilm','--path',$path,'--json'))
+        ,@('list_installed_models',@{},@('models','installed','--inspect','--json'))
+        ,@('use_installed_model',@{id='lm-studio:maker/two words & $(calc)/a.gguf'},@('models','use','--id','lm-studio:maker/two words & $(calc)/a.gguf','--json'))
         ,@('inspect_project',@{project=$path},@('analyze','--project',$path,'--inspect-project','--json'))
         ,@('plan_feature',@{capability='search'},@('plan','search','--project','unused','--json'))
         ,@('plan_feature',@{capability='search';project=$path},@('plan','search','--project',$path,'--inspect-project','--json'))
@@ -192,7 +195,9 @@ function Test-Templates($Server) {
         $result=Invoke-Tool $Server $case[0] $case[1]
         $sent=ConvertFrom-Json -InputObject $result.content[0].text -AsHashtable
         if ($result.isError -or (ConvertTo-Json -Compress $sent.args) -cne (ConvertTo-Json -Compress $case[2])) { throw "Wrong command for $($case[0]): $($result.content[0].text)" }
-        if ($sent.args -match '(?i)^-+(apply|run-?local|run-?benchmark|run-?tests|write-?packages|expected-?plan|inspect|inspect-?markers)$') { throw "Grant in $($case[0])" }
+        # Listing models needs --inspect. No other tool may use it, and none may show folder paths.
+        $grants=@($sent.args -match '(?i)^-+(apply|run-?local|run-?benchmark|run-?tests|write-?packages|expected-?plan|inspect|inspect-?markers|show-?paths)$')
+        if ($grants.Count -and !($case[0] -ceq 'list_installed_models' -and "$grants" -ceq '--inspect')) { throw "Grant in $($case[0])" }
     }
     Assert $true "$($cases.Count) calls produce exactly the reviewed read-only commands"
     $tools=(Invoke-Request $Server 'tools/list').result.tools
@@ -206,7 +211,7 @@ function Test-Injection($Server,$Tools) {
     $count=0
     foreach ($tool in $Tools) {
         $valid=@{}
-        foreach ($name in $tool.inputSchema.required) { $valid[$name]=if ($name -in 'project','path') { 'C:\work\app' } else { 'search' } }
+        foreach ($name in $tool.inputSchema.required) { $valid[$name]=if ($name -in 'project','path') { 'C:\work\app' } elseif ($name -eq 'id') { 'ollama:a:b' } else { 'search' } }
         foreach ($name in $tool.inputSchema.properties.Keys) {
             foreach ($value in $values + 7 + $null) {
                 $arguments=$valid.Clone(); $arguments[$name]=$value
@@ -227,6 +232,10 @@ function Test-Injection($Server,$Tools) {
     }
     foreach ($path in 'app','.\app','C:app','\app','\\server\share\app','//server/share/app','\\?\C:\app','C:\app\..\other','C:\..','C:\app:stream','C:\a|b') {
         if (!(Invoke-Tool $Server 'inspect_project' @{project=$path}).isError) { throw "Accepted $path" }
+        $count++
+    }
+    foreach ($id in 'a:b','other-folder:a.gguf','ollama:','C:\models\a.gguf','lm-studio:a\b.gguf') {
+        if (!(Invoke-Tool $Server 'use_installed_model' @{id=$id}).isError) { throw "Accepted ID $id" }
         $count++
     }
     foreach ($name in '../local-ai-toolkit','local-ai-toolkit/../../LICENSE','local-ai-toolkit\SKILL','C:/x','local-ai-toolkit/NOTICE') {
@@ -342,6 +351,24 @@ function Test-Toolkit {
     Assert ($result.structuredContent.change.operation -ceq 'remove') 'undo preview'
     Assert ((Get-Snapshot $work) -ceq $before) 'undo preview changes nothing'
     Assert ((Stop-Server $server) -eq 0) 'toolkit shutdown'
+
+    # Made-up models in a made-up home folder. The real model folders are never read.
+    $models="$work/person/.lmstudio/models/maker/Tiny"
+    $null=New-Item -ItemType Directory -Path $models -Force
+    $data=[byte[]]::new(5000); [Text.Encoding]::ASCII.GetBytes("GGUF`u{3}").CopyTo($data,0)
+    [IO.File]::WriteAllBytes("$models/Café tiny.gguf",$data)
+    $before=Get-Snapshot "$work/person/.lmstudio"
+    $server=Start-Server "$bin/lait-mcp.exe" @{USERPROFILE="$work\person";OLLAMA_MODELS="$work\none";HF_HOME="$work\none";HF_HUB_CACHE="$work\none";HUGGINGFACE_HUB_CACHE="$work\none";LLAMA_CACHE="$work\none"}
+    $result=Invoke-Tool $server 'list_installed_models'
+    $id='lm-studio:maker/Tiny/Café tiny.gguf'
+    Assert (!$result.isError -and $result.structuredContent.models.Count -eq 1 -and $result.structuredContent.models[0].id -ceq $id) 'installed models, including a non-ASCII name'
+    Assert ($result.content[0].text -cnotmatch 'person|[A-Za-z]:\\') 'installed models come without folder paths'
+    $result=Invoke-Tool $server 'use_installed_model' @{id=$id}
+    Assert ($result.structuredContent.status -ceq 'local_server' -and $result.structuredContent.csharp -cmatch '1234' -and $result.content[0].text -cnotmatch 'person') 'steps and code for an installed model'
+    $result=Invoke-Tool $server 'use_installed_model' @{id='ollama:absent:1b'}
+    Assert ($result.isError -and $result.structuredContent.status -ceq 'not_found') 'unknown installed model is a tool error'
+    Assert ((Get-Snapshot "$work/person/.lmstudio") -ceq $before) 'model folder unchanged'
+    Assert ((Stop-Server $server) -eq 0) 'installed models shutdown'
 }
 
 $null=New-Item -ItemType Directory -Path $work,"$fixture/mcp/bin/Release/$Framework" -Force

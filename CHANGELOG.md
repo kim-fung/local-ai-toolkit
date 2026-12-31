@@ -5,6 +5,7 @@
 - List the models already saved on your PC by Foundry Local, LM Studio, Ollama, Hugging Face and llama.cpp with `./lait models installed --inspect`. It is read-only, and `--duplicates` finds copies that waste space.
 - Show how to use one of them in your app with `./lait models use`, including C# and JavaScript code for Ollama and LM Studio. That code has only been tested with a made-up server. [How it works](docs/cli.md#find-models-already-on-this-pc).
 - Add a **My models** page to [Local AI Explorer](examples/local-ai-explorer/README.md#find-the-models-on-this-pc) with the same list, duplicate check and code. The old Models page is now called **Model check**.
+- Let coding agents see the models on your PC, without folder paths, using `list_installed_models` and `use_installed_model` in the [MCP server](mcp/README.md#tools).
 - Support .NET 10 as well as .NET 11 in the app from `./lait new summarize`, the Windows ML and short Foundry Local samples, the `lait` .NET tool and the MCP server. With the .NET 10 SDK, the MCP server is built in `mcp/bin/Release/net10.0`, so use that path in your agent's settings. Building Local AI Explorer still needs .NET 11, and its ZIP includes .NET.
 
 ## 1.0.0-beta.5 - source beta

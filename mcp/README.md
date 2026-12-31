@@ -1,10 +1,10 @@
 # Use the toolkit from a coding agent (MCP server)
 
-This small server lets a coding agent ask the Local AI Toolkit questions directly: which on-device AI approach fits, which models are in the catalog, whether a model file is the reviewed one, and what an integration would change. It uses the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), which GitHub Copilot, VS Code, Claude Code, Codex and OpenCode support.
+This small server lets a coding agent ask the Local AI Toolkit questions directly: which on-device AI approach fits, which models are in the catalog, which are already on this PC, whether a model file is the reviewed one, and what an integration would change. It uses the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), which GitHub Copilot, VS Code, Claude Code, Codex and OpenCode support.
 
 **Every tool is read-only.** The agent can look and preview. You still run any command that writes, downloads or starts something.
 
-Without the server, an agent has to find the right `./lait` command and parse its output. With it, the agent sees 12 described tools with checked inputs. For guidance without a server, use the [skills](../docs/cli.md#manage-one-project-skill) instead.
+Without the server, an agent has to find the right `./lait` command and parse its output. With it, the agent sees 14 described tools with checked inputs. For guidance without a server, use the [skills](../docs/cli.md#manage-one-project-skill) instead.
 
 ## Build
 
@@ -100,6 +100,8 @@ Then ask, for example: *"Use the local-ai-toolkit tools to recommend a way to ad
 | `describe_model` | Size, license and source of one model, or a comparison of two | No |
 | `list_model_files` | Expected model files with sizes and SHA-256 hashes | No |
 | `verify_model_file` | Whether one file matches its reviewed hash | The model file you name |
+| `list_installed_models` | Models that Foundry Local, LM Studio, Ollama and Hugging Face saved on this PC, with sizes and the app that should run each | **Your model folders**: names, sizes, small settings files and the start of GGUF files |
+| `use_installed_model` | Steps and code for using one of them in an app | **Your model folders**, as above |
 | `inspect_project` | App type, target and AI packages | **Your project** |
 | `plan_feature` | How to add, test and fall back for a feature | **Your project**, only if you give one |
 | `preview_starter` | Which starter app would be created and where | No |
@@ -113,6 +115,7 @@ Then ask, for example: *"Use the local-ai-toolkit tools to recommend a way to ad
 - **It cannot apply a change.** No tool accepts an apply, run, benchmark, test, package or hardware inspection option. Each tool fills in a fixed `./lait` command. Unknown inputs, line breaks and values that start with a dash are refused before anything starts.
 - **To apply a previewed change**, review it and run the command yourself. See [integration](../docs/integration.md).
 - **The server makes no network requests, but your agent might.** Tool results go to your agent, which may send them to a cloud model. Results from the project tools can include private paths, so use them only on projects you may share with that agent.
+- **Your agent sees the names of your models.** `list_installed_models` leaves out folder paths, but names can still show what you work on. The result says what should run, not what was tested. See [how the list works](../docs/cli.md#find-models-already-on-this-pc).
 - **It is not a sandbox.** The server runs with your permissions, and your agent's other tools can still edit files or run commands. Keep its approval prompts on.
 - PowerShell may update its own startup cache in your user profile, as it does whenever it runs.
 - Commands stop after 45 seconds. Set `LAIT_MCP_TIMEOUT_SECONDS` (1 to 600) in the server's environment to change that. Four commands run at once, 32 requests can be active, and output over 200,000 characters is refused.
@@ -132,6 +135,7 @@ It offers tools only: no resources, prompts, progress messages or tool list chan
 | `mcp/test.ps1` over real stdio: both protocol eras, malformed input, cancellation, concurrency, timeouts, output limits and shutdown | Passed |
 | Exact command for every tool, and refusal of injected options | Passed |
 | A project folder and the checkout before and after every tool | Unchanged |
+| `list_installed_models` and `use_installed_model`, added 2026-12-30 | Passed with a made-up model folder, on .NET 10 and 11. Not yet tried from a real agent |
 | GitHub Copilot CLI 1.0.126, one prompt asking for the model files | Called `list_model_files` and reported all five names and sizes correctly |
 | VS Code, Claude Code, Codex and OpenCode | **Untested.** The configuration follows their documentation only |
 | Windows on Arm | **Untested** |

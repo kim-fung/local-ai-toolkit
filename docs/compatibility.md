@@ -15,7 +15,7 @@ Two small Windows x64 CPU checks inform this preview:
 |---|---|---|
 | [Checkout CLI](cli.md) | Windows, PowerShell 7.4+, trusted checkout. Start with `./lait setup` or `./local-ai-toolkit setup`. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
 | [Existing app search](integration.md) | .NET and Node adapter preview, reviewed write and undo | Disposable consumers ran before, during and after integration. Your caller, access controls and corpus still need tests. |
-| [MCP server](../mcp/README.md) | 12 read-only tools for coding agents, over standard input and output | **Observed** in one GitHub Copilot CLI session. Claude Code, Codex and other clients are untested. |
+| [MCP server](../mcp/README.md) | 14 read-only tools for coding agents, over standard input and output | **Observed** in one GitHub Copilot CLI session. Claude Code, Codex and other clients are untested. |
 | [`lait` as a .NET tool](compiled-cli.md#install-as-a-net-tool) | A package you build yourself | Packed, installed into a temporary folder and ran seven commands on Windows x64. Not on NuGet.org. |
 | [Runtime and model status](catalog.md) | Catalog routes plus explicit local checks of five pinned files | Passing hashes do not establish runtime availability, execution, accuracy or accelerator placement. |
 | [Reusable readers and caption previews](components.md) | .NET 11 and Node source examples with synthetic failure and recovery checks | The application owns current access, cancellation and display. No installed library, automatic provider or live caption server is required. |
