@@ -31,8 +31,8 @@ Build Windows features with Windows ML, Foundry Local, Windows AI APIs or ONNX R
 |---|---|---|
 | **[Agent skills](#try-it-in-a-project)** | Have your coding agent choose, build, check and migrate local AI features | `./lait agents install` |
 | **[`lait` CLI](#the-lait-command-line)** | Create projects, add features to an app and check model files | `./lait help` |
-| **[Local AI Explorer](#local-ai-explorer)** | Try local chat, summaries, search and vision in a native app, and see what your PC can run | [Build it](examples/local-ai-explorer/README.md) |
-| **[MCP server](mcp/README.md)** | Let your agent look up models, check files and preview changes, read-only | [Set it up](mcp/README.md) |
+| **[Local AI Explorer](#local-ai-explorer)** | Try local chat, summaries, search and vision in a native app, find the models already on your PC, and see what it can run | [Build it](examples/local-ai-explorer/README.md) |
+| **[MCP server](mcp/README.md)** | Let your agent look up models, see which are already on your PC, check files and preview changes, read-only | [Set it up](mcp/README.md) |
 | **[Starters](docs/starters.md)** | Begin a new Foundry Local, .NET, Electron or WinUI app | `./lait new summarize` |
 | **[Components](docs/components.md)** | Copy C# or JavaScript search and caption code into your app | [Read the guide](docs/components.md) |
 | **[Examples](examples/README.md)** | Study document search, meeting notes, image tools, benchmarks and more | [Browse](examples/README.md) |
@@ -122,6 +122,7 @@ A native Windows 11 style app for seeing what local AI can do on your PC.
 - **Knowledge:** search your own text and compare keyword matches with MiniLM, with the source line cited
 - **Chat and Playground:** compare two small Qwen models on the same prompt
 - **Foundry Local:** summarize text or chat with a model already on your PC, with sentences to double-check listed beside the answer
+- **My models:** find the models that Foundry Local, LM Studio, Ollama and Hugging Face already saved on your PC, with steps and code to use one in your app
 - **Model storage:** see each model's folder, size and license, and confirm before downloading another
 - **This PC:** see your processor, memory, GPU and NPU, and what they mean for local AI
 - **Vision:** label and caption sample drawings or your own picture
@@ -145,6 +146,8 @@ The manual tools need no model. Model features run on the CPU.
 | Preview adding it to your app | `./lait add search --project PATH --integrate --plan` |
 | Preview adding Foundry Local summaries | `./lait add summarize --project PATH --integrate --provider foundry --plan` |
 | List runtimes and models | `./lait runtime list` and `./lait models list` |
+| List models already on your PC | `./lait models installed --inspect` |
+| Get steps and code to use one | `./lait models use --id ID` |
 | Check a model file | `./lait models verify --model minilm --path FILE` |
 | Compare models on tricky notes | `./lait evaluate summarize --project PATH --model ID --other ID` |
 | Check search quality | `./lait evaluate retrieval` |

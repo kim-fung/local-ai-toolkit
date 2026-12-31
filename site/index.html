@@ -45,9 +45,10 @@
   <section class="desk" aria-label="Local AI Explorer screenshots">
     <div class="window">
       <div class="views">
-        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1401" height="1035" alt="Local AI Explorer home page with a sample field note and six tasks: Foundry Local, Chat, Vision, Playground, Model storage and This PC."></picture>
+        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1401" height="1035" alt="Local AI Explorer home page with a sample field note and six tasks: Foundry Local, Chat, Vision, Playground, My models and This PC."></picture>
         <picture class="view foundry"><source media="(prefers-color-scheme: dark)" srcset="foundry-dark.png"><img src="foundry-light.png" width="1401" height="1035" alt="Explorer summarizing a made-up garden club note, then listing three sentences to check against the original."></picture>
         <picture class="view knowledge"><source media="(prefers-color-scheme: dark)" srcset="knowledge-dark.png"><img src="knowledge-light.png" width="1401" height="1035" alt="Explorer finding a ferry departure time on line 2 of a sample log."></picture>
+        <picture class="view models"><source media="(prefers-color-scheme: dark)" srcset="models-dark.png"><img src="models-light.png" width="1401" height="1035" alt="Explorer showing steps and C# code for using a model saved by Ollama in an app."></picture>
       </div>
       <svg class="caption" viewBox="0 0 178 41" aria-hidden="true"><path d="M24 21h13M83 15h12v12H83zM143 15l12 12m0-12-12 12"/></svg>
     </div>
@@ -56,9 +57,10 @@
       <label><input type="radio" name="view" id="view-home" checked><span>Home</span></label>
       <label><input type="radio" name="view" id="view-foundry"><span>Summaries</span></label>
       <label><input type="radio" name="view" id="view-knowledge"><span>Search</span></label>
+      <label><input type="radio" name="view" id="view-models"><span>Models</span></label>
     </fieldset>
   </section>
-  <p class="wrap note">Local AI Explorer, the WinUI 3 app in the toolkit. These are real runs on a CPU with made-up text.</p>
+  <p class="wrap note">Local AI Explorer, the WinUI 3 app in the toolkit. The summary and search are real runs on a CPU with made-up text. The list of models is made up too.</p>
 
   <section class="wrap split" id="start">
     <div>
@@ -93,10 +95,10 @@ swimming pool: No matching notice.</samp></pre>
         <span><strong>Add to an existing app</strong>See the exact file it would add before anything changes.</span><code>./lait add search</code></a></li>
       <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/local-ai-explorer/README.md">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M9 9v10"/></svg>
-        <span><strong>Local AI Explorer</strong>Try chat, summaries, search and vision, and see what your PC can run. You build it from source.</span><code>WinUI 3</code></a></li>
+        <span><strong>Local AI Explorer</strong>Try chat, summaries, search and vision, find the models already on your PC, and see what it can run. You build it from source.</span><code>WinUI 3</code></a></li>
       <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/mcp/README.md">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v5m8-5v5M6 9h12v3a6 6 0 0 1-12 0zM12 18v3"/></svg>
-        <span><strong>MCP server</strong>Let your agent look up models and check files. It can read but not change anything.</span><code>Read-only</code></a></li>
+        <span><strong>MCP server</strong>Let your agent look up models, see which ones you already have and check files. It can read but not change anything.</span><code>Read-only</code></a></li>
     </ul>
   </section>
 

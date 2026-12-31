@@ -14,14 +14,14 @@ $expected = @{
     plugin='BCEE09A7B9CEBABCBBF8760792CA17F3DD664466217ED7B518C70DE96F31695C'
     catalog='E587F0746A7BC877FE5C7AA8765376A8905A4487CC1587465BC830F04A1A2DDE'
     models='707BA6926C6718B0B99322F54D9BC4C9266DD63EFEB0205D68C98A45A6F9741C'
-    guide='6B0453C916CEDBB7E55827C1E3185C8E4C67319FBBEEB1B5D11CA46054506903'
+    guide='FA61F6673E32AC03484D241AF4795DB6B7560B721A9B8E007710651A4B858762'
     starters='CBFF41F7C909D47BF9336602274C80AD87F82AEEA6EE9EB7C941FB05A47B94F1'
     dotnet='5B80B95EAAB391E5984EA3CB9AD07E4648B8ACA87D7A854FFBB10877D3774E1E'
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
     foundry='68C64989F924EEA0129F8624646E535A8F74B42885FA71CDF065E120296A2B7B'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='850C171CCCA5990E2361841C8D79CE9D7BE92DE160302349C1EF5CE812759123'
-    register='545FDF3349EB2102ECC4385BAF653DD3749156D12B9D0CFA186CF62F498FEF03'
+    source='A89792491E18C0F8946D012283DA564DBACFE3B8526AC6969652748C75EC522C'
+    register='DBA68E357B38CA4790431486D5192C3CF432541ADC1C750E9A625C47A838A241'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
 
@@ -65,7 +65,7 @@ try {
     Add-Review models @('models/catalog/catalog.json','examples/pretrained/assets.json','examples/local-caption/assets.ps1','examples/local-caption/Caption.cs',
         'examples/cached-qwen/pins.psd1','examples/cached-qwen/Tokenizer.cs','examples/cached-qwen/README.md',
         'examples/genai-direct/Program.cs','examples/larger-model/run.ps1') 'Trace metadata, prompt formats, tokenizer code and recorded output separately from external weights.'
-    $site = @('index.html','site.css','site.js','mark.svg','explorer.png','home-light.png','home-dark.png','foundry-light.png','foundry-dark.png','knowledge-light.png','knowledge-dark.png')
+    $site = @('index.html','site.css','site.js','mark.svg','explorer.png','home-light.png','home-dark.png','foundry-light.png','foundry-dark.png','knowledge-light.png','knowledge-dark.png','models-light.png','models-dark.png')
     $guide = @('index.html','guide.css','guide.js','office-guide.png')
     Assert-Payload "$root/site" $site
     Assert-Payload "$root/docs/guide" $guide

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Lait.Integration;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -57,6 +58,24 @@ public sealed partial class Shell
             var top = FoundryText.TransformToVisual(PageBody).TransformPoint(new()).Y;
             Scroll.ChangeView(null,top-32,null,true);
             await Capture($"shot-foundry-{suffix}");
+
+            // Only a made-up folder, because the names of saved models can be private.
+            if (Option("--models") is { } models)
+            {
+                PageBody.Padding = new Thickness(36,28,36,32);
+                modelFolders = () => [new(ModelScan.Foundry,Path.Combine(models,"foundry")),new(ModelScan.LmStudio,Path.Combine(models,"lm-studio")),
+                    new(ModelScan.Ollama,Path.Combine(models,"ollama")),new(ModelScan.HuggingFace,Path.Combine(models,"hugging-face"))];
+                Go(12);
+                await FindMyModels();
+                AppFilter.SelectedItem = ModelScan.Ollama;
+                await Task.Delay(300);
+                var row = (StackPanel)MyModelRows.Children.OfType<Border>().First().Child;
+                await Press((Button)row.Children.OfType<StackPanel>().First().Children[0]);
+                await Task.Delay(500);
+                Scroll.ChangeView(null,MyModelRows.TransformToVisual(PageBody).TransformPoint(new()).Y-12,null,true);
+                await Task.Delay(300);
+                await Capture($"shot-models-{suffix}");
+            }
             Environment.ExitCode = 0;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),ex.Message); }
