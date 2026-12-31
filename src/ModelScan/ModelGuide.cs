@@ -29,13 +29,23 @@ using System.Text.RegularExpressions;
 namespace Lait.Integration
 {
     /// <summary>
-    /// How to use an installed model. Status is starter, local_server, untested, none or unavailable.
+    /// How to use an installed model. Status is starter, local_server, not_chat, untested, none or unavailable.
     /// The advice comes from the file type and the app that saved it. No model was run to write it.
     /// </summary>
     public sealed record ModelGuide(string Status, string Route, IReadOnlyList<string> Steps, IReadOnlyList<string> Files, string CSharp, string JavaScript)
     {
         /// <summary>Names come from files other people made. Replaces characters that could disturb a screen.</summary>
         public static string Clean(string text) => Regex.Replace(text, @"[\p{C}\p{Zl}\p{Zp}]", "?");
+
+        static readonly Regex OtherKind = new(@"bert|t5encoder|(?<![a-z])(embed(ding|der)?s?|gte|bge|e5|minilm|rerank(er)?|whisper|parakeet)(?![a-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>False for models that only make search numbers, rank text or write down speech. Judged by name and kind, so it can be wrong.</summary>
+        public static bool CanChat(InstalledModel model) => !OtherKind.IsMatch(model.Architecture) && !OtherKind.IsMatch(model.Name);
+
+        /// <summary>One word for PowerShell. Names come from files, so anything unusual is quoted.</summary>
+        public static string Quote(string text) => Regex.IsMatch(text, @"\A[\w.:/][\w.:/@-]*\z") ? text : $"'{Clean(text).Replace("'", "''")}'";
+
+        static string MakeApp(InstalledModel model) => $"In a copy of Local AI Toolkit, preview a new app that uses this model: ./lait models use --id {Quote(model.Id)} --destination C:\\work\\MyApp";
 
         static ModelGuide Only(string status, string route, params string[] steps) => new(status, route, steps, [], "", "");
 
@@ -44,13 +54,15 @@ namespace Lait.Integration
             if (model.Status == "online") return Only("unavailable", "Not saved on this PC. Ollama runs it online", "Choose a model whose files are saved on this PC.");
             if (model.Status != "ready") return Only("unavailable", "Files are missing or could not be read",
                 $"Check this model in {(model.App == ModelScan.Other ? "the app you got it from" : model.App)}, or download it again.", "Then list your models again.");
+            if (model.Format is "GGUF" or "Foundry Local" && !CanChat(model))
+                return Only("not_chat", "Not a chat model. It looks made for search, ranking or speech", "Chat code will not work with it. The toolkit has no ready code for this kind of model yet.",
+                    model.App is ModelScan.Ollama or ModelScan.LmStudio ? $"If it makes embeddings, {model.App} offers them at http://127.0.0.1:{(model.App == ModelScan.Ollama ? 11434 : 1234)}/v1/embeddings." : "Its publisher's page says what it needs and returns.");
             switch (model.Format)
             {
                 case "Foundry Local":
-                    return Only("starter", "Should run with Foundry Local",
-                        "In a copy of Local AI Toolkit, preview a new app: ./lait new summarize",
-                        "Follow docs/starters.md to create and build it.",
-                        $"Use this model with it: --model {Clean(model.Name)}");
+                    return Only("starter", "Should run with Foundry Local", MakeApp(model),
+                        $"Or, in a Foundry Local app you already made with the toolkit, add: --model {Quote(model.Name)}" +
+                        (model.Cache.Length > 0 ? $" --cache \"{model.Cache}\"" : " --cache FOLDER, with the Foundry Local folder you looked in"));
                 case "GGUF" when model.App is ModelScan.Ollama or ModelScan.LmStudio:
                     bool ollama = model.App == ModelScan.Ollama;
                     int port = ollama ? 11434 : 1234;
@@ -58,7 +70,8 @@ namespace Lait.Integration
                     var name = ollama ? Clean(model.Name) : "NAME";
                     var steps = new List<string>
                     {
-                        ollama ? "Start Ollama." : "In LM Studio, start the local server on the Developer page.",
+                        MakeApp(model),
+                        "Or use it in an app you already have. " + (ollama ? "Start Ollama." : "In LM Studio, start the local server on the Developer page."),
                         "Add one helper file to your project: LocalServer.cs for .NET 8 or later, or local-server.mjs for Node.js.",
                         ollama ? "Run the code below. It lists the models Ollama offers, then sends one message."
                             : "Run the listing part of the code below. Replace NAME with the name LM Studio shows, then send a message.",

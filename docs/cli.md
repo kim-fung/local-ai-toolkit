@@ -13,7 +13,7 @@ From the trusted checkout root on Windows with PowerShell 7.4+, run `./lait setu
 | Command | What you need and what to expect after following the steps |
 | --- | --- |
 | `./lait setup --goal demo` | No separate SDK or model. Expect notice 2 and one intentional miss. |
-| `./lait setup --goal dotnet` | Stable .NET SDK 9+ with matching runtime and reference pack for build and smoke. Expect `PASS: synthetic provider replies`. |
+| `./lait setup --goal dotnet` | .NET SDK 9 or later for build and smoke. Expect `PASS: synthetic provider replies`. |
 | `./lait setup --goal electron` | Node 22+ for build and smoke. Expect `PASS: search example` from [Node checks](../templates/electron/README.md), not a desktop window. |
 | `./lait setup --goal explorer` | Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
 
@@ -69,7 +69,7 @@ Replace the example with a new private folder outside the checkout on a fixed lo
 ./lait validate --project 'C:\work\Guide'
 ```
 
-If validation fails, preserve any edits and compare with a freshly generated copy. Review the generated files before building. Without a stable .NET SDK 9+ and matching runtime and reference pack, stop at validation and use the standalone demo. With those prerequisites and separate approval for each step:
+If validation fails, preserve any edits and compare with a freshly generated copy. Review the generated files before building. Without the .NET SDK 9 or later, stop at validation and use the standalone demo. With those prerequisites and separate approval for each step:
 
 ```powershell
 ./lait build --project 'C:\work\Guide' --apply
@@ -103,6 +103,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `runtime list [--json]` | Show [catalog routes and evidence](catalog.md#which-runtime-should-i-check), not installed software. No probes or inference. |
 | `models installed --inspect` | [List models already on this PC](#find-models-already-on-this-pc). Read-only. Omit `--inspect` for a preview. |
 | `models use --id ID` | Show how to use one of those models in your app. Reads the same folders. Runs nothing. |
+| `models use --id ID --destination PATH` | Preview [an app that uses the model](#create-an-app-for-a-model-you-have). Only `--apply` creates files. |
 | `models status --directory ABSOLUTE_PATH [--json]` | Check the five named files immediately. No folder discovery, cache search, repair or execution. |
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md) and next steps without inspecting a host or project. For managed files, see [Manage one project skill](#manage-one-project-skill). |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
@@ -192,14 +193,33 @@ Prefer a window? [Local AI Explorer](../examples/local-ai-explorer/README.md#fin
 ./lait models use --id "ollama:qwen3:1.7b"
 ```
 
-The list covers the usual folders of Foundry Local, LM Studio, Ollama and Hugging Face, which llama.cpp also uses. It follows `OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE` and `LLAMA_CACHE`. If you moved the Foundry Local or LM Studio folder, or keep models elsewhere, add `--directory` with its full path. That reads the one folder instead, as ordinary model files.
+The list covers the usual folders of Foundry Local, LM Studio, Ollama and Hugging Face, which llama.cpp also uses. Apps built with the Foundry Local SDK each keep their own models, so it also looks in `.APPNAME\cache\models` in your user folder. If a Foundry Local model is in two of these folders, the IDs end in `@1` and `@2`. It follows `OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE` and `LLAMA_CACHE`. If you moved the Foundry Local or LM Studio folder, or keep models elsewhere, add `--directory` with its full path. That reads the one folder instead. Foundry Local models in it keep their names.
 
 - **Nothing is changed, downloaded or run.** The command reads names, sizes, small settings files and the start of GGUF files. It skips network drives, online-only files and links that leave the folder.
 - **"Should run" is not a test.** It means the model is saved by an app that runs that kind of file. Memory, speed and support for a very new model are not checked.
 - **`--duplicates` reads whole files** when their sizes match, so it can take minutes. Ctrl+C stops it. Names that share the same data count once. Remove extra copies in the app they belong to.
 - **Folder paths are hidden** unless you add `--show-paths`. Model names are always shown, so check the output before sharing it.
 
-For Ollama and LM Studio models, `models use` points to one file to copy: [LocalServer.cs](../src/LocalServer/LocalServer.cs) for .NET 8 or later, or [local-server.mjs](../src/LocalServer/local-server.mjs) for Node.js. Both contact only this PC. The app that answers could still pass a request to an online model, so check its settings before sending private text. On 31 December 2026 the code listed models, answered, stopped when cancelled and refused unknown names with Ollama 0.40.26 and LM Studio's background app 0.1.6, using one 28B model on a CPU. Finding saved models worked with both too. The LM Studio desktop app and a GPU were not tested.
+### Create an app for a model you have
+
+```powershell
+$app = "$HOME\MyApp"   # a new folder inside one that exists
+./lait models use --id ollama:qwen3:1.7b --destination $app          # shows what it would do
+./lait models use --id ollama:qwen3:1.7b --destination $app --apply  # creates it
+```
+
+| The model is in | You get | Before `./run.ps1 check` |
+|---|---|---|
+| Ollama or LM Studio | [A small .NET app](../templates/server/README.md) with no packages | Start Ollama, or the server on LM Studio's Developer page |
+| Foundry Local | [The Foundry Local app](../templates/foundry/README.md) | Run `./build.ps1`, which downloads about 270 MB of packages |
+
+- `model.json` in the new folder names the model, so the app needs no options. For Foundry Local it also has the model's folder. The model is not copied or run.
+- LM Studio's files do not say which name its server uses. The app matches the file name to the list LM Studio offers. If it is not sure, it shows the list and stops.
+- **Search, ranking and speech models get no app.** The command recognizes them by name and kind, so it can be wrong. GGUF and ONNX files outside those apps get advice only.
+
+### Add the code to your own app
+
+For Ollama and LM Studio models, `models use` without `--destination` points to one file to copy: [LocalServer.cs](../src/LocalServer/LocalServer.cs) for .NET 8 or later, or [local-server.mjs](../src/LocalServer/local-server.mjs) for Node.js. Both contact only this PC, stop after 10 minutes unless you set another limit, and refuse replies over 4 MB. The app that answers could still pass a request to an online model, so check its settings before sending private text. On 31 December 2026 the code listed models, answered, stopped when cancelled and refused unknown names with Ollama 0.40.26 and LM Studio's background app 0.1.6, using one 28B model on a CPU. Finding saved models worked with both too. The LM Studio desktop app and a GPU were not tested.
 
 ## Verify staged assets and preview examples
 
@@ -274,7 +294,7 @@ Use **`-RunLocal`** only for an approved workload. The commands below permit loc
 | --- | --- |
 | `examples run knowledge -Model Medium -RunLocal` | `examples/knowledge/run.ps1 -Model Medium -RunLocal` retrieves evidence and generates an answer. `Medium` is the default; `Small` and `Hybrid` select other cache entries. |
 | `evaluate retrieval -RunLocal` | [Retrieval quality](../examples/retrieval-quality/README.md) runs both exports. Exit 0 means the experiment completed. Read the separate qualification results. |
-| `evaluate summarize --project PATH --model ID --run-local` | Summarizes [20 tricky notes](../examples/foundry-local-starter/README.md#test-a-model-on-20-tricky-notes) with your built Foundry app and reports checks, time and memory. Add `--other ID` to compare, `--notes PATH` for your own, `--cache DIR` for another model folder, `--hardware NAME` for GPU or NPU models and `--destination NEW.json` to save. Exit 0 means it ran, not that the summaries are right. |
+| `evaluate summarize --project PATH --model ID --run-local` | Summarizes [20 tricky notes](../examples/foundry-local-starter/README.md#test-a-model-on-20-tricky-notes) with an app the toolkit created and reports checks, time and memory. The output has totals and note numbers only. `--show-text` adds file names, notes and summaries, also to a saved report. Add `--other ID` to compare, `--notes PATH` for your own, `--cache DIR` for another model folder, `--hardware NAME` for GPU or NPU models and `--destination NEW.json` to save. Exit 0 means it ran, not that the summaries are right. |
 | `evaluate generation -RunLocal` | [Generation quality](../examples/generation-quality/README.md) runs eight fixed questions on Medium. Select another cache with `-Model Small` or `-Model Hybrid`. Quality failures return 1. The separate `examples/cached-qwen/test.ps1 -RunLocal` regression checks previously observed outcomes, including a known Small miss. |
 
 ## Benchmark, test and package

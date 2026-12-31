@@ -77,7 +77,7 @@ public sealed partial class Shell
 
         var (source, test, integration) = framework switch {
             "winui" => ("Providers.cs", "Smoke.cs", "Implement IProvider.AnswerAsync in Providers.cs and wire the opt-in handler in App.xaml.cs. Keep Rules available and discard cancelled replies. Requires Windows x64, SDK 11.0.101 and the eight reviewed feed.csv archives."),
-            "dotnet" => ("Program.cs", "", "Move the goal switch and request in Program.cs behind your console command. Pass the question explicitly and preserve the labeled fallback. Requires .NET SDK 9+ with matching runtime and reference pack."),
+            "dotnet" => ("Program.cs", "", "Move the goal switch and request in Program.cs behind your console command. Pass the question explicitly and preserve the labeled fallback. Requires .NET SDK 9 or later."),
             _ => ("desk.cjs", "test.cjs", "Call answer from main.cjs only. Preserve sender checks and the isolated preload. Run tests with Node 22+; they simulate responses without starting Electron.")
         };
         var build = framework == "winui" ? "./lait build --project $app --feed (Resolve-Path ./examples/winui-local-ai/.local/feed).Path --apply\n" : "";
@@ -96,7 +96,7 @@ public sealed partial class Shell
         var command = preview+" --destination $app";
         var requirements = framework switch {
             "winui" => "Windows x64, .NET SDK 11.0.101, matching runtime and eight reviewed feed.csv archives. Rebuild before testing changes to Providers.cs.",
-            "dotnet" => "Stable .NET SDK 9+, matching runtime and reference pack. Test the console app before adapting Program.cs.",
+            "dotnet" => ".NET SDK 9 or later. Test the console app before adapting Program.cs.",
             _ => "Windows and Node 22+ for tests. Adapt desk.cjs in the main process. Set LAIT_ELECTRON to a trusted electron.exe path for a window."
         };
         var check = (framework,goal) switch {

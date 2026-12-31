@@ -38,7 +38,7 @@ function Run([int]$Code,[string[]]$Tokens) {
 function Read-List([string[]]$Extra=@()) { ((Run 0 (@('installed','--inspect','--json')+$Extra)) -join "`n") | ConvertFrom-Json }
 # Reads each time and hash by path, because a folder listing can show older times. PowerShell writes its own files elsewhere in this home.
 function Snapshot {
-    @(Get-ChildItem -LiteralPath "$userHome/.foundry","$userHome/.lmstudio","$userHome/.ollama","$userHome/.cache" -Recurse -Force | Sort-Object FullName | ForEach-Object {
+    @(Get-ChildItem -LiteralPath "$userHome/.foundry","$userHome/.LaitFoundryStarter","$userHome/.lmstudio","$userHome/.ollama","$userHome/.cache" -Recurse -Force | Sort-Object FullName | ForEach-Object {
         $hash=if (!$_.PSIsContainer -and !$_.LinkType) { (Get-FileHash -LiteralPath $_.FullName).Hash }
         "$($_.FullName)|$([IO.File]::GetAttributes($_.FullName))|$([IO.File]::GetLastWriteTimeUtc($_.FullName).Ticks)|$hash"
     }) -join "`n"
@@ -59,6 +59,14 @@ try {
     Put "$foundry/model.onnx" ([byte[]]::new(1000)); Put "$foundry/model.onnx.data" ([byte[]]::new(5000))
     Put-Text "$userHome/.foundry/cache/models/Microsoft/broken/v1/inference_model.json" '{not json'
 
+    # An app built with the Foundry Local SDK keeps its own models. This one has a copy of the same model. The other folders hold none.
+    Put-Text "$userHome/.LaitFoundryStarter/cache/models/Microsoft/tiny-cpu-3/v3/inference_model.json" '{"Name":"tiny-cpu:3","PromptTemplate":null}'
+    Put "$userHome/.LaitFoundryStarter/cache/models/Microsoft/tiny-cpu-3/v3/model.onnx" ([byte[]]::new(1000))
+    [void][IO.Directory]::CreateDirectory("$userHome/.other/cache/models/empty")
+    # A name chosen to break a pasted command.
+    Put-Text "$userHome/.foundry/cache/models/Microsoft/odd/v1/inference_model.json" '{"Name":"odd\u0027; $(calc) \u0022x:1"}'
+    Put "$userHome/.foundry/cache/models/Microsoft/odd/v1/model.onnx" ([byte[]]::new(10))
+
     # LM Studio: a shared file, a vision add-on, split parts, a missing part and a file that is not a model.
     $shared=New-Gguf 'llama' 3000000
     $lm="$userHome/.lmstudio/models"
@@ -66,6 +74,9 @@ try {
     Put "$lm/maker/One-GGUF/mmproj-One.gguf" (New-Gguf 'clip' 2000)
     foreach ($n in 1,2) { Put "$lm/maker/Parts/Big-0000$n-of-00002.gguf" (New-Gguf 'qwen3' (4000+$n)) }
     Put "$lm/maker/Gap/Gap-00001-of-00003.gguf" (New-Gguf 'qwen3' 4000)
+    # The right number of parts, but not the right parts.
+    foreach ($n in 1,3) { Put "$lm/maker/Skip/Skip-0000$n-of-00002.gguf" (New-Gguf 'qwen3' (4100+$n)) }
+    Put "$lm/maker/Embed/nomic-embed-text.gguf" (New-Gguf 'nomic-bert' 4200)
     Put-Text "$lm/maker/Fake/Fake.gguf" 'this is not a model file at all'
     # Same size as the shared file, with a different last byte.
     $close=[byte[]]$shared.Clone(); $close[-1]=1
@@ -119,7 +130,10 @@ try {
     $r=Read-List
     $m=@{}; foreach ($x in $r.models) { Assert (!$m.ContainsKey($x.id)) "unique ID $($x.id)"; $m[$x.id]=$x }
     $one=$m['lm-studio:maker/One-GGUF/One-Q4.gguf']
-    Assert ($m['foundry-local:tiny-cpu:3'].bytes -eq 6043 -and $m['foundry-local:tiny-cpu:3'].status -eq 'ready') 'Foundry Local model and size'
+    $twins='foundry-local:tiny-cpu:3@1','foundry-local:tiny-cpu:3@2'
+    Assert (($m[$twins].bytes | Sort-Object) -join ',' -eq '1043,6043' -and !@($m[$twins].status -ne 'ready').Count) 'Foundry Local model and size, in both folders'
+    Assert (@($r.folders | Where-Object app -eq 'Foundry Local').Count -eq 2) 'folders without models are not listed'
+    Assert ($m['lm-studio:maker/Skip/Skip-00001-of-00002.gguf'].status -eq 'incomplete') 'wrong part number'
     Assert ($one.bytes -eq 3002000 -and $one.architecture -eq 'llama' -and $one.route -match 'LM Studio') 'vision add-on belongs to its model'
     Assert ($m['lm-studio:maker/Parts/Big-00001-of-00002.gguf'].bytes -eq 8003 -and $m['lm-studio:maker/Parts/Big-00001-of-00002.gguf'].name -eq 'Big') 'split parts are one model'
     Assert ("$deep.gguf".Length -gt 260 -and @($r.models | Where-Object { $_.id -match 'long-model-name' -and $_.status -eq 'ready' -and $_.bytes -eq 5000 }).Count -eq 1) 'long path'
@@ -158,13 +172,14 @@ try {
     # Other folders and refusals.
     Put "$scratch/mine/a/net.onnx" ([byte[]]::new(64))
     Assert ((Read-List '--directory',"$scratch/mine").models[0].id -eq 'other-folder:a/net.onnx') 'chosen folder'
+    Assert ((Read-List '--directory',"$userHome/.foundry/cache/models").models.id -contains 'other-folder:tiny-cpu:3') 'a chosen Foundry folder keeps its model names'
     foreach ($bad in 'relative','\\127.0.0.1\share\models',"$scratch/missing") { $null=Run 1 @('installed','--inspect','--directory',$bad,'--json') }
     $null=Run 2 @('installed','--duplicates'); $null=Run 2 @('installed','--show-paths'); $null=Run 2 @('use'); $null=Run 2 @('installed','--delete')
     Assert (((Run 0 @('installed')) -join ' ') -match 'Dry run') 'preview reads nothing'
 
     # Next steps for each kind of model.
     foreach ($case in @(
-        @('foundry-local:tiny-cpu:3','starter','new summarize'), @('ollama:new:1b','local_server','11434'), @('lm-studio:maker/One-GGUF/One-Q4.gguf','local_server','1234'),
+        @('foundry-local:tiny-cpu:3@1','starter','--id foundry-local:tiny-cpu:3@1 --destination'), @('lm-studio:maker/Embed/nomic-embed-text.gguf','not_chat','v1/embeddings'), @('ollama:new:1b','local_server','11434'), @('lm-studio:maker/One-GGUF/One-Q4.gguf','local_server','1234'),
         @('hugging-face:org/copy/copy-Q4.gguf','untested','llama-server'), @('hugging-face:org/graph/onnx/model.onnx','untested','Windows ML'),
         @('hugging-face:org/tensors/safetensors','none','no ready route'), @('ollama:far:cloud','unavailable','saved on this PC'), @('ollama:gone:latest','unavailable','download')
     )) {
@@ -173,6 +188,33 @@ try {
         foreach ($file in $use.files) { Assert (Test-Path -LiteralPath "$repo/$file" -PathType Leaf) "code file $file" }
     }
     $null=Run 1 @('use','--id','ollama:nothing:here')
+    # What the finder says works with the app it creates.
+    $places=foreach ($twin in $twins) {
+        $use=((Run 0 @('use','--id',$twin,'--json')) -join "`n") | ConvertFrom-Json
+        if ($use.steps[1] -notmatch '--model tiny-cpu:3 --cache "\$HOME\\(\.\w+)\\cache\\models"') { throw "Foundry command: $($use.steps[1])" }
+        $Matches[1]
+    }
+    Assert (($places | Sort-Object) -join ',' -ieq '.foundry,.LaitFoundryStarter') 'each copy names its own folder'
+    $odd=((Run 0 @('use','--id',($r.models.id -like '*calc*:1')[0],'--json')) -join "`n") | ConvertFrom-Json
+    Assert ($odd.steps[0] -match "--id '") 'unusual names are quoted'
+    foreach ($step in $odd.steps[0],$odd.steps[1]) {
+        $errors=$null; $tokens=$null
+        $tree=[Management.Automation.Language.Parser]::ParseInput(($step -replace '^.*?(?:: |add: )(?=\./|--)','x '),[ref]$tokens,[ref]$errors)
+        Assert (!$errors.Count -and !$tree.FindAll({$args[0] -is [Management.Automation.Language.SubExpressionAst]},$true).Count) 'a pasted name cannot run code'
+    }
+    foreach ($case in @(
+        @($twins[0],'foundry','"model": "tiny-cpu:3",\s+"cache": "%USERPROFILE%\\\\\.\w+\\\\cache\\\\models"'), @('ollama:new:1b','server','"app": "Ollama",\s+"port": 11434,\s+"model": "new:1b"'),
+        @('lm-studio:maker/One-GGUF/One-Q4.gguf','server','"port": 1234,\s+"model": "",\s+"file": "One-Q4.gguf"')
+    )) {
+        $made="$scratch/made $($case[1]) $cases"
+        Assert (((Run 0 @('use','--id',$case[0],'--destination',$made)) -join ' ') -match 'Dry run' -and !(Test-Path -LiteralPath $made)) 'preview creates nothing'
+        $null=Run 0 @('use','--id',$case[0],'--destination',$made,'--apply')
+        Assert ([IO.File]::ReadAllText("$made/model.json") -match $case[2] -and (Get-Content -Raw "$made/lait-project.json" | ConvertFrom-Json).framework -ceq $case[1]) "app for $($case[0])"
+        $null=& pwsh -NoProfile -NonInteractive -File "$repo/lait.ps1" validate --project $made; Assert (!$LASTEXITCODE) 'valid app'
+        $null=Run 1 @('use','--id',$case[0],'--destination',$made,'--apply')
+    }
+    foreach ($id in 'lm-studio:maker/Embed/nomic-embed-text.gguf','hugging-face:org/tensors/safetensors','ollama:gone:latest') { $null=Run 1 @('use','--id',$id,'--destination',"$scratch/no",'--apply') }
+    $null=Run 2 @('use','--id','ollama:new:1b','--apply')
     Assert ((Snapshot) -ceq $before) 'nothing changed'
 
     # Stop during the duplicate check.

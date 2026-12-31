@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Lait.Integration;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -99,28 +100,6 @@ static class Foundry
         return [.. parts];
     }
 
-    // Small models can turn "do not" into "do", so these sentences are shown word for word.
-    public static string[] ToCheck(string text) => [.. Sentences(text).Where(s=>Regex.IsMatch(s,
-        @"\b(not|no|never|none|nobody|nothing|neither|nor|without|cannot|if|unless|until|except|only|otherwise|instead)\b|n['\u2019]t\b",RegexOptions.IgnoreCase))];
-
-    static readonly HashSet<string> Common = [.. ("a an and any are as at be been by can could did do does for from had has have he her his i in is it its me my of on or our " +
-        "she should so that the their there they this to us was we were what when where which who will with would you your").Split(' ')];
-
-    // Sentences to check that no summary line seems to carry with its condition or negative. A word comparison, so it can miss mistakes.
-    public static string[] Changed(string text,string summary)
-    {
-        const string condition = @"\b(if|unless|until|except|only|otherwise|instead)\b", negative = @"\b(not|no|never|none|nobody|nothing|neither|nor|without|cannot|un\w+ed|reject\w*|refus\w*|declin\w*)\b|n['\u2019]t\b";
-        var lines = Sentences(summary).Select(s=>(Text:s,Words:Content(s))).ToArray();
-        return [.. ToCheck(text).Where(sentence => {
-            var words = Content(sentence);
-            return words.Count==0 || !lines.Any(l=>l.Words.Count(words.Contains)*2>=words.Count && Kept(condition,l.Text) && Kept(negative,l.Text));
-            bool Kept(string pattern,string line) => !Regex.IsMatch(sentence,pattern,RegexOptions.IgnoreCase) || Regex.IsMatch(line,pattern,RegexOptions.IgnoreCase);
-        })];
-
-        static HashSet<string> Content(string s) => [.. Regex.Matches(s.ToLowerInvariant(),@"[\p{L}\p{N}]+").Select(m=>m.Value.Length>3 && m.Value.EndsWith('s') ? m.Value[..^1] : m.Value)
-            .Where(w=>w.Length>1 && !Common.Contains(w) && !Regex.IsMatch(w,$"{condition}|{negative}"))];
-    }
-
     static IEnumerable<string> Sentences(string text) => Regex.Split(text,@"(?<=[.!?])\s+|\s*\n\s*").Select(s=>s.Trim()).Where(s=>s.Length>0);
 
     public static bool IsId(string? id) => id is { Length: <=120 } && Regex.IsMatch(id,@"^[A-Za-z0-9._-]+(:\d+)?\z");
@@ -133,8 +112,7 @@ public sealed partial class Shell
     const string FoundryMissing = "This copy of Explorer was built without Foundry Local. See the README to add it.";
     Func<FoundryRequest,Action<FoundryReply>,TimeSpan,CancellationToken,Task<FoundryReply>> askFoundry = Foundry.Ask;
     bool foundryInstalled = Foundry.Installed;
-    bool listed;
-    SavedModel[] savedModels = [];
+    string knownFolder = "";
     readonly List<(string Text,string Reply)> foundryTurns = [];
     readonly List<string> foundryLog = [];
 
@@ -144,7 +122,7 @@ public sealed partial class Shell
     {
         FoundryDraft.RegisterPropertyChangedCallback(TextBlock.TextProperty,(_,_) => FoundryDraft.Visibility = FoundryDraft.Text.Length>0 ? Visibility.Visible : Visibility.Collapsed);
         FoundryFolder.Text = Foundry.DefaultFolder;
-        FoundryFolder.TextChanged += (_,_) => ForgetModels();
+        FoundryFolder.TextChanged += (_,_) => { if (FoundryFolder.Text!=knownFolder) ForgetModels(); };
         FindModels.Click += async (_,_) => await ListSaved();
         FoundryGoal.SelectionChanged += (_,_) => ShowFoundry();
         FoundryText.TextChanged += (_,_) => ShowFoundry();
@@ -161,8 +139,7 @@ public sealed partial class Shell
 
     void ForgetModels(bool keepDetails=false)
     {
-        listed = false;
-        savedModels = [];
+        knownFolder = FoundryFolder.Text;
         if (!keepDetails) catalogEntries = [];
         FoundryModel.Items.Clear();
         FoundryState.Text = "Not looked yet. Choose Find my models.";
@@ -201,16 +178,14 @@ public sealed partial class Shell
         var folder = FoundryFolder.Text.Trim();
         var chosen = FoundryModel.SelectedItem as string;
         ForgetModels(keepDetails:true);
-        FoundryState.Text = StorageState.Text = "Looking.";
+        FoundryState.Text = "Looking.";
         var outcome = await Run("Model list",false,async token => {
             var models = await Task.Run(()=>Foundry.Find(folder,token),token);
             return () => {
-                savedModels = models;
-                listed = true;
                 foreach (var model in models) FoundryModel.Items.Add(model.Id);
                 FoundryModel.SelectedIndex = models.Length==0 ? -1 : Math.Max(0,FoundryModel.Items.IndexOf(chosen));
                 FoundryState.Text = models.Length switch {
-                    0 => "No Foundry Local models in this folder. Check the folder, or get one on the Model storage page (Alt+L).",
+                    0 => "No Foundry Local models in this folder. Check the folder, or choose Get a model in My models (Alt+M).",
                     1 => "Found 1 model.",
                     _ => $"Found {models.Length} models."
                 };
@@ -218,7 +193,7 @@ public sealed partial class Shell
         });
         if (outcome!="Completed" && outcome!=null) FoundryState.Text = Status.Text;
         ShowFoundry();
-        ShowStorage(outcome=="Completed" || outcome==null ? null : Status.Text);
+        ShowStorage();
     }
 
     async Task RunFoundry()
@@ -274,11 +249,11 @@ public sealed partial class Shell
 
     static string Reminder(string text,string summary)
     {
-        var all = Foundry.ToCheck(text);
-        if (all.Length==0) return "\n\nNo sentences with words like \u201Cnot\u201D or \u201Cif\u201D were found. Still check names and dates.";
-        var changed = Foundry.Changed(text,summary);
-        return List("These may be changed or missing in the summary:",changed)+List("Also check the summary against these sentences from your text:",[.. all.Except(changed)]);
-        static string List(string title,string[] lines) => lines.Length==0 ? "" : $"\n\n{title}\n"+string.Join("\n",lines.Select(l=>$"\u2022 {l}"));
+        var check = SummaryCheck.Compare(text,summary);
+        if (check.Changed.Count+check.New.Count+check.Others.Count==0) return "\n\nNo sentences with words like \u201Cnot\u201D or \u201Cif\u201D were found, and no new numbers or dates. Still check the names.";
+        return List("These may be changed or missing in the summary:",check.Changed)+List("These have a number or date your text does not have:",check.New)
+            +List("Also check the summary against these sentences from your text:",check.Others)+"\n\nThis only compares words, in English. It misses mistakes such as swapped names.";
+        static string List(string title,IReadOnlyList<string> lines) => lines.Count==0 ? "" : $"\n\n{title}\n"+string.Join("\n",lines.Select(l=>$"\u2022 {l}"));
     }
 
     // Late worker output must not reach a page after cancelling, leaving or closing.
@@ -301,7 +276,7 @@ public sealed partial class Shell
         "cut-off" => new("Token cap reached","The model ran out of room before finishing, so its answer was discarded. Try shorter text or another model."),
         "empty" => new("Failed","The model finished without an answer. Try different text or another model."),
         "too-long" => new("Failed","That is too long for this model. Shorten the text and try again."),
-        "not-saved" => new("Failed","That model is not fully saved on this PC. Get it again on the Model storage page (Alt+L)."),
+        "not-saved" => new("Failed","That model is not fully saved on this PC. Get it again in My models (Alt+M)."),
         "unknown" => new("Failed","Foundry Local does not list that model. It may be too old, or this PC may be offline. Try another model."),
         "changed" => new("Failed","The size or license no longer matches what you approved. Nothing was downloaded. Look up the details again."),
         "stopped" => new("Failed","Foundry Local stopped unexpectedly. Close other apps to free memory, or try a smaller model."),

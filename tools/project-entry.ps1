@@ -27,7 +27,7 @@ $marker=Get-Item -Force -LiteralPath "$PSScriptRoot/lait-project.json" -ErrorAct
 if (!$marker -or $marker.PSIsContainer -or $marker.LinkType -or $marker.Length -gt 2048 -or ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint)) { 'Missing or invalid lait-project.json.'; exit 1 }
 $meta=Get-Content -Raw -LiteralPath $marker.FullName | ConvertFrom-Json
 $framework=$meta.framework
-if ($meta.format -isnot [string] -or $meta.format -cne 'lait-1' -or $framework -isnot [string] -or $framework -cnotin 'winui','dotnet','electron','foundry') { 'Unknown starter type.'; exit 1 }
+if ($meta.format -isnot [string] -or $meta.format -cne 'lait-1' -or $framework -isnot [string] -or $framework -cnotin 'winui','dotnet','electron','foundry','server') { 'Unknown starter type.'; exit 1 }
 if ($command -eq 'build') {
     if ($feed -and $framework -cnotin 'winui','foundry') { 'Only WinUI and Foundry take --feed.'; exit 2 }
     if ($approved -and !$feed -and $framework -eq 'winui') { 'WinUI build requires --feed PATH.'; exit 2 }

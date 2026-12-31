@@ -1,7 +1,7 @@
 {
   "dotnet": [
-    ".gitattributes", ".gitignore", "Program.cs", "README.md", "build.ps1",
-    "capability.txt", "run.ps1", "test.ps1"
+    ".gitattributes", ".gitignore", "Desk.csproj", "Program.cs", "README.md",
+    "build.ps1", "capability.txt", "run.ps1", "test.ps1"
   ],
   "electron": [
     ".gitattributes", "README.md", "build.ps1", "capability.txt", "desk.cjs",
@@ -10,7 +10,11 @@
   ],
   "foundry": [
     ".gitattributes", ".gitignore", "Desk.csproj", "Program.cs", "README.md",
-    "build.ps1", "capability.txt", "run.ps1", "sample.txt", "test.ps1"
+    "build.ps1", "capability.txt", "model.json", "run.ps1", "sample.txt", "test.ps1"
+  ],
+  "server": [
+    ".gitattributes", ".gitignore", "Desk.csproj", "Program.cs", "README.md",
+    "build.ps1", "capability.txt", "model.json", "run.ps1", "sample.txt", "test.ps1"
   ],
   "winui": [
     ".gitattributes", ".gitignore", "App.xaml", "App.xaml.cs", "Desk.csproj",

@@ -8,12 +8,15 @@ const server = createServer((request, response) => {
   request.on('data', chunk => { body += chunk; });
   request.on('end', () => {
     const send = (status, text, headers = {}) => { response.writeHead(status, headers); response.end(text); };
-    if (request.url === '/v1/models') return send(200, JSON.stringify({ data: ['good', 'cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'huge', 'slow', 'swapped'].map(id => ({ id })) }));
+    if (request.url === '/v1/models') return send(200, JSON.stringify({ data: ['good', 'cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'huge', 'slow', 'swapped', 'pair', 'pair@q4_k_m', 'pair@q8_0', 'text-embed'].map(id => ({ id })) }));
     if (request.url === '/hits') return send(200, JSON.stringify({ hits }));
     if (request.url === '/elsewhere') { hits++; return send(200, chat('should not be read')); }
     const { model, messages, stream } = JSON.parse(body);
     switch (model) {
+      case 'pair@q8_0':
       case 'good': return send(200, chat(`${messages.length} ${messages[0].role} ${stream}: ${messages[0].content}`, 'stop', model));
+      case 'pair': return send(200, chat('any version', 'stop', 'pair@q4_k_m'));
+      case 'pair@q4_k_m': return send(200, chat('unclear version', 'stop', 'pair'));
       case 'swapped': return send(200, chat('from another model', 'stop', 'good'));
       case 'cut': return send(200, chat('half an ans', 'length'));
       case 'empty': return send(200, chat('  '));

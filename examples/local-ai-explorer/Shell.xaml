@@ -38,9 +38,7 @@
             <NavigationViewItem Content="Vision" Icon="Pictures" AccessKey="V"/>
             <NavigationViewItem x:Name="Lab" Content="Playground" Icon="Switch" AccessKey="G"/>
             <NavigationViewItemHeader Content="Manage"/>
-            <NavigationViewItem x:Name="MyModelsPage" Content="My models" Icon="AllApps" AccessKey="Y"/>
-            <NavigationViewItem Content="Model check" Icon="Accept" AccessKey="M"/>
-            <NavigationViewItem x:Name="StoragePage" Content="Model storage" Icon="Folder" AccessKey="L"/>
+            <NavigationViewItem x:Name="MyModelsPage" Content="My models" Icon="AllApps" AccessKey="M"/>
             <NavigationViewItem x:Name="MachinePage" Content="This PC" AccessKey="T">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE977;"/></NavigationViewItem.Icon>
             </NavigationViewItem>
@@ -57,6 +55,9 @@
                     <TextBlock x:Name="Heading" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
                     <TextBlock x:Name="PackagedNote" Visibility="Collapsed" TextWrapping="Wrap" FontWeight="SemiBold"
                         Text="This copy has no scripts for Qwen, MiniLM, MobileNet or ViT-GPT-2, so their buttons are off. Tools without a model work, and so does Foundry Local (Alt+F)."/>
+                    <SelectorBar x:Name="ModelTabs" Visibility="Collapsed" Margin="-12,-8,0,0" AutomationProperties.Name="My models sections">
+                        <SelectorBarItem Text="On this PC"/><SelectorBarItem Text="Get a model"/><SelectorBarItem Text="Explorer tools"/>
+                    </SelectorBar>
                     <Grid x:Name="Pages">
                         <StackPanel Spacing="10">
                             <Grid CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="32,30" ColumnDefinitions="*,Auto">
@@ -159,7 +160,7 @@
                             </StackPanel></Border>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Check all five sets against pinned hashes. This reads local files without downloading or running models."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Explorer's own Chat, Knowledge, Vision and Playground tools need these five exact sets of files. Check them against pinned hashes here. Nothing is downloaded or run."/>
                             <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
                             <Button x:Name="VerifyFiles" Content="Check local files" Style="{ThemeResource AccentButtonStyle}"/>
                             <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite"/>
@@ -195,7 +196,7 @@
                             <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock x:Name="Advice" Style="{StaticResource Note}"/>
                             <Button x:Name="ManualRoute" Content="Open sentence extraction"/>
-                            <Button x:Name="ReviewFiles" Content="Open Model check" Visibility="Collapsed"/>
+                            <Button x:Name="ReviewFiles" Content="Open Explorer tools" Visibility="Collapsed"/>
                             </StackPanel></Border>
                             <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
                             <TextBlock Style="{StaticResource Section}" Margin="0" Text="Activity report"/>
@@ -320,18 +321,12 @@
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="See which models are on this PC, where they are and how much space they use. Listing them reads the folder only."/>
+                            <TextBlock Style="{StaticResource Note}" Text="Download another Foundry Local model after you see its size and license. Looking them up asks the Microsoft model catalog, or uses its last saved copy when offline."/>
                             <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBox x:Name="StorageFolder" Header="Foundry Local folder" MaxLength="400" Text="{Binding Text, ElementName=FoundryFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                            <StackPanel x:Name="StorageActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="ListModels" Content="List models" Style="{ThemeResource AccentButtonStyle}"/>
-                                <Button x:Name="LookUp" Content="Look up license and size"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="Looking up details asks the Microsoft model catalog, or uses its last saved copy when offline."/>
+                            <TextBox x:Name="StorageFolder" Header="Save in this Foundry Local folder" MaxLength="400" Text="{Binding Text, ElementName=FoundryFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button x:Name="LookUp" Content="Look up models" Style="{ThemeResource AccentButtonStyle}"/>
                             <TextBlock x:Name="StorageState" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
                             </StackPanel></Border>
-                            <StackPanel x:Name="SavedRows" Spacing="8"/>
-                            <TextBlock Style="{StaticResource Section}" Text="Get another model"/>
                             <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
                             <ComboBox x:Name="Candidate" Header="Text models for the processor, smallest first" HorizontalAlignment="Stretch" PlaceholderText="No model chosen"/>
                             <TextBlock x:Name="CandidateInfo" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
@@ -342,8 +337,6 @@
                                 <Button x:Name="ConfirmDownload" Content="Download"/>
                             </StackPanel>
                             </StackPanel></Border>
-                            <TextBlock Style="{StaticResource Section}" Text="Remove a model"/>
-                            <TextBlock TextWrapping="Wrap" Text="Explorer never deletes models, because other apps may use them. To remove one, close the apps that use it, choose Open folder, go up one level and delete the folder you came from. To use the model again you would have to download it again."/>
                         </StackPanel>
                         <StackPanel Spacing="12">
                             <TextBlock Style="{StaticResource Note}" Text="Look at the parts in this PC and what they mean for running AI models. Nothing is sent anywhere."/>
@@ -366,6 +359,8 @@
                             </StackPanel></Border>
                             <StackPanel x:Name="CopyRows" Spacing="8"/>
                             <StackPanel x:Name="MyModelRows" Spacing="8"/>
+                            <TextBlock Style="{StaticResource Section}" Text="Remove a model"/>
+                            <TextBlock TextWrapping="Wrap" Text="Explorer never deletes models, because other apps may use them. Remove LM Studio, Ollama and Hugging Face models with those apps. For a Foundry Local model, close the apps that use it, choose Open folder and check that only that model is there. Then go up one level and delete the folder you came from. To use it again you would have to download it again."/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>

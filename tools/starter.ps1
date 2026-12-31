@@ -18,7 +18,7 @@ function Get-StarterPath([string]$Path, [switch]$AllowMissing) {
         $at=[IO.Path]::Combine($at,$part)
         $dir=[IO.DirectoryInfo]::new($at)
         if ($dir.LinkTarget -or ($dir.Exists -and ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint))) { throw 'Linked project path.' }
-        if (!$dir.Exists -and !($AllowMissing -and $at -eq $path -and ![IO.File]::Exists($at))) { throw 'Missing directory or file in project path.' }
+        if (!$dir.Exists -and !($AllowMissing -and $at -eq $path -and ![IO.File]::Exists($at))) { throw "Folder not found: $at. Create it first, or choose a new folder inside one that exists." }
     }
     $path
 }
@@ -44,6 +44,8 @@ function Get-StarterFiles([string]$Framework) {
     $plan.Add('LICENSE',"$repo/LICENSE")
     $plan.Add('NOTICE.md',"$repo/NOTICE.md")
     if ($Framework -ceq 'foundry') { $plan.Add('LocalFoundry.cs',"$repo/src/FoundryAdapter/LocalFoundry.cs") }
+    if ($Framework -ceq 'server') { $plan.Add('LocalServer.cs',"$repo/src/LocalServer/LocalServer.cs") }
+    if ($Framework -cin 'foundry','server') { $plan.Add('SummaryCheck.cs',"$repo/src/SummaryCheck/SummaryCheck.cs") }
     foreach ($name in $plan.Keys) {
         $info=Get-Item -Force -LiteralPath $plan[$name]
         if ($info.PSIsContainer -or $info.LinkType -or $info.Length -gt 1MB -or $info.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Invalid template input: $name" }
@@ -58,13 +60,26 @@ function Get-StarterVersion {
     $Matches[1]
 }
 
-function Assert-Starter([string]$Project) {
+# The marker and capability must be valid. Edits to the other files are normal and do not stop a build or run.
+function Read-Starter([string]$Project) {
     $recovery='Keep the original. Generate the same starter in a new folder and compare before carrying changes over, or review and use the original local scripts.'
     $marker=Get-Item -Force -LiteralPath "$Project/lait-project.json" -ErrorAction SilentlyContinue
     if (!$marker -or $marker.PSIsContainer -or $marker.LinkType -or $marker.Length -gt 2048 -or ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Missing or invalid lait-project.json. $recovery" }
     $meta=Get-Content -Raw -LiteralPath $marker.FullName | ConvertFrom-Json
     if ($meta.format -isnot [string] -or $meta.format -cne 'lait-1' -or $meta.framework -isnot [string] -or $meta.capability -isnot [string] -or
         $meta.framework -cnotin $supported.Keys -or $meta.capability -cnotin $supported[$meta.framework]) { throw 'Unknown starter type.' }
+    $file=Get-Item -Force -LiteralPath "$Project/capability.txt" -ErrorAction SilentlyContinue
+    if (!$file -or $file.PSIsContainer -or $file.LinkType -or $file.Length -gt 1024 -or [IO.File]::ReadAllText($file.FullName).Trim() -cne $meta.capability) { throw "Changed capability. $recovery" }
+    foreach ($name in 'build.ps1','run.ps1') {
+        $file=Get-Item -Force -LiteralPath "$Project/$name" -ErrorAction SilentlyContinue
+        if (!$file -or $file.PSIsContainer -or $file.LinkType) { throw "Missing or linked $name. $recovery" }
+    }
+    $meta
+}
+
+function Assert-Starter([string]$Project) {
+    $recovery='You can keep edits: build and run still work. To compare with the original, create the same starter in a new folder.'
+    $meta=Read-Starter $Project
     $plan=Get-StarterFiles $meta.framework
     $version=Get-StarterVersion
     $different=@()
@@ -74,10 +89,8 @@ function Assert-Starter([string]$Project) {
         if (!(Test-Path -LiteralPath $path)) { $different+="$name (missing)"; continue }
         $file=Get-Item -LiteralPath $path -Force
         if ($file.LinkType -or $file.PSIsContainer -or $file.Length -gt 1MB -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Invalid project input: $name" }
-        if ($name -eq 'capability.txt') {
-            if ([IO.File]::ReadAllText($path).Trim() -cne $meta.capability) { throw "Changed capability. $recovery" }
-            continue
-        }
+        # model.json is the user's choice of model.
+        if ($name -in 'capability.txt','model.json') { continue }
         $hash=(Get-FileHash -LiteralPath $path).Hash
         if ($hash -cne (Get-FileHash -LiteralPath $plan[$name]).Hash) {
             $different+=$name
@@ -90,7 +103,7 @@ function Assert-Starter([string]$Project) {
     $meta
 }
 
-function Write-Starter([string]$Target, [string]$Framework, [string]$Capability) {
+function Write-Starter([string]$Target, [string]$Framework, [string]$Capability, $Model) {
     $existing=[IO.Directory]::Exists($Target)
     if ($existing -and (Get-ChildItem -LiteralPath $Target -Force)) { throw 'Destination must be new or empty.' }
     $plan=Get-StarterFiles $Framework
@@ -102,6 +115,7 @@ function Write-Starter([string]$Target, [string]$Framework, [string]$Capability)
             $out=Join-Path $stage $name
             [void][IO.Directory]::CreateDirectory((Split-Path $out))
             if ($name -eq 'capability.txt') { [IO.File]::WriteAllText($out,"$Capability`n") }
+            elseif ($name -eq 'model.json' -and $Model) { [IO.File]::WriteAllText($out,($Model | ConvertTo-Json)+"`n") }
             else { [IO.File]::Copy($plan[$name],$out,$false) }
         }
         [ordered]@{format='lait-1';framework=$Framework;capability=$Capability;generatorVersion=Get-StarterVersion} | ConvertTo-Json | Set-Content -LiteralPath "$stage/lait-project.json" -Encoding utf8NoBOM
@@ -128,10 +142,17 @@ function Write-Starter([string]$Target, [string]$Framework, [string]$Capability)
     "Created $Framework $Capability in $Target. Review README.md. No dependencies, skills or models installed."
 }
 
+function Get-StarterTarget([string]$Destination) {
+    $target=Get-StarterPath $Destination -AllowMissing
+    $repo=Split-Path $PSScriptRoot
+    if ($target -eq $repo -or $target.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) { throw 'Choose a destination outside this checkout.' }
+    $target
+}
+
 function Invoke-Starter {
     param([string]$Action,[string]$Capability,[string]$Framework='winui',[string]$Destination,
           [string]$Project,[string]$Feed,[switch]$Apply,[switch]$RunLocal,[switch]$Smoke)
-    $supported=@{winui=@('knowledge','search','chat','vision','ocr');dotnet=@('chat','vision','knowledge','search');electron=@('chat','search');foundry=@('summarize','chat','knowledge')}
+    $supported=@{winui=@('knowledge','search','chat','vision','ocr');dotnet=@('chat','vision','knowledge','search');electron=@('chat','search');foundry=@('summarize','chat','knowledge');server=@('summarize')}
     if ($Action -eq 'export') {
         if (!$Destination.EndsWith('.json',[StringComparison]::OrdinalIgnoreCase)) { Reject-Usage 'Choose a new .json file' }
         if (!$Apply) { 'Dry run: write a blank review report to a new JSON file with --apply. No logs or data collected.'; return }
@@ -145,11 +166,11 @@ function Invoke-Starter {
     if ($Action -in 'new','add') {
         if (!$Capability) {
             if ($Apply -or $Action -eq 'add') { Reject-Usage 'Specify a capability before applying' }
-            'Choose a starter: summarize, knowledge, search, chat, vision, ocr. Frameworks: winui, dotnet, electron, foundry.'
+            'Choose a starter: summarize, knowledge, search, chat, vision, ocr. Frameworks: winui, dotnet, electron, foundry, server (Ollama or LM Studio).'
             try { $Capability=Read-Host 'Capability (Enter to exit)' } catch { 'Use ./lait new knowledge --framework winui'; return }
             if (!$Capability) { return }
         }
-        # Only the Foundry Local starter summarizes, so it needs no --framework.
+        # Foundry Local is the default for summaries. The server starter is for Ollama and LM Studio.
         if ($Capability -eq 'summarize' -and !$PSBoundParameters.ContainsKey('Framework')) { $Framework='foundry' }
         $Capability=$Capability.ToLowerInvariant(); $Framework=$Framework.ToLowerInvariant()
         if ($Framework -notin $supported.Keys -or $Capability -notin $supported[$Framework]) { Reject-Usage 'Unsupported starter pairing. See docs/starters.md' }
@@ -161,16 +182,13 @@ function Invoke-Starter {
         if (!$Destination) { $Destination=Join-Path (Split-Path (Split-Path $PSScriptRoot)) "Lait-$Capability" }
         if (!$Apply) { "Dry run: create $Framework $Capability source in $Destination. No existing files will be replaced. Review the template and repeat with --apply."; return }
         if ($Action -eq 'add') { $null=Get-StarterPath $Project }
-        $target=Get-StarterPath $Destination -AllowMissing
-        $repo=Split-Path $PSScriptRoot
-        if ($target -eq $repo -or $target.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) { throw 'Choose a destination outside this checkout.' }
-        Write-Starter $target $Framework $Capability
+        Write-Starter (Get-StarterTarget $Destination) $Framework $Capability
         return
     }
     if ($Action -eq 'build' -and !$Apply) { 'Dry run: build reviewed starter with --apply. WinUI requires --feed PATH. Foundry downloads about 270 MB of packages unless --feed has them.'; return }
     if ($Action -eq 'run' -and !$RunLocal) { 'Dry run: launch a trusted generated project with --run-local. Add --smoke for an automated check.'; return }
     $folder=Get-StarterPath $Project
-    $meta=Assert-Starter $folder
+    $meta=if ($Action -eq 'validate') { Assert-Starter $folder } else { Read-Starter $folder }
     if ($Action -eq 'validate') { "Matched $($meta.framework) $($meta.capability) starter inputs. Extra files, dependencies, build outputs and model readiness are not verified."; return }
     $forward=@()
     if ($Action -eq 'build' -and $meta.framework -eq 'winui' -and !$Feed) { Reject-Usage 'WinUI build requires --feed PATH' }

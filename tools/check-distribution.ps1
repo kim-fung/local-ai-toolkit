@@ -14,13 +14,14 @@ $expected = @{
     plugin='4F1CD3C6892C2E9BDE9ABAD4C85A987E8F689052C5A4AC0407AFD53FB4073A45'
     catalog='15BCF486B68B07379D6626B5189CF3839C72807B03740800CEE76A501AFE38C1'
     models='707BA6926C6718B0B99322F54D9BC4C9266DD63EFEB0205D68C98A45A6F9741C'
-    guide='8DAA63F3DB03AC804F9468DB9A4B8E804756C286E31CD106A9CD685754A1DC17'
-    starters='7FD81C729465736C0A36CB06A1B8322B93326090AC868D2B09FF25053C7940F1'
-    dotnet='5B80B95EAAB391E5984EA3CB9AD07E4648B8ACA87D7A854FFBB10877D3774E1E'
+    guide='5335F97635407177DED3E2B55C57ACD63E47B309372F86D629DB6632B624AC2B'
+    starters='5FF5AD49A7F289330870134FCAA3E0CF7CF3C003258D135698E63E60DFA21A7A'
+    dotnet='13FDEE94F4A12F3BF8B90BE548C9F29A16BDF4DAD33ADC46BDE9C91964C1BBC2'
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
-    foundry='EC289C9BB1EACA50AB2F48C45B098999CFDFF065766CE171FEB36DF76EC9D8AE'
+    foundry='E92143751309A51CF8F40B5E49CE5A2C0E3FF7F93F0B9BC71420416872A7BF18'
+    server='D8EE44D504192C16A2A2CF3481A1B90426737589B0A0837A201216839C047B62'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='D01C82BB16A807AE2CD2CBF8B49FE032FBB092126B4167565FE034B3BB54B7F4'
+    source='BB0F023D468081075EA5A47334ED1A0B59D8747FD9760658E7ABAC47369A454B'
     register='EAEA7B65A065A86F5D744AB3C3F2DEBC8264FDE37FF8003181D7BC94B79ED646'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
@@ -74,11 +75,12 @@ try {
     Add-Review starters (@('templates/inputs.json','tools/project-entry.ps1') + $LegalFiles) 'Verify the generated file list and both legal texts in each actual output.'
     if ($inventory.starters.sha256 -cne $expected.starters) { $problem = 'Review drift: check the starter list, launcher and legal files.'; throw 'Review drift' }
     $inputs = Read-Manifest $root 'templates/inputs.json'
-    Assert-Keys $inputs @('dotnet','electron','foundry','winui') 'starter frameworks'
+    Assert-Keys $inputs @('dotnet','electron','foundry','server','winui') 'starter frameworks'
     $actions = @{
         dotnet='Document the inline PNG generator and review copied code.'
         electron='Review copied scripts and distinguish separately installed dependencies from bundled ones.'
         foundry='Review the Foundry Local package terms, native libraries and model license display.'
+        server='Review copied code. The app has no packages.'
         winui='Review the feed, lock graph and applicable native and runtime notices.'
     }
     foreach ($name in $inputs.Keys) {
@@ -102,7 +104,8 @@ try {
         'src/LocalPipeline/PassageSearch.cs','src/LocalPipeline/Pipeline.cs',
         'src/javascript/search.mjs','src/javascript/captions.mjs',
         'src/SearchAdapter/LocalSearch.cs','src/SearchAdapter/local-search.mjs',
-        'src/FoundryAdapter/LocalFoundry.cs',
+        'src/FoundryAdapter/LocalFoundry.cs','src/SummaryCheck/SummaryCheck.cs',
+        'src/LocalServer/LocalServer.cs','src/LocalServer/local-server.mjs',
         'src/FeatureAdapters/LocalChat.cs','src/FeatureAdapters/local-chat.mjs',
         'src/FeatureAdapters/LocalExtraction.cs','src/FeatureAdapters/local-extraction.mjs',
         'src/FeatureAdapters/LocalKnowledge.cs','src/FeatureAdapters/local-knowledge.mjs',

@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 # Lists models other apps saved on this PC. Read-only. Run in its own process, because it compiles a type.
-param([ValidateSet('installed','use')][string]$Action='installed',[string]$Id,[string]$Directory,
-    [switch]$Inspect,[switch]$Duplicates,[switch]$ShowPaths,[switch]$Json)
+param([ValidateSet('installed','use')][string]$Action='installed',[string]$Id,[string]$Directory,[string]$Destination,
+    [switch]$Apply,[switch]$Inspect,[switch]$Duplicates,[switch]$ShowPaths,[switch]$Json)
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 $command="models $Action"
@@ -40,6 +40,30 @@ if ($Action -eq 'use') {
     }
     $model=$model[0]
     $guide=[Lait.Integration.ModelGuide]::For($model)
+    if ($Destination) {
+        if ($guide.Status -cnotin 'starter','local_server') {
+            Write-Report ([ordered]@{schema='lait-use-1';command=$command;status=$guide.Status;id=$model.Id;route=$guide.Route}) @("No app for this model. $($guide.Route).",$guide.Steps[0]) 1
+        }
+        # The file holds the model name and folder, so the new app needs no options.
+        $framework=if ($guide.Status -ceq 'starter') { 'foundry' } else { 'server' }
+        $settings=if ($framework -eq 'foundry') { [ordered]@{model=$model.Name;cache=$(if ($model.Cache) { $model.Cache.Replace('$HOME','%USERPROFILE%') } elseif ($Directory) { $scan.Folders[0].Path } else { '' })} }
+            elseif ($model.App -ceq [Lait.Integration.ModelScan]::Ollama) { [ordered]@{app='Ollama';port=11434;model=$model.Name;file=''} }
+            else { [ordered]@{app='LM Studio';port=1234;model='';file=[IO.Path]::GetFileName($model.Files[0].Path)} }
+        $next=if ($framework -eq 'foundry') { @('./build.ps1      (downloads about 270 MB of packages the first time)','./run.ps1 check  (runs the model once)') }
+            else { @("Start $($model.App)$(if ($model.App -ceq 'LM Studio') { ' and its server on the Developer page' })",'./run.ps1 check  (builds the app and runs the model once)') }
+        if (!$Apply) {
+            Write-Report ([ordered]@{schema='lait-use-1';command=$command;status='preview';id=$model.Id;framework=$framework}) @(
+                "Dry run: create an app for $(Clean $model.Name) in $Destination. It uses the model where it is. Nothing is copied, downloaded or run. Add --apply to create it.") 0
+        }
+        try {
+            . "$PSScriptRoot/starter.ps1"
+            $supported=@{foundry=@('summarize');server=@('summarize')}
+            $target=Get-StarterTarget $Destination
+            $null=Write-Starter $target $framework 'summarize' $settings
+        } catch { Write-Report ([ordered]@{schema='lait-use-1';command=$command;status='failed'}) @("FAILED: $($_.Exception.Message)") 1 }
+        Write-Report ([ordered]@{schema='lait-use-1';command=$command;status='created';id=$model.Id;framework=$framework;next=$next}) @(
+            "Created an app for $(Clean $model.Name) in $target. The model was not run.";'';'Next, in that folder:';$next | ForEach-Object { "  $_" }) 0
+    }
     $steps=@($guide.Steps)
     if ($model.Format -eq 'GGUF' -and $guide.Status -eq 'untested') { $steps+='Run ./lait models installed --inspect --show-paths to see the file.' }
     $report=[ordered]@{schema='lait-use-1';command=$command;status=$guide.Status;id=$model.Id;app=$model.App;name=$model.Name;format=$model.Format;route=$guide.Route

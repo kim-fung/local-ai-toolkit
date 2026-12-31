@@ -89,6 +89,9 @@ foreach ($asset in 'site/mark.svg','site/explorer.png') { $null = Resolve-GuideF
 # The website links to this repository on GitHub, because only its own folder is
 # published. Those links must still name a file here. The guide works offline.
 $repository = 'https://github.com/kim-fung/local-ai-toolkit'
+$readmeSections = @([regex]::Matches($readme, '(?m)^#{2,6} +(.+?)\s*$') | ForEach-Object {
+    $_.Groups[1].Value.ToLowerInvariant() -replace '[^\w\- ]','' -replace ' ','-'
+})
 $pageIds = @{}
 $links = [Collections.Generic.List[object]]::new()
 foreach ($page in 'site/index.html','docs/guide/index.html') {
@@ -101,6 +104,8 @@ foreach ($page in 'site/index.html','docs/guide/index.html') {
             $value = [Net.WebUtility]::HtmlDecode($attr.Groups[2].Value + $attr.Groups[3].Value + $attr.Groups[4].Value)
             if ($attr.Groups[1].Value -eq 'id') {
                 if (!$value -or !$ids.Add($value)) { throw "${page}: empty or duplicate id $value" }
+            } elseif ($page -ceq 'site/index.html' -and $tag.Value -cmatch '^<a\s' -and $value.StartsWith("$repository#", [StringComparison]::Ordinal)) {
+                if ($readmeSections -cnotcontains $value.Substring($repository.Length + 1)) { throw "${page}: missing README section $value" }
             } elseif ($page -ceq 'site/index.html' -and $tag.Value -cmatch '^<a\s' -and
                 ($value -ceq $repository -or $value.StartsWith("$repository/blob/main/", [StringComparison]::Ordinal))) {
                 if ($value -cne $repository) { $null = Resolve-GuideFile 'README.md' (($value.Substring("$repository/blob/main/".Length) -split '#',2)[0]) }

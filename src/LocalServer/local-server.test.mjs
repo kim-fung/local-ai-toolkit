@@ -15,11 +15,12 @@ after(() => fake.kill());
 
 test('lists models and returns a reply', async () => {
   assert.ok((await listModels(port)).includes('good'));
+  assert.equal(await ask(port, 'pair', 'hi'), 'any version');
   assert.equal(await ask(port, 'good', 'Café?'), '1 user false: Café?');
 });
 
 test('rejects replies that cannot be trusted', async () => {
-  for (const model of ['cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'swapped']) await assert.rejects(ask(port, model, 'hi'), undefined, model);
+  for (const model of ['cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'swapped', 'pair@q4_k_m', 'huge']) await assert.rejects(ask(port, model, 'hi'), undefined, model);
   assert.deepEqual(await (await fetch(`http://127.0.0.1:${port}/hits`)).json(), { hits: 0 });
 });
 
@@ -32,4 +33,10 @@ test('refuses bad input before sending it', async () => {
 
 test('can be cancelled', async () => {
   await assert.rejects(ask(port, 'slow', 'hi', { signal: AbortSignal.timeout(300) }), { name: 'TimeoutError' });
+  await assert.rejects(ask(port, 'slow', 'hi', { signal: AbortSignal.abort() }), { name: 'AbortError' });
+});
+
+test('stops waiting on its own', async () => {
+  await assert.rejects(ask(port, 'slow', 'hi', { timeoutMs: 300 }), { name: 'TimeoutError' });
+  await assert.rejects(ask(port, 'good', 'hi', { timeoutMs: 0 }), RangeError);
 });

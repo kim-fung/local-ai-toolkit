@@ -10,6 +10,14 @@ Start at the root of a [trusted checkout](../README.md#try-offline-search-withou
 
 The first command previews the demo. The second compiles the adapter in memory: expect a garage charging match in notice 2 and no swimming pool match. The third previews a .NET starter without writing it. Building is separate. For [WinUI](../templates/winui/README.md), plan for .NET SDK **11.0.101** and [eight staged archives](../templates/winui/feed.csv).
 
+## Already have a model?
+
+```powershell
+./lait models installed --inspect
+```
+
+This lists the models that Ollama, LM Studio, Foundry Local and Hugging Face saved on your PC. Then [create an app for one](cli.md#create-an-app-for-a-model-you-have) and check that it runs. To compare it with other options, see [ways to run AI on Windows](../README.md#ways-to-run-ai-on-windows).
+
 ## What runs locally?
 
 On a new machine, start with a [setup checklist](cli.md). These commands print instructions; you decide which steps to run.

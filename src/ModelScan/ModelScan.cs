@@ -37,15 +37,15 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Lait.Integration
 {
-    /// <summary>A folder to look in. App is one of the names in <see cref="ModelScan"/>.</summary>
-    public sealed record ModelFolder(string App, string Path);
+    /// <summary>A folder to look in. App is one of the names in <see cref="ModelScan"/>. A guess is reported only if it holds models.</summary>
+    public sealed record ModelFolder(string App, string Path, bool Guess = false);
 
     /// <summary>One file. Identity is shared by hard links and links to the same data.</summary>
     public sealed record ModelFile(string Path, string Identity, long Bytes);
 
-    /// <summary>Status is ready, incomplete, unreadable or online.</summary>
+    /// <summary>Status is ready, incomplete, unreadable or online. Cache is the Foundry Local folder, starting with $HOME, or empty if it is elsewhere.</summary>
     public sealed record InstalledModel(string Id, string App, string Name, string Format, string Status,
-        string Architecture, string Folder, long Bytes, IReadOnlyList<ModelFile> Files);
+        string Architecture, string Folder, long Bytes, IReadOnlyList<ModelFile> Files, string Cache = "");
 
     /// <summary>Status is found, empty, not_found, blocked or limit.</summary>
     public sealed record FolderReport(string App, string Path, string Status, int Skipped);
@@ -79,11 +79,13 @@ namespace Lait.Integration
         static readonly Regex Digest = new(@"\Asha256:[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
         static readonly Regex Split = new(@"\A(.+)-(\d{5})-of-(\d{5})\.gguf\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+        static string? Setting(string name) => Environment.GetEnvironmentVariable(name) is { } v && v.Trim().Length > 0 ? v.Trim().Trim('"') : null;
+        static string Home => Path.TrimEndingDirectorySeparator(Path.GetFullPath(Setting("USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+
         /// <summary>The usual folders, moved by the same settings each app reads.</summary>
         public static ModelFolder[] DefaultFolders()
         {
-            static string? Setting(string name) => Environment.GetEnvironmentVariable(name) is { } v && v.Trim().Length > 0 ? v.Trim().Trim('"') : null;
-            var home = Setting("USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var home = Home;
             var hub = Setting("HF_HUB_CACHE") ?? Setting("HUGGINGFACE_HUB_CACHE") ??
                 (Setting("HF_HOME") is { } hf ? Path.Combine(hf, "hub") : Path.Combine(home, ".cache", "huggingface", "hub"));
             var folders = new List<ModelFolder>
@@ -95,6 +97,14 @@ namespace Lait.Integration
             };
             // llama.cpp uses the Hugging Face folder unless this names another one.
             if (Setting("LLAMA_CACHE") is { } llama && !llama.Equals(hub, StringComparison.OrdinalIgnoreCase)) folders.Add(new(HuggingFace, llama));
+            // Each app built with the Foundry Local SDK keeps its own models in ~/.AppName/cache/models.
+            try
+            {
+                foreach (var app in Directory.EnumerateDirectories(home, ".*", Everything).Order(StringComparer.OrdinalIgnoreCase).Take(500))
+                    if (Regex.IsMatch(Path.GetFileName(app), @"\A\.[\w.-]+\z") && Path.Combine(app, "cache", "models") is var path && Directory.Exists(path) && !folders.Any(f => f.Path.Equals(path, StringComparison.OrdinalIgnoreCase)))
+                        folders.Add(new(Foundry, path, true));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             return [.. folders];
         }
 
@@ -107,7 +117,7 @@ namespace Lait.Integration
             {
                 cancellation.ThrowIfCancellationRequested();
                 var root = OpenRoot(folder.Path, out var problem);
-                if (root == null) { reports.Add(new(folder.App, folder.Path, problem, 0)); continue; }
+                if (root == null) { if (!folder.Guess) reports.Add(new(folder.App, folder.Path, problem, 0)); continue; }
                 if (!seen.Add(root)) continue;
                 var reader = new Reader(folder.App, root, cancellation);
                 var found = folder.App switch
@@ -117,9 +127,15 @@ namespace Lait.Integration
                     HuggingFace => reader.ReadHuggingFace(),
                     _ => reader.ReadFolders()
                 };
-                models.AddRange(found);
+                if (folder.Guess && found.Count == 0) continue;
+                var cache = Path.GetFullPath(folder.Path) is var full && full.StartsWith(Home + '\\', StringComparison.OrdinalIgnoreCase) ? "$HOME" + full[Home.Length..].TrimEnd('\\') : "";
+                models.AddRange(found.Select(m => m.Format == "Foundry Local" ? m with { Cache = cache } : m));
                 reports.Add(new(folder.App, folder.Path, reader.Limited ? "limit" : found.Count > 0 ? "found" : "empty", reader.Skipped));
             }
+            // Two copies of one Foundry Local model have the same name, so add where each one is.
+            foreach (var same in models.GroupBy(m => m.Id).Where(g => g.Count() > 1).ToArray())
+                foreach (var (model, n) in same.Select((m, n) => (m, n)).ToArray())
+                    models[models.IndexOf(model)] = model with { Id = $"{model.Id}@{n + 1}" };
             return new(models.OrderBy(m => m.App, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToArray(), reports);
         }
 
@@ -254,10 +270,12 @@ namespace Lait.Integration
                 return new($"{slug}:{id}", app, name, format, status, architecture, folder, files.DistinctBy(f => f.Identity).Sum(f => f.Bytes), files);
             }
 
-            public List<InstalledModel> ReadFoundry()
+            public List<InstalledModel> ReadFoundry() => FoundryModels(Walk(root, 4));
+
+            List<InstalledModel> FoundryModels(IEnumerable<FileInfo> files)
             {
                 var found = new List<InstalledModel>();
-                foreach (var file in Walk(root, 4).Where(f => f.Name == "inference_model.json"))
+                foreach (var file in files.Where(f => f.Name == "inference_model.json"))
                 {
                     if (ReadJson(file.FullName) is not { ValueKind: JsonValueKind.Object } json || Text(json, "Name") is not { Length: > 0 } name) { Skipped++; continue; }
                     var folder = file.DirectoryName!;
@@ -270,7 +288,11 @@ namespace Lait.Integration
 
             public List<InstalledModel> ReadFolders()
             {
-                return Group(Walk(root, MaxDepth), root, "", file => file.Length > 0 ? file : Path.GetFileName(root));
+                var files = Walk(root, MaxDepth);
+                var found = FoundryModels(files);
+                var known = found.Select(m => m.Folder + '\\').ToArray();
+                found.AddRange(Group([.. files.Where(f => !known.Any(k => f.FullName.StartsWith(k, StringComparison.OrdinalIgnoreCase)))], root, "", file => file.Length > 0 ? file : Path.GetFileName(root)));
+                return found;
             }
 
             public List<InstalledModel> ReadHuggingFace()
@@ -321,7 +343,8 @@ namespace Lait.Integration
                     {
                         var parts = model.ToArray();
                         var split = Split.Match(parts[0].Name);
-                        bool complete = !split.Success || int.Parse(split.Groups[3].Value) == parts.Length;
+                        // Every part from 1 to the total must be there, once.
+                        bool complete = !split.Success || int.Parse(split.Groups[3].Value) == parts.Length && parts.Select(p => int.Parse(Split.Match(p.Name).Groups[2].Value)).Order().SequenceEqual(Enumerable.Range(1, parts.Length));
                         var leaf = split.Success ? split.Groups[1].Value : Path.GetFileNameWithoutExtension(parts[0].Name);
                         found.Add(Model(Id(parts[0].Name), title(leaf), "GGUF", folder.Key, parts.Concat(addOns).Select(f => f.FullName), complete));
                     }

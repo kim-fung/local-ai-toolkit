@@ -1,16 +1,21 @@
 # Local AI Toolkit roadmap
 
-This page describes the current preview. It is not a schedule or a commitment to future features.
+This is not a schedule or a promise.
 
-## Newest work
+## What this is for
 
-Working summaries, chat and document answers through Foundry Local, model comparison, an MCP server and a `lait` package you can build yourself. These were tested on one Windows x64 PC, on the CPU. The most useful help now is a run on real hardware: a GPU, an NPU or an Arm64 PC.
+**Help developers build Windows apps with AI that runs on the PC.** The easiest way in is [a model you already have](README.md#use-a-model-you-already-have). From there, we want to make it easy to try [other options](README.md#ways-to-run-ai-on-windows), including Foundry Local, Windows ML and Windows AI APIs, and to see which one works best for your app. No option is the default answer. We publish results even when they are poor.
 
-## Scope
+## Next
 
-The source-only beta focuses on **Windows x64, the PowerShell demo, the .NET keyword search starter and reviewed search integration**. [Start with a known match and an intentional miss](README.md#try-offline-search-without-a-model). No model installation is required for this path.
+1. Three to five developers who have not seen the project create an app on their own PCs. We fix what stops them.
+2. A first real run of the [Windows AI APIs code](examples/windows-ai-operations/README.md) on a Copilot+ PC, starting with reading text in a picture. It stays experimental until then.
+3. Windows ML runs on Intel and AMD NPUs. If you have one, [please try it](examples/windows-ml-providers/README.md).
+4. Fewer examples and guides, so the useful ones are easier to find.
 
-The repository also includes coding-agent skills, reusable SDK examples and Local AI Explorer. Treat host activation, native deployment, other starters, model-backed chat and summaries, OCR, image description, transcription and accelerated inference as experiments. Check the [evidence for each route](docs/compatibility.md) before adopting it.
+What we learn from those developers decides what comes after. Two ideas are waiting: one report that compares Foundry Local, Ollama and LM Studio on your own notes, and an example with `Microsoft.Extensions.AI`.
+
+Not planned: more Explorer pages, a bigger model catalog, or our own way to run models.
 
 ## Limitations
 
@@ -20,19 +25,11 @@ The repository also includes coding-agent skills, reusable SDK examples and Loca
 - Small sample checks are not accuracy estimates. Search can return a related passage that does not answer the question, and transcription or captions can be wrong.
 - A skill appearing in a coding agent does not prove it was loaded or that its advice is correct.
 
-## Stabilization priorities
+## Before a stable release
 
-- Safe previews, explicit approval and reliable undo for project changes.
-- Clear diagnostics and fallbacks when a model or runtime is unavailable.
-- Accurate documentation of what has and has not been verified.
-
-## Path to a stable release
-
-| Stage | What we want to learn | Evidence for moving on |
-|---|---|---|
-| First public beta | Can a new developer run the demo and explain both results? | Independent Windows x64 walkthroughs and reproducible fixes for setup blockers. |
-| Onboarding and integration | Can developers edit a starter or add search to an existing project safely? | A small project built, tested and rolled back without losing user edits. |
-| Target qualification | Which agent hosts and devices work beyond synthetic tests? | Versioned observations for unaided skill discovery, installed OCR and hardware placement. Keep untested routes experimental. |
-| Release candidate | Can people upgrade and recover across supported versions? | Repeatable source archive, compatibility checks, reviewed notices, support boundaries and no unresolved release blockers. |
+- People outside the project have finished the main path, and what stopped them is fixed.
+- Someone has edited an app the toolkit created, upgraded, and lost nothing.
+- Every claim about hardware or quality says who tested it and on what.
+- License notices are reviewed for everything a release includes.
 
 Tell us where you got stuck in [Discussions](https://github.com/kim-fung/local-ai-toolkit/discussions). For a reproducible problem, [open an issue](https://github.com/kim-fung/local-ai-toolkit/issues/new/choose) with fictional inputs. Follow [Security](SECURITY.md) for anything sensitive.

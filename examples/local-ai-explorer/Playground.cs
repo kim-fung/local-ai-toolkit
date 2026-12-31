@@ -89,8 +89,8 @@ public sealed partial class Shell
         Capability.SelectedIndex=Catalog[StorageModel.SelectedIndex].Category;
         Go(7);
         Status.Text=SaveGuide.IsEnabled
-            ? $"WinUI {Selected(Capability)} preview with built-in rules. Nothing saved. Return to Model check (Alt+M)."
-            : "Preview unavailable. Nothing saved. Return to Model check (Alt+M).";
+            ? $"WinUI {Selected(Capability)} preview with built-in rules. Nothing saved. Return to Explorer tools in My models (Alt+M)."
+            : "Preview unavailable. Nothing saved. Return to Explorer tools in My models (Alt+M).";
         Guide.Focus(FocusState.Programmatic);
     }
 
@@ -104,7 +104,7 @@ public sealed partial class Shell
 
     string Explain(string name) => readiness.GetValueOrDefault(name) switch {
         "Missing files" => $"{name}: last check found missing assets. Review the acquisition preview in Models or use manual tools.",
-        "Hash mismatch" => $"{name}: last check found different file contents. Review the pins or choose a manual tool in Model check (Alt+M).",
+        "Hash mismatch" => $"{name}: last check found different file contents. Review the pins or choose a manual tool under Explorer tools in My models (Alt+M).",
         "Not local" or "Cannot verify" => $"{name}: check local access and use unlinked files. Retry Check local files in Models.",
         _ => $"{name} failed. Check local files in Models, free space, PowerShell 7 and cached ONNX Runtime 1.28.3. " +
             (name is "Qwen" or Small ? "Try a shorter prompt and request one ASCII line." : "Try manual tools.")

@@ -19,7 +19,7 @@ function Check-Setup {
     $base='Windows, PowerShell 7.4+, trusted local checkout root without links. '
     $requirements=@{
         demo='No separate SDK or model needed.'
-        dotnet='For build and smoke: stable .NET SDK 9+ with matching runtime and reference pack.'
+        dotnet='For build and smoke: .NET SDK 9 or later.'
         electron='For build and smoke: Node 22+. No Electron executable or package install needed.'
         explorer='Writable fixed storage, Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0.'
     }
@@ -146,7 +146,7 @@ function Check-Demo([int]$Code,[string]$Status,[string[]]$Tokens) {
 New-Item -ItemType Directory -Path $data | Out-Null
 Push-Location -LiteralPath $scratch
 try {
-    Check 0 'No downloads' @()
+    Check 0 'Most commands show a preview first' @()
     Check 0 '(?s)PowerShell 7\.4\+ on Windows.*readiness --demo.*demo --run-local.*new search.*validate --project.*No installation' @('setup')
     Check 0 'Demo source present.*No compilation' @('readiness','--demo')
     Check 0 'Dry run:.*synthetic' @('demo')
@@ -162,7 +162,7 @@ try {
         $cases++
     }
     Check 0 '(?s)^\./lait .*RunBenchmark' @('help')
-    Check 0 '(?s)setup.*help --all.*No downloads' @('--help')
+    Check 0 '(?s)models installed.*help --all.*Most commands show a preview first' @('--help')
     Check 0 '(?s)agents install.*agents verify.*RunBenchmark.*WritePackages' @('help','--all')
     Check 2 'USAGE:' @('help','--all','--apply')
     Check 2 'USAGE:' @('help','--al')
@@ -372,7 +372,8 @@ foreach ($changed in 'privateSentinel invalid source after load','public class U
     Check 0 '(?s)Separate applications.*knowledge-explorer.*receipt-review.*private-notes.*image-organizer.*chat-console.*performance-dashboard' @('examples','list')
     Check 0 'Dry run:.*Medium.*-RunLocal' @('examples','run','knowledge')
     Check 0 'Dry run:.*retrieval-quality/run.ps1.*-RunLocal' @('evaluate','retrieval')
-    Check 0 'Dry run:.*20 tricky.*--run-local' @('evaluate','summarize','--project','C:\none','--model','a:1')
+    Check 0 'Dry run:.*20 tricky.*totals only.*--run-local' @('evaluate','summarize','--project','C:\none','--model','a:1')
+    Check 0 'summarize the notes in C:\\mine\..*shows every note and summary, and saves' @('evaluate','summarize','--project','C:\none','--model','a:1','--notes','C:\mine','--show-text','--destination','C:\r.json')
     Check 2 'Required: -Model' @('evaluate','summarize','--project','C:\none')
     Check 0 'Dry run:.*generation-quality/run.ps1.*Medium.*-RunLocal' @('evaluate','generation')
     Copy-Item -LiteralPath "$repo/examples/pretrained/assets.ps1" -Destination $assets

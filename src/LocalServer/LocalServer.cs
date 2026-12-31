@@ -45,10 +45,14 @@ namespace Lait.Integration
     {
         const int MaxReply = 4 << 20;
         readonly HttpClient client;
+        readonly TimeSpan limit;
 
         /// <param name="port">Usually 11434 for Ollama and 1234 for LM Studio.</param>
-        public LocalServer(int port)
+        /// <param name="timeout">Longest wait for one request. 10 minutes if not given, because loading a large model is slow.</param>
+        public LocalServer(int port, TimeSpan? timeout = null)
         {
+            limit = timeout ?? TimeSpan.FromMinutes(10);
+            if (limit <= TimeSpan.Zero || limit > TimeSpan.FromDays(1)) throw new ArgumentOutOfRangeException(nameof(timeout));
             if (port is < 1 or > 65535) throw new ArgumentOutOfRangeException(nameof(port));
             // No proxy and no redirects, so a request cannot be sent to another computer.
             client = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, UseCookies = false })
@@ -76,8 +80,9 @@ namespace Lait.Integration
             using var json = await SendAsync(request, cancellation).ConfigureAwait(false);
             try
             {
-                // LM Studio answers with the loaded model if the chosen one cannot chat.
-                if (json.RootElement.TryGetProperty("model", out var used) && used.GetString() != model) throw new InvalidDataException("The server used a different model. Choose one that can chat.");
+                // LM Studio answers with the loaded model if the chosen one cannot chat. For a plain name it may add the version, as in "name@q4_k_m".
+                if (json.RootElement.TryGetProperty("model", out var used) && used.GetString() is { } name && name != model && !name.StartsWith(model + "@", StringComparison.Ordinal))
+                    throw new InvalidDataException($"The server used {name} instead. Unload it there and try again, or choose a model that can chat.");
                 var choice = json.RootElement.GetProperty("choices")[0];
                 if (choice.GetProperty("finish_reason").GetString() != "stop") throw new InvalidDataException("The reply was cut off.");
                 var text = choice.GetProperty("message").GetProperty("content").GetString();
@@ -87,6 +92,14 @@ namespace Lait.Integration
         }
 
         async Task<JsonDocument> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+        {
+            using var clock = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            clock.CancelAfter(limit);
+            try { return await ReadAsync(request, clock.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException($"The server did not finish within {limit.TotalSeconds:N0} seconds."); }
+        }
+
+        async Task<JsonDocument> ReadAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"The server answered {(int)response.StatusCode}.", null, response.StatusCode);

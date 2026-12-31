@@ -9,6 +9,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="model.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.AI.Foundry.Local" Version="[2.5.0]" />
   </ItemGroup>
 </Project>

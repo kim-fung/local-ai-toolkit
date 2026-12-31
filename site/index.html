@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local AI Toolkit: local AI for your Windows apps</title>
-  <meta name="description" content="Agent skills, a command line, starter projects and a WinUI app for building Windows features with AI models that run on the PC.">
+  <title>Local AI Toolkit: build Windows apps with AI that runs on the PC</title>
+  <meta name="description" content="Build Windows apps with AI that runs on the PC. Use a model you already have, or compare Foundry Local, Windows ML, Windows AI APIs, Ollama, LM Studio and more.">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6fb">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14181f">
   <meta property="og:title" content="Local AI Toolkit">
-  <meta property="og:description" content="Local AI for your Windows apps. Agent skills, a command line, starters and an app to try it in.">
+  <meta property="og:description" content="Build Windows apps with AI that runs on the PC. Start with a model you already have, or find the option that fits.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kim-fung.github.io/local-ai-toolkit/">
   <meta property="og:image" content="https://kim-fung.github.io/local-ai-toolkit/social-preview.png">
@@ -24,7 +24,8 @@
   <a class="brand" href="#main"><img src="mark.svg" width="28" height="28" alt="">Local AI Toolkit</a>
   <nav aria-label="Main">
     <a href="#start">Start</a>
-    <a href="#parts">What’s inside</a>
+    <a href="#options">Options</a>
+    <a href="#parts">What else</a>
     <a href="#tested">What’s tested</a>
     <a class="github" href="https://github.com/kim-fung/local-ai-toolkit">GitHub</a>
   </nav>
@@ -32,12 +33,12 @@
 
 <main id="main">
   <section class="wrap hero">
-    <h1>Local AI for your Windows&nbsp;apps</h1>
+    <h1>Build Windows apps with AI that runs on the&nbsp;PC</h1>
     <div>
-      <p>Add search, summaries, chat and image features that run on the PC. Bring your own coding agent, or start from a working project.</p>
+      <p>Start with a model you already have, or find the option that fits your app. Test it on your own PC before you build on it.</p>
       <div class="actions">
         <a class="button" href="#start">Get started</a>
-        <a class="button quiet" href="https://github.com/kim-fung/local-ai-toolkit">View on GitHub</a>
+        <a class="button quiet" href="#options">Compare options</a>
       </div>
     </div>
   </section>
@@ -45,57 +46,96 @@
   <section class="desk" aria-label="Local AI Explorer screenshots">
     <div class="window">
       <div class="views">
-        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1401" height="1035" alt="Local AI Explorer home page with a sample field note and six tasks: Foundry Local, Chat, Vision, Playground, My models and This PC."></picture>
-        <picture class="view foundry"><source media="(prefers-color-scheme: dark)" srcset="foundry-dark.png"><img src="foundry-light.png" width="1401" height="1035" alt="Explorer summarizing a made-up garden club note, then listing three sentences to check against the original."></picture>
-        <picture class="view knowledge"><source media="(prefers-color-scheme: dark)" srcset="knowledge-dark.png"><img src="knowledge-light.png" width="1401" height="1035" alt="Explorer finding a ferry departure time on line 2 of a sample log."></picture>
-        <picture class="view models"><source media="(prefers-color-scheme: dark)" srcset="models-dark.png"><img src="models-light.png" width="1401" height="1035" alt="Explorer showing steps and C# code for using a model saved by Ollama in an app."></picture>
+        <picture class="view models"><source media="(prefers-color-scheme: dark)" srcset="models-dark.png"><img src="models-light.png" width="1286" height="950" alt="Explorer showing steps and C# code for using a model saved by Ollama in an app."></picture>
+        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1286" height="950" alt="Local AI Explorer home page with a sample field note and six tasks, starting with My models."></picture>
+        <picture class="view foundry"><source media="(prefers-color-scheme: dark)" srcset="foundry-dark.png"><img src="foundry-light.png" width="1286" height="950" alt="Explorer summarizing a made-up garden club note, then listing three sentences to check against the original."></picture>
+        <picture class="view knowledge"><source media="(prefers-color-scheme: dark)" srcset="knowledge-dark.png"><img src="knowledge-light.png" width="1286" height="950" alt="Explorer finding a ferry departure time on line 2 of a sample log."></picture>
       </div>
       <svg class="caption" viewBox="0 0 178 41" aria-hidden="true"><path d="M24 21h13M83 15h12v12H83zM143 15l12 12m0-12-12 12"/></svg>
     </div>
     <fieldset class="taskbar">
       <legend>Show in Explorer</legend>
-      <label><input type="radio" name="view" id="view-home" checked><span>Home</span></label>
+      <label><input type="radio" name="view" id="view-models" checked><span>Models</span></label>
+      <label><input type="radio" name="view" id="view-home"><span>Home</span></label>
       <label><input type="radio" name="view" id="view-foundry"><span>Summaries</span></label>
       <label><input type="radio" name="view" id="view-knowledge"><span>Search</span></label>
-      <label><input type="radio" name="view" id="view-models"><span>Models</span></label>
     </fieldset>
   </section>
   <p class="wrap note">Local AI Explorer, the WinUI 3 app in the toolkit. The summary and search are real runs on a CPU with made-up text. The list of models is made up too.</p>
 
   <section class="wrap split" id="start">
     <div>
-      <h2>See it work before you download a model</h2>
-      <p>You need Windows, PowerShell 7.4 or later, and Git. The demo searches three made-up notices by keyword, so there’s no model or SDK to set up.</p>
-      <p>The second result is correct. No notice mentions both “swimming” and “pool”.</p>
-      <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/starters.md">Then create an app that uses a real model</a></p>
+      <h2>Use a model you already have</h2>
+      <p>List the models saved on your PC, then create a small .NET app for one from Ollama, LM Studio or Foundry Local. The model stays where it is. The check sends one short message, so you know it runs.</p>
+      <p>You need Windows, PowerShell 7.4 or later, Git and a .NET SDK. Start Ollama or the LM Studio server before the check. A Foundry Local app first downloads about 270 MB of packages.</p>
+      <p><a href="https://github.com/kim-fung/local-ai-toolkit#use-a-model-you-already-have">Follow the full steps</a></p>
     </div>
     <div class="terminal">
-      <div class="tab"><span>PowerShell</span><button type="button" id="copy" hidden>Copy commands</button></div>
-      <pre tabindex="0" aria-label="Commands and expected output"><code id="commands">git clone https://github.com/kim-fung/local-ai-toolkit.git
+      <div class="tab"><span>PowerShell</span><button type="button" id="copy" hidden>Copy first step</button></div>
+      <pre tabindex="0" aria-label="Commands to find a model, create an app and check it"><code id="commands">git clone https://github.com/kim-fung/local-ai-toolkit.git
 cd local-ai-toolkit
-./lait demo --run-local</code>
+./lait models installed --inspect</code>
 
-<samp>garage charging: Charging is available in the garage. [notice 2]
-swimming pool: No matching notice.</samp></pre>
+<samp>  qwen3:1.7b  |  1.3 GB  |  GGUF, qwen3
+    Should run in Ollama.
+    ID: ollama:qwen3:1.7b</samp>
+
+$app = "$HOME\MyApp"
+./lait models use --id ollama:qwen3:1.7b `
+  --destination $app --apply
+&amp; $app/run.ps1 check</pre>
       <span class="status" id="copied" role="status"></span>
     </div>
   </section>
 
-  <section class="wrap" id="parts">
-    <h2>Take the parts you need</h2>
+  <section class="wrap" id="options">
+    <h2>Find what fits your app</h2>
+    <p class="lead">The toolkit isn’t tied to one way of running AI. You can combine these, and switch later.</p>
     <ul class="rows">
-      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/install.md">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg>
-        <span><strong>Agent skills</strong>Teach Copilot, Claude Code, Codex or OpenCode to choose, build and check a local AI feature.</span><code>./lait agents install</code></a></li>
-      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/starters.md">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4zM12 12v4m-2-2h4"/></svg>
-        <span><strong>Starters</strong>Begin with a small app for Foundry Local, .NET, Electron or WinUI.</span><code>./lait new summarize</code></a></li>
-      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/integration.md">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M13.5 6l-3 12"/></svg>
-        <span><strong>Add to an existing app</strong>See the exact file it would add before anything changes.</span><code>./lait add search</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit#use-a-model-you-already-have">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 21h8M12 17v4"/></svg>
+        <span><strong>Ollama and LM Studio</strong>Keep using the models you have. Your users need the same app, with its server running.</span><code>Starter</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/starters.md#generate-a-foundry-local-app">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H10l-5 4z"/></svg>
+        <span><strong>Foundry Local</strong>Add chat or summaries. Its library goes inside your app and downloads a model from its catalog.</span><code>Starter</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/windows-ml-providers/README.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4"/></svg>
+        <span><strong>Windows ML</strong>Run your own ONNX model on a CPU, GPU or NPU. Windows can download and update the hardware support.</span><code>Sample</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/windows-ai-operations/README.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 10h8M8 14h5"/></svg>
+        <span><strong>Windows AI APIs</strong>Use AI that Windows provides, such as reading text in a picture. Most need a Copilot+ PC. We have not run this code on a real device yet.</span><code>Experimental</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/providers.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M10 15v4"/></svg>
+        <span><strong>llama.cpp, ONNX Runtime and others</strong>Get the most control, with more to package and update yourself.</span><code>Guide</code></a></li>
+    </ul>
+  </section>
+
+  <section class="wrap split" id="demo">
+    <div>
+      <h2>No model yet?</h2>
+      <p>This demo searches three made-up notices by keyword. It needs no model or SDK, and it isn’t AI. The second result is correct: no notice mentions both "swimming" and "pool".</p>
+      <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/starters.md#generate-a-foundry-local-app">Get a model with Foundry Local</a></p>
+    </div>
+    <div class="terminal">
+      <pre tabindex="0" aria-label="Demo command and expected output"><code>./lait demo --run-local</code>
+
+<samp>garage charging: Charging is available in the garage. [notice 2]
+swimming pool: No matching notice.</samp></pre>
+    </div>
+  </section>
+
+  <section class="wrap" id="parts">
+    <h2>What else is here</h2>
+    <ul class="rows">
       <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/local-ai-explorer/README.md">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M9 9v10"/></svg>
-        <span><strong>Local AI Explorer</strong>Try chat, summaries, search and vision, find the models already on your PC, and see what it can run. You build it from source.</span><code>WinUI 3</code></a></li>
+        <span><strong>Local AI Explorer</strong>See your saved models, try the Foundry Local ones and check your PC’s hardware in a Windows app. You build it from source.</span><code>WinUI 3</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/install.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg>
+        <span><strong>Agent skills</strong>Teach Copilot, Claude Code, Codex or OpenCode to choose, build and check a local AI feature.</span><code>./lait agents list</code></a></li>
+      <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/integration.md">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M13.5 6l-3 12"/></svg>
+        <span><strong>Add to an existing app</strong>Add search or Foundry Local summaries. You see the exact file before anything changes.</span><code>.NET or Node.js</code></a></li>
       <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/mcp/README.md">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v5m8-5v5M6 9h12v3a6 6 0 0 1-12 0zM12 18v3"/></svg>
         <span><strong>MCP server</strong>Let your agent look up models, see which ones you already have and check files. It can read but not change anything.</span><code>Read-only</code></a></li>
@@ -105,13 +145,14 @@ swimming pool: No matching notice.</samp></pre>
   <section class="wrap split" id="tested">
     <div>
       <h2>What’s been tested</h2>
-      <p>Most tests ran on the CPU of a Windows x64 PC. The Foundry Local app and the Windows ML sample also ran on the NPU of a Snapdragon PC.</p>
-      <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/compatibility.md">Read the full compatibility list</a></p>
+      <p>Most tests ran on the CPU of one Windows x64 PC, and some on the NPU and GPU of one Snapdragon PC. Small models still get facts wrong, so the apps point at likely mistakes.</p>
+      <p><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/compatibility.md">See every result, including the failures</a></p>
     </div>
     <dl class="results">
-      <div><dt>Foundry Local</dt><dd>Real summaries and chat on a CPU and an NPU, including offline. A 2B model got 16 of 20 test notes fully right. On a Snapdragon PC, a 1.5B model on the NPU got 9 and a 2B model on the CPU got 15.</dd></div>
-      <div><dt>Windows ML</dt><dd>Real CPU runs, and a safe return to the CPU when other hardware isn’t available. A tiny model ran fully on a Snapdragon NPU and GPU.</dd></div>
-      <div><dt>Windows AI APIs</dt><dd>The sample compiles. It hasn’t run on a Copilot+ PC.</dd></div>
+      <div><dt>Ollama and LM Studio</dt><dd>The app found, checked and used a real 1.5B model in both, on a CPU. LM Studio ran as its background app, not its desktop app.</dd></div>
+      <div><dt>Foundry Local</dt><dd>Real summaries and chat on a CPU and an NPU, also offline. A 2B model got 16 of 20 made-up notes fully right. An AI assistant did the scoring.</dd></div>
+      <div><dt>Windows ML</dt><dd>A tiny model ran on a CPU, and on the GPU and NPU of one Snapdragon PC.</dd></div>
+      <div><dt>Not tested yet</dt><dd>Windows AI APIs, Intel and AMD NPUs, and the LM Studio desktop app.</dd></div>
     </dl>
   </section>
 

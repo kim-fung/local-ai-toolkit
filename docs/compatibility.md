@@ -2,7 +2,7 @@
 
 ## Support matrix
 
-**Proposed first beta scope:** a source checkout on Windows x64, the PowerShell demo, the .NET keyword starter and reviewed search integration. Start with a known match and a deliberate miss, then edit and rebuild outside the checkout. Treat model-backed examples, other starters, coding-agent activation, native UI and hardware acceleration as separately qualified experiments. These boundaries describe the proposed support commitment; every file included in a public export still needs review.
+**Main path:** find a model saved by Ollama, LM Studio or Foundry Local on Windows x64, create a .NET app for it, and check that it runs. The PowerShell demo and .NET keyword search need no model. Treat everything else as an experiment with its own evidence below.
 
 Two small Windows x64 CPU checks inform this preview:
 
@@ -14,12 +14,13 @@ Two small Windows x64 CPU checks inform this preview:
 | Route | Preview scope | Evidence limit |
 |---|---|---|
 | [Checkout CLI](cli.md) | Windows, PowerShell 7.4+, trusted checkout. Start with `./lait setup` or `./local-ai-toolkit setup`. | Windows x64 local checks, not a global installation or cross-platform guarantee. |
+| [Find a model and create an app](cli.md#create-an-app-for-a-model-you-have) | Models saved by Ollama, LM Studio, Foundry Local and Hugging Face. Apps for the first three | **Observed** 31 December 2026 on Windows x64, CPU: found a Foundry Local model, created and built its app, and got a reply and a summary with Qwen3.5 2B. **Observed** the same day with Qwen2.5 1.5B in Ollama 0.40.26 and LM Studio's background app 0.1.6: found the model, created and built the app, and got a reply and a summary. With a renamed copy standing in for a second version of the model, the app chose the right one. It also summarized the 20 test notes in LM Studio, and 16 passed the text checks. Nobody read those summaries, so that is not a quality score. The LM Studio desktop app was not tested |
 | [Existing app search](integration.md) | .NET and Node adapter preview, reviewed write and undo | Disposable consumers ran before, during and after integration. Your caller, access controls and corpus still need tests. |
 | [MCP server](../mcp/README.md) | 14 read-only tools for coding agents, over standard input and output | **Observed** in one GitHub Copilot CLI session. Claude Code, Codex and other clients are untested. |
 | [`lait` as a .NET tool](compiled-cli.md#install-as-a-net-tool) | A package you build yourself | Packed, installed into a temporary folder and ran seven commands on Windows x64. Not on NuGet.org. |
 | [Runtime and model status](catalog.md) | Catalog routes plus explicit local checks of five pinned files | Passing hashes do not establish runtime availability, execution, accuracy or accelerator placement. |
 | [Reusable readers and caption previews](components.md) | .NET 11 and Node source examples with synthetic failure and recovery checks | The application owns current access, cancellation and display. No installed library, automatic provider or live caption server is required. |
-| [New projects](starters.md) | WinUI, .NET and Electron starter paths | Windows x64 WinUI and console samples ran. Electron logic ran in Node; the packaged window and live service remain unverified. |
+| [Other new projects](starters.md) | WinUI, .NET and Electron starters | Windows x64 WinUI and console samples ran. Electron logic ran in Node; the packaged window and live service remain unverified. |
 | [Agent skills](install.md) | Project-local folders or the documented plugin route | Two CLI hosts exercised parts of discovery. A listing does not prove activation, complete files or correct advice. See host rows below. |
 | [App examples](../examples/local-ai-explorer/README.md) | Selected Windows x64 development runs with local inputs | No blanket installed, disconnected, Arm64, GPU or NPU qualification. Verify each model and device separately. |
 | [Sample measurements](../examples/performance-dashboard/README.md) | Historical measurements, not supported configurations | Both tested text models scored 4/12. Text and caption quality gates failed despite successful execution. |

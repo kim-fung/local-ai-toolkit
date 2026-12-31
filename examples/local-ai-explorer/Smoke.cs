@@ -379,7 +379,7 @@ public sealed partial class Shell
             Check(project>=0 && fresh.IndexOf("\"$app/run.ps1\" -RunLocal",StringComparison.Ordinal)>project);
             Framework.SelectedIndex=1;
             Check(Guide.Text.Contains("Program.cs") && Guide.Text.Contains("new chat --framework dotnet"));
-            Check(NextSteps.Text.Contains("SDK 9+") && Status.Text.StartsWith("Selection changed"));
+            Check(NextSteps.Text.Contains("SDK 9 or later") && Status.Text.StartsWith("Selection changed"));
             await Click(CopyCommand);
             Check(writes==8 && copied=="./lait new chat --framework dotnet");
             RuntimeChoice.SelectedIndex=2;
@@ -503,7 +503,7 @@ public sealed partial class Shell
             AttemptPicker.SelectedIndex=1;
             Check(Metrics.Text.Contains("Timed out") && Advice.Text.Contains("shorter"));
             AttemptPicker.SelectedIndex=0;
-            Check(Focused(AttemptPicker) && Advice.Text.Contains("Model check"));
+            Check(Focused(AttemptPicker) && Advice.Text.Contains("Explorer tools"));
             await Capture("performance-detail");
             AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
             await Capture("performance-narrow");

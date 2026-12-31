@@ -108,13 +108,14 @@ function Invoke-Integration {
         if (!$archive) { throw 'No free recovery destination. Preserve all backups.' }
         "Move $folderName/ to: $archive. Remove any caller references yourself first."
     } elseif (Test-Path -LiteralPath $folder) { throw "$folderName already exists. No overwrite." }
+    elseif ([IO.File]::Exists((Join-Path $info.Root $leaf))) { throw "This project already has $leaf, so a second copy would not compile. Use the one it has." }
     $reviewPath=if ($Undo) { $items[0].FullName } else { $adapter }
     "Change: $operation $folderName/$leaf ($((Get-Item -LiteralPath $reviewPath).Length) bytes). No package, model or build-file changes."
     $reviewName=if ($Undo) { "$folderName/$leaf" } else { "src/$source/$leaf" }
     "Review $reviewName SHA256 $hash"
     if (!$Undo) {
         if ($Provider) {
-            "Working summaries, chat and document answers from one file. After applying, run: dotnet add package Microsoft.AI.Foundry.Local --version 2.5.0 (about 270 MB of packages). See src/FoundryAdapter/README.md for the calls."
+            "Working summaries, chat and document answers from one file. After applying, run: dotnet add package Microsoft.AI.Foundry.Local --version 2.5.0 (about 270 MB of packages). To point at likely mistakes in summaries, also copy src/SummaryCheck/SummaryCheck.cs. See src/FoundryAdapter/README.md for the calls."
         } elseif ($Capability -ne 'search') {
             "Use $folderName/$leaf from the existing action. Review src/$source/README.md for caller examples and provider prerequisites. No runtime or model is bundled."
         } elseif ($info.Kind -eq 'dotnet') { 'Call Lait.Integration.LocalSearch.Find(query, passages) from the existing search action. Confirm the SDK compile glob.' }

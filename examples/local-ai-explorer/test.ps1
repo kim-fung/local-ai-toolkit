@@ -48,7 +48,7 @@ foreach ($page in $pages) {
     if ($image.LastWriteTimeUtc -lt $start -or $image.Length -lt 1024) { throw "Missing capture: $page" }
 }
 if ($packaged) { 'PASS: packaged copy with its own .NET. Model scripts are off, tools without a model work, and the newer pages passed with fakes.' }
-else { 'PASS: thirteen WinUI pages at two sizes with synthetic inputs, clear confirmations, exports, recovery, worker cleanup, history and manual mode. Foundry Local, downloads and hardware failures used fakes.' }
+else { 'PASS: thirteen WinUI views at two sizes with synthetic inputs, clear confirmations, exports, recovery, worker cleanup, history and manual mode. Foundry Local, downloads and hardware failures used fakes.' }
 'PASS: real hardware list from a child process, and real decoding of synthetic pictures.'
 if ($RunLocal) {
     $ran=@($models | Where-Object State -eq 'ran' | ForEach-Object Name | Sort-Object)

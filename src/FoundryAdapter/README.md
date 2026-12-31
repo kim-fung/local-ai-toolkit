@@ -21,14 +21,14 @@ await local.LoadAsync(model.Id, token);
 
 var summaries = await local.SummarizeAsync(note, token);   // null: no complete summary
 if (summaries is null) return;
-var check = LocalFoundry.FindPossibleChanges(note, string.Join("\n", summaries)); // show these beside the summary
+var check = SummaryCheck.Compare(note, string.Join("\n", summaries)); // show these beside the summary
 var answer = await local.AskAsync("When?", passages, token); // null: no supported answer
 var reply = await local.ReplyAsync("Hello", token);        // null: cut off
 ```
 
 - `CatalogAsync` lists chat models to choose from. `ListHardware` shows GPU and NPU support for this PC.
 - `UseHardwareAsync` sets one up. It can download files, so ask first. Call it each time your app starts, before you look up a GPU or NPU model. It has worked with one [Snapdragon NPU](../../templates/foundry/README.md#on-a-snapdragon-pc).
-- `FindPossibleChanges` compares words, so it can miss mistakes. `FindSentencesToCheck` returns every sentence with a condition or a negative.
+- `SummaryCheck` is a separate file: copy [SummaryCheck.cs](../SummaryCheck/SummaryCheck.cs) too. It lists sentences that seem changed, new numbers and dates, and every other sentence with a condition or a negative. It is English only, and it misses swapped names.
 - Pass only passages the current reader may see.
 - Handle one request at a time, away from the UI thread, and offer a way to cancel.
 - Keep your app useful without a model.

@@ -26,36 +26,52 @@ SOFTWARE.
 // The app must already be running. Only 127.0.0.1 is contacted, but that app could still
 // pass a request on, so check its settings before sending private text.
 
-async function send(port, path, body, signal) {
+const maxReply = 4 * 1024 * 1024;
+
+async function send(port, path, body, { signal, timeoutMs = 600_000 }) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new RangeError('Use a port from 1 to 65535.');
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 86_400_000) throw new RangeError('Use a timeout from 1 to 86400000 milliseconds.');
+  const clock = AbortSignal.timeout(timeoutMs);
   const response = await fetch(`http://127.0.0.1:${port}${path}`, {
     method: body ? 'POST' : 'GET',
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body && JSON.stringify(body),
-    redirect: 'error', credentials: 'omit', signal,
+    redirect: 'error', credentials: 'omit', signal: signal ? AbortSignal.any([signal, clock]) : clock,
   });
   if (response.status !== 200) throw new Error(`The server answered ${response.status}.`);
-  return response.json();
+  const parts = [];
+  let length = 0;
+  for await (const part of response.body) {
+    if ((length += part.length) > maxReply) throw new Error('The reply was too long.');
+    parts.push(part);
+  }
+  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); }
+  catch { throw new Error('The server sent an unexpected reply.'); }
 }
 
-/** The model names this server accepts. Ports are usually 11434 for Ollama and 1234 for LM Studio. */
-export async function listModels(port, { signal } = {}) {
-  const reply = await send(port, '/v1/models', undefined, signal);
+/**
+ * The model names this server accepts. Ports are usually 11434 for Ollama and 1234 for LM Studio.
+ * Each request stops after timeoutMs, 10 minutes if not given, because loading a large model is slow.
+ */
+export async function listModels(port, options = {}) {
+  const reply = await send(port, '/v1/models', undefined, options);
   if (!Array.isArray(reply?.data)) throw new Error('The server did not list its models.');
   return reply.data.map(model => model?.id).filter(id => typeof id === 'string' && id);
 }
 
 /** Sends one message and returns the whole reply. Throws if the reply was cut off. */
-export async function ask(port, model, message, { signal } = {}) {
+export async function ask(port, model, message, options = {}) {
   if (typeof model !== 'string' || !model.trim() || typeof message !== 'string' || !message.trim()) throw new TypeError('Give a model name and a message.');
   if (/cloud$/i.test(model)) throw new Error('That name is used for online models. Choose one saved on this PC.');
   // Check first, because some servers download or load another model for an unknown name.
-  if (!(await listModels(port, { signal })).includes(model)) throw new Error('The server does not list that model.');
+  if (!(await listModels(port, options)).includes(model)) throw new Error('The server does not list that model.');
   const reply = await send(port, '/v1/chat/completions', {
     model, stream: false, temperature: 0, messages: [{ role: 'user', content: message }],
-  }, signal);
-  // LM Studio answers with the loaded model if the chosen one cannot chat.
-  if (reply?.model !== undefined && reply.model !== model) throw new Error('The server used a different model. Choose one that can chat.');
+  }, options);
+  // LM Studio answers with the loaded model if the chosen one cannot chat. For a plain name it may add the version, as in "name@q4_k_m".
+  if (reply?.model !== undefined && reply.model !== model && !`${reply.model}`.startsWith(`${model}@`)) {
+    throw new Error(`The server used ${reply.model} instead. Unload it there and try again, or choose a model that can chat.`);
+  }
   const choice = reply?.choices?.[0];
   if (typeof choice?.message?.content !== 'string') throw new Error('The server sent an unexpected reply.');
   if (choice.finish_reason !== 'stop') throw new Error('The reply was cut off.');

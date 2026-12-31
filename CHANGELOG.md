@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+**Use a model you already have**
+
+- Create an app for a model already on your PC with `./lait models use --id ID --destination PATH`. It works for models from Ollama, LM Studio and Foundry Local, and the app is already set to that model. `./run.ps1 check` in the new app sends one short message to show that the model runs.
+- Add a small starter for Ollama and LM Studio, `server`, with no packages. It was tested with a real model in both.
+- Put Explorer's My models, Model check and Model storage on one **My models** page. Alt+M opens it. Alt+Y and Alt+L are gone.
+- Rewrite the README and website. They start with the models you have, then compare other ways to run AI on Windows, including Foundry Local, Windows ML and Windows AI APIs.
+
+**Fixes to the model list**
+
+- Find models saved by apps built with the Foundry Local SDK. Each app has its own folder, and the list missed them.
+- Give two copies of one Foundry Local model different IDs, ending in `@1` and `@2`.
+- Notice when part of a split GGUF model is missing.
+- Stop suggesting chat code for search, ranking and speech models.
+- Explain how to remove a Foundry Local model without naming a command that may not be installed.
+
+**Fixes to summaries and comparisons**
+
+- Point at more likely mistakes in a summary, such as "if" in place of "unless", and numbers, days and months that are not in your text. It compares English words only, so it still misses mistakes such as swapped names.
+- Keep your notes, summaries and file names out of `./lait evaluate summarize` reports. Add `--show-text` to include them.
+
+**Fixes to apps you create or change**
+
+- Build and run a created app after you edit it. Only `./lait validate` still compares it with the original.
+- Make the .NET starter an ordinary project that Visual Studio and `./lait add` can open.
+- Say which folder is missing when you create an app in a folder that does not exist.
+- Name the model LM Studio used when it is not the one you asked for, and accept its fuller name for the same model.
+- Refuse to add Foundry Local code to a project that already has `LocalFoundry.cs`.
+- Stop the C# and JavaScript code for Ollama and LM Studio after 10 minutes, and refuse replies over 4 MB.
+
+**Other changes**
+
 - Build [Local AI Explorer](examples/local-ai-explorer/README.md) with the .NET 10 or .NET 11 SDK. The app is now built in `bin/Release/app`. Its older Qwen, MiniLM, MobileNet and ViT-GPT-2 tools still need .NET SDK 11.0.101.
 - Test the C# and JavaScript code for Ollama and LM Studio with the real apps for the first time: Ollama 0.40.26 and LM Studio's background app 0.1.6.
 - Fix a wrong answer from LM Studio. If you choose a model that cannot chat, such as an embedding model, LM Studio replies with whichever model is loaded. The code now stops with an error. To update an existing app, replace its `LocalServer.cs` or `local-server.mjs`.

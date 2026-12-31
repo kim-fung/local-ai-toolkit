@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Lait.Integration;
 
 const string Usage = """
@@ -7,11 +8,13 @@ const string Usage = """
     hardware                                     GPU and NPU support for this PC
     info MODEL [--cache DIR]                     Size, license and location
     download MODEL [--cache DIR] [--yes]         Show size and license; --yes downloads
-    summarize FILE --model MODEL [--cache DIR]
-    ask QUESTION --folder DIR --model MODEL [--cache DIR]
-    chat --model MODEL [--cache DIR]
+    check [--model MODEL] [--cache DIR]          Send one short message and show the reply and time
+    summarize FILE [--model MODEL] [--cache DIR]
+    ask QUESTION --folder DIR [--model MODEL] [--cache DIR]
+    chat [--model MODEL] [--cache DIR]
     sample                                       Built-in example, no model
 
+    model.json holds the model and folder to use when you leave out --model or --cache.
     Add --hardware NAME to any command except hardware and sample to use a GPU or NPU.
     The first time, this downloads support files from its maker.
     """;
@@ -34,12 +37,21 @@ for (int i = 0; i < args.Length; i++)
     else words.Add(args[i]);
 }
 string command = words.FirstOrDefault() ?? "";
-bool usesModel = command is "summarize" or "ask" or "chat";
-int expected = command is "models" or "catalog" or "hardware" or "chat" or "sample" or "smoke" ? 1 : 2;
+bool usesModel = command is "summarize" or "ask" or "chat" or "check";
+try
+{
+    var file = Path.Combine(AppContext.BaseDirectory, "model.json");
+    var saved = File.Exists(file) ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) : null;
+    if (usesModel && string.IsNullOrWhiteSpace(modelId)) modelId = saved?.GetValueOrDefault("model") is { Length: > 0 } name ? name : null;
+    if (cache is null && saved?.GetValueOrDefault("cache") is { Length: > 0 } place) cache = Path.GetFullPath(Environment.ExpandEnvironmentVariables(place));
+}
+catch (JsonException) { return Fail(2, "model.json is not valid. It needs \"model\" and \"cache\", both in quotes."); }
+int expected = command is "models" or "catalog" or "hardware" or "chat" or "check" or "sample" or "smoke" ? 1 : 2;
 if (command is not ("models" or "catalog" or "hardware" or "info" or "download" or "sample" or "smoke") && !usesModel || words.Count != expected ||
-    usesModel != modelId is not null || (command == "ask") != folder is not null || yes && command != "download" ||
+    !usesModel && modelId is not null || (command == "ask") != folder is not null || yes && command != "download" ||
     hardware is not null && command is "hardware" or "sample" or "smoke")
     return Fail(2, Usage);
+if (usesModel && modelId is null) return Fail(2, "Choose a model with --model, or put its name in model.json. See: models");
 
 if (command is "sample" or "smoke") return Sample(command == "smoke");
 
@@ -112,7 +124,17 @@ try
     }
     if (!model.Downloaded) return Fail(3, $"Model not downloaded. See its size and license first: download {id}");
     if (hardware is not null && model.Device == "CPU") Console.Error.WriteLine("This model is made for the CPU, so --hardware does not speed it up. See: catalog --hardware NAME");
+    var clock = Stopwatch.StartNew();
     await local.LoadAsync(id, stop.Token);
+    if (command == "check")
+    {
+        var loaded = clock.Elapsed;
+        var reply = await local.ReplyAsync("Reply with one short sentence that says hello.", stop.Token);
+        if (reply is null) return Fail(4, "The model started but gave no complete reply.");
+        Console.WriteLine($"{id} answered: {reply}");
+        Console.WriteLine($"It took {loaded.TotalSeconds:0.0} s to load and {(clock.Elapsed - loaded).TotalSeconds:0.0} s to reply. This shows it runs, not that its answers are right.");
+        return 0;
+    }
 
     if (command == "summarize")
     {
@@ -120,7 +142,7 @@ try
         if (summaries is null) return Fail(4, "No complete summary. Try shorter text or another model.");
         foreach (var summary in summaries) Console.WriteLine(summaries.Count > 1 ? $"- {summary}" : summary);
         Console.Error.WriteLine("Draft from a local model. Check names, dates and decisions against the original.");
-        ShowChecks(text, string.Join("\n", summaries));
+        foreach (var line in SummaryCheck.Describe(text, string.Join("\n", summaries))) Console.Error.WriteLine(line);
         return 0;
     }
     if (command == "ask")
@@ -160,30 +182,20 @@ static string? Read(string folder, List<string> passages, List<string> sources)
     return total == 0 ? "No .txt or .md files in this folder." : passages.Count == 0 ? "The files are empty." : null;
 }
 
-static void ShowChecks(string text, string summary)
-{
-    if (summary.Length >= text.Length * 0.95) Console.Error.WriteLine("This is not shorter than your text. The model may have copied it, so try another model.");
-    int all = LocalFoundry.FindSentencesToCheck(text).Count;
-    var changed = LocalFoundry.FindPossibleChanges(text, summary);
-    if (changed.Count > 0) Console.Error.WriteLine("These may be changed or missing in the summary:");
-    foreach (var sentence in changed) Console.Error.WriteLine($"  {sentence}");
-    if (all > changed.Count) Console.Error.WriteLine($"{all - changed.Count} other sentence(s) with words like \"not\" or \"if\" look kept. This is a simple word check, so it can miss mistakes.");
-}
-
 static int Sample(bool smoke)
 {
     const string note = "The walk goes ahead on Sunday unless it rains. Kofi decides by 8 am.\n\nTara will bring the map.";
     string[] notices = ["The library opens at nine.", "Bikes go behind the hall."];
-    var conditions = LocalFoundry.FindSentencesToCheck(note);
+    var conditions = SummaryCheck.SentencesToCheck(note);
     var hit = LocalFoundry.Rank("Where do bikes go?", notices);
     Console.WriteLine($"Sample (no model): \"{conditions[0]}\" needs checking in any summary.");
     Console.WriteLine($"Sample (no model): \"Where do bikes go?\" finds \"{notices[hit[0]]}\"");
     if (!smoke) return 0;
     var longText = string.Join("\n\n", Enumerable.Range(1, 400).Select(n => $"Item {n} is agreed. Nobody objected."));
     var parts = LocalFoundry.Split(longText);
-    Check(conditions.Count == 1 && LocalFoundry.FindSentencesToCheck("A gift for Life.").Count == 0);
-    Check(LocalFoundry.FindPossibleChanges(note, "The walk goes ahead on Sunday.").Count == 1 && LocalFoundry.FindPossibleChanges(note, "Sunday's walk goes ahead unless it rains.").Count == 0);
-    Check(LocalFoundry.FindPossibleChanges("We will not sell the chairs.", "We will sell the chairs.").Count == 1 && LocalFoundry.FindPossibleChanges("We will not sell the chairs.", "Tea was served.").Count == 1);
+    Check(conditions.Count == 1);
+    Check(SummaryCheck.Compare(note, "The walk goes ahead on Sunday if it rains.").Changed.Count == 1 && SummaryCheck.Compare(note, "Sunday's walk goes ahead unless it rains.").Changed.Count == 0);
+    Check(SummaryCheck.Compare(note, "Kofi decides by 9 am.").New.Count == 1);
     Check(hit.Count == 1 && LocalFoundry.Rank("Is there a swimming pool?", notices).Count == 0);
     Check(parts.Count > 1 && parts.All(p => p.Length <= LocalFoundry.PartCharacters) && string.Join("\n\n", parts) == longText);
     Check(LocalFoundry.Split(new string('x', 25), 10).Sum(p => p.Length) == 25 && LocalFoundry.Split("  ").Count == 0);

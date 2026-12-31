@@ -104,8 +104,10 @@ public sealed partial class Shell
         row.Children.Add(new TextBlock { Text=name, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap });
         if (facts.Length>0) row.Children.Add(new TextBlock { Text=facts, Style=(Style)Nav.Resources["Note"] });
         row.Children.Add(new TextBlock { Text=guide.Route+".", TextWrapping=TextWrapping.Wrap });
+        if (model.Format=="Foundry Local" && catalogEntries.FirstOrDefault(e=>e.Id==model.Name) is { } entry)
+            row.Children.Add(new TextBlock { Text=$"License: {Terms(entry)}.", TextWrapping=TextWrapping.Wrap, IsTextSelectionEnabled=true });
         var actions = new StackPanel { Orientation=Orientation.Horizontal, Spacing=8, Margin=new Thickness(0,8,0,0) };
-        string closed = guide.Status=="unavailable" ? "What to do" : "Use in my app";
+        string closed = guide.Status is "unavailable" or "none" or "not_chat" ? "What to do" : "Use in my app";
         var use = new Button { Content=closed };
         AutomationProperties.SetName(use,$"{closed}: {name}");
         StackPanel? steps = null;
@@ -137,7 +139,7 @@ public sealed partial class Shell
         if (model.Format=="Foundry Local" && guide.Status=="starter")
         {
             var attempt = new Button { Content="Try it in Explorer" };
-            attempt.Click += async (_,_) => await TryInFoundry(model.Name);
+            attempt.Click += async (_,_) => await TryInFoundry(model);
             panel.Children.Add(attempt);
         }
         if (guide.Files.Count==0) return panel;
@@ -175,12 +177,14 @@ public sealed partial class Shell
         Status.Text = copied ? $"{what} copied." : "Could not copy. Try again.";
     }
 
-    async Task TryInFoundry(string id)
+    async Task TryInFoundry(InstalledModel model)
     {
         if (active!=null) return;
+        // The model can be in another app's folder.
+        if (scan?.Folders.FirstOrDefault(f=>f.App==model.App && model.Folder.StartsWith(f.Path.TrimEnd('\\')+'\\',StringComparison.OrdinalIgnoreCase)) is { } home) FoundryFolder.Text = home.Path;
         Go(9);
         await ListSaved();
-        if (FoundryModel.Items.Contains(id)) { FoundryModel.SelectedItem = id; FoundryText.Focus(FocusState.Programmatic); Status.Text = "Model chosen. Add some text to try it."; }
+        if (FoundryModel.Items.Contains(model.Name)) { FoundryModel.SelectedItem = model.Name; FoundryText.Focus(FocusState.Programmatic); Status.Text = "Model chosen. Add some text to try it."; }
         else FoundryState.Text = Status.Text = "That model is not in the folder chosen here. Check the folder and choose Find my models.";
     }
 

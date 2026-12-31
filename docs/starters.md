@@ -1,12 +1,14 @@
 # Create a local AI project
 
+**Already have a model from Ollama, LM Studio or Foundry Local?** [Create an app for it](cli.md#create-an-app-for-a-model-you-have). It is ready to use that model.
+
 Use a trusted checkout, PowerShell 7 and a short, private path on a fixed local drive. The destination's parent must exist. Use a new directory or an empty one, outside this checkout and away from synced folders, inherited build customizations and other writers. No administrator privileges, service, model or global installer are required for the default samples.
 
 Generation stages files in a temporary `.lait-stage-…` folder **beside** your destination. The parent must permit that temporary write. In a restricted workspace, pick a new child of an approved private directory. Stop if you only have permission to write inside the destination itself.
 
 ## Try a .NET search query
 
-Built-in keyword search looks for **all terms in the same notice**, in any order, ignoring case. Try keywords rather than a full question. For a console example, use an installed stable .NET SDK 9 or newer and its matching reference pack. From the checkout:
+Built-in keyword search looks for **all terms in the same notice**, in any order, ignoring case. Try keywords rather than a full question. For a console example, use the .NET SDK 9 or later. From the checkout:
 
 `C:\work` must already exist. Replace it with a trusted, writable parent folder if needed. The preview describes the planned files; it does not guarantee that the destination can be created.
 
@@ -41,19 +43,18 @@ Expect `Dry run: create dotnet search source in C:\work\Reading Room\Search Desk
 
 ### Change a notice and check your copy
 
-Open **the generated** `$app\Program.cs`. In the `notes` array, change `Printing is on level two.` to `Printing is on level three.` and save. The generated runner refuses to use an old DLL after an edit. Start in the toolkit checkout with the same `$app`; the next block switches to the generated app for the build and queries, then switches back for validation.
+Open **the generated** `$app\Program.cs`. In the `notes` array, change `Printing is on level two.` to `Printing is on level three.` and save. The app rebuilds itself when you run it after an edit.
 
 ```powershell
 Push-Location -LiteralPath $app
 try {
-    ./build.ps1  # In the generated application
     ./run.ps1 -Query 'three'  # [B] Printing is on level three.
     ./run.ps1 -Query 'two'    # No match.
 } finally { Pop-Location }
-./lait validate --project $app  # Expected: Starter changed: Program.cs (exit 1)
+./lait validate --project $app  # Lists what you changed: Starter changed: Program.cs (exit 1)
 ```
 
-Keep your edit. Checkout validation checks for an unchanged starter, not a working customization. Use the generated project's reviewed scripts from now on. Before running the full tests, replace the `'two'` line in its `test.ps1` with `'three' = '[B] Printing is on level three.'`. Do not regenerate over the edited folder.
+Keep your edit. `validate` only compares files with the original, and `./lait build` and `./lait run` still work. `Desk.csproj` is an ordinary project, so you can open it in Visual Studio or [add the search adapter](integration.md). Before running the full tests, replace the `'two'` line in its `test.ps1` with `'three' = '[B] Printing is on level three.'`. Do not regenerate over the edited folder.
 
 ## Generate Electron search
 
@@ -99,7 +100,7 @@ Starting with `0.33.0-preview.2`, generation copies the checkout's [LICENSE](../
 
 **Upgrading an older starter:** New projects record `format: lait-1` and `generatorVersion` in `lait-project.json`. Neither field proves origin. The checkout compares the expected files, including the single launcher `lait.ps1` and both notice files, byte for byte (the capability is checked separately). `Starter changed` lists differences that may be template changes or your edits.
 
-Checkout validation, approved builds and approved runs stop on mismatches, including an older marker format or missing or inconsistent version metadata. Nothing is migrated automatically. Keep the original folder. Generate the same framework and capability in a new folder, compare the files and carry your edits over deliberately. Do not just rename the old marker or copy in a new launcher.
+`validate` stops on any difference, an older marker format or missing version details. `build` and `run` need only a valid marker, so your edits are fine. Nothing is migrated automatically. To compare, generate the same app in a new folder and carry your edits over. Do not just rename the old marker or copy in a new launcher.
 
 ## Generate a Foundry Local app
 
@@ -126,7 +127,8 @@ Add `--run-local` to run it.
 | Framework | Capabilities | Default check |
 |---|---|---|
 | `winui` | knowledge, search, chat, vision, ocr | App-local WinUI window with fictional library data and synthetic signs |
-| [dotnet](../templates/dotnet/README.md) | chat, search, knowledge, vision | Console, installed .NET compiler, no package restore |
+| [dotnet](../templates/dotnet/README.md) | chat, search, knowledge, vision | Console project with no packages |
+| [server](../templates/server/README.md) | summarize | Checks without a model. Real answers need Ollama or LM Studio |
 | [foundry](../templates/foundry/README.md) | summarize, chat, knowledge | Checks without a model. Real answers need a downloaded Foundry Local model |
 | [electron](../templates/electron/README.md) | chat, search | Node checks with simulated responses; provide an approved Electron executable separately for a native window |
 

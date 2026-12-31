@@ -53,28 +53,11 @@ try {
         if ($case -eq 'dotnet search') {
             $source="$dir/Program.cs"
             $original=[IO.File]::ReadAllText($source)
-            $stamp="$dir/bin/Desk.source.sha256"
-            $firstRecord=[IO.File]::ReadAllText($stamp)
             [IO.File]::WriteAllText($source,'#error Intentional failed rebuild')
-            $null=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/build.ps1" 2>&1
-            if (!$LASTEXITCODE -or (Test-Path -LiteralPath $stamp)) { throw 'Failed rebuild retained its record' }
+            $broken=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -Query 'three' 2>&1
+            if (!$LASTEXITCODE -or !("$broken" -match 'Intentional failed rebuild') -or ("$broken" -match 'Sample \(no inference\)')) { throw 'A failed build must stop the run and say why' }
             $edited=$original.Replace('Printing is on level two.', 'Printing is on level three.')
-            [IO.File]::WriteAllText($stamp,$firstRecord)
             [IO.File]::WriteAllText($source,$edited)
-            $stale=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -Query 'three' 2>&1
-            if (!$LASTEXITCODE -or !($stale -match 'Program.cs changed') -or ($stale -match 'Sample \(no inference\)')) {
-                throw 'Edited source must require a rebuild before running'
-            }
-            Invoke-Checked "$dir/lait.ps1" $build
-            $secondRecord=[IO.File]::ReadAllText($stamp)
-            [IO.File]::WriteAllText($source,$original)
-            [IO.File]::WriteAllText($stamp,$firstRecord)
-            $mixed=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" -Query 'three' 2>&1
-            if (!$LASTEXITCODE -or !($mixed -match 'DLL differs') -or ($mixed -match 'Sample \(no inference\)')) {
-                throw 'Old source and record must not authorize the newer DLL'
-            }
-            [IO.File]::WriteAllText($source,$edited)
-            [IO.File]::WriteAllText($stamp,$secondRecord)
             foreach ($query in 'LEVEL printing','three','two','blue printing') {
                 $result=Invoke-Checked "$dir/run.ps1" @('-Query',$query)
                 $expected=if ($query -in 'two','blue printing') { 'No match.' } else { '[B] Printing is on level three.' }
@@ -82,7 +65,16 @@ try {
             }
             $validation=& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli validate --project $dir 2>&1
             if ($LASTEXITCODE -ne 1 -or !($validation -match 'Starter changed: Program.cs')) { throw 'Expected edited source rejection' }
-            'PASS: edited notice, independent rebuild, hit, miss and checkout rejection.'
+            Invoke-Checked $cli @('build','--project',$dir,'--apply')
+            Invoke-Checked $cli @('run','--project',$dir,'--run-local','--smoke')
+            # The search adapter fits our own starter.
+            $plan=(Invoke-Checked $cli @('add','search','--integrate','--project',$dir,'--plan')) -join "`n"
+            if ($plan -notmatch 'Plan ID: ([A-F0-9]{64})') { throw 'No integration plan for the .NET starter' }
+            Invoke-Checked $cli @('add','search','--integrate','--project',$dir,'--apply','--expected-plan',$Matches[1])
+            [IO.File]::WriteAllText($source,$edited+"`nstatic class Uses { public static object Find() => Lait.Integration.LocalSearch.Find(`"box`", new[] { `"Blue box`" }); }`n")
+            Invoke-Checked "$dir/build.ps1" @()
+            [IO.File]::WriteAllText($source,$edited)
+            'PASS: edited notice, failed and automatic rebuilds, build and run after edits, and an added search adapter.'
 
             # Replace transport in this disposable copy before testing a valid model selection.
             $fixture=$edited -replace '(?s)using var http = .*?if \(ReadReply\(data\)', 'Console.WriteLine("Provider called"); await Task.Yield(); var data = JsonSerializer.Deserialize<JsonElement>("{\"response\":\"Invented basement\"}"); if (ReadReply(data)'
@@ -104,6 +96,47 @@ try {
             'PASS: simulated inference for chat and knowledge only, not search.'
         }
     }
+    # The Ollama and LM Studio app, with a made-up server.
+    $dir="$root/server app"
+    Invoke-Checked $cli @('new','summarize','--framework','server','--destination',$dir,'--apply')
+    Invoke-Checked "$dir/test.ps1" @()
+    $start=[Diagnostics.ProcessStartInfo]::new((Get-Command node -CommandType Application | Select-Object -First 1).Source)
+    $start.ArgumentList.Add("$repo/src/LocalServer/fake-server.mjs"); $start.RedirectStandardOutput=$true; $start.UseShellExecute=$false
+    $fake=[Diagnostics.Process]::Start($start)
+    try {
+        $port=$fake.StandardOutput.ReadLine()
+        function Ask([int]$Code,[string]$Pattern,[string[]]$Tokens) {
+            $out=(& "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$dir/run.ps1" @Tokens 2>&1) -join "`n"
+            if ($LASTEXITCODE -ne $Code -or $out -notmatch $Pattern) { throw "Server app: $Tokens gave $LASTEXITCODE and $out" }
+        }
+        Ask 3 'did not answer on port 1' @('check','--port','1')
+        [IO.File]::WriteAllText("$dir/model.json",(@{app='LM Studio';port=[int]$port;model='';file='Good-Q4_K_M.gguf'} | ConvertTo-Json))
+        Ask 0 'Using good\.(.|\n)*good answered: 1 user false' @('check')
+        # LM Studio offers three names when it has two versions of a model. The file says which one.
+        [IO.File]::WriteAllText("$dir/model.json",(@{app='LM Studio';port=[int]$port;model='';file='Pair-Q8_0.gguf'} | ConvertTo-Json))
+        Ask 0 'Using pair@q8_0\.' @('check')
+        # Two versions, and the file is neither of them: list the chat models and stop.
+        [IO.File]::WriteAllText("$dir/model.json",(@{app='LM Studio';port=[int]$port;model='';file='Pair-Q6_K.gguf'} | ConvertTo-Json))
+        Ask 3 'Choose one of these names(.|\n)*pair@q4_k_m\n +pair@q8_0$' @('check')
+        [IO.File]::WriteAllText("$dir/model.json",(@{app='LM Studio';port=[int]$port;model='';file='Good-Q4_K_M.gguf'} | ConvertTo-Json))
+        Ask 0 'false: Name a herb' @('ask','Name a herb')
+        Ask 0 'not shorter than your text(.|\n)*swapped names' @('summarize',"$dir/sample.txt")
+        Ask 4 'No complete summary' @('summarize',"$dir/sample.txt",'--model','cut')
+        Ask 4 'used good instead' @('check','--model','swapped')
+        Ask 5 'answered 500' @('check','--model','fails')
+        Ask 3 'does not list nope' @('check','--model','nope')
+        # Comparing models keeps notes, summaries and file names out of the output unless asked.
+        $notes=(New-Item -ItemType Directory -Path "$root/notes").FullName
+        [IO.File]::WriteAllText("$notes/Private name.txt",'Do not sell the barn.')
+        $compare=@('evaluate','summarize','--project',$dir,'--model','good','--notes',$notes)
+        $plain=(Invoke-Checked $cli ($compare+'--run-local'+'--destination'+"$root/plain.json") 6>&1) -join "`n"
+        if (($plain+[IO.File]::ReadAllText("$root/plain.json")) -match 'barn|Private name' -or $plain -notmatch 'read +note 1 ') { throw "Private text in the default report: $plain" }
+        $full=(Invoke-Checked $cli ($compare+'--run-local'+'--show-text') 6>&1) -join "`n"
+        if ($full -notmatch 'Note: +Do not sell the barn' -or $full -notmatch 'Private name') { throw 'Missing note text after --show-text' }
+        if ((Invoke-Checked $cli $compare) -notmatch 'summarize the notes in .*totals only') { throw 'The preview must describe the chosen notes' }
+        [IO.File]::WriteAllText("$dir/model.json",'{"port":0}'); Ask 2 'model.json' @('check')
+    } finally { if (!$fake.HasExited) { $fake.Kill() }; $fake.Dispose() }
+    'PASS: Ollama and LM Studio app with a made-up server.'
     "PASS: $($cases.Count) independent external builds and smoke checks; no live model."
 } finally {
     $env:LAIT_MODEL,$env:LAIT_ELECTRON=$oldModel,$oldElectron

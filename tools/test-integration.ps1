@@ -298,6 +298,10 @@ Console.WriteLine("reader OK");
     $undo=[regex]::Match((& "$PSHOME/pwsh" -NoProfile -NonInteractive -File $cli @change --undo --plan) -join "`n",$plan).Groups[1].Value
     Check 0 'Removed the unchanged adapter' ($change+'--undo'+'--apply'+'--expected-plan'+$undo)
     if (Test-Path -LiteralPath "$dir/LaitFoundry") { throw 'Foundry adapter not removed' }
+    # A project made from the Foundry starter already has this file.
+    Copy-Item -LiteralPath "$repo/src/FoundryAdapter/LocalFoundry.cs" -Destination $dir
+    Check 1 'already has LocalFoundry.cs' ($change+'--plan')
+    Remove-Item -LiteralPath "$dir/LocalFoundry.cs"
     $fixture="$scratch/dotnet reader"
     [IO.File]::WriteAllText("$fixture/Reader.csproj",'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><Choose><When Condition="true"><PropertyGroup><LangVersion>9.0</LangVersion></PropertyGroup></When></Choose></Project>')
     Check 1 'not eligible' @('add','chat','--integrate','--project',$fixture,'--plan')

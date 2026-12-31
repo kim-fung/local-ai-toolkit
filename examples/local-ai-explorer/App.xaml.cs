@@ -66,11 +66,13 @@ public sealed partial class Shell : Window
         void SizeForms() => PageFrame.Width = new[]{2,7,9,10,11,12}.Any(i=>Pages.Children[i].Visibility==Visibility.Visible) && Scroll.ActualWidth>0
             ? Math.Min(Scroll.ActualWidth,PageFrame.MaxWidth) : double.NaN;
         Scroll.SizeChanged += (_,_) => SizeForms();
-        Nav.SelectionChanged += (_,e) => {
+        void Show(NavigationViewItem item)
+        {
             Stop();
             dismissClear?.Invoke();
-            var item = (NavigationViewItem)e.SelectedItem;
-            var index = Array.IndexOf(destinations,item);
+            var index = item==MyModelsPage ? modelSection : Array.IndexOf(destinations,item);
+            ModelTabs.Visibility = item==MyModelsPage ? Visibility.Visible : Visibility.Collapsed;
+            if (item==MyModelsPage) ModelTabs.SelectedItem = ModelTabs.Items[Array.IndexOf(ModelSections,index)];
             for (int i=0; i<Pages.Children.Count; i++)
                 Pages.Children[i].Visibility = i==index ? Visibility.Visible : Visibility.Collapsed;
             SizeForms();
@@ -79,13 +81,20 @@ public sealed partial class Shell : Window
             Scroll.ChangeView(null,0,null,true);
             if (active==null) Status.Text = Manual.IsOn ? "Manual tools only   •   Models disabled in settings." : Ready;
             Refresh();
+        }
+        Nav.SelectionChanged += (_,e) => Show((NavigationViewItem)e.SelectedItem);
+        ModelTabs.SelectionChanged += (_,_) => {
+            var index = ModelSections[Math.Max(0,ModelTabs.Items.IndexOf(ModelTabs.SelectedItem))];
+            if (index==modelSection) return;
+            modelSection = index;
+            Show(MyModelsPage);
         };
         Pages.SizeChanged += (_,e) => {
             LayOutTiles(e.NewSize.Width < 460 ? 1 : e.NewSize.Width < 680 ? 2 : 3);
             Chart.Visibility = e.NewSize.Width < 540 ? Visibility.Collapsed : Visibility.Visible;
             StarterChoices.Orientation = e.NewSize.Width < 510 ? Orientation.Vertical : Orientation.Horizontal;
             NextActions.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
-            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow,PictureActions,FoundryActions,StorageActions,MyModelActions})
+            foreach (var row in new[] {ChatActions,SourceActions,SearchActions,PlanActions,TemplateRow,PictureActions,FoundryActions,MyModelActions})
                 row.Orientation = e.NewSize.Width < 360 ? Orientation.Vertical : Orientation.Horizontal;
             Generation.Orientation = Results.Orientation = e.NewSize.Width < 440 ? Orientation.Vertical : Orientation.Horizontal;
             MediumPanel.Width = SmallPanel.Width = e.NewSize.Width < 440 ? double.NaN : (e.NewSize.Width-18)/2;
@@ -96,11 +105,11 @@ public sealed partial class Shell : Window
         InitMachine();
         InitMyModels();
         InitPictures();
+        Tile(12,"My models", "Find the models already on this PC and use them in your app.");
         Tile(9,"Foundry Local", "Summarize text or chat with a model saved on this PC.");
         Tile(1,"Chat", "Draft a short reply with Qwen or extract a sentence.");
         Tile(3,"Vision", "Get labels and captions for a drawing or your own picture.");
         Tile(8,"Playground", "Compare Qwen3 and Qwen2.5 on the same prompt.");
-        Tile(12,"My models", "Find the models already on this PC and use them in your app.");
         Tile(11,"This PC", "See what your processor, memory and GPU can run.");
         OpenSample.Click += (_,_) => {
             Go(2);
@@ -168,10 +177,21 @@ public sealed partial class Shell : Window
     NavigationViewItem[] destinations = [];
     void InitNavigation()
     {
-        NavigationViewItem[] named = [Settings,Developer,Lab,FoundryPage,StoragePage,MachinePage,MyModelsPage];
+        NavigationViewItem[] named = [Settings,Developer,Lab,FoundryPage,MyModelsPage,MachinePage,MyModelsPage];
         destinations = [.. Nav.MenuItems.OfType<NavigationViewItem>().Except(named),.. named];
+        // My models has three panels in Pages. The second one sits between Vision and Performance.
+        destinations = [.. destinations[..4],MyModelsPage,.. destinations[4..]];
     }
-    void Go(int index) => Nav.SelectedItem = destinations[index];
+
+    // On this PC, Get a model and Explorer tools.
+    static readonly int[] ModelSections = [12,10,4];
+    int modelSection = 12;
+    void Go(int index)
+    {
+        if (!ModelSections.Contains(index)) { Nav.SelectedItem = destinations[index]; return; }
+        if (!ReferenceEquals(Nav.SelectedItem,MyModelsPage)) { modelSection = index; Nav.SelectedItem = MyModelsPage; }
+        else ModelTabs.SelectedItem = ModelTabs.Items[Array.IndexOf(ModelSections,index)];
+    }
 
     IconElement IconFor(int index) => destinations[index].Icon is FontIcon font ? new FontIcon { Glyph=font.Glyph, FontSize=20 }
         : new SymbolIcon(((SymbolIcon)destinations[index].Icon).Symbol);
@@ -240,7 +260,7 @@ public sealed partial class Shell : Window
         if (NeedsFallback(key))
         {
             OpenFallback();
-            Status.Text=$"{key}: {readiness.GetValueOrDefault(key,"File check incomplete")}. {Status.Text} Return to Model check (Alt+M) to recheck.";
+            Status.Text=$"{key}: {readiness.GetValueOrDefault(key,"File check incomplete")}. {Status.Text} Return to Explorer tools in My models (Alt+M) to recheck.";
             return;
         }
         Go(index);
@@ -249,7 +269,7 @@ public sealed partial class Shell : Window
         Status.Text = Layout.Packaged ? "This copy cannot run this model. Use the tools without a model, or Foundry Local (Alt+F)."
             : Manual.IsOn ? "Manual tools only. Turn off manual mode in Privacy & settings to run this model."
             : readiness.ContainsKey(key) ? $"{key} selected. Files verified at last check. Choose {action.Content} when ready."
-            : $"{key} selected. Files unchecked. Open Model check (Alt+M) to check or choose a manual tool.";
+            : $"{key} selected. Files unchecked. Open Explorer tools in My models (Alt+M) to check or choose a manual tool.";
         if (action.IsEnabled) action.Focus(FocusState.Programmatic);
         else if (key!=Small) FocusFallback();
         else LabPrompt.Focus(FocusState.Programmatic);
@@ -387,7 +407,7 @@ public sealed partial class Shell : Window
             Status.Text = "Worker cleanup incomplete. Result discarded.";
         }
         catch (Exception) when (request.IsCancellationRequested) { result = "Cancelled"; }
-        catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or choose a manual tool in Model check (Alt+M)."; }
+        catch (OperationCanceledException) { result = "Timed out"; Status.Text = $"{name} timed out. Retry or choose a manual tool under Explorer tools in My models (Alt+M)."; }
         catch (Problem problem) { result=problem.Outcome; Status.Text=problem.Message; }
         catch (OutputLimit) { result="Token cap reached"; Status.Text=$"{name}: reply discarded. Raise the cap or ask for a shorter answer."; }
         catch (Exception)

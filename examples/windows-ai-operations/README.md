@@ -38,6 +38,8 @@ Set `QualifiedFor` only after verifying that specific contract: `Feature.Recogni
 
 ### Text generation with Phi Silica
 
+**Phi Silica is being replaced.** Microsoft says [Aion Instruct replaces it](https://learn.microsoft.com/windows/ai/apis/phi-silica) on retail PCs in January 2027. We have not tested `TextDraft.cs` with either model. Check which model a PC uses before you rely on it, and start with reading text in pictures if you want something longer lasting.
+
 Use stable Windows App SDK 2.6.4 or later for token-free access. The same package, `systemAIModels`, runtime, hardware, market and permission checks apply. Confirm availability separately for Phi Silica. Never infer language model readiness from caption readiness.
 
 Call `await TextDraft.GenerateAsync(gates, prompt, token)` with explicitly submitted text. The local limit is 4096 UTF-16 code units; reject blank or NUL-containing prompts. The model's token budget is separate. `TooMuchText` asks the author to shorten the prompt without silently truncating it. `Unsupported` also covers unsupported or mismatched languages.

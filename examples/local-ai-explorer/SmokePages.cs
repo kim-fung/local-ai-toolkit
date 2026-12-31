@@ -17,7 +17,7 @@ using Lait.Integration;
 
 namespace Desk;
 
-// Checks for This PC, own pictures, Foundry Local, Model storage and My models. Models, downloads and the clipboard are fakes.
+// Checks for This PC, own pictures, Foundry Local and the parts of My models. Models, downloads and the clipboard are fakes.
 public sealed partial class Shell
 {
     static void Require(bool ok,string what) { if (!ok) throw new InvalidOperationException(what); }
@@ -215,7 +215,7 @@ public sealed partial class Shell
             FoundryFolder.Text = "models";
             await Task.Delay(200);
             await ListSaved();
-            Require(FoundryState.Text.StartsWith("Enter the full folder") && StorageState.Text==FoundryState.Text,"relative folder");
+            Require(FoundryState.Text.StartsWith("Enter the full folder"),"relative folder");
             FoundryFolder.Text = Path.Combine(root,"none");
             Require(StorageFolder.Text==FoundryFolder.Text,"one folder on both pages");
             await Task.Delay(200);
@@ -274,10 +274,8 @@ public sealed partial class Shell
             Go(9);
 
             at("text in small parts");
-            Require(string.Join('|',Foundry.ToCheck("Water the roses. Do not water the ferns. Don\u2019t wait!\nCall if it rains. Notes follow. Nothing else"))==
-                "Do not water the ferns.|Don\u2019t wait!|Call if it rains.|Nothing else","conditions and negatives");
-            Require(Foundry.Changed("If the council pays half, we replace the fence.","Council pays half. Fence replaced.").Length==1 &&
-                Foundry.Changed("Do not water the ferns.","Water the ferns.").Length==1 && Foundry.Changed("Do not water the ferns.","The ferns must not be watered.").Length==0,"possible changes");
+            string warning = Reminder("The hall opens at 7 am unless the lift is broken. Tom has the key.","The hall opens at 9 am if the lift is broken.");
+            Require(warning.Contains("changed or missing in the summary:\n\u2022 The hall opens at 7 am unless") && warning.Contains("does not have:\n\u2022 The hall opens at 9 am if") && warning.Contains("swapped names"),"changed condition and time");
             var lines = string.Join(" ",Enumerable.Range(1,40).Select(i=>$"Do not water bed number {i} before noon."));
             var split = Foundry.Split(lines)!;
             Require(split.Length>2 && split.All(p=>p.Length<=FoundryLimits.PartCharacters && p.EndsWith('.')) && string.Join(" ",split)==lines,"whole sentences");
@@ -329,7 +327,7 @@ public sealed partial class Shell
             await Task.Delay(200);
             Require(foundryLog.Count==0 && foundryTurns.Count==0 && FoundryText.Text=="" && !ClearFoundry.IsEnabled,"cleared");
 
-            await CheckStorage(at,root,Good,Long,requests);
+            await CheckStorage(at,root,Good,requests);
 
             at("Foundry Local in manual mode");
             await Type("Hello");
@@ -345,35 +343,29 @@ public sealed partial class Shell
         }
     }
 
-    async Task CheckStorage(Action<string> at,string root,string good,string longName,List<FoundryRequest> requests)
+    async Task CheckStorage(Action<string> at,string root,string good,List<FoundryRequest> requests)
     {
-        at("Model storage empty state");
+        at("Get a model empty state");
         ForgetModels();
         Go(10);
-        Require(StorageState.Text.StartsWith("Not looked") && SavedRows.Children.Count==0 && !Candidate.IsEnabled && !GetModel.IsEnabled,"empty");
+        Require(StorageState.Text.StartsWith("Not looked") && !Candidate.IsEnabled && !GetModel.IsEnabled && ReferenceEquals(Nav.SelectedItem,MyModelsPage) && ModelTabs.SelectedItem==ModelTabs.Items[1],"empty");
         await Capture("storage-empty");
-        at("Model storage list");
-        await Press(ListModels);
-        await Settle();
-        string Row(string name) => SavedRows.Children.Select(AutomationProperties.GetName).Single(n=>n.StartsWith(name));
-        Require(Row(good).Contains("3 MB on disk") && Row(good).Contains("not looked up yet"),"saved rows");
-        string? opened = null;
-        openFolder = path => opened = path;
-        var row = (StackPanel)((Border)SavedRows.Children.First(r=>AutomationProperties.GetName(r).StartsWith(good))).Child;
-        await Press(row.Children.OfType<Button>().Single());
-        Require(opened==Path.Combine(root,"Microsoft","tiny-1","v1"),"open folder");
 
         at("catalog failure");
         askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true, Models=[] });
         await LookUpDetails();
-        Require(StorageState.Text.Contains("could not be reached") && Row(good).Contains("not looked up yet"),"offline");
+        Require(StorageState.Text.Contains("could not be reached"),"offline");
         await Capture("storage-offline");
         at("catalog cancel");
-        askFoundry = async (_,_,_,token) => { await Task.Delay(-1,token); return new(); };
+        requests.Clear();
+        askFoundry = async (request,_,_,token) => { requests.Add(request); await Task.Delay(-1,token); return new(); };
+        // With nothing listed yet, one cancel must end the whole lookup.
+        ForgetModels();
         var pending = LookUpDetails();
         Stop();
         await pending;
-        Require(StorageState.Text.StartsWith("Lookup cancelled") && SavedRows.Children.Count>=2,"cancel");
+        await Task.Delay(100);
+        Require(StorageState.Text.StartsWith("Lookup cancelled") && requests.Count<=1 && active==null && catalogEntries.Length==0,"cancel");
 
         at("catalog details");
         const string New = "new-text-generic-cpu:2", Big = "big-text-generic-cpu:1", NoTerms = "no-terms-generic-cpu:1";
@@ -384,7 +376,7 @@ public sealed partial class Shell
             new("speech:1","automatic-speech-recognition","MIT","",100,false,"CPU"), new("../bad","chat-completion","MIT","",1,false,"CPU")] }); };
         requests.Clear();
         await LookUpDetails();
-        Require(requests.Single().Action=="catalog" && Row(good).Contains("apache-2.0") && Row(good).Contains("Download size: 3 MB") && Row(longName).Contains("not in the current catalog"),"details");
+        Require(requests.Single().Action=="catalog" && StorageState.Text.Contains("6 models"),"details");
         Require(string.Join('|',candidates.Select(c=>c.Id))==$"{NoTerms}|{New}|{Big}" && !GetModel.IsEnabled,"candidates");
         Candidate.SelectedIndex = 0;
         Require(CandidateInfo.Text.Contains("will not download") && !GetModel.IsEnabled,"no license");
@@ -431,11 +423,7 @@ public sealed partial class Shell
         at("fake download, finished");
         askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true });
         await Press(GetModel); await Press(ConfirmDownload); await Settle();
-        Require(CandidateInfo.Text.StartsWith($"{New} is ready") && candidates.All(c=>c.Id!=New) && Row(good).Contains("apache-2.0"),"finished");
-        openFolder = _ => throw new IOException();
-        row = (StackPanel)((Border)SavedRows.Children[0]).Child;
-        await Press(row.Children.OfType<Button>().Single());
-        Require(Status.Text.StartsWith("Could not open the folder"),"folder gone");
+        Require(CandidateInfo.Text.StartsWith($"{New} is ready") && candidates.All(c=>c.Id!=New),"finished");
     }
 
     async Task CheckMyModels(Action<string> at)
@@ -457,6 +445,12 @@ public sealed partial class Shell
             modelFolders = () => folders;
             ResetMyModels();
             Go(12);
+            foreach (var (tab,page) in new[]{(1,10),(2,4),(0,12)})
+            {
+                ModelTabs.SelectedItem = ModelTabs.Items[tab];
+                await Task.Delay(50);
+                Require(Pages.Children[page].Visibility==Visibility.Visible && Pages.Children.Count(p=>p.Visibility==Visibility.Visible)==1,"section");
+            }
             Require(MyModelsState.Text.StartsWith("Not looked") && !ScanCopies.IsEnabled && MyModelRows.Children.Count==0 && AppFilter.Visibility==Visibility.Collapsed,"empty");
             await Capture("my-models-empty");
             await Press(ScanModels);
@@ -551,8 +545,13 @@ public sealed partial class Shell
             Require(Pages.Children[9].Visibility==Visibility.Visible && (string)FoundryModel.SelectedItem==Tiny,"try it");
             FoundryFolder.Text = Path.Combine(root,"none");
             await Task.Delay(200);
-            await TryInFoundry(Tiny);
-            Require(FoundryState.Text.StartsWith("That model is not in the folder"),"other folder");
+            var saved = scan!.Models.Single(m=>m.Name==Tiny);
+            await TryInFoundry(saved);
+            await Task.Delay(200);
+            Require(FoundryFolder.Text==Path.Combine(root,"foundry") && (string)FoundryModel.SelectedItem==Tiny,"model in another folder");
+            Directory.Delete(Path.Combine(root,"foundry","Microsoft"),true);
+            await TryInFoundry(saved);
+            Require(FoundryState.Text.StartsWith("That model is not in the folder"),"model removed");
             ClearSession();
             Require(scan==null && MyModelRows.Children.Count==0 && MyModelsState.Text.StartsWith("Not looked"),"cleared");
         }

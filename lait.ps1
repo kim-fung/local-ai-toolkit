@@ -4,7 +4,9 @@ $ErrorActionPreference='Stop'
 $quickHelp=@'
 ./lait <command> [options]
 Local AI Toolkit · ./local-ai-toolkit is the long form.
-  setup                 Start here; try setup --goal demo
+  models installed      Start here: preview a list of the models already on this PC
+  models use --id ID    Steps for one of them; add --destination PATH to preview an app
+  setup                 Checklists; try setup --goal demo
   menu                  Choose a guided preview interactively
   readiness --demo      Check bundled search source metadata
   demo                  Preview the synthetic search; --run-local runs it
@@ -12,11 +14,10 @@ Local AI Toolkit · ./local-ai-toolkit is the long form.
   new summarize         Preview a Foundry Local app: summaries, chat, documents
   agents list           Find the project skill route for your host
   models list           Show expected files, not installed models
-  models installed      Preview a list of the models already on this PC
   benchmark             Preview a synthetic comparison (-RunBenchmark to run)
   help --all            Show all commands, options and execution grants
   --version             Show the checkout version
-No downloads or services. See docs/cli.md for prerequisites and examples.
+Most commands show a preview first. Building an app or using --hardware can download files. See docs/cli.md.
 '@
 $usage=@'
 ./lait <command> [options]
@@ -27,7 +28,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   setup [--goal demo|dotnet|electron|explorer [--json]]   instructions only
   readiness --demo [--json]                check bundled source metadata only
   menu | demo [--run-local] [--json]       guided previews or a synthetic offline search
-  new [CAPABILITY]                         [--framework winui|dotnet|electron|foundry] [--destination PATH] [--apply]
+  new [CAPABILITY]                         [--framework winui|dotnet|electron|foundry|server] [--destination PATH] [--apply]
   add CAPABILITY                           --project PATH [--framework NAME] [--apply] (separate sibling project)
   plan CAPABILITY                          --project PATH [--inspect-project]
   add CAPABILITY                           --project PATH --integrate [--undo] (--plan | --apply --expected-plan ID)
@@ -60,6 +61,7 @@ For noninteractive use, supply -Goal with guide or recommend.
   models list                              [--json] (pins, not installed files)
   models installed                         [--inspect] [--duplicates] [--directory PATH] [--show-paths] [--json] (read-only)
   models use                               --id ID [--directory PATH] [--json] (how to use an installed model in an app)
+                                           --destination PATH [--apply] creates an app that uses it
   models status                            --directory ABSOLUTE_PATH [--json] (check all five pins)
   runtime list                             [--json] (catalog routes, not installed runtimes)
   models verify                            --model minilm|compact|mobilenetv2 --path FILE [--json]
@@ -72,14 +74,15 @@ For noninteractive use, supply -Goal with guide or recommend.
   examples run knowledge                   [-Model Small|Medium|Hybrid] [-RunLocal] (default Medium)
   evaluate retrieval                       [-RunLocal]
   evaluate generation                      [-Model Small|Medium|Hybrid] [-RunLocal]
-  evaluate summarize                       --project PATH --model ID [--other ID] [--cache DIR] [--hardware NAME] [--notes PATH] [--destination NEW.json] [--run-local]
+  evaluate summarize                       --project PATH --model ID [--other ID] [--cache DIR] [--hardware NAME] [--notes PATH] [--destination NEW.json] [--show-text] [--run-local]
   benchmark local                          -Directory PATH [-RunLocal]
   benchmark                               [-RunBenchmark]
   test                                    [--run-tests] (skips SDK execution and integration builds)
   package                                 -Destination NEW_PATH [-WritePackages]
 HOST: OpenCode, Copilot, Claude or Codex. Default skill: local-ai-toolkit.
 Project skills: VSCode and VisualStudio share Copilot's .github/skills/ destination.
-Changes and execution default to preview. Built-in fixtures only. No downloads or services.
+Changes and execution default to preview. A Foundry Local build downloads packages, and --hardware can download GPU or NPU support.
+Nothing downloads a model unless you ask an app you created to.
 See docs/cli.md for prerequisites, grants and exit codes.
 '@
 function Reject-Usage([string]$Reason) {
@@ -315,7 +318,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
         }
         { $_ -in 'dotnet','electron' } {
             if ($Goal -eq 'dotnet') {
-                $prerequisites+='For build and smoke: stable .NET SDK 9+ with matching runtime and reference pack.'
+                $prerequisites+='For build and smoke: .NET SDK 9 or later.'
                 $expected='search: printing and PASS: synthetic provider replies.'
             } else {
                 $prerequisites+='For build and smoke: Node 22+. No Electron executable or package install needed.'
@@ -425,7 +428,7 @@ try {
         }
         'models list' { $flags=@('Json') }
         'models installed' { $optional=@('Directory'); $grant='Inspect'; $flags='Duplicates','ShowPaths','Json' }
-        'models use' { $required=@('Id'); $optional=@('Directory'); $flags=@('Json') }
+        'models use' { $required=@('Id'); $optional='Directory','Destination'; $grant='Apply'; $flags=@('Json') }
         'models status' { $required=@('Directory'); $flags=@('Json') }
         'runtime list' { $flags=@('Json') }
         'models verify' { $required='Model','Path'; $flags=@('Json') }
@@ -440,7 +443,7 @@ try {
         'report' {}
         { $_ -in 'examples run knowledge','evaluate generation' } { $optional=@('Model'); $grant='RunLocal' }
         'evaluate retrieval' { $grant='RunLocal' }
-        'evaluate summarize' { $required='Project','Model'; $optional='Other','Cache','Hardware','Notes','Destination'; $grant='RunLocal' }
+        'evaluate summarize' { $required='Project','Model'; $optional='Other','Cache','Hardware','Notes','Destination'; $grant='RunLocal'; $flags=@('ShowText') }
         'examples list' {}
         { $_ -in 'examples run winui','examples run explorer','examples run assistant','examples run studio','examples run meeting' } { $grant='RunLocal' }
         { $_ -in 'models verify vision','models verify search','models verify compact','models verify all' } {
@@ -466,7 +469,7 @@ try {
         if ($token -cmatch '\A-([A-Za-z]+)\z') { $key=$Matches[1] }
         elseif ($token -cmatch '\A--([A-Za-z]+(?:-[A-Za-z]+)*)\z') {
             $key=$Matches[1]
-            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages';'inspect-project'='InspectProject';'show-paths'='ShowPaths';'expected-plan'='ExpectedPlan'}
+            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages';'inspect-project'='InspectProject';'show-paths'='ShowPaths';'show-text'='ShowText';'expected-plan'='ExpectedPlan'}
             if ($longNames.ContainsKey($key)) { $key=$longNames[$key] }
             elseif ($key.Contains('-')) { Reject-Usage 'Unknown long option' }
         } else { Reject-Usage 'Expected a named option' }
@@ -493,6 +496,7 @@ try {
     }
     if ($command -in 'models installed','models use') {
         if (($options.Duplicates -or $options.ShowPaths -or $options.Directory) -and $command -eq 'models installed' -and !$options.Inspect) { Reject-Usage 'Add --inspect to read model folders' }
+        if ($options.Apply -and !$options.Destination) { Reject-Usage 'Use --apply with --destination' }
         $extra=@(foreach ($key in $options.Keys) { "-$key"; if ($options[$key] -isnot [bool]) { $options[$key] } })
         & "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$PSScriptRoot/tools/installed-models.ps1" -Action $words[-1] @extra
         exit $LASTEXITCODE
@@ -621,7 +625,9 @@ try {
     }
     if ($command -eq 'evaluate summarize') {
         if (!$options.RunLocal) {
-            'Dry run: summarize 20 tricky made-up notes with each model, then report text checks, time and memory. Add --run-local to run your built Foundry starter. --notes takes your own .txt folder or notes.json. No model downloads. With --hardware NAME, missing GPU or NPU support is downloaded.'
+            $source=if ($options.Notes) { "the notes in $($options.Notes)" } else { '20 tricky made-up notes. --notes takes your own folder of .txt files' }
+            $text=if ($options.ShowText) { 'It also shows every note and summary' + $(if ($options.Destination) { ', and saves them in the report.' } else { '.' }) } else { 'It reports totals only. Add --show-text to read the notes and summaries.' }
+            "Dry run: summarize $source. Uses each model once per note, then reports text checks, time and memory. $text No model downloads. With --hardware NAME, missing GPU or NPU support is downloaded. Add --run-local to run your built app."
             exit 0
         }
         . "$PSScriptRoot/tools/starter.ps1"
@@ -630,8 +636,11 @@ try {
         $app="$folder/bin/Release/net10.0/win-$arch/Desk.exe"
         # Apps made before beta 6 use .NET 11.
         if (!(Test-Path -LiteralPath $app -PathType Leaf)) { $app="$folder/bin/Release/net11.0/win-$arch/Desk.exe" }
-        if (!(Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Build the Foundry starter first: ./lait build --project PATH --apply' }
-        $params=@{App=$app;Model=@($options.Model;$options.Other | Where-Object { $_ })}
+        # The Ollama and LM Studio app.
+        if (!(Test-Path -LiteralPath $app -PathType Leaf)) { $app="$folder/bin/Desk.exe" }
+        if (!(Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Build the app first: ./lait build --project PATH --apply' }
+        if ([IO.Path]::GetDirectoryName($app) -ceq [IO.Path]::GetFullPath("$folder/bin") -and ($options.Cache -or $options.Hardware)) { Reject-Usage '--cache and --hardware are for Foundry Local apps' }
+        $params=@{App=$app;ShowText=[bool]$options.ShowText;Model=@($options.Model;$options.Other | Where-Object { $_ })}
         foreach ($pair in @('Cache','Cache'),@('Hardware','Hardware'),@('Notes','Notes'),@('Destination','Report')) { if ($options[$pair[0]]) { $params[$pair[1]]=$options[$pair[0]] } }
         & "$PSScriptRoot/examples/foundry-local-starter/summary-test/run.ps1" @params
         exit 0

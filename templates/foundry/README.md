@@ -24,7 +24,13 @@ To build without the internet, pass a folder of packages with `--feed PATH`. The
 ./run.ps1 download qwen3.5-2b-text-generic-cpu:1 --yes       # downloads it
 ```
 
-If you already have models from the Foundry Local command line, add `--cache "$env:USERPROFILE\.foundry\cache\models"` to each command.
+If you already have models from the Foundry Local command line, add `--cache "$env:USERPROFILE\.foundry\cache\models"` to each command, or put the model and folder in `model.json`:
+
+```json
+{ "model": "qwen3.5-2b-text-generic-cpu:1", "cache": "%USERPROFILE%\\.foundry\\cache\\models" }
+```
+
+Then `./run.ps1 check` sends one short message to it and shows the reply and time. `./lait models use` in the toolkit [does this for you](https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/cli.md#create-an-app-for-a-model-you-have).
 
 ## Use a GPU or NPU
 
@@ -51,7 +57,7 @@ $model = 'qwen3.5-2b-text-generic-cpu:1'
 ./run.ps1 chat --model $model
 ```
 
-- **Summaries:** long text is split into parts of up to 600 characters, with one summary for each. If any part fails you get no summary, so nothing goes missing quietly. The app then compares each sentence containing words like "not", "if" and "unless" with the summary, and lists the ones that look changed or missing.
+- **Summaries:** long text is split into parts of up to 600 characters, with one summary for each. If any part fails you get no summary, so nothing goes missing quietly. The app then lists sentences with words like "not", "if" and "unless" that look changed or missing, and any number, day or month your text does not have. This only compares words, in English.
 - **Document answers:** the app finds up to four matching passages in the `.txt` and `.md` files directly inside the folder, by keyword. It shows the passage the model cited. If nothing matches or no passage is cited, it says so.
 - **Chat:** it remembers up to eight turns while it is open and saves nothing.
 
@@ -87,7 +93,7 @@ Add `--hardware NAME` to compare GPU or NPU models.
 | Facts left out | about 17 | about 5 |
 | Length compared with the original | 74% | 75% |
 
-- **Still a problem:** the flagging is a simple word check. It missed a dropped "weather permitting", and a summary that said Ruth had "no time for grandchildren" when they were why she was busy. Small talk is often kept, so dense or chatty text does not get much shorter.
+- **Still a problem:** the flagging is a simple word check. In this test it missed a dropped "weather permitting", which it now catches, and a summary that said Ruth had "no time for grandchildren" when they were why she was busy. Small talk is often kept, so dense or chatty text does not get much shorter.
 
 On 30 December 2026, `catalog` listed 37 chat models, all for the CPU.
 

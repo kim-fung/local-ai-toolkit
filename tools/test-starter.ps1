@@ -51,12 +51,13 @@ try {
         Check 1 'Linked project' @('new','chat','--destination',"$scratch/link/new",'--apply')
         $link.Delete()
     }
-    foreach ($framework in 'winui','dotnet','electron','foundry') {
+    foreach ($framework in 'winui','dotnet','electron','foundry','server') {
         $folder=if ($framework -eq 'winui') { $project } else { "$scratch/$framework" }
-        $create=@('new','chat','--framework',$framework,'--destination',$folder,'--apply')
+        $goal=if ($framework -eq 'server') { 'summarize' } else { 'chat' }
+        $create=@('new',$goal,'--framework',$framework,'--destination',$folder,'--apply')
         Check 0 'Created' $create
         Check 1 'new or empty' $create
-        Check 0 "Matched $framework chat" @('validate','--project',$folder)
+        Check 0 "Matched $framework $goal" @('validate','--project',$folder)
         $marker=Get-Content -Raw -LiteralPath "$folder/lait-project.json" | ConvertFrom-Json
         if ($marker.format -cne 'lait-1' -or $marker.generatorVersion -cne $version) { throw "Incorrect $framework starter marker" }
         $cli="$folder/lait.ps1"
@@ -90,7 +91,15 @@ try {
             [IO.File]::Copy("$repo/$name","$folder/$name",$true)
         }
         Add-Content -LiteralPath "$folder/run.ps1" -Value '# user customization'
-        Check 1 'Starter changed' @('run','--project',$folder,'--run-local')
+        Check 1 'Starter changed: run.ps1.*You can keep edits' @('validate','--project',$folder)
+        # Edits do not stop a run. This one ends before anything starts.
+        Set-Content -LiteralPath "$folder/run.ps1" -Value "'edited run'"
+        Check 0 'edited run' @('run','--project',$folder,'--run-local')
+        if ($framework -in 'foundry','server') {
+            Copy-Item -LiteralPath "$repo/templates/$framework/run.ps1" -Destination "$folder/run.ps1"
+            Set-Content -LiteralPath "$folder/model.json" -Value '{"model":"mine"}'
+            Check 0 "Matched $framework" @('validate','--project',$folder)
+        }
     }
     $before=(Get-FileHash -LiteralPath "$project/run.ps1").Hash
     Check 0 'Created' @('add','search','--framework','dotnet','--project',$project,'--apply')
@@ -122,10 +131,7 @@ try {
     $marker | ConvertTo-Json | Set-Content -LiteralPath $markerPath
     Add-Content -LiteralPath "$legacy/Program.cs" -Value '// different template'
     Add-Content -LiteralPath "$legacy/lait.ps1" -Value '# same version text, different launcher'
-    foreach ($action in 'build','run') {
-        $grant=if ($action -eq 'build') { '--apply' } else { '--run-local' }
-        Check 1 'Starter changed: Program.cs.*lait.ps1' @($action,'--project',$legacy,$grant)
-    }
+    Check 1 'Starter changed: Program.cs.*lait.ps1' @('validate','--project',$legacy)
     [IO.File]::Copy("$repo/templates/dotnet/Program.cs","$legacy/Program.cs",$true)
     Check 1 'Starter changed: lait.ps1' @('validate','--project',$legacy)
     [IO.File]::Copy("$repo/tools/project-entry.ps1","$legacy/lait.ps1",$true)

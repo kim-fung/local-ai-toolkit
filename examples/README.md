@@ -4,7 +4,7 @@ New here? Pick one [featured example](#featured-examples). Everything else is an
 
 Use a checkout you trust and the made-up sample data, never customer data. Each example lists its own requirements.
 
-Looking for the AI features built into Windows on Copilot+ PCs? See [Windows AI APIs](#windows-ai-apis-simulated). That example is **simulated**: it has not produced real AI output.
+Not sure which technology to use? Compare the [ways to run AI on Windows](../README.md#ways-to-run-ai-on-windows).
 
 ## How far each one was tested
 
@@ -21,8 +21,9 @@ None of these means the answers are right, or that your PC will behave the same.
 
 | Example | What it does | What you need | Tested |
 |---|---|---|---|
-| [Foundry Local starter](foundry-local-starter/README.md) | Summarizes a text file with a model on your PC. Copy it to start your own app. | .NET 11 SDK, NuGet access (about 270 MB) and a model | **Observed** on CPU. Small models got facts wrong. No GPU or NPU test. |
-| [Windows ML hardware choice](windows-ml-providers/README.md) | Tries an NPU or GPU safely, then falls back to the CPU. | .NET 11 SDK and NuGet access (about 52 MB). The model is built in. | **Observed** on CPU, including the fallback. No real GPU or NPU test. |
+| [Foundry Local starter](foundry-local-starter/README.md) | Summarizes a text file with a model on your PC. Copy it to start your own app. | .NET 10 or 11 SDK, NuGet access (about 270 MB) and a model | **Observed** on CPU. Small models got facts wrong. The full app also ran on one NPU. |
+| [Windows ML hardware choice](windows-ml-providers/README.md) | Tries an NPU or GPU safely, then falls back to the CPU. | .NET 10 or 11 SDK and NuGet access (about 52 MB). The model is built in. | **Observed** on CPU, and on the GPU and NPU of one Snapdragon PC, including the fallback. |
+| [Windows AI APIs](windows-ai-operations/README.md) (experimental) | Reads text in a picture, describes a photo or drafts text with AI that Windows provides. | .NET SDK 11.0.101 for the checks. Real use needs a supported PC, usually a Copilot+ PC, and an app with package identity. | **Compiled** and **simulated** only. It has not produced real AI output. |
 | [Office guide in WinUI 3](winui-local-ai/README.md) | Compares keyword search with a small search model in a Windows app. Start here for a new Windows app. | .NET SDK 11.0.101 and eight packages. The model is optional. | **Observed** with keywords and with the model. |
 | [Local AI Explorer](local-ai-explorer/README.md) | Summarizes, chats, searches and describes pictures in one Windows app. Shows your saved models and what your PC can run. | .NET 10 or 11 SDK and the same eight packages. Foundry Local and models are optional. | **Observed** with six models. Picture labels were poor on abstract images. Downloading a model in the app was not tested for real. |
 | [Node semantic search](node-semantic/README.md) | Searches by meaning from a Node app, with the model in a separate process. | PowerShell 7 and Node. Real search also needs .NET SDK 11.0.101, cached files and a model. | **Observed** on CPU. The model alone matched 5 of 10 sample questions; adding exact ID checks matched 9. |
@@ -37,10 +38,6 @@ The four Windows apps in this table share [eight packages](winui-local-ai/feed.c
 ## Experiments
 
 These answer narrow questions. Some record a failed result on purpose. Read the example before you copy its code.
-
-### Windows AI APIs (simulated)
-
-- [Windows AI operations](windows-ai-operations/README.md): read text, describe a photo or draft text with the AI built into Copilot+ PCs. **Compiled** and **simulated** only. Real use needs a supported PC and an app with package identity.
 
 ### Apps to try
 
