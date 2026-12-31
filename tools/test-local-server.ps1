@@ -1,0 +1,39 @@
+#Requires -Version 7.4
+# Checks the C# and JavaScript local server code against a made-up server on this PC. Needs Node.js.
+$ErrorActionPreference='Stop'
+$folder="$(Split-Path $PSScriptRoot)/src/LocalServer"
+node --test "$folder/local-server.test.mjs"
+if ($LASTEXITCODE) { throw 'JavaScript local server checks failed' }
+
+Add-Type -LiteralPath "$folder/LocalServer.cs" -WarningAction SilentlyContinue
+$start=[Diagnostics.ProcessStartInfo]::new((Get-Command node -CommandType Application | Select-Object -First 1).Source)
+$start.ArgumentList.Add("$folder/fake-server.mjs"); $start.RedirectStandardOutput=$true; $start.UseShellExecute=$false
+$fake=[Diagnostics.Process]::Start($start)
+$cases=0
+function Expect-Failure([scriptblock]$Action,[string]$Type) {
+    try { $null=& $Action } catch {
+        $e=$_.Exception; while ($e.InnerException -and $e.GetType().Name -cne $Type) { $e=$e.InnerException }
+        if ($e.GetType().Name -cne $Type) { throw "Expected $Type, got $($e.GetType().Name): $($e.Message)" }
+        $script:cases++; return
+    }
+    throw "Expected $Type"
+}
+try {
+    $port=[int]$fake.StandardOutput.ReadLine()
+    $none=[Threading.CancellationToken]::None
+    $server=[Lait.Integration.LocalServer]::new($port)
+    if ('good' -notin $server.ListAsync($none).GetAwaiter().GetResult()) { throw 'Model list' }
+    $caf=[string][char]0xE9
+    if ($server.AskAsync('good',"Caf$caf`?",$none).GetAwaiter().GetResult() -cne "1 user false: Caf$caf`?") { throw 'Reply' }
+    $cases+=2
+    foreach ($model in 'cut','empty','odd','broken','huge') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidDataException' }
+    foreach ($model in 'moved','fails') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'HttpRequestException' }
+    if ((Invoke-RestMethod "http://127.0.0.1:$port/hits").hits -ne 0) { throw 'Followed a redirect' }
+    foreach ($model in 'unknown','big:120b-cloud') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidOperationException' }
+    Expect-Failure { $server.AskAsync('good',' ',$none).GetAwaiter().GetResult() } 'ArgumentException'
+    Expect-Failure { [Lait.Integration.LocalServer]::new(0) } 'ArgumentOutOfRangeException'
+    $stop=[Threading.CancellationTokenSource]::new(300)
+    Expect-Failure { $server.AskAsync('slow','hi',$stop.Token).GetAwaiter().GetResult() } 'TaskCanceledException'
+    $server.Dispose()
+    "PASS: JavaScript checks and $cases C# local server checks with a made-up server. No Ollama or LM Studio was used."
+} finally { if (!$fake.HasExited) { $fake.Kill() }; $fake.Dispose() }

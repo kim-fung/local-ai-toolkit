@@ -50,6 +50,7 @@ jobs:
           dotnet-version: '11.0.101'
           check-latest: false
       - run: pwsh -NoProfile -File tools/test-cli.ps1
+      - run: pwsh -NoProfile -File tools/test-installed-models.ps1
       - run: pwsh -NoProfile -File tools/test-starter.ps1
 
   code:
@@ -69,6 +70,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: pwsh -NoProfile -File src/test.ps1 -WithNode
+      - run: pwsh -NoProfile -File tools/test-local-server.ps1
       - run: pwsh -NoProfile -File tools/test-generated.ps1
       - run: pwsh -NoProfile -File tools/test-integration.ps1 -BuildFixtures
       - run: pwsh -NoProfile -File examples/node-semantic/test.ps1

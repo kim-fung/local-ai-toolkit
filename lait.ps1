@@ -12,6 +12,7 @@ Local AI Toolkit · ./local-ai-toolkit is the long form.
   new summarize         Preview a Foundry Local app: summaries, chat, documents
   agents list           Find the project skill route for your host
   models list           Show expected files, not installed models
+  models installed      Preview a list of the models already on this PC
   benchmark             Preview a synthetic comparison (-RunBenchmark to run)
   help --all            Show all commands, options and execution grants
   --version             Show the checkout version
@@ -57,6 +58,8 @@ For noninteractive use, supply -Goal with guide or recommend.
   install | update | rollback | uninstall  -Project PATH -HostName HOST [-Skill ID] [-Apply [-ExpectedPlan ID]]
   doctor                                  -Project PATH -HostName HOST [-Skill ID]
   models list                              [--json] (pins, not installed files)
+  models installed                         [--inspect] [--duplicates] [--directory PATH] [--show-paths] [--json] (read-only)
+  models use                               --id ID [--directory PATH] [--json] (how to use an installed model in an app)
   models status                            --directory ABSOLUTE_PATH [--json] (check all five pins)
   runtime list                             [--json] (catalog routes, not installed runtimes)
   models verify                            --model minilm|compact|mobilenetv2 --path FILE [--json]
@@ -421,6 +424,8 @@ try {
             if ($_ -ne 'doctor') { $grant='Apply'; $optional+='ExpectedPlan' }
         }
         'models list' { $flags=@('Json') }
+        'models installed' { $optional=@('Directory'); $grant='Inspect'; $flags='Duplicates','ShowPaths','Json' }
+        'models use' { $required=@('Id'); $optional=@('Directory'); $flags=@('Json') }
         'models status' { $required=@('Directory'); $flags=@('Json') }
         'runtime list' { $flags=@('Json') }
         'models verify' { $required='Model','Path'; $flags=@('Json') }
@@ -461,7 +466,7 @@ try {
         if ($token -cmatch '\A-([A-Za-z]+)\z') { $key=$Matches[1] }
         elseif ($token -cmatch '\A--([A-Za-z]+(?:-[A-Za-z]+)*)\z') {
             $key=$Matches[1]
-            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages';'inspect-project'='InspectProject';'expected-plan'='ExpectedPlan'}
+            $longNames=@{'run-local'='RunLocal';'host-name'='HostName';'inspect-markers'='InspectMarkers';'run-tests'='RunTests';'run-benchmark'='RunBenchmark';'write-packages'='WritePackages';'inspect-project'='InspectProject';'show-paths'='ShowPaths';'expected-plan'='ExpectedPlan'}
             if ($longNames.ContainsKey($key)) { $key=$longNames[$key] }
             elseif ($key.Contains('-')) { Reject-Usage 'Unknown long option' }
         } else { Reject-Usage 'Expected a named option' }
@@ -485,6 +490,12 @@ try {
     }
     if ($command -eq 'demo' -or $options.Demo) {
         Invoke-OfflineDemo $command ([bool]$options.RunLocal) ([bool]$options.Json)
+    }
+    if ($command -in 'models installed','models use') {
+        if (($options.Duplicates -or $options.ShowPaths -or $options.Directory) -and $command -eq 'models installed' -and !$options.Inspect) { Reject-Usage 'Add --inspect to read model folders' }
+        $extra=@(foreach ($key in $options.Keys) { "-$key"; if ($options[$key] -isnot [bool]) { $options[$key] } })
+        & "$PSHOME/pwsh" -NoProfile -NonInteractive -File "$PSScriptRoot/tools/installed-models.ps1" -Action $words[-1] @extra
+        exit $LASTEXITCODE
     }
     if ($command -eq 'models status') { Show-PackStatus $options.Directory ([bool]$options.Json) }
     if ($command -eq 'runtime list') {

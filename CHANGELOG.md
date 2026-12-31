@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- List the models already saved on your PC by Foundry Local, LM Studio, Ollama, Hugging Face and llama.cpp with `./lait models installed --inspect`. It is read-only, and `--duplicates` finds copies that waste space.
+- Show how to use one of them in your app with `./lait models use`, including C# and JavaScript code for Ollama and LM Studio. That code has only been tested with a made-up server. [How it works](docs/cli.md#find-models-already-on-this-pc).
 ## 1.0.0-beta.5 - source beta
 
 - List the chat models Foundry Local offers your PC, with size, license and CPU, GPU or NPU, using `catalog` in the app from `./lait new summarize`.

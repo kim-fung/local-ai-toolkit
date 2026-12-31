@@ -37,6 +37,7 @@ try {
     Run-Script 'examples/windows-runtime-compare/test.ps1'
     if ($PSVersionTable.PSVersion -ge [version]'7.4') { Run-Script 'examples/runtime-lab/test.ps1' }
     Run-Script 'tools/test-cli.ps1'
+    Run-Script 'tools/test-installed-models.ps1'
     Run-Script 'tools/test-agents.ps1'
     Run-Script 'tools/test-catalog.ps1'
     Run-Script 'tools/test-distribution.ps1'
@@ -67,6 +68,7 @@ try {
     else {
         Run-Script 'examples/private-notes/test.ps1'
         Run-Script 'src/test.ps1' @('-WithNode')
+        Run-Script 'tools/test-local-server.ps1'
         Run-Script 'tools/test-sdk-consumers.ps1'
         Run-Script 'tools/test-generated.ps1'
         Run-Script 'tools/test-integration.ps1' @('-BuildFixtures')

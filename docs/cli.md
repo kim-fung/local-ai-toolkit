@@ -101,6 +101,8 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `explain --goal chat --provider Ollama` | Same fit and alternative explanation as `recommend`. |
 | `models search --task chat`, `models info --model minilm`, `models recommend --task chat --memory 8GB`, `providers`, `compare --model qwen2.5-0.5b --other smollm2-135m` | Consult the [local catalog](catalog.md). No scans, remote lookup or acquisition. |
 | `runtime list [--json]` | Show [catalog routes and evidence](catalog.md#which-runtime-should-i-check), not installed software. No probes or inference. |
+| `models installed --inspect` | [List models already on this PC](#find-models-already-on-this-pc). Read-only. Omit `--inspect` for a preview. |
+| `models use --id ID` | Show how to use one of those models in your app. Reads the same folders. Runs nothing. |
 | `models status --directory ABSOLUTE_PATH [--json]` | Check the five named files immediately. No folder discovery, cache search, repair or execution. |
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md) and next steps without inspecting a host or project. For managed files, see [Manage one project skill](#manage-one-project-skill). |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
@@ -179,6 +181,23 @@ The direct commands still work. `agents verify` is `doctor`; the other four acti
 ```
 
 Review paths, hashes and changes. Append **`-Apply`** only to the specific change you approve. `doctor` checks a managed copy against the checkout and rejects `-Apply`. It fails before the first installation. Rollback can remove a first installation or restore an older copy. Uninstall retains project history. See [project manager](project-manager.md) for backups, recovery and host discovery limits.
+
+## Find models already on this PC
+
+```powershell
+./lait models installed --inspect
+./lait models installed --inspect --duplicates
+./lait models use --id "ollama:qwen3:1.7b"
+```
+
+The list covers the usual folders of Foundry Local, LM Studio, Ollama and Hugging Face, which llama.cpp also uses. It follows `OLLAMA_MODELS`, `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE` and `LLAMA_CACHE`. If you moved the Foundry Local or LM Studio folder, or keep models elsewhere, add `--directory` with its full path. That reads the one folder instead, as ordinary model files.
+
+- **Nothing is changed, downloaded or run.** The command reads names, sizes, small settings files and the start of GGUF files. It skips network drives, online-only files and links that leave the folder.
+- **"Should run" is not a test.** It means the model is saved by an app that runs that kind of file. Memory, speed and support for a very new model are not checked.
+- **`--duplicates` reads whole files** when their sizes match, so it can take minutes. Ctrl+C stops it. Names that share the same data count once. Remove extra copies in the app they belong to.
+- **Folder paths are hidden** unless you add `--show-paths`. Model names are always shown, so check the output before sharing it.
+
+For Ollama and LM Studio models, `models use` points to one file to copy: [LocalServer.cs](../src/LocalServer/LocalServer.cs) for .NET 8 or later, or [local-server.mjs](../src/LocalServer/local-server.mjs) for Node.js. Both contact only this PC. The app that answers could still pass a request to an online model, so check its settings before sending private text. This code has been tested with a made-up server, not yet with Ollama or LM Studio. The Ollama folder layout has also only been tested with made-up files.
 
 ## Verify staged assets and preview examples
 

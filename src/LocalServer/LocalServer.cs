@@ -1,0 +1,111 @@
+/*
+MIT License
+
+Copyright (c) 2026 Local AI Toolkit contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Lait.Integration
+{
+    /// <summary>
+    /// Chats with a model through the server that Ollama or LM Studio runs on this PC.
+    /// The app must already be running. Only 127.0.0.1 is contacted, but that app could still
+    /// pass a request on, so check its settings before sending private text.
+    /// </summary>
+    public sealed class LocalServer : IDisposable
+    {
+        const int MaxReply = 4 << 20;
+        readonly HttpClient client;
+
+        /// <param name="port">Usually 11434 for Ollama and 1234 for LM Studio.</param>
+        public LocalServer(int port)
+        {
+            if (port is < 1 or > 65535) throw new ArgumentOutOfRangeException(nameof(port));
+            // No proxy and no redirects, so a request cannot be sent to another computer.
+            client = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, UseCookies = false })
+            { BaseAddress = new Uri($"http://127.0.0.1:{port}/"), Timeout = Timeout.InfiniteTimeSpan };
+        }
+
+        /// <summary>The model names this server accepts.</summary>
+        public async Task<string[]> ListAsync(CancellationToken cancellation = default)
+        {
+            using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, "v1/models"), cancellation).ConfigureAwait(false);
+            if (!json.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) throw new InvalidDataException("The server did not list its models.");
+            return [.. data.EnumerateArray().Select(m => m.ValueKind == JsonValueKind.Object && m.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String ? id.GetString()! : "").Where(id => id.Length > 0)];
+        }
+
+        /// <summary>Sends one message and returns the whole reply. Throws if the reply was cut off.</summary>
+        public async Task<string> AskAsync(string model, string message, CancellationToken cancellation = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(model);
+            ArgumentException.ThrowIfNullOrWhiteSpace(message);
+            if (model.EndsWith("cloud", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("That name is used for online models. Choose one saved on this PC.");
+            // Check first, because some servers download or load another model for an unknown name.
+            if (!(await ListAsync(cancellation).ConfigureAwait(false)).Contains(model, StringComparer.Ordinal)) throw new InvalidOperationException("The server does not list that model.");
+            var body = JsonSerializer.Serialize(new { model, stream = false, temperature = 0, messages = new[] { new { role = "user", content = message } } });
+            using var request = new HttpRequestMessage(HttpMethod.Post, "v1/chat/completions") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            using var json = await SendAsync(request, cancellation).ConfigureAwait(false);
+            try
+            {
+                var choice = json.RootElement.GetProperty("choices")[0];
+                if (choice.GetProperty("finish_reason").GetString() != "stop") throw new InvalidDataException("The reply was cut off.");
+                var text = choice.GetProperty("message").GetProperty("content").GetString();
+                return !string.IsNullOrWhiteSpace(text) ? text : throw new InvalidDataException("The reply was empty.");
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException) { throw new InvalidDataException("The server sent an unexpected reply."); }
+        }
+
+        async Task<JsonDocument> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"The server answered {(int)response.StatusCode}.", null, response.StatusCode);
+            using var stream = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
+            using var copy = new MemoryStream();
+            var buffer = new byte[16_384];
+            for (int n; (n = await stream.ReadAsync(buffer, cancellation).ConfigureAwait(false)) > 0;)
+            {
+                if (copy.Length + n > MaxReply) throw new InvalidDataException("The reply was too long.");
+                copy.Write(buffer, 0, n);
+            }
+            try
+            {
+                var json = JsonDocument.Parse(copy.GetBuffer().AsMemory(0, (int)copy.Length));
+                if (json.RootElement.ValueKind == JsonValueKind.Object) return json;
+                json.Dispose();
+            }
+            catch (JsonException) { }
+            throw new InvalidDataException("The server sent an unexpected reply.");
+        }
+
+        public void Dispose() => client.Dispose();
+    }
+}
