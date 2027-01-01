@@ -18,11 +18,13 @@ public sealed partial class Shell
     const string SampleNote = "Garden club, Tuesday. The plant sale is on 14 May at the town hall. Priya will book the tables by Friday. " +
         "We will not sell the old tools. If it rains, the sale moves indoors. Nobody has offered to run the tea stall yet.";
     InstalledModel? chosen;
-    // The name LM Studio uses for the chosen model, once it is known.
-    string? serverName;
+    // A second model for the same text, or null.
+    InstalledModel? other;
+    // The names LM Studio uses, by model ID, once they are known.
+    readonly Dictionary<string,string> serverNames = [];
+    // The model whose name the page asks for.
+    InstalledModel? naming;
     bool fillingNames;
-    // The text the summary on the page is about.
-    string summarized = "";
     // Why a question failed, until it is changed or sent again.
     (string Question,string Message)? askProblem;
     readonly List<(string Text,string Reply)> turns = [];
@@ -41,7 +43,7 @@ public sealed partial class Shell
             e.Handled = true;
             await SendQuestion();
         };
-        ServerName.SelectionChanged += (_,_) => { if (!fillingNames && ServerName.SelectedItem is string name) { serverName = name; ShowTry(); } };
+        ServerName.SelectionChanged += (_,_) => { if (!fillingNames && naming!=null && ServerName.SelectedItem is string name) { serverNames[naming.Id] = name; ShowTry(); } };
         // New answers, and the room for them, arrive at different moments. Both end at the newest one.
         void Newest() => DispatcherQueue.TryEnqueue(()=>TalkScroll.ChangeView(null,TalkScroll.ScrollableHeight,null,true));
         Messages.SizeChanged += (_,_) => Newest();
@@ -49,7 +51,13 @@ public sealed partial class Shell
         UseSample.Click += (_,_) => Input.Text = SampleNote;
         Summarize.Click += async (_,_) => await RunSummary();
         Send.Click += async (_,_) => await SendQuestion();
-        CopyResult.Click += (_,_) => Copy(ResultText.Text,"Summary");
+        foreach (var card in new[]{First,Second})
+        {
+            card.CopyResult.Click += (_,_) => Copy(card.ResultText.Text,"Summary");
+            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model); };
+        }
+        AddOther.Flyout = ChangeOther.Flyout = otherMenu;
+        RemoveOther.Click += (_,_) => { other = null; ShowTry(); AddOther.Focus(FocusState.Programmatic); };
         UseInApp.Click += async (_,_) => { if (chosen is { } model) await ShowUse(model); };
         ClearTry.Click += async (_,_) => {
             if (await Ask("Clear text and answers?","This clears the text, the summary and the questions on this page. It cannot be undone.","Clear")) ClearTryText();
@@ -62,11 +70,13 @@ public sealed partial class Shell
         turns.Clear();
         Messages.Children.Clear();
         Input.Text = Question.Text = "";
-        ShowNote("\uE8A1","The summary appears here, with the sentences to check.");
+        First.Empty();
+        Second.Empty();
         askProblem = null;
         ShowTry();
     }
 
+    readonly MenuFlyout otherMenu = new() { Placement=Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft };
     string? shownId;
     ScanReport? shownScan;
     void ShowTry()
@@ -76,9 +86,8 @@ public sealed partial class Shell
         if (chosen!=null && shownId!=chosen.Id)
         {
             shownId = chosen.Id;
-            serverName = null;
+            shownScan = null;
             askProblem = null;
-            ServerName.Visibility = Visibility.Collapsed;
             // Another model would take over a talk it did not have.
             turns.Clear();
             if (Messages.Children.LastOrDefault() is TextBlock { Tag: "switch" } last) Messages.Children.Remove(last);
@@ -88,123 +97,124 @@ public sealed partial class Shell
         ModelName.Text = chosen!=null ? NameOf(chosen) : scan==null ? "No model chosen yet" : "No models that Explorer can run";
         ModelFacts.Text = chosen==null ? scan==null ? "Find the ones on this PC first. It takes a few seconds."
                 : scan.Models.Any(m=>ModelGuide.For(m).Status=="starter") && !foundryInstalled ? FoundryMissing : "Get a small one under My models, or save one in Ollama or LM Studio."
-            : UsesServer(chosen) ? $"{chosen.App} runs it, so {chosen.App} must be open  \u00B7  {Size(chosen.Bytes)}" : $"Runs with Foundry Local  \u00B7  {Size(chosen.Bytes)}";
-        if (chosen==null) ServerName.Visibility = Visibility.Collapsed;
+            : RunsWith(chosen);
         FindHere.Visibility = models.Length==0 ? Visibility.Visible : Visibility.Collapsed;
         ChooseModel.Visibility = UseInApp.Visibility = models.Length==0 ? Visibility.Collapsed : Visibility.Visible;
         ChooseModel.Content = "Change model";
-        if (shownScan!=scan) FillMenu(models);
+        if (shownScan!=scan)
+        {
+            shownScan = scan;
+            FillMenu(ModelMenu,models,model=>{ if (model==other) other = chosen; chosen = model; });
+            FillMenu(otherMenu,models.Where(m=>m!=chosen),model=>{ other = model; if (!ChangeOther.Focus(FocusState.Programmatic)) DispatcherQueue.TryEnqueue(()=>ChangeOther.Focus(FocusState.Programmatic)); });
+        }
         foreach (var item in ModelMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,chosen);
+        foreach (var item in otherMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,other);
+
+        var written = Input.Text.ReplaceLineEndings("\n").Trim();
+        ShowOther(models,written);
+        if (naming!=null && naming.Id!=chosen?.Id && naming.Id!=other?.Id) naming = null;
+        if (naming==null) { ServerName.Visibility = Visibility.Collapsed; ServerName.Items.Clear(); }
 
         bool ready = active==null && chosen!=null;
-        int length = Input.Text.Trim().Length;
+        int length = written.Length;
         Summarize.IsEnabled = ready && length>0;
         Send.IsEnabled = ready && Question.Text.Trim().Length>0;
         UseSample.Visibility = length==0 ? Visibility.Visible : Visibility.Collapsed;
         InputCount.Text = length==0 ? "" : $"{Input.Text.Length:N0} of {FoundryLimits.Characters:N0}";
-        InputHint.Text = chosen!=null && UsesServer(chosen) ? $"{chosen.App} is a separate app that can be set to use online models. Check its settings before you use private text."
-            : "Your text stays on this PC and is not saved.";
+        string Privacy(params InstalledModel?[] used) => string.Join(" and ",used.OfType<InstalledModel>().Where(UsesServer).Select(m=>m.App).Distinct()) is { Length: >0 } apps
+            ? $"{apps} can be set to use online models. Check the settings there before you use private text." : "Your text stays on this PC and is not saved.";
+        InputHint.Text = Privacy(chosen,other)+(other==null ? "" : " The models run one after the other. One that is already loaded answers faster, so the times are only a guide.");
         AskHint.Text = active!=null ? "" : askProblem is { } problem && problem.Question==Question.Text.Trim() ? problem.Message
-            : chosen!=null && UsesServer(chosen) ? "Each question stands alone. It can sound sure and still be wrong. " + InputHint.Text
+            : chosen!=null && UsesServer(chosen) ? "Each question stands alone. It can sound sure and still be wrong. " + Privacy(chosen)
             : "The model also sees up to three earlier questions and answers. Nothing is saved. It can sound sure and still be wrong.";
-        if (ResultActions.Visibility==Visibility.Visible) ResultTitle.Text = Input.Text.ReplaceLineEndings("\n").Trim()==summarized ? "Summary" : "Summary of your earlier text";
         AskEmpty.Visibility = Messages.Children.Count==0 ? Visibility.Visible : Visibility.Collapsed;
-        ClearTry.Visibility = length>0 || Messages.Children.Count>0 || Question.Text.Length>0 || ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        ClearTry.Visibility = length>0 || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    void FillMenu(InstalledModel[] models)
+    static string RunsWith(InstalledModel model)
     {
-        shownScan = scan;
-        ModelMenu.Items.Clear();
+        var size = Size(model.Bytes).Replace(' ','\u00A0');
+        return UsesServer(model) ? $"{model.App} runs it, so {model.App} must be open  \u00B7  {size}" : $"Runs with Foundry Local  \u00B7  {size}";
+    }
+
+    void ShowOther(InstalledModel[] models,string text)
+    {
+        if (other!=null && (other==chosen || !models.Contains(other))) other = null;
+        OtherView.Visibility = models.Length>1 && !Asking ? Visibility.Visible : Visibility.Collapsed;
+        AddOther.Visibility = other==null ? Visibility.Visible : Visibility.Collapsed;
+        OtherBar.Visibility = Second.Visibility = other==null ? Visibility.Collapsed : Visibility.Visible;
+        Summarize.Content = other==null ? "Summarize" : "Summarize with both";
+        if (other!=null)
+        {
+            OtherBadge.Content = Badge(other.App);
+            OtherName.Text = NameOf(other);
+            OtherFacts.Text = RunsWith(other);
+            // Side by side, a summary from a model that is no longer chosen would be confusing.
+            if (First.Model!=null && First.Model.Id!=chosen?.Id) First.Empty();
+        }
+        if (Second.Model!=null && Second.Model.Id!=other?.Id) Second.Empty();
+        First.Fit(text,chosen==null ? "" : NameOf(chosen),other!=null);
+        Second.Fit(text,other==null ? "" : NameOf(other),other!=null);
+        ArrangeCards();
+    }
+
+    void FillMenu(MenuFlyout menu,IEnumerable<InstalledModel> models,Action<InstalledModel> pick)
+    {
+        menu.Items.Clear();
         foreach (var app in models.GroupBy(m=>m.App))
         {
-            if (ModelMenu.Items.Count>0) ModelMenu.Items.Add(new MenuFlyoutSeparator());
+            if (menu.Items.Count>0) menu.Items.Add(new MenuFlyoutSeparator());
             foreach (var model in app.Take(40))
             {
-                var item = new RadioMenuFlyoutItem { Text=NameOf(model), KeyboardAcceleratorTextOverride=app.Key, Tag=model, GroupName="Models" };
-                item.Click += (_,_) => { chosen = model; ShowTry(); };
-                ModelMenu.Items.Add(item);
+                var item = new RadioMenuFlyoutItem { Text=NameOf(model), KeyboardAcceleratorTextOverride=app.Key, Tag=model, GroupName=menu==otherMenu ? "Other models" : "Models" };
+                item.Click += (_,_) => { pick(model); ShowTry(); };
+                menu.Items.Add(item);
             }
         }
-    }
-
-    void ShowNote(string glyph,string text)
-    {
-        ResultDone.Visibility = ResultActions.Visibility = Visibility.Collapsed;
-        ResultEmpty.Visibility = Visibility.Visible;
-        // Hidden text would still be there after clearing.
-        ResultText.Text = ResultFacts.Text = summarized = "";
-        Checks.Children.Clear();
-        ResultIcon.Glyph = glyph;
-        ResultNote.Text = text;
-    }
-
-    void ShowResult(string title,string text)
-    {
-        ResultEmpty.Visibility = Checks.Visibility = ResultActions.Visibility = ResultFacts.Visibility = Visibility.Collapsed;
-        ResultDone.Visibility = Visibility.Visible;
-        ResultTitle.Text = title;
-        ResultText.Text = text;
     }
 
     async Task RunSummary()
     {
         if (active!=null || !Summarize.IsEnabled || chosen is not { } model) return;
         var text = Input.Text.ReplaceLineEndings("\n").Trim();
+        var second = other;
+        if (second!=null)
+        {
+            Second.Model = second;
+            Second.Say("\uE916",$"Waiting for {NameOf(model)} to finish.");
+        }
+        var outcome = await SummarizeWith(First,model,text,null);
+        if (second==null || outcome==null) return;
+        // One at a time, because two models may not fit in memory. A failure of the first says nothing about the second.
+        if (outcome=="Cancelled") Second.Say("\uE711","Not started.");
+        else await SummarizeWith(Second,second,text,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
+    }
+
+    // Returns what happened, or null if the page was cleared or closed. Taken is an LM Studio name that another model on the page has.
+    async Task<string?> SummarizeWith(SummaryCard card,InstalledModel model,string text,string? taken)
+    {
+        card.Model = model;
         string[] parts = [];
         if (!UsesServer(model))
         {
             if (Foundry.Split(text) is not { } split)
             {
-                ShowNote("\uE7BA",$"One sentence is longer than {FoundryLimits.PartCharacters} characters. Break it into shorter sentences, then try again.");
-                return;
+                card.Say("\uE7BA",$"One sentence is longer than {FoundryLimits.PartCharacters} characters. Break it into shorter sentences, then try again.");
+                return "Failed";
             }
             parts = split;
         }
-        ShowNote("\uE916",parts.Length>1 ? $"Starting the model. Your text is in {parts.Length} parts, so this can take a few minutes." : "Starting the model. This can take a minute.");
+        card.Say("\uE916",parts.Length>1 ? $"Starting the model. Your text is in {parts.Length} parts, so this can take a few minutes." : "Starting the model. This can take a minute.");
         var draft = new StringBuilder();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Run($"{ModelGuide.Clean(model.Name)} is writing a summary.",$"Summary \u00B7 {ModelGuide.Clean(model.Name)}",async token => {
-            var (summary,name) = await Answer(model,text,parts,[],part=>OnPage(token,()=>ShowResult("Draft, not finished",draft.Append(part).ToString())),token);
+        return await Run($"{NameOf(model)} is writing a summary.",$"Summary \u00B7 {NameOf(model)}",async token => {
+            var (summary,name) = await Answer(model,text,parts,[],part=>OnPage(token,()=>card.Draft(draft.Append(part).ToString())),token,taken);
             return () => {
-                ShowResult("Summary",summary);
-                if (name!=null) serverName = name;
-                summarized = text;
+                if (name!=null) serverNames[model.Id] = name;
                 // This tells the person which of LM Studio's models was asked.
-                ResultFacts.Text = $"{ModelGuide.Clean(model.Name)}{(name==null ? "" : $"  \u00B7  LM Studio name: {name}")}  \u00B7  {Seconds(clock.Elapsed)}, with loading";
-                ShowChecks(text,summary);
-                ResultFacts.Visibility = Checks.Visibility = ResultActions.Visibility = Visibility.Visible;
+                card.Finish(text,summary,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{Seconds(clock.Elapsed)}, with loading");
             };
-        },message=>ShowNote("\uE7BA",message));
-    }
-
-    // The part of this page that other apps leave to the reader.
-    void ShowChecks(string text,string summary)
-    {
-        Checks.Children.Clear();
-        var check = SummaryCheck.Compare(text,summary);
-        void Group(string glyph,string look,string title,IReadOnlyList<string> sentences)
-        {
-            var body = new StackPanel { Spacing=6 };
-            body.Children.Add(new TextBlock { Text=title, Style=Look("Strong") });
-            foreach (var sentence in sentences) body.Children.Add(Mark(new TextBlock { Style=Look("Text"), IsTextSelectionEnabled=true },sentence));
-            var row = new Grid { ColumnSpacing=12 };
-            row.ColumnDefinitions.Add(new() { Width=GridLength.Auto });
-            row.ColumnDefinitions.Add(new() { Width=new(1,GridUnitType.Star) });
-            var icon = Icon(glyph,look);
-            (icon.FontSize,icon.VerticalAlignment,icon.Margin) = (16,VerticalAlignment.Top,new(0,2,0,0));
-            row.Children.Add(icon);
-            Grid.SetColumn(body,1);
-            row.Children.Add(body);
-            Checks.Children.Add(new Border { Style=Look("Divider"), Margin=new(0,4,0,4) });
-            Checks.Children.Add(row);
-        }
-        if (summary.Length>=text.Length*0.95) Group("\uE7BA","CautionIcon","Not shorter than your text. The model may have copied it, so try another one.",[]);
-        if (check.Changed.Count>0) Group("\uE7BA","CautionIcon","May be changed or missing in the summary",check.Changed);
-        if (check.New.Count>0) Group("\uE7BA","CautionIcon","Has a number or date your text does not",check.New);
-        if (check.Others.Count>0) Group("\uE7B3","QuietIcon","Compare these with the summary too",check.Others);
-        if (Checks.Children.Count==0) Group("\uE73E","AccentIcon","No sentences with words like \u201Cnot\u201D or \u201Cif\u201D, and no new numbers or dates",[]);
-        Checks.Children.Add(new TextBlock { Text="This only compares words, in English. It misses mistakes such as swapped names.", Style=Look("Small") });
+        },message=>card.Say("\uE7BA",message));
     }
 
     async Task SendQuestion()
@@ -229,7 +239,7 @@ public sealed partial class Shell
             void Write(string value) => ((TextBlock)reply.Child).Text = value;
             var (answer,name) = await Answer(model,text,[],[.. history],part=>OnPage(token,()=>Write(draft.Append(part).ToString())),token);
             return () => {
-                if (name!=null) serverName = name;
+                if (name!=null) serverNames[model.Id] = name;
                 Write(answer);
                 AutomationProperties.SetName(reply,$"The model: {answer}");
                 turns.Insert(0,(text,answer));
@@ -255,16 +265,16 @@ public sealed partial class Shell
     }
 
     // Parts are for a summary. Without them, the text is a question. The name is the one LM Studio uses.
-    async Task<(string Text,string? Name)> Answer(InstalledModel model,string text,string[] parts,string[] history,Action<string> draft,CancellationToken token)
+    async Task<(string Text,string? Name)> Answer(InstalledModel model,string text,string[] parts,string[] history,Action<string> draft,CancellationToken token,string? taken=null)
     {
-        if (UsesServer(model)) return await AskServer(model,text,Asking,token);
+        if (UsesServer(model)) return await AskServer(model,text,parts.Length==0 && Asking,token,taken);
         var home = scan?.Folders.FirstOrDefault(f=>f.App==model.App && model.Folder.StartsWith(f.Path.TrimEnd('\\')+'\\',StringComparison.OrdinalIgnoreCase))?.Path ?? Foundry.DefaultFolder;
         var request = new FoundryRequest("answer",home) { Model=model.Name, Text=parts.Length>0 ? "" : text, Parts=parts, History=history };
         var reply = await AskFoundry(request,part => { if (part.Draft!=null) draft(part.Draft); },TimeSpan.FromMinutes(parts.Length>0 ? 15 : 5),token);
         return string.IsNullOrWhiteSpace(reply.Text) ? throw FoundryProblem("empty") : (reply.Text.Trim(),null);
     }
 
-    async Task<(string Text,string? Name)> AskServer(InstalledModel model,string text,bool question,CancellationToken token)
+    async Task<(string Text,string? Name)> AskServer(InstalledModel model,string text,bool question,CancellationToken token,string? taken)
     {
         using var server = openServer(model.App);
         string[] offered;
@@ -275,15 +285,18 @@ public sealed partial class Shell
                 : "LM Studio did not answer. Open it, start the local server on its Developer page, then try again.");
         }
         var name = model.App==ModelScan.Ollama ? offered.Contains(model.Name) ? model.Name : null
-            : serverName!=null && offered.Contains(serverName) ? serverName : LocalServer.FindName(offered,Path.GetFileName(model.Files[0].Path));
+            : serverNames.TryGetValue(model.Id,out var known) && offered.Contains(known) ? known : LocalServer.FindName(offered,Path.GetFileName(model.Files[0].Path));
         if (name==null && model.App==ModelScan.Ollama) throw new Problem("Failed","Ollama does not list this model. It may use another folder, or the model was removed.");
-        if (name==null)
+        if (name==null || name==taken)
         {
             var names = LocalServer.ChatNames(offered);
             token.ThrowIfCancellationRequested();
-            ShowNames(names);
+            ShowNames(model,names);
+            if (name!=null) throw new Problem("Failed",$"Both models have the LM Studio name {name}, so this would not compare them. Choose the right name for this one at the top, then try again.");
             throw new Problem("Failed",names.Length==0 ? "LM Studio offers no chat models. Load this one there, then try again." : "Choose the name LM Studio uses for this model at the top, then try again.");
         }
+        // A list of names that no longer includes the one in use would only confuse.
+        if (naming?.Id==model.Id && !name.Equals(ServerName.SelectedItem)) naming = null;
         try
         {
             // The same request as the starter app made by ./lait models use, so both give the same result.
@@ -297,8 +310,10 @@ public sealed partial class Shell
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or IOException or TimeoutException) { throw new Problem("Failed",$"{model.App} could not answer. {ex.Message}"); }
     }
 
-    void ShowNames(string[] names)
+    void ShowNames(InstalledModel model,string[] names)
     {
+        naming = model;
+        ServerName.Header = $"Which LM Studio name is {NameOf(model)}?";
         fillingNames = true;
         ServerName.Items.Clear();
         foreach (var name in names) ServerName.Items.Add(name);

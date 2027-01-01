@@ -54,7 +54,7 @@ public sealed partial class Shell
             Input.Text = SampleNote;
             await Task.Delay(300);
             await RunSummary();
-            if (runs[0].Outcome!="Completed") throw new InvalidOperationException(ResultNote.Text);
+            if (runs[0].Outcome!="Completed") throw new InvalidOperationException(First.ResultNote.Text);
             Summarize.Focus(FocusState.Pointer);
             await Capture($"shot-try-{suffix}");
 

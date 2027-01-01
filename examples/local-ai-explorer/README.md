@@ -41,6 +41,8 @@ Open **Try a model** (Alt+T). Choose **Summarize** for up to 8,000 characters of
 
 **Check the sentences under each summary.** They are copied from your text because they have words such as "not", "if" or "unless", which small models get wrong. Ones that look changed or missing come first. Numbers, days and months that your text does not have are listed too. This only compares English words, so it misses mistakes such as swapped names.
 
+To see two models side by side, choose **Compare with another model** under **Summarize**. They run one after the other on the same text, and each gets its own summary, time, sentences to check and **Use in my app**. Explorer does not pick a winner. If one fails, the other still runs. A model that is already loaded answers faster, so the times are only a guide.
+
 An answer that is cut off or cancelled is thrown away, because half an answer can lose a "not". Your text stays in the box. Foundry Local gets long text in parts of up to 600 characters. If one part fails, there is no summary.
 
 ## Get another model
@@ -105,7 +107,7 @@ pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -RunLocal
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -FoundryModel qwen3.5-2b-text-generic-cpu:1
 ```
 
-The first needs no models. It opens every page at two sizes with stand-ins for Foundry Local, downloads and an Ollama or LM Studio server. The second adds the example models, and says so if one is missing. The third runs a Foundry Local model you already have.
+The first needs no models. It opens every page at two sizes with stand-ins for Foundry Local, downloads and an Ollama or LM Studio server. The second adds the example models, and says so if one is missing. The third runs a Foundry Local model you already have. Add `-OtherModel` with the ID of a second one to compare them.
 
 Add `-Dark` for dark mode, `-Picture C:\path\photo.jpg` to try your own picture, `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy. The tests save pictures of each page beside `Explorer.exe`. They can show details of your PC, so look before you share them.
 
@@ -115,6 +117,7 @@ Results on one Windows x64 virtual machine without a GPU or NPU:
 |---|---|
 | Every page, in light and dark mode | Passed on 31 December 2026, with stand-ins |
 | Summary, questions and cancel with `qwen3.5-2b-text-generic-cpu:1` | Ran on 31 December 2026. Nobody scored the answers |
+| Comparing it with `qwen2.5-0.5b-instruct-generic-cpu:4` on one short note | Ran on 31 December 2026. The smaller model copied the note, and Explorer said so |
 | MiniLM, MobileNet and ViT-GPT-2 on the built-in samples | Ran on 31 December 2026 |
 | Unzipped copy with its own .NET | Passed on the same PC, with stand-ins. **Not tried on a PC without .NET** |
 | Three pictures that come with Windows | Ran on 23 December 2026 in an earlier version. A lake got `lakeside`. Two abstract pictures got poor labels, such as `Windsor tie` for folded blue shapes |

@@ -1,0 +1,23 @@
+<UserControl x:Class="Desk.SummaryCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource Card}" MinHeight="288">
+        <Grid RowDefinitions="Auto,*">
+            <TextBlock x:Name="Who" x:FieldModifier="public" Style="{StaticResource Strong}" FontSize="16" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2" Visibility="Collapsed"/>
+            <StackPanel x:Name="ResultEmpty" x:FieldModifier="public" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320" Spacing="12" Padding="0,24">
+                <FontIcon x:Name="ResultIcon" Style="{StaticResource QuietIcon}" FontSize="32"/>
+                <TextBlock x:Name="ResultNote" x:FieldModifier="public" Style="{StaticResource Note}" HorizontalTextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+            <StackPanel x:Name="ResultDone" x:FieldModifier="public" Grid.Row="1" Spacing="8" Visibility="Collapsed">
+                <TextBlock x:Name="ResultTitle" x:FieldModifier="public" Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level3" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="ResultText" x:FieldModifier="public" Style="{StaticResource Result}"/>
+                <TextBlock x:Name="ResultFacts" x:FieldModifier="public" Style="{StaticResource Small}"/>
+                <StackPanel x:Name="Checks" x:FieldModifier="public" Spacing="8" Margin="0,8,0,0"/>
+                <StackPanel x:Name="ResultActions" x:FieldModifier="public" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button x:Name="UseResult" x:FieldModifier="public" Content="Use in my app"/>
+                    <Button x:Name="CopyResult" x:FieldModifier="public" Content="Copy summary"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,6 +1,7 @@
 <Window x:Class="Desk.Shell" Title="Local AI Explorer"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:desk="using:Desk">
     <Window.SystemBackdrop><MicaBackdrop/></Window.SystemBackdrop>
     <Grid x:Name="Root" RowDefinitions="Auto,*">
     <TitleBar x:Name="AppBar" Title="Local AI Explorer" IsPaneToggleButtonVisible="True">
@@ -130,7 +131,24 @@
                                             <Button x:Name="UseInApp" Content="Use in my app"/>
                                         </StackPanel>
                                     </Grid>
-                                    <ComboBox x:Name="ServerName" Header="Which of these LM Studio names is this model?" HorizontalAlignment="Stretch" Visibility="Collapsed" PlaceholderText="Choose a name"/>
+                                    <StackPanel x:Name="OtherView" Spacing="12">
+                                        <Border Style="{StaticResource Divider}"/>
+                                        <DropDownButton x:Name="AddOther" AutomationProperties.Name="Compare with another model" Background="Transparent" BorderThickness="0" Margin="-8,-6,0,-6" Padding="8,6">
+                                            <StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE710;" FontSize="14"/><TextBlock Text="Compare with another model"/></StackPanel>
+                                        </DropDownButton>
+                                        <Grid x:Name="OtherBar" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+                                            <ContentControl x:Name="OtherBadge" IsTabStop="False" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock x:Name="OtherName" Style="{StaticResource Strong}" FontSize="16"/>
+                                                <TextBlock x:Name="OtherFacts" Style="{StaticResource Note}"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="OtherActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <DropDownButton x:Name="ChangeOther" Content="Change model" AutomationProperties.Name="Change the second model"/>
+                                                <Button x:Name="RemoveOther" Content="Remove" AutomationProperties.Name="Remove the second model"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                    <ComboBox x:Name="ServerName" HorizontalAlignment="Stretch" Visibility="Collapsed" PlaceholderText="Choose a name"/>
                                 </StackPanel>
                             </Border>
 
@@ -144,23 +162,10 @@
                                     </Grid>
                                     <TextBlock x:Name="InputHint" Style="{StaticResource Small}"/>
                                 </StackPanel>
-                                <Border x:Name="ResultCard" Grid.Column="1" Style="{StaticResource Card}" MinHeight="288">
-                                    <Grid>
-                                        <StackPanel x:Name="ResultEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320" Spacing="12" Padding="0,24">
-                                            <FontIcon x:Name="ResultIcon" Style="{StaticResource QuietIcon}" FontSize="32"/>
-                                            <TextBlock x:Name="ResultNote" Style="{StaticResource Note}" HorizontalTextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-                                        </StackPanel>
-                                        <StackPanel x:Name="ResultDone" Spacing="8" Visibility="Collapsed">
-                                            <TextBlock x:Name="ResultTitle" Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" AutomationProperties.LiveSetting="Polite"/>
-                                            <TextBlock x:Name="ResultText" Style="{StaticResource Result}"/>
-                                            <TextBlock x:Name="ResultFacts" Style="{StaticResource Small}"/>
-                                            <StackPanel x:Name="Checks" Spacing="8" Margin="0,8,0,0"/>
-                                            <StackPanel x:Name="ResultActions" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                                                <Button x:Name="CopyResult" Content="Copy summary"/>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
+                                <Grid x:Name="Cards" Grid.Column="1" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                                    <desk:SummaryCard x:Name="First"/>
+                                    <desk:SummaryCard x:Name="Second" Visibility="Collapsed"/>
+                                </Grid>
                             </Grid>
 
                             <StackPanel x:Name="AskView" Spacing="14">

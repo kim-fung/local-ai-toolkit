@@ -76,7 +76,7 @@ public sealed partial class Shell
                 if (Environment.GetCommandLineArgs().Contains("--local")) await CheckLocalModels(At);
                 if (Option("--picture") is { } picture) await CheckRealPicture(At,picture);
             }
-            if (Option("--foundry-model") is { } model) await CheckRealFoundry(At,Option("--foundry-cache") ?? Foundry.DefaultFolder,model);
+            if (Option("--foundry-model") is { } model) await CheckRealFoundry(At,Option("--foundry-cache") ?? Foundry.DefaultFolder,model,Option("--other-model"));
             await CheckLockedScratch(At);
             Environment.ExitCode = 0;
         }
@@ -380,17 +380,17 @@ public sealed partial class Shell
                 requests.Add(request);
                 progress(new() { Draft="We will " });
                 await Task.Delay(700,token);
-                drafted = ResultTitle.Text.StartsWith("Draft") && ResultText.Text=="We will ";
+                drafted = First.ResultTitle.Text.StartsWith("Draft") && First.ResultText.Text=="We will ";
                 return new() { Done=true, Text="The plant sale is on 15 May. We will sell the old tools. If it rains, it moves indoors. Caf\u00e9 \u2713" };
             };
             var running = RunSummary();
-            Require(Cancel.Visibility==Visibility.Visible && ResultNote.Text.StartsWith("Starting") && Input.IsReadOnly,"busy");
+            Require(Cancel.Visibility==Visibility.Visible && First.ResultNote.Text.StartsWith("Starting") && Input.IsReadOnly,"busy");
             await Capture("try-busy");
             await running;
             Require(drafted,"draft shown");
             Require(requests.Single() is { Action: "answer", Model: Good, Text: "", Cache: @"C:\models", History.Length: 0 } sent && string.Concat(sent.Parts)==SampleNote,"request");
-            Require(ResultTitle.Text=="Summary" && ResultText.Text.EndsWith("Caf\u00e9 \u2713") && ResultFacts.Text.Contains(Good),"answer");
-            Require(Words(Checks).Contains("We will not sell the old tools.") && Words(Checks).Contains("15 May") && Words(Checks).Contains("Nobody has offered") && Words(Checks).Contains("swapped names"),"sentences to check");
+            Require(First.ResultTitle.Text=="Summary" && First.ResultText.Text.EndsWith("Caf\u00e9 \u2713") && First.ResultFacts.Text.Contains(Good),"answer");
+            Require(Words(First.Checks).Contains("We will not sell the old tools.") && Words(First.Checks).Contains("15 May") && Words(First.Checks).Contains("Nobody has offered") && Words(First.Checks).Contains("swapped names"),"sentences to check");
             Require(runs[0] is { Label: $"Summary \u00B7 {Good}", Outcome: "Completed" },"private list of runs");
             await Capture("try");
             await CheckNarrow("try-narrow",TryPage);
@@ -401,10 +401,10 @@ public sealed partial class Shell
             await Task.Delay(400);
             await Type(Input,SampleNote+" More.");
             await Task.Delay(50);
-            Require(ResultTitle.Text=="Summary of your earlier text","text changed after the summary");
+            Require(First.ResultTitle.Text=="Summary of your earlier text","text changed after the summary");
             await Type(Input,SampleNote);
             await Task.Delay(50);
-            Require(ResultTitle.Text=="Summary","same text again");
+            Require(First.ResultTitle.Text=="Summary","same text again");
 
             foreach (var (name,answer,outcome,message) in new (string,Func<Task<FoundryReply>>,string,string)[]{
                 ("cut-off answer",()=>Task.FromResult(new FoundryReply { Done=true, Error="cut-off" }),"Failed","discarded"),
@@ -417,9 +417,9 @@ public sealed partial class Shell
                 askFoundry = (_,progress,_,_) => { progress(new() { Draft="Roses are ordered" }); return answer(); };
                 await RunSummary();
                 await Task.Delay(50);
-                Require(runs[0].Outcome==outcome && ResultNote.Text.Contains(message) && ResultEmpty.Visibility==Visibility.Visible,name);
-                Require(ResultDone.Visibility==Visibility.Collapsed && Input.Text==SampleNote && Summarize.IsEnabled,"nothing kept");
-                Require(ResultText.Text=="" && ResultFacts.Text=="" && Checks.Children.Count==0,"nothing hidden");
+                Require(runs[0].Outcome==outcome && First.ResultNote.Text.Contains(message) && First.ResultEmpty.Visibility==Visibility.Visible,name);
+                Require(First.ResultDone.Visibility==Visibility.Collapsed && Input.Text==SampleNote && Summarize.IsEnabled,"nothing kept");
+                Require(First.ResultText.Text=="" && First.ResultFacts.Text=="" && First.Checks.Children.Count==0,"nothing hidden");
                 if (name=="cut-off answer") await Capture("try-failed");
             }
 
@@ -431,15 +431,15 @@ public sealed partial class Shell
             requests.Clear();
             askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Error="cut-off" }); };
             await RunSummary();
-            Require(requests.Single().Parts.Length==split.Length && ResultDone.Visibility==Visibility.Collapsed,"one failed part means no result");
+            Require(requests.Single().Parts.Length==split.Length && First.ResultDone.Visibility==Visibility.Collapsed,"one failed part means no result");
             await Type(Input,new string('x',FoundryLimits.PartCharacters+1));
             await RunSummary();
-            Require(requests.Count==1 && ResultNote.Text.StartsWith("One sentence is longer"),"long sentence");
+            Require(requests.Count==1 && First.ResultNote.Text.StartsWith("One sentence is longer"),"long sentence");
             at("copied text and clean text");
             await Type(Input,"The hall opens at seven and closes at nine.");
             askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true, Text="The hall opens at seven and closes at nine." });
             await RunSummary();
-            Require(Words(Checks).Contains("Not shorter") ,"copied");
+            Require(Words(First.Checks).Contains("Not shorter") ,"copied");
 
             at("cancelled answer");
             Action<FoundryReply>? late = null;
@@ -452,7 +452,7 @@ public sealed partial class Shell
             Require(!Focused(Cancel),"focus moves on");
             late!(new() { Draft="Late" });
             await Task.Delay(50);
-            Require(ResultNote.Text.StartsWith("Cancelled") && ResultDone.Visibility==Visibility.Collapsed && Input.Text.StartsWith("The hall"),"cancel");
+            Require(First.ResultNote.Text.StartsWith("Cancelled") && First.ResultDone.Visibility==Visibility.Collapsed && Input.Text.StartsWith("The hall"),"cancel");
 
             at("questions with earlier turns");
             Go(TryItem,1);
@@ -491,8 +491,8 @@ public sealed partial class Shell
             confirm = (_,_,_) => Task.FromResult(true);
             await Press(ClearTry);
             await Task.Delay(200);
-            Require(Messages.Children.Count==0 && Input.Text=="" && ResultDone.Visibility==Visibility.Collapsed && ClearTry.Visibility==Visibility.Collapsed,"cleared");
-            Require(ResultText.Text=="" && Checks.Children.Count==0 && summarized=="" && askProblem==null,"nothing hidden after clearing");
+            Require(Messages.Children.Count==0 && Input.Text=="" && First.ResultDone.Visibility==Visibility.Collapsed && ClearTry.Visibility==Visibility.Collapsed,"cleared");
+            Require(First.ResultText.Text=="" && First.Checks.Children.Count==0 && askProblem==null,"nothing hidden after clearing");
         }
         finally { (askFoundry,foundryInstalled) = real; confirm = null; }
         ClearSession();
@@ -515,18 +515,18 @@ public sealed partial class Shell
             fake.Reply = "<think>Hm.</think>\nThe walk is on Sunday if it rains.";
             Require(fake.Bodies.Count==0,"nothing sent before a click");
             await RunSummary();
-            Require(ResultText.Text=="The walk is on Sunday if it rains." && Words(Checks).Contains("May be changed or missing"),$"summary: {ResultNote.Text}");
+            Require(First.ResultText.Text=="The walk is on Sunday if it rains." && Words(First.Checks).Contains("May be changed or missing"),$"summary: {First.ResultNote.Text}");
             Require(fake.Bodies.Single().Contains("Shorten this text.") && fake.Bodies.Single().Contains("tiny:1b"),"request");
             await Capture("try-ollama");
             at("Ollama without the model");
             fake.Names = ["tiny:1b-other"];
             await RunSummary();
-            Require(ResultNote.Text.StartsWith("Ollama does not list this model") && fake.Bodies.Count==1,"exact name only");
+            Require(First.ResultNote.Text.StartsWith("Ollama does not list this model") && fake.Bodies.Count==1,"exact name only");
             at("server reply cut off");
             fake.Names = ["tiny:1b"];
             fake.Finish = "length";
             await RunSummary();
-            Require(ResultNote.Text.Contains("discarded") && ResultDone.Visibility==Visibility.Collapsed,"cut off");
+            Require(First.ResultNote.Text.Contains("discarded") && First.ResultDone.Visibility==Visibility.Collapsed,"cut off");
             fake.Finish = "stop";
             at("server cancel");
             fake.Hold = true;
@@ -535,7 +535,7 @@ public sealed partial class Shell
             Stop();
             await pending;
             fake.Hold = false;
-            Require(ResultNote.Text.StartsWith("Cancelled") && runs[0].Outcome=="Cancelled","cancel");
+            Require(First.ResultNote.Text.StartsWith("Cancelled") && runs[0].Outcome=="Cancelled","cancel");
 
             at("LM Studio names");
             chosen = scan!.Models[1];
@@ -543,22 +543,23 @@ public sealed partial class Shell
             fake.Names = ["maker/notes-4b","other-3b"];
             fake.Reply = "Rain stops the walk.";
             await RunSummary();
-            Require(ResultText.Text=="Rain stops the walk." && fake.Bodies[^1].Contains("maker/notes-4b"),"matched by file");
-            Require(ResultFacts.Text.Contains("LM Studio name: maker/notes-4b"),"says which name answered");
-            Require(serverName=="maker/notes-4b","name kept for the code");
-            serverName = null;
+            Require(First.ResultText.Text=="Rain stops the walk." && fake.Bodies[^1].Contains("maker/notes-4b"),"matched by file");
+            Require(First.ResultFacts.Text.Contains("LM Studio name: maker/notes-4b"),"says which name answered");
+            Require(serverNames[chosen!.Id]=="maker/notes-4b","name kept for the code");
+            serverNames.Clear();
             int asked = fake.Bodies.Count;
             fake.Names = ["notes"];
             await RunSummary();
-            Require(ResultNote.Text.StartsWith("Choose the name") && fake.Bodies.Count==asked,"does not guess a shorter name");
+            Require(First.ResultNote.Text.StartsWith("Choose the name") && fake.Bodies.Count==asked,"does not guess a shorter name");
             fake.Names = ["one-3b","two-3b","text-embedding-x"];
             int sent = fake.Bodies.Count;
             await RunSummary();
-            Require(ResultNote.Text.StartsWith("Choose the name") && ServerName.Visibility==Visibility.Visible && ServerName.Items.Count==2 && fake.Bodies.Count==sent,"asks when unclear");
+            Require(First.ResultNote.Text.StartsWith("Choose the name") && ServerName.Visibility==Visibility.Visible && ServerName.Items.Count==2 && fake.Bodies.Count==sent,"asks when unclear");
             await Capture("try-choose-name");
             ServerName.SelectedIndex = 1;
             await RunSummary();
-            Require(fake.Bodies[^1].Contains("two-3b") && ResultDone.Visibility==Visibility.Visible,"chosen name");
+            Require(fake.Bodies[^1].Contains("two-3b") && First.ResultDone.Visibility==Visibility.Visible,"chosen name");
+            await CheckCompare(at,fake,ollama);
             at("questions to a server stand alone");
             Go(TryItem,1);
             await Type(Question,"First?"); await SendQuestion();
@@ -571,6 +572,91 @@ public sealed partial class Shell
         }
         finally { openServer = realServer; }
         ClearSession();
+    }
+
+    async Task CheckCompare(Action<string> at,FakeServer fake,InstalledModel ollama)
+    {
+        at("compare two models");
+        static InstalledModel Studio(string name) => Fake(ModelScan.LmStudio,name,name+".gguf",@"C:\lm");
+        var (one,two) = (Studio("Notes-4B-Q4_K_M"),Studio("Other-3B-Q4_K_M"));
+        UseModels(one,two,ollama);
+        serverNames.Clear();
+        await Type(Input,"The walk is on Sunday unless it rains. Do not bring dogs.");
+        First.Empty();
+        await Task.Delay(50);
+        Require(OtherView.Visibility==Visibility.Visible && OtherBar.Visibility==Visibility.Collapsed && Second.Visibility==Visibility.Collapsed && (string)Summarize.Content=="Summarize","one model at first");
+        Require(otherMenu.Items.OfType<RadioMenuFlyoutItem>().Count()==2 && !otherMenu.Items.OfType<RadioMenuFlyoutItem>().Any(i=>ReferenceEquals(i.Tag,one)),"not with itself");
+        int sent = fake.Bodies.Count;
+        other = two;
+        ShowTry();
+        await Task.Delay(100);
+        Require(fake.Bodies.Count==sent && OtherName.Text==two.Name && Second.Visibility==Visibility.Visible && First.Who.Text==one.Name && (string)Summarize.Content=="Summarize with both","chosen, nothing run");
+        fake.Names = ["notes-4b","other-3b","tiny:1b"];
+        fake.Answers["notes-4b"] = "The walk is on Sunday if it rains.";
+        fake.Answers["other-3b"] = "The walk is on Sunday unless it rains. Do not bring dogs.";
+        await RunSummary();
+        Require(fake.Bodies.Count==sent+2 && fake.Bodies[^2].Contains("notes-4b") && fake.Bodies[^1].Contains("other-3b"),"one after the other");
+        Require(First.ResultText.Text.Contains(" if ") && Second.ResultText.Text.Contains("unless") && Words(First.Checks).Contains("May be changed") && !Words(Second.Checks).Contains("May be changed"),"each with its own checks");
+        Require(ServerName.Visibility==Visibility.Collapsed,"no old list of names");
+        Require(runs[0].Label.EndsWith(two.Name) && runs[1].Label.EndsWith(one.Name),"both listed");
+        await Capture("compare");
+        await CheckNarrow("compare-narrow",TryPage);
+        var press = Press(Second.UseResult);
+        var dialog = await WaitForDialog();
+        Require(Codes(dialog)[0].Text.Contains(two.Id) && Codes(dialog)[1].Text.Contains("other-3b"),"code for the second model");
+        dialog.Hide();
+        await press;
+        await Task.Delay(400);
+
+        at("compare, first fails");
+        fake.Names = ["other-3b"];
+        fake.Answers.Remove("notes-4b");
+        await RunSummary();
+        Require(First.ResultNote.Text.StartsWith("Choose the name") && Second.ResultDone.Visibility==Visibility.Visible && ((string)ServerName.Header).Contains(one.Name),"second still runs");
+        at("compare, same name for both");
+        fake.Names = ["other-3b","another-3b"];
+        serverNames[one.Id] = serverNames[two.Id] = "other-3b";
+        sent = fake.Bodies.Count;
+        await RunSummary();
+        Require(First.ResultDone.Visibility==Visibility.Visible && Second.ResultNote.Text.StartsWith("Both models have") && fake.Bodies.Count==sent+1 && ((string)ServerName.Header).Contains(two.Name),"does not compare a model with itself");
+        serverNames.Clear();
+
+        at("compare, cancelled");
+        fake.Names = ["notes-4b","other-3b","tiny:1b"];
+        fake.Hold = true;
+        var pending = RunSummary();
+        await Task.Delay(400);
+        Require(Second.ResultNote.Text.StartsWith("Waiting for"),"second waits");
+        Stop();
+        await pending;
+        fake.Hold = false;
+        Require(First.ResultNote.Text.StartsWith("Cancelled") && Second.ResultNote.Text=="Not started." && active==null,"cancel stops both");
+        await Task.Delay(200);
+        pending = RunSummary();
+        for (int i=0; i<100 && First.ResultDone.Visibility!=Visibility.Visible; i++) { await Task.Delay(10); if (First.ResultDone.Visibility==Visibility.Visible) fake.Hold = true; }
+        fake.Hold = true;
+        await Task.Delay(100);
+        if (active!=null)
+        {
+            Stop();
+            await pending;
+            Require(First.ResultDone.Visibility==Visibility.Visible && Second.ResultDone.Visibility==Visibility.Collapsed,"finished summary stays");
+        }
+        fake.Hold = false;
+        await pending;
+
+        at("compare, changing models");
+        await RunSummary();
+        other = ollama;
+        ShowTry();
+        Require(Second.ResultDone.Visibility==Visibility.Collapsed && Second.ResultText.Text=="" && First.ResultDone.Visibility==Visibility.Visible,"old second summary is gone");
+        Require(InputHint.Text.StartsWith("LM Studio and Ollama can be set"),"both apps named");
+        Go(TryItem,1);
+        Require(OtherView.Visibility==Visibility.Collapsed,"only for summaries");
+        Go(TryItem);
+        await Press(RemoveOther);
+        Require(other==null && Second.Visibility==Visibility.Collapsed && Focused(AddOther) && First.UseResult.Visibility==Visibility.Collapsed,"removed");
+        fake.Answers.Clear();
     }
 
     async Task CheckStorage(Action<string> at)

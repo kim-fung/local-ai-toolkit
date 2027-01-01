@@ -56,7 +56,7 @@ public sealed partial class Shell
         foreach (var model in runnable.Take(3)) HomeModels.Children.Add(ModelRow(model));
     }
 
-    static Style Look(string name) => (Style)Application.Current.Resources[name];
+    internal static Style Look(string name) => (Style)Application.Current.Resources[name];
 
     static Border Card(UIElement content,string name)
     {
@@ -94,7 +94,7 @@ public sealed partial class Shell
         return row;
     }
 
-    static FontIcon Icon(string glyph,string look="AccentIcon") => new() { Glyph=glyph, Style=Look(look) };
+    internal static FontIcon Icon(string glyph,string look="AccentIcon") => new() { Glyph=glyph, Style=Look(look) };
 
     static Button Link(string glyph,string title,string detail,Action open)
     {
@@ -134,7 +134,7 @@ public sealed partial class Shell
         MarkText.Color = highContrast ? system.UIElementColor(Windows.UI.ViewManagement.UIElementType.HighlightText) : Microsoft.UI.Colors.Black;
     }
 
-    static TextBlock Mark(TextBlock block,string sentence,string? find=null)
+    internal static TextBlock Mark(TextBlock block,string sentence,string? find=null)
     {
         block.Text = sentence;
         block.TextHighlighters.Clear();

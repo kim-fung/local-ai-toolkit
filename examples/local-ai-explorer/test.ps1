@@ -1,6 +1,6 @@
 #Requires -Version 7.0
-# -App tests another copy of the app, such as an unzipped package. -RunLocal adds the example models. -FoundryModel and -Picture use real ones by name.
-param([switch]$RunLocal, [string]$App, [string]$FoundryModel, [string]$FoundryCache, [string]$Picture, [switch]$Dark)
+# -App tests another copy of the app, such as an unzipped package. -RunLocal adds the example models. -FoundryModel and -Picture use real ones by name. -OtherModel is compared with -FoundryModel.
+param([switch]$RunLocal, [string]$App, [string]$FoundryModel, [string]$OtherModel, [string]$FoundryCache, [string]$Picture, [switch]$Dark)
 $ErrorActionPreference='Stop'
 $dir=if ($App) { (Resolve-Path -LiteralPath $App).Path } else { Join-Path $PSScriptRoot 'bin/Release/app' }
 $packaged=Test-Path -LiteralPath "$dir/packaged.txt"
@@ -9,6 +9,7 @@ $arguments=@('--smoke')
 if ($Dark) { $arguments+='--dark' }
 if ($RunLocal) { $arguments+='--local' }
 if ($FoundryModel) { $arguments+='--foundry-model',$FoundryModel }
+if ($OtherModel) { if (!$FoundryModel) { throw 'Use -OtherModel with -FoundryModel.' }; $arguments+='--other-model',$OtherModel }
 if ($FoundryCache) { $arguments+='--foundry-cache',"`"$((Resolve-Path -LiteralPath $FoundryCache).Path)`"" }
 if ($Picture) { $arguments+='--picture',"`"$((Resolve-Path -LiteralPath $Picture).Path)`"" }
 foreach ($old in 'picture-real.txt','failure.txt','models-run.txt','foundry-real.txt') { Remove-Item -LiteralPath "$dir/$old" -ErrorAction Ignore }
@@ -25,7 +26,7 @@ if ($process.ExitCode -ne 0) {
 }
 $pages=@('home','home-narrow','home-found','privacy','privacy-narrow','this-pc-empty','this-pc','this-pc-narrow','this-pc-real')
 $pages+='my-models-empty','my-models','my-models-narrow','use-in-my-app','use-in-my-app-code','use-in-my-app-narrow','my-models-duplicates'
-$pages+='try-empty','try-busy','try','try-narrow','try-failed','ask-empty','ask','ask-narrow','try-ollama','try-choose-name'
+$pages+='try-empty','try-busy','try','try-narrow','try-failed','ask-empty','ask','ask-narrow','try-ollama','try-choose-name','compare','compare-narrow'
 $pages+='get-empty','get','get-narrow','get-confirm','get-downloading','search','search-narrow'
 $pages+='pictures','pictures-narrow','own-picture','own-picture-failed','clear-confirm','cleanup-warning'
 if ($RunLocal) {
@@ -34,6 +35,7 @@ if ($RunLocal) {
 }
 if ($Picture) { $pages+='picture-real' }
 if ($FoundryModel) { $pages+='foundry-real','ask-real','get-real' }
+if ($OtherModel) { $pages+='compare-real' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"
     if ($image.LastWriteTimeUtc -lt $start -or $image.Length -lt 1024) { throw "Missing capture: $page" }

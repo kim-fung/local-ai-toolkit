@@ -220,7 +220,7 @@ public sealed partial class Shell
     }
 
     // Opt-in: the real worker with a model that is already saved. Never downloads.
-    async Task CheckRealFoundry(Action<string> at,string folder,string model)
+    async Task CheckRealFoundry(Action<string> at,string folder,string model,string? second)
     {
         at("real Foundry Local list");
         Go(TryItem);
@@ -235,20 +235,32 @@ public sealed partial class Shell
         Require(active!=null,"still running");
         Stop();
         await pending;
-        Require(ResultNote.Text.StartsWith("Cancelled"),"cancel");
+        Require(First.ResultNote.Text.StartsWith("Cancelled"),"cancel");
         at("real Foundry Local summary");
         await RunSummary();
-        Require(runs[0].Outcome=="Completed" && Words(Checks).Contains("We will not sell the old tools."),ResultNote.Text);
-        var answers = new List<string> { ResultText.Text };
+        Require(runs[0].Outcome=="Completed" && Words(First.Checks).Contains("We will not sell the old tools."),First.ResultNote.Text);
+        var answers = new List<string> { First.ResultText.Text };
         await Capture("foundry-real");
+        if (second!=null)
+        {
+            at("real comparison");
+            other = Runnable.FirstOrDefault(m=>m.Name==second) ?? throw new InvalidOperationException("The other model is not saved.");
+            ShowTry();
+            await RunSummary();
+            Require(runs[0].Outcome=="Completed" && runs[1].Outcome=="Completed" && Words(Second.Checks).Contains("We will not sell the old tools."),First.ResultNote.Text+Second.ResultNote.Text);
+            foreach (var card in new[]{First,Second}) answers.Add($"{card.Who.Text}, {card.ResultFacts.Text}\n{card.ResultText.Text}\n{Words(card.Checks)}");
+            await Capture("compare-real");
+            other = null;
+            ShowTry();
+        }
         at("real summary in parts");
         await Type(Input,"The allotment meeting is on Saturday at 10. Water the tomatoes every evening. Do not water the ferns. Priya has the shed key until Thursday. "+
             "The compost delivery moved from Monday to Wednesday. If it rains on Friday, cancel the bonfire. Leo will repaint the gate in green, not blue. "+
             "Nobody may use the front hose until the leak is fixed. The seed order costs 42 pounds and Amal has already paid it. Never leave the back gate unlocked. "+
             "The spare gloves are in the red box. Unless the council objects, the new path opens on 14 May. Bring your own mug to the meeting. The bees are moving to plot nine next week.");
         await RunSummary();
-        Require(runs[0].Outcome=="Completed" && Words(Checks).Contains("Do not water the ferns."),ResultNote.Text);
-        answers.Add(ResultText.Text);
+        Require(runs[0].Outcome=="Completed" && Words(First.Checks).Contains("Do not water the ferns."),First.ResultNote.Text);
+        answers.Add(First.ResultText.Text);
         at("real Foundry Local questions");
         Go(TryItem,1);
         await Type(Question,"My stall number is 47. Reply with one short sentence.");
@@ -276,6 +288,8 @@ public sealed partial class Shell
         public string[] Names = [];
         public string Reply = "", Finish = "stop";
         public bool Hold;
+        // A different reply for some models.
+        public readonly Dictionary<string,string> Answers = [];
         public readonly List<string> Bodies = [];
 
         public FakeServer()
@@ -302,7 +316,8 @@ public sealed partial class Shell
                         lock (Bodies) Bodies.Add(body);
                         while (Hold) await Task.Delay(50);
                         using var json = JsonDocument.Parse(body);
-                        answer = new { model = json.RootElement.GetProperty("model").GetString(), choices = new[]{ new { finish_reason = Finish, message = new { content = Reply } } } };
+                        var model = json.RootElement.GetProperty("model").GetString()!;
+                        answer = new { model, choices = new[]{ new { finish_reason = Finish, message = new { content = Answers.GetValueOrDefault(model,Reply) } } } };
                     }
                     context.Response.Close(JsonSerializer.SerializeToUtf8Bytes(answer),false);
                 }

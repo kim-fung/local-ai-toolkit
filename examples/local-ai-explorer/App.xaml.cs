@@ -71,7 +71,7 @@ public sealed partial class Shell : Window
             new(ExamplesItem,"Examples","A simple text search, and three small models you can add.",ExampleTabs,[SearchPage,PicturesPage]),
             new(ThisPcItem,"This PC","What this PC can run, and what you ran so far.",null,[ThisPcPage]),
             new(PrivacyItem,"Privacy","Where your text and pictures go.",null,[PrivacyPage])];
-        actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,UseInApp,CopyResult,Send,ClearTry,
+        actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
             OpenText,SampleText,Rank,Choice,PickPicture,PastePicture,Classify,Describe,CheckPc,ClearRuns,ClearAll];
         writing = [Input,Question,SearchText,Query];
         foreach (var place in places.Where(p=>p.Tabs!=null))
@@ -141,18 +141,11 @@ public sealed partial class Shell : Window
         bool wide = width>=700, roomy = width>=520;
         wideRows = wide;
         foreach (var row in MyModelRows.Children.Concat(HomeModels.Children)) if (row is Border { Tag: Action<bool> fit }) fit(wide);
-        foreach (var pair in new[]{HeroColumns,SummaryView,SearchPage,PicturesPage}) for (int i=0; i<2; i++)
-        {
-            var part = (FrameworkElement)pair.Children[i];
-            Grid.SetColumnSpan(part,wide ? 1 : 2);
-            Grid.SetColumn(part,wide ? i : 0);
-            Grid.SetRow(part,wide ? 0 : i);
-        }
-        // An empty second row would still take its spacing.
-        foreach (var pair in new[]{HeroColumns,SummaryView,SearchPage,PicturesPage}) pair.RowSpacing = wide ? 0 : 20;
-        foreach (var head in new[]{ModelsHead,ModelBar,PcHead,ClearHead}) head.RowSpacing = roomy ? 0 : 12;
+        foreach (var pair in new[]{HeroColumns,SearchPage,PicturesPage}) Pair(pair,wide);
+        ArrangeCards();
+        foreach (var head in new[]{ModelsHead,ModelBar,OtherBar,PcHead,ClearHead}) head.RowSpacing = roomy ? 0 : 12;
         HeroColumns.Padding = roomy ? new(36,32,36,32) : new(20,24,20,20);
-        foreach (var (part,column,below) in new (FrameworkElement,int,int)[]{(MyModelActions,1,0),(ModelActions,2,1),(CheckPc,2,1),(ClearAll,2,1)})
+        foreach (var (part,column,below) in new (FrameworkElement,int,int)[]{(MyModelActions,1,0),(ModelActions,2,1),(OtherActions,2,1),(CheckPc,2,1),(ClearAll,2,1)})
         {
             Grid.SetColumn(part,roomy ? column : below);
             Grid.SetRow(part,roomy ? 0 : 1);
@@ -160,6 +153,27 @@ public sealed partial class Shell : Window
         StorageLegend.Orientation = roomy ? Orientation.Horizontal : Orientation.Vertical;
         StorageLegend.Spacing = roomy ? 20 : 4;
         Columns(PcFacts,wide ? 3 : roomy ? 2 : 1);
+    }
+
+    static void Pair(Grid pair,bool beside)
+    {
+        for (int i=0; i<2; i++)
+        {
+            var part = (FrameworkElement)pair.Children[i];
+            Grid.SetColumnSpan(part,beside ? 1 : 2);
+            Grid.SetColumn(part,beside ? i : 0);
+            Grid.SetRow(part,beside ? 0 : i);
+        }
+        // An empty second row would still take its spacing.
+        pair.RowSpacing = beside || pair.Children[1].Visibility==Visibility.Collapsed ? 0 : 20;
+    }
+
+    // Two summaries need the full width, so the text goes above them.
+    void ArrangeCards()
+    {
+        Pair(SummaryView,wideRows && other==null);
+        Pair(Cards,wideRows && other!=null);
+        Input.Height = other==null ? 280 : 160;
     }
 
     // The talk scrolls by itself, so the question box stays in view.
@@ -320,8 +334,8 @@ public sealed partial class Shell : Window
         ShowRuns();
         ResetMyModels();
         ResetStorage();
-        (shownId,serverName) = (null,null);
-        ShowNames([]);
+        (shownId,other,naming) = (null,null,null);
+        serverNames.Clear();
         ClearTryText();
         ResetExamples();
         ResetMachine();

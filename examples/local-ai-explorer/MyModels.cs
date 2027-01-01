@@ -95,7 +95,7 @@ public sealed partial class Shell
     async Task<bool> FindMyModels()
     {
         if (active!=null) return false;
-        var keep = chosen?.Id;
+        var (keep,keepOther) = (chosen?.Id,other?.Id);
         ResetMyModels();
         var outcome = await Run("Looking in the folders these apps use.",null,async token => {
             var folders = modelFolders();
@@ -111,6 +111,7 @@ public sealed partial class Shell
                 MyModelsState.Text = count==0 ? "No models found" : $"{count:N0} {(count==1 ? "model" : "models")}, {Size(report.Bytes)}";
                 Note(string.Join("\n",new[]{ online==0 ? "" : $"{online:N0} more {(online==1 ? "runs" : "run")} online and {(online==1 ? "is" : "are")} not saved here.", FolderNote(report) }.Where(s=>s.Length>0)));
                 chosen = Runnable.FirstOrDefault(m=>m.Id==keep);
+                other = Runnable.FirstOrDefault(m=>m.Id==keepOther);
                 FillFilter();
                 ShowMyModels();
             };
@@ -289,7 +290,7 @@ public sealed partial class Shell
         int Chosen() => Math.Max(0,language.Items.IndexOf(language.SelectedItem));
         string Helper() => Path.GetFileName(guide.Files[Chosen()]);
         // The name the server accepted is better than the placeholder in the guide.
-        string Code() => (Chosen()==0 ? guide.CSharp : guide.JavaScript).Replace("\"NAME\"",model.Id==chosen?.Id && serverName!=null ? $"\"{serverName}\"" : "\"NAME\"");
+        string Code() => (Chosen()==0 ? guide.CSharp : guide.JavaScript).Replace("\"NAME\"",serverNames.TryGetValue(model.Id,out var name) ? $"\"{name}\"" : "\"NAME\"");
         panel.Children.Add(language);
         var code = CodeText(panel,Code());
         var copy = new Button { Content="Copy code" };
