@@ -210,7 +210,7 @@ $app = "$HOME\MyApp"   # a new folder inside one that exists
 
 | The model is in | You get | Before `./run.ps1 check` |
 |---|---|---|
-| Ollama or LM Studio | [A small .NET app](../templates/server/README.md) with no packages | Start Ollama, or the server on LM Studio's Developer page |
+| Ollama or LM Studio | [A small .NET app](../templates/server/README.md) with no packages | Start Ollama, or the server on LM Studio's Developer page, or in Bionic under Settings > Local Model API |
 | Foundry Local | [The Foundry Local app](../templates/foundry/README.md) | Run `./build.ps1`, which downloads about 270 MB of packages |
 
 - `model.json` in the new folder names the model, so the app needs no options. For Foundry Local it also has the model's folder. The model is not copied or run.

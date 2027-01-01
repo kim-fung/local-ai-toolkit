@@ -36,7 +36,7 @@ Explorer **never deletes models**. The page explains how to remove one.
 
 Open **Try a model** (Alt+T). Choose **Summarize** for up to 8,000 characters of text, **Ask** for a question, or **Fill in fields** to find values such as a name or a date.
 
-- **Ollama and LM Studio:** open the app first. In LM Studio, also start the server on its Developer page. If its name for your model is not clear, Explorer asks you to choose. Each question stands alone.
+- **Ollama and LM Studio:** open the app first. In LM Studio, also start the server on its Developer page. In LM Studio Bionic, it is under **Settings > Local Model API**. If the app does not answer, Explorer asks for its port, and uses that port in the code you copy. If its name for your model is not clear, Explorer asks you to choose. Each question stands alone.
 - **Foundry Local:** Explorer runs the model in a [separate program](Workers/Foundry/Program.cs) that ends after each answer. Questions include up to three earlier ones with their answers.
 
 **Check the sentences under each summary.** They are copied from your text because they have words such as "not", "if" or "unless", which small models get wrong. Ones that look changed or missing come first. Numbers, days and months that your text does not have are listed too. This only compares English words, so it misses mistakes such as swapped names.
@@ -49,7 +49,7 @@ To try something else with your text, choose **Use your own instruction** under 
 
 For Ollama and LM Studio, **Use in my app** shows code for what you just did: the same instruction or fields, your model's name and, for a summary or fields in C#, the same check. Your text is not in it. For Foundry Local it gives a command that makes an app, where you can put your own instruction, and a C# file to add for fields. **Wrong or slow?** beside an answer says what to try next.
 
-Ollama drops the start of a text that is over its limit. Explorer shows no answer if that probably happened. It judges by the number of tokens Ollama reports, so it can miss a case or, rarely, be wrong. We have not checked what LM Studio does.
+A model can only read so much text at once. In our tests, Ollama and LM Studio Bionic refused longer text, and Explorer then tells you the limit. Ollama can also drop the start of a text without saying so. Explorer shows no answer if that probably happened. It judges by the number of tokens Ollama reports, so it can miss a case or, rarely, be wrong.
 
 An answer that is cut off or cancelled is thrown away, because half an answer can lose a "not". Your text stays in the box. Foundry Local gets long text in parts of up to 600 characters. If one part fails, there is no summary.
 
@@ -98,9 +98,10 @@ Build first, then run these on a PC where you are signed in. Each one opens and 
 ```powershell
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -FoundryModel qwen3.5-2b-text-generic-cpu:1
+pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -ServerModel NAME
 ```
 
-The first needs no models. It opens every page at two sizes with stand-ins for Foundry Local, downloads and an Ollama or LM Studio server. The second runs a Foundry Local model you already have. Add `-OtherModel` with the ID of a second one to compare them.
+The first needs no models. It opens every page at two sizes with stand-ins for Foundry Local, downloads and an Ollama or LM Studio server. The second runs a Foundry Local model you already have. The third runs a model from Ollama or LM Studio. Use its name as shown in **My models**, open the app first, and add `-ServerPort` if it does not use its usual port. Add `-OtherModel` with the name of a second one to compare them.
 
 Add `-Dark` for dark mode, `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy. The tests save pictures of each page beside `Explorer.exe`. They can show details of your PC, so look before you share them.
 
@@ -113,8 +114,9 @@ Results on one Windows x64 virtual machine without a GPU or NPU:
 | Comparing it with `qwen2.5-0.5b-instruct-generic-cpu:4` on one short note | Ran on 31 December 2026. The smaller model copied the note, and Explorer said so |
 | The instruction "List only the tasks in this text, one per line" with both models | Ran on 31 December 2026. The smaller model listed tasks. The larger one listed keywords |
 | Five fields from a made-up order with both models | Ran on 31 December 2026. The larger model found all five. The smaller one left all five empty |
-| Code to copy for a summary, a question and fields | Ran in C# and Node.js on 31 December 2026, against a made-up server. The Foundry Local code for fields ran in a newly made app with Qwen3.5 2B |
-| Noticing that Ollama dropped the start of a text | **Simulated only**, based on how Ollama 0.40 works |
+| Code to copy for a summary and fields | Ran in C# and Node.js on 1 January 2027 with Qwen2.5 1.5B, in both Ollama and LM Studio Bionic. The Foundry Local code for fields ran in a newly made app with Qwen3.5 2B |
+| Text over the limit | Refused with the limit shown, on 1 January 2027: Ollama in Explorer, and both apps outside it |
+| Noticing that Ollama dropped the start of a text | **Simulated only.** Ollama 0.40.26 refused the text instead |
 | Unzipped copy with its own .NET | Passed on the same PC, with stand-ins. **Not tried on a PC without .NET** |
-| Ollama and LM Studio | **Simulated in Explorer.** The [same code](../../src/LocalServer/LocalServer.cs) was tested with both apps outside it |
+| Ollama 0.40.26 and LM Studio Bionic 1.2.9, with Qwen2.5 1.5B | Found, tried and cancelled on 1 January 2027: summary, own instruction, fields and a question. Two models were compared in Ollama, and for a summary in Bionic. There, a 30B model without a GPU needed over 8 minutes for a short text. Bionic used port 1235. **The LM Studio desktop app was not tested with Explorer** |
 | Downloading a model, a GPU or NPU, screen readers and high contrast | **Not tested** |

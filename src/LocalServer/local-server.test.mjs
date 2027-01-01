@@ -31,6 +31,13 @@ test('says when Ollama probably dropped the start of the text', async () => {
   for (const model of ['unlisted', 'other-app']) assert.equal(await ask(port, model, 'hi'), 'not checked');
 });
 
+test('says when the text is too long', async () => {
+  await assert.rejects(ask(port, 'long-ollama', 'hi'), /limit of 1024 tokens/);
+  await assert.rejects(ask(port, 'long-lm', 'hi'), /limit of 32768 tokens/);
+});
+
+test('says what an empty error was', () => assert.rejects(ask(port, 'empty-error', 'hi'), /answered 304/));
+
 test('refuses bad input before sending it', async () => {
   for (const bad of [0, 70000, '1234', 'example.com']) await assert.rejects(listModels(bad), RangeError);
   await assert.rejects(ask(port, 'big:120b-cloud', 'hi'), /online/);

@@ -72,7 +72,7 @@ public sealed partial class Shell : Window
             new(PrivacyItem,"Privacy","Where your text goes.",null,[PrivacyPage])];
         actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,EditPrompt,ResetPrompt,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
             CheckPc,ClearRuns,ClearAll];
-        writing = [Input,Prompt,Fields,Question];
+        writing = [Input,Prompt,Fields,Question,ServerPort];
         foreach (var place in places.Where(p=>p.Tabs!=null))
         {
             place.Tabs!.SelectedItem = place.Tabs.Items[0];
@@ -330,7 +330,8 @@ public sealed partial class Shell : Window
         ShowRuns();
         ResetMyModels();
         ResetStorage();
-        (shownId,other,naming) = (null,null,null);
+        (shownId,other,naming,portOf) = (null,null,null,null);
+        ports.Clear();
         serverNames.Clear();
         ClearTryText();
         ResetMachine();

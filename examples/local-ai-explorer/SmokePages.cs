@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Lait.Integration;
 using Microsoft.UI.Xaml;
 
 namespace Desk;
@@ -126,6 +127,87 @@ public sealed partial class Shell
         ClearSession();
     }
 
+    // Opt-in: a model in the real Ollama or LM Studio. The app must be open with its server on.
+    async Task CheckRealServer(Action<string> at,string model,string? second,int port)
+    {
+        at("real server, find the model");
+        ClearSession();
+        Go(TryItem);
+        await FindMyModels();
+        InstalledModel Saved(string name) => Runnable.Where(m=>UsesServer(m) && m.Name==name).ToArray() is [var only] ? only : throw new InvalidOperationException($"{name} is not saved, or saved more than once.");
+        chosen = Saved(model);
+        Refresh();
+        var app = chosen.App;
+        await Type(Input,SampleNote);
+        var answers = new List<string>();
+        if (port!=0) ports[app] = port;
+        at("real server, cancel");
+        var pending = RunSummary();
+        await Task.Delay(300);
+        Require(active!=null,"still running");
+        Stop();
+        await pending;
+        Require(First.ResultNote.Text.StartsWith("Cancelled"),"cancel");
+        void Keep(string what,SummaryCard card) => answers.Add($"{what}: {(card.ResultDone.Visibility==Visibility.Visible ? $"{card.ResultFacts.Text}\n{card.ResultText.Text}\n{Words(card.Checks)}" : card.ResultNote.Text)}");
+        async Task Both(string what,string capture)
+        {
+            at($"real server, {what}");
+            other = second==null ? null : Saved(second);
+            ShowTry();
+            await RunSummary();
+            if (second!=null && naming?.Id==other!.Id)
+            {
+                // The one offered name that the file name starts with.
+                answers.Add($"{what}, other model: {Second.ResultNote.Text}");
+                var close = ServerName.Items.OfType<string>().Where(n=>second!.StartsWith(n.Split('/')[^1],StringComparison.OrdinalIgnoreCase)).ToArray();
+                Require(close.Length==1,$"{close.Length} names fit {second}");
+                ServerName.SelectedItem = close[0];
+                await RunSummary();
+            }
+            Keep(what,First);
+            if (second!=null) Keep($"{what}, other model",Second);
+            await Capture(capture);
+            foreach (var card in second==null ? new[]{First} : [First,Second])
+                Require(card.ResultDone.Visibility==Visibility.Visible || card.ResultNote.Text.Contains("Nothing was kept"),card.ResultNote.Text);
+            Require(second==null || app==ModelScan.Ollama || First.ServerName!=Second.ServerName,"two different models");
+        }
+        await Both("summary","server-summary");
+        Code("summary",new());
+        await Press(EditPrompt);
+        await Type(Prompt,"List only the tasks in this text, one per line.");
+        await Both("own instruction","server-own");
+        await Press(ResetPrompt);
+        Go(TryItem,2);
+        await Type(Fields,SampleFields);
+        await Type(Input,SampleOrder);
+        await Both("fields","server-fields");
+        Code("fields",new(Fields: SampleFields));
+        at("real server, long text");
+        Go(TryItem);
+        other = null;
+        await Type(Input,string.Concat(Enumerable.Range(1,600).Select(i=>$"Gate {i} is open. "))[..7900]);
+        await RunSummary();
+        Keep("long text",First);
+        Require(First.ResultDone.Visibility==Visibility.Visible || First.ResultNote.Text.Contains("longer than the model's limit of"),First.ResultNote.Text);
+        at("real server, question");
+        Go(TryItem,1);
+        await Type(Question,"What is 2 + 2? Reply with the number only.");
+        await SendQuestion();
+        Require(runs[0].Outcome=="Completed",AskHint.Text);
+        answers.Add($"question: {turns[0].Reply}");
+        await Capture("server-ask");
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"server-real.txt"),$"{app}\n\n{string.Join("\n\n",answers)}");
+        ClearSession();
+
+        // The code to copy, so it can be run outside Explorer.
+        void Code(string what,Job job)
+        {
+            var (csharp,javascript) = TriedCode(chosen!,new(job),NameFor(chosen!,null),PortOf(app));
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,$"server-{what}.cs.txt"),csharp);
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,$"server-{what}.mjs.txt"),javascript);
+        }
+    }
+
     // Answers like Ollama and LM Studio, on a free port of this PC.
     sealed class FakeServer : IDisposable
     {
@@ -134,6 +216,7 @@ public sealed partial class Shell
         public string[] Names = [];
         public string Reply = "", Finish = "stop";
         public bool Hold;
+        public int Status = 200;
         // A different reply for some models.
         public readonly Dictionary<string,string> Answers = [];
         public readonly List<string> Bodies = [];
@@ -165,6 +248,7 @@ public sealed partial class Shell
                         var model = json.RootElement.GetProperty("model").GetString()!;
                         answer = new { model, choices = new[]{ new { finish_reason = Finish, message = new { content = Answers.GetValueOrDefault(model,Reply) } } } };
                     }
+                    context.Response.StatusCode = Status;
                     context.Response.Close(JsonSerializer.SerializeToUtf8Bytes(answer),false);
                 }
                 catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException or IOException) { }

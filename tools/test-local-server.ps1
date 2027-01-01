@@ -29,7 +29,8 @@ try {
     if ($server.AskAsync('pair','hi',$none).GetAwaiter().GetResult() -ne 'any version') { throw 'Version of a plain name' }
     if ($server.AskAsync('fits','hi',$none).GetAwaiter().GetResult() -ne 'from all of it') { throw 'Long text within the limit' }
     foreach ($model in 'unlisted','other-app') { if ($server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() -ne 'not checked') { throw 'An answer that cannot be checked' } }
-    foreach ($model in 'cut','empty','odd','broken','huge','swapped','pair@q4_k_m','dropped','dropped-small') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidDataException' }
+    foreach ($model in 'cut','empty','odd','broken','huge','swapped','pair@q4_k_m','dropped','dropped-small','long-ollama','long-lm') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidDataException' }
+    try { $null=$server.AskAsync('long-lm','hi',$none).GetAwaiter().GetResult() } catch { if ("$_" -notmatch 'limit of 32768 tokens') { throw } ; $cases++ }
     foreach ($model in 'moved','fails') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'HttpRequestException' }
     if ((Invoke-RestMethod "http://127.0.0.1:$port/hits").hits -ne 0) { throw 'Followed a redirect' }
     foreach ($model in 'unknown','big:120b-cloud') { Expect-Failure { $server.AskAsync($model,'hi',$none).GetAwaiter().GetResult() } 'InvalidOperationException' }

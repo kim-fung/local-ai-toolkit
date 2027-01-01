@@ -70,6 +70,7 @@ public sealed partial class Shell
             }
             await CheckScratch(At);
             if (Option("--foundry-model") is { } model) await CheckRealFoundry(At,Option("--foundry-cache") ?? Foundry.DefaultFolder,model,Option("--other-model"));
+            if (Option("--server-model") is { } served) await CheckRealServer(At,served,Option("--other-model"),int.Parse(Option("--server-port") ?? "0"));
             await CheckLockedScratch(At);
             Environment.ExitCode = 0;
         }
@@ -504,9 +505,8 @@ public sealed partial class Shell
 
     async Task CheckServers(Action<string> at)
     {
-        var realServer = openServer;
         using var fake = new FakeServer();
-        openServer = _ => new(fake.Port,TimeSpan.FromSeconds(20));
+        ports[ModelScan.Ollama] = ports[ModelScan.LmStudio] = fake.Port;
         try
         {
             at("Ollama with a fake server");
@@ -522,10 +522,61 @@ public sealed partial class Shell
             Require(First.ResultText.Text=="The walk is on Sunday if it rains." && Words(First.Checks).Contains("May be changed or missing"),$"summary: {First.ResultNote.Text}");
             Require(fake.Bodies.Single().Contains("Shorten this text.") && fake.Bodies.Single().Contains("tiny:1b"),"request");
             await Capture("try-ollama");
+            at("another port");
+            int free;
+            using (var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0)) { probe.Start(); free = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port; }
+            ports[ModelScan.Ollama] = free;
+            await RunSummary();
+            Require(First.ResultNote.Text.StartsWith($"Ollama did not answer on port {free}.") && ServerPort.Visibility==Visibility.Visible && ServerPort.Text==$"{free}" && (string)ServerPort.Header=="Ollama port","asks for the port");
+            Require(Focused(ServerPort) && ServerPort.SelectedText==$"{free}","ready to type the port");
+            await Capture("try-port");
+            await CheckNarrow("try-port-narrow",TryPage);
+            foreach (var bad in new[]{"","0","70000","12a"})
+            {
+                await Type(ServerPort,bad);
+                await Task.Delay(50);
+                Require(!Summarize.IsEnabled && !UseInApp.IsEnabled && (string)ServerPort.Description=="Use a number from 1 to 65535.",$"port {bad}");
+            }
+            await Type(ServerPort,"7000");
+            await Type(ServerPort,"70000");
+            await Task.Delay(50);
+            Require(PortOf(ModelScan.Ollama)==free,"a half-typed port is not kept");
+            await Type(ServerPort,$"{fake.Port}");
+            await Task.Delay(50);
+            await RunSummary();
+            Require(First.ResultDone.Visibility==Visibility.Visible && ports[ModelScan.Ollama]==fake.Port && ServerPort.Visibility==Visibility.Collapsed,"uses that port");
+            fake.Bodies.RemoveAt(1);
+            at("an answer keeps its port");
+            ports[ModelScan.Ollama] = free;
+            var useOld = ShowUse(First.Model!,new(First.Job,First.ServerName,First.Port));
+            var oldDialog = await WaitForDialog();
+            Require(Codes(oldDialog)[1].Text.Contains($"LocalServer({fake.Port})") && Words(oldDialog).Contains($"uses port {fake.Port}"),"port of this answer");
+            oldDialog.Hide();
+            await useOld;
+            await Task.Delay(400);
+            ports[ModelScan.Ollama] = fake.Port;
+            at("a port that answers with an error");
+            fake.Status = 401;
+            await RunSummary();
+            Require(First.ResultNote.Text.Contains("The server answered 401.") && ServerPort.Visibility==Visibility.Visible && fake.Bodies.Count==1,First.ResultNote.Text);
+            fake.Status = 200;
+            at("code with another port");
+            var usePort = ShowUse(ollama);
+            var portDialog = await WaitForDialog();
+            Require(Words(portDialog).Contains($"uses port {fake.Port}") && Codes(portDialog)[1].Text.Contains($"LocalServer({fake.Port})"),"code with that port");
+            Require(!Words(portDialog).Contains("uses another port"),"no step for a port that is already there");
+            var languages = Inside<SelectorBar>(portDialog).Last();
+            languages.SelectedItem = languages.Items[1];
+            await Task.Delay(100);
+            Require(Codes(portDialog)[1].Text.Contains($"listModels({fake.Port})") && Codes(portDialog)[1].Text.Contains($"ask({fake.Port},"),"the same in JavaScript");
+            portDialog.Hide();
+            await usePort;
+            await Task.Delay(400);
             at("Ollama without the model");
             fake.Names = ["tiny:1b-other"];
             await RunSummary();
             Require(First.ResultNote.Text.StartsWith("Ollama does not list this model") && fake.Bodies.Count==1,"exact name only");
+            Require(ServerPort.Visibility==Visibility.Visible,"another app may have that port");
             at("server reply cut off");
             fake.Names = ["tiny:1b"];
             fake.Finish = "length";
@@ -558,11 +609,24 @@ public sealed partial class Shell
             fake.Names = ["one-3b","two-3b","text-embedding-x"];
             int sent = fake.Bodies.Count;
             await RunSummary();
-            Require(First.ResultNote.Text.StartsWith("Choose the name") && ServerName.Visibility==Visibility.Visible && ServerName.Items.Count==2 && fake.Bodies.Count==sent,"asks when unclear");
+            Require(First.ResultNote.Text.StartsWith("Choose the name") && ServerName.Visibility==Visibility.Visible && ServerName.Items.Count==2 && ServerPort.Visibility==Visibility.Visible && fake.Bodies.Count==sent,"asks when unclear");
             await Capture("try-choose-name");
             ServerName.SelectedIndex = 1;
             await RunSummary();
             Require(fake.Bodies[^1].Contains("two-3b") && First.ResultDone.Visibility==Visibility.Visible,"chosen name");
+            at("names belong to one port");
+            fake.Names = ["text-embedding-x"];
+            await RunSummary();
+            Require(First.ResultNote.Text.StartsWith("LM Studio offers no chat models") && ServerName.Visibility==Visibility.Collapsed && Focused(ServerPort) && serverNames.ContainsKey(chosen!.Id),"only the port to check");
+            await Type(ServerPort,$"{free}");
+            await Task.Delay(50);
+            Require(!serverNames.ContainsKey(chosen!.Id),"no name from the other port");
+            await Type(ServerPort,$"{fake.Port}");
+            await Task.Delay(50);
+            fake.Names = ["maker/notes-4b"];
+            await RunSummary();
+            Require(First.ServerName=="maker/notes-4b" && PortOf(ModelScan.LmStudio)==fake.Port,First.ResultNote.Text);
+            Require(ServerPort.Visibility==Visibility.Collapsed,"no port box for the other app");
             await CheckCompare(at,fake,ollama);
             at("help with an answer");
             Require(First.Help.Visibility==Visibility.Visible && AskHelp.Visibility==Visibility.Collapsed,"help only beside an answer");
@@ -579,10 +643,11 @@ public sealed partial class Shell
             at("server not running");
             fake.Dispose();
             await Type(Question,"Third?"); await SendQuestion();
-            Require(AskHint.Text.StartsWith("LM Studio did not answer") && Question.Text=="Third?","not running");
+            Require(AskHint.Text.StartsWith("LM Studio did not answer") && Question.Text=="Third?" && Focused(ServerPort),"not running");
+            ClearSession();
+            Require(ports.Count==0 && portOf==null && PortOf(ModelScan.LmStudio)==1234,"ports cleared");
         }
-        finally { openServer = realServer; }
-        ClearSession();
+        finally { ports.Clear(); }
     }
 
     async Task CheckCompare(Action<string> at,FakeServer fake,InstalledModel ollama)
@@ -739,9 +804,9 @@ public sealed partial class Shell
         dialog.Hide();
         await press;
         await Task.Delay(400);
-        foreach (var code in new[]{ TriedCode(one,new(new Job(Fields: "NAME, total")),"notes-4b") }.SelectMany(c=>new[]{c.CSharp,c.JavaScript}))
+        foreach (var code in new[]{ TriedCode(one,new(new Job(Fields: "NAME, total")),"notes-4b",1234) }.SelectMany(c=>new[]{c.CSharp,c.JavaScript}))
             Require(code.Contains("\"NAME\", \"total\"") && code.Contains("\"notes-4b\"") == (one.App==ModelScan.LmStudio),"a field can be called NAME");
-        Require(TriedCode(one,new(new Job(Fields: "total")),null).JavaScript.Contains("```(?:json)?"),"JavaScript takes a fenced form too");
+        Require(TriedCode(one,new(new Job(Fields: "total")),null,1234).JavaScript.Contains("```(?:json)?"),"JavaScript takes a fenced form too");
         Mark(DemoText,"Order 2011 has 11 lamps.",new[]{ (15,2) });
         Require(DemoText.TextHighlighters[0].Ranges[0].StartIndex==15,"marks the value, not the same digits before it");
         Mark(DemoText,"The walk goes ahead on Sunday unless it rains.");

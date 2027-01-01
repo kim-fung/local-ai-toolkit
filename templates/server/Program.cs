@@ -57,9 +57,13 @@ using var server = new LocalServer(port.Value);
 string[] offered;
 try { offered = await server.ListAsync(stop.Token); }
 catch (OperationCanceledException) { return Fail(130, "Cancelled."); }
-catch (Exception e) when (e is HttpRequestException or InvalidDataException or IOException or TimeoutException)
+catch (Exception e) when (e is InvalidDataException or HttpRequestException { StatusCode: not null })
 {
-    return Fail(3, $"{app} did not answer on port {port}. {(app == "LM Studio" ? "Start its server on the Developer page" : $"Start {app}")}, then try again.");
+    return Fail(3, $"Port {port} did not answer the way {app} should. {e.Message} Another app may use that port, or {app} may ask for a key, which this app does not send.");
+}
+catch (Exception e) when (e is HttpRequestException or IOException or TimeoutException)
+{
+    return Fail(3, $"{app} did not answer on port {port}. {(app == "LM Studio" ? "Start its server, on the Developer page or in Bionic under Settings > Local Model API" : $"Start {app}")}, then try again. If it uses another port, add --port NUMBER or change model.json.");
 }
 if (command == "models")
 {

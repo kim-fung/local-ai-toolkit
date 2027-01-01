@@ -8,7 +8,7 @@ const server = createServer((request, response) => {
   request.on('data', chunk => { body += chunk; });
   request.on('end', () => {
     const send = (status, text, headers = {}) => { response.writeHead(status, headers); response.end(text); };
-    if (request.url === '/v1/models') return send(200, JSON.stringify({ data: ['good', 'cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'huge', 'slow', 'swapped', 'dropped', 'dropped-small', 'fits', 'unlisted', 'other-app', 'pair', 'pair@q4_k_m', 'pair@q8_0', 'text-embed'].map(id => ({ id })) }));
+    if (request.url === '/v1/models') return send(200, JSON.stringify({ data: ['good', 'cut', 'empty', 'odd', 'broken', 'moved', 'fails', 'huge', 'slow', 'swapped', 'dropped', 'dropped-small', 'fits', 'unlisted', 'other-app', 'long-ollama', 'long-lm', 'empty-error', 'pair', 'pair@q4_k_m', 'pair@q8_0', 'text-embed'].map(id => ({ id })) }));
     if (request.url === '/api/ps') return send(200, JSON.stringify({ models: ['dropped', 'dropped-small', 'fits', 'other-app'].map(name => ({ name, context_length: name === 'dropped-small' ? 1024 : 4096 })) }));
     if (request.url === '/hits') return send(200, JSON.stringify({ hits }));
     if (request.url === '/elsewhere') { hits++; return send(200, chat('should not be read')); }
@@ -29,6 +29,9 @@ const server = createServer((request, response) => {
       case 'odd': return send(200, '{"choices":[]}');
       case 'broken': return send(200, 'not json');
       case 'moved': return send(307, '', { Location: '/elsewhere' });
+      case 'long-ollama': return send(400, '{"error":{"message":"request (1240 tokens) exceeds the available context size (1024 tokens), try increasing it","type":"invalid_request_error"}}');
+      case 'long-lm': return send(400, JSON.stringify({ error: 'Engine protocol predict request returned 400: {"error":{"message":"request (39540 tokens) exceeds the available context size (32768 tokens), try increasing it"}}' }));
+      case 'empty-error': response.writeHead(304); return response.end();
       case 'fails': return send(500, '{}');
       case 'huge': return send(200, chat('x'.repeat(5 << 20)));
       default: // slow: never answers

@@ -145,6 +145,7 @@
                                         </Grid>
                                     </StackPanel>
                                     <ComboBox x:Name="ServerName" HorizontalAlignment="Stretch" Visibility="Collapsed" PlaceholderText="Choose a name"/>
+                                    <TextBox x:Name="ServerPort" Visibility="Collapsed" Width="220" HorizontalAlignment="Left" MaxLength="5" InputScope="Number" CornerRadius="8"/>
                                 </StackPanel>
                             </Border>
 

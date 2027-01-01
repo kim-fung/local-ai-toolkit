@@ -32,7 +32,37 @@ public sealed partial class Shell
     // Why a question failed, until it is changed or sent again.
     (string Question,string Message)? askProblem;
     readonly List<(string Text,string Reply)> turns = [];
-    Func<string,LocalServer> openServer = app => new(app==ModelScan.Ollama ? 11434 : 1234);
+    // Ports the person gave, and the app whose port the page asks for.
+    readonly Dictionary<string,int> ports = [];
+    string? portOf;
+    static int UsualPort(string app) => app==ModelScan.Ollama ? 11434 : 1234;
+    // What is being typed counts only while the box is there, so a half-typed port is never kept.
+    int PortOf(string app) => app==portOf && Port(ServerPort.Text) is { } typed ? typed : ports.GetValueOrDefault(app,UsualPort(app));
+    const string PortHint = "Use a number from 1 to 65535.";
+    bool PortUsable => portOf==null || Port(ServerPort.Text)!=null;
+    static int? Port(string text) => int.TryParse(text,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out var port) && port is > 0 and < 65536 ? port : null;
+
+    void AskPort(string app)
+    {
+        var port = PortOf(app);
+        KeepPort();
+        (ServerPort.Header,ServerPort.Text) = ($"{app} port",port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        portOf = app;
+    }
+
+    void KeepPort()
+    {
+        if (portOf!=null) ports[portOf] = PortOf(portOf);
+        portOf = null;
+    }
+
+    // To the port box when it has just appeared, because it is above everything else on the page.
+    bool FocusPort(string? before)
+    {
+        if (portOf==null || portOf==before || naming!=null || !ReferenceEquals(Nav.SelectedItem,TryItem) || !ServerPort.Focus(FocusState.Programmatic)) return false;
+        ServerPort.SelectAll();
+        return true;
+    }
 
     // What the person wrote in place of the summary instruction, or null.
     string? OwnInstruction => PromptView.Visibility==Visibility.Visible && Written(Prompt) is var text && text!=Prompts.Shorten ? text : null;
@@ -57,6 +87,17 @@ public sealed partial class Shell
             await SendQuestion();
         };
         ServerName.SelectionChanged += (_,_) => { if (!fillingNames && naming!=null && ServerName.SelectedItem is string name) { serverNames[naming.Id] = name; ShowTry(); } };
+        ServerPort.TextChanged += (_,_) => {
+            bool told = ServerPort.Description!=null;
+            // Names from one server say nothing about another.
+            if (portOf!=null && PortOf(portOf)!=ports.GetValueOrDefault(portOf,UsualPort(portOf)))
+            {
+                foreach (var model in Runnable.Where(m=>m.App==portOf)) serverNames.Remove(model.Id);
+                if (naming?.App==portOf) naming = null;
+            }
+            ShowTry();
+            if (!told && !PortUsable) Announce(PortHint);
+        };
         // New answers, and the room for them, arrive at different moments. Both end at the newest one.
         void Newest() => DispatcherQueue.TryEnqueue(()=>TalkScroll.ChangeView(null,TalkScroll.ScrollableHeight,null,true));
         Messages.SizeChanged += (_,_) => Newest();
@@ -70,7 +111,7 @@ public sealed partial class Shell
         foreach (var card in new[]{First,Second})
         {
             card.CopyResult.Click += (_,_) => Copy(card.ResultText.Text,char.ToUpperInvariant(card.Job.Result[0])+card.Job.Result[1..]);
-            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model,new(card.Job,card.ServerName)); };
+            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model,new(card.Job,card.ServerName,card.Port)); };
             AddHelp(card.Help,()=>card.Model);
         }
         AddHelp(AskHelp,()=>chosen);
@@ -146,12 +187,15 @@ public sealed partial class Shell
         EditPrompt.Visibility = Filling || PromptView.Visibility==Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         FieldsView.Visibility = Filling ? Visibility.Visible : Visibility.Collapsed;
         FieldsHint.Text = usable || job.Names.Length==0 ? $"Up to {FieldCheck.MaxFields}, with commas between them." : $"Use up to {FieldCheck.MaxFields} different names of up to 40 characters.";
-        UseInApp.IsEnabled = active==null && (Asking || usable);
+        if (portOf!=null && portOf!=chosen?.App && (Asking || portOf!=other?.App)) KeepPort();
+        ServerPort.Visibility = portOf==null ? Visibility.Collapsed : Visibility.Visible;
+        ServerPort.Description = PortUsable ? null : PortHint;
+        UseInApp.IsEnabled = active==null && PortUsable && (Asking || usable);
         ShowOther(models,written,job);
         if (naming!=null && naming.Id!=chosen?.Id && naming.Id!=other?.Id) naming = null;
         if (naming==null) { ServerName.Visibility = Visibility.Collapsed; ServerName.Items.Clear(); }
 
-        bool ready = active==null && chosen!=null;
+        bool ready = active==null && chosen!=null && PortUsable;
         int length = written.Length;
         Summarize.IsEnabled = ready && length>0 && usable;
         Send.IsEnabled = ready && Question.Text.Trim().Length>0;
@@ -232,7 +276,7 @@ public sealed partial class Shell
     async Task RunSummary()
     {
         if (active!=null || !Summarize.IsEnabled || chosen is not { } model) return;
-        var (text,job,second) = (Written(Input),Wanted,other);
+        var (text,job,second,port) = (Written(Input),Wanted,other,portOf);
         if (second!=null)
         {
             Second.Model = second;
@@ -241,16 +285,17 @@ public sealed partial class Shell
         // Below the text, the results can be out of sight.
         if (second!=null || !wideRows) Cards.StartBringIntoView();
         var outcome = await RunWith(First,model,text,job,null);
-        if (second==null || outcome==null) return;
+        if (second==null || outcome==null) { FocusPort(port); return; }
         // One at a time, because two models may not fit in memory. A failure of the first says nothing about the second.
         if (outcome=="Cancelled") Second.Say("\uE711","Not started.");
         else await RunWith(Second,second,text,job,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
+        FocusPort(port);
     }
 
     // Returns what happened, or null if the page was cleared or closed. Taken is an LM Studio name that another model on the page has.
     async Task<string?> RunWith(SummaryCard card,InstalledModel model,string text,Job job,string? taken)
     {
-        (card.Model,card.ServerName) = (model,null);
+        (card.Model,card.ServerName,card.Port) = (model,null,PortOf(model.App));
         string[] parts = [];
         bool shorten = job.Result=="summary";
         var prompt = job.Fields!=null ? FieldCheck.Ask(job.Names,text) : job.Instruction+Prompts.BeforeText+text;
@@ -293,7 +338,7 @@ public sealed partial class Shell
     async Task SendQuestion()
     {
         if (active!=null || !Send.IsEnabled || chosen is not { } model) return;
-        var text = Question.Text.ReplaceLineEndings("\n").Trim();
+        var (text,port) = (Question.Text.ReplaceLineEndings("\n").Trim(),portOf);
         // Whole earlier turns only. The newest are kept when space is short.
         var history = new List<string>();
         int room = FoundryLimits.Characters-text.Length;
@@ -326,7 +371,7 @@ public sealed partial class Shell
             Question.Text = text;
             askProblem = (text,message);
         });
-        if (Asking && ReferenceEquals(Nav.SelectedItem,TryItem)) Question.Focus(FocusState.Programmatic);
+        if (!FocusPort(port) && Asking && ReferenceEquals(Nav.SelectedItem,TryItem)) Question.Focus(FocusState.Programmatic);
     }
 
     Border Bubble(string look,string textLook,string text,string who)
@@ -349,24 +394,31 @@ public sealed partial class Shell
 
     async Task<(string Text,string? Name)> AskServer(InstalledModel model,string message,CancellationToken token,string? taken)
     {
-        using var server = openServer(model.App);
+        using var server = new LocalServer(PortOf(model.App));
         string[] offered;
         try { offered = await server.ListAsync(token); }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or TimeoutException)
         {
-            throw new Problem("Failed",model.App==ModelScan.Ollama ? "Ollama did not answer. Open it, then try again."
-                : "LM Studio did not answer. Open it, start the local server on its Developer page, then try again.");
+            token.ThrowIfCancellationRequested();
+            AskPort(model.App);
+            // An error is still an answer, often from another app.
+            if (ex is InvalidDataException or HttpRequestException { StatusCode: not null })
+                throw new Problem("Failed",$"Port {PortOf(model.App)} did not answer the way {model.App} should. {ex.Message} Another app may use that port, or {model.App} may ask for a key, which Explorer cannot send. Check the port at the top, then try again.");
+            throw new Problem("Failed",$"{model.App} did not answer on port {PortOf(model.App)}. {(model.App==ModelScan.Ollama ? "Open it" : "Open it and start its server: on the Developer page in LM Studio, or under Settings > Local Model API in Bionic")}. If it uses another port, type that at the top. Then try again.");
         }
         var name = model.App==ModelScan.Ollama ? offered.Contains(model.Name) ? model.Name : null
             : serverNames.TryGetValue(model.Id,out var known) && offered.Contains(known) ? known : LocalServer.FindName(offered,Path.GetFileName(model.Files[0].Path));
-        if (name==null && model.App==ModelScan.Ollama) throw new Problem("Failed","Ollama does not list this model. It may use another folder, or the model was removed.");
+        token.ThrowIfCancellationRequested();
+        // Without the right name, this may be another app.
+        if (name==null) AskPort(model.App);
+        else if (portOf==model.App) KeepPort();
+        if (name==null && model.App==ModelScan.Ollama) throw new Problem("Failed","Ollama does not list this model. It may use another folder or port, or the model was removed.");
         if (name==null || name==taken)
         {
             var names = LocalServer.ChatNames(offered);
-            token.ThrowIfCancellationRequested();
             ShowNames(model,names);
             if (name!=null) throw new Problem("Failed",$"Both models have the LM Studio name {name}, so this would not compare them. Choose the right name for this one at the top, then try again.");
-            throw new Problem("Failed",names.Length==0 ? "LM Studio offers no chat models. Load this one there, then try again." : "Choose the name LM Studio uses for this model at the top, then try again.");
+            throw new Problem("Failed",names.Length==0 ? "LM Studio offers no chat models. Load this one there, or check the port at the top, then try again." : "Choose the name LM Studio uses for this model at the top, then try again. If its names are not there, check the port.");
         }
         // A list of names that no longer includes the one in use would only confuse.
         if (naming?.Id==model.Id && !name.Equals(ServerName.SelectedItem)) naming = null;
@@ -381,7 +433,7 @@ public sealed partial class Shell
 
     void ShowNames(InstalledModel model,string[] names)
     {
-        naming = model;
+        naming = names.Length>0 ? model : null;
         ServerName.Header = $"Which LM Studio name is {NameOf(model)}?";
         fillingNames = true;
         ServerName.Items.Clear();

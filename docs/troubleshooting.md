@@ -8,12 +8,14 @@ These messages come from the app made by `./lait models use`. Explorer says the 
 
 | You see | Try this |
 |---|---|
-| "did not answer on port" | Open Ollama. In LM Studio, start the server on the Developer page. If it uses another port, change `port` in `model.json`. |
+| "did not answer the way" | Another app may use that port. Check which port Ollama or LM Studio shows. If LM Studio asks for a key, turn that off, or add the key to your own code. |
+| "did not answer on port" | Open Ollama. In LM Studio, start the server on the Developer page. In Bionic, it is under Settings > Local Model API. If the app shows another port, change `port` in `model.json`. |
 | "does not list" the model | Run `./run.ps1 models` and copy the exact name to `model.json`. Ollama may be using another folder, or the model was removed. |
 | "Choose one of these names" | The app could not match your model file to one of LM Studio's names. Put the right one in `model.json`. |
 | "The server used ... instead" | LM Studio has another model loaded. Unload it there, then try again. |
 | "No complete reply" or "No complete summary" | The server did not return a complete answer, so it was thrown away. Use shorter text or another model. |
 | It takes minutes | The first answer includes loading the model. Run `check` again. If it is still slow, try a smaller model. |
+| "longer than the model's limit" | The model can only read so much at once. Use shorter text, or raise the context length in Ollama or LM Studio, which needs more memory. |
 | "probably dropped the start of the text" | Ollama reads only so much at once, often 4,096 tokens. Use shorter text, or raise the context length in its settings, which needs more memory. |
 | The summary is wrong | `./run.ps1 sample` shows how one word, "unless" changed to "if", reverses the meaning. Compare the listed sentences with your text, and try a larger model. |
 

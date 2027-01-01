@@ -12,6 +12,8 @@
 - Find up to five fields in a text in Explorer, such as a name and a date. Each value is shown with its sentence, or marked if the text does not have it. [FieldCheck.cs](src/FieldCheck/FieldCheck.cs) does the same in your app.
 - Try your own instruction on your text in Explorer, with one model or two side by side.
 - Copy code from Explorer that does what you just tried, with the same instruction and check.
+- Ask for the port in Explorer when Ollama or LM Studio does not answer, and use it in the code to copy. LM Studio Bionic can use another port than LM Studio.
+- Say how long a text can be when Ollama or LM Studio refuses it for being too long. Before, the message was only "The server answered 400".
 - Refuse an answer when Ollama probably dropped the start of a long text, in Explorer and in the C# and JavaScript code. Before, the model could answer from the rest without a warning.
 - Add next steps for a wrong or slow answer, and for a PC with no model that Explorer can run.
 - Show the next command for each model in `./lait models installed --inspect`.

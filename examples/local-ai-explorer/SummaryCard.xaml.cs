@@ -30,6 +30,9 @@ public sealed partial class SummaryCard : UserControl
     // The name LM Studio used for this answer.
     internal string? ServerName { get; set; }
 
+    // The port it came from, if Ollama or LM Studio gave it.
+    internal int Port { get; set; }
+
     public SummaryCard()
     {
         InitializeComponent();

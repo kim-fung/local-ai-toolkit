@@ -27,6 +27,8 @@ SOFTWARE.
 // pass a request on, so check its settings before sending private text.
 
 const maxReply = 4 * 1024 * 1024;
+// Ollama 0.40 and LM Studio Bionic 1.2 both say: request (1240 tokens) exceeds the available context size (1024 tokens).
+const tooLongError = /exceeds the (?:available )?context (?:size|length|window)(?: \((\d{1,9}) tokens\))?/i;
 
 async function send(port, path, body, { signal, timeoutMs = 600_000 }) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new RangeError('Use a port from 1 to 65535.');
@@ -38,14 +40,17 @@ async function send(port, path, body, { signal, timeoutMs = 600_000 }) {
     body: body && JSON.stringify(body),
     redirect: 'error', credentials: 'omit', signal: signal ? AbortSignal.any([signal, clock]) : clock,
   });
-  if (response.status !== 200) throw new Error(`The server answered ${response.status}.`);
   const parts = [];
   let length = 0;
-  for await (const part of response.body) {
+  for await (const part of response.body ?? []) {
     if ((length += part.length) > maxReply) throw new Error('The reply was too long.');
     parts.push(part);
   }
-  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); }
+  const text = Buffer.concat(parts).toString('utf8');
+  const tooLong = response.status === 400 && tooLongError.exec(text);
+  if (tooLong) throw new Error(`The text is longer than the model's limit${tooLong[1] ? ` of ${tooLong[1]} tokens` : ''}. Use shorter text, or raise the context length in the app that runs the model.`);
+  if (response.status !== 200) throw new Error(`The server answered ${response.status}.`);
+  try { return JSON.parse(text); }
   catch { throw new Error('The server sent an unexpected reply.'); }
 }
 
@@ -59,7 +64,7 @@ export async function listModels(port, options = {}) {
   return reply.data.map(model => model?.id).filter(id => typeof id === 'string' && id);
 }
 
-// Ollama drops the start of a text that is over its limit, with any instruction there, and only its log says so.
+// Ollama usually refuses a text that is over its limit. It can also drop the start, with any instruction there, and only its log says so.
 // It keeps half the limit and 2 or 3 tokens more, so a prompt of that size was probably cut. Another Ollama version may differ.
 async function limitIfCut(port, model, reply, options) {
   const used = reply.usage?.prompt_tokens;

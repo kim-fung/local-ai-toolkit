@@ -214,7 +214,7 @@ public sealed partial class Shell
     }
 
     // What the person just did with a model, so the code can do the same. A question has no job.
-    sealed record Tried(Job? Job,string? ServerName=null)
+    sealed record Tried(Job? Job,string? ServerName=null,int? Port=null)
     {
         public bool Summary => Job?.Result=="summary";
         public bool Own => Job?.Result=="answer";
@@ -243,6 +243,7 @@ public sealed partial class Shell
         Text(panel,$"{NameOf(model)}  \u00B7  {model.App}","Note");
         // The first step of a ready route is the command, which is easier to copy from its own box.
         bool ready = guide.Status is "starter" or "local_server";
+        int port = tried?.Port ?? PortOf(model.App);
         if (ready)
         {
             var kind = new SelectorBar { Margin=new(-12,-4,0,0) };
@@ -263,6 +264,7 @@ public sealed partial class Shell
                 +(tried is { Own: true } ? " To use yours, replace the one in its code that starts with \u201CShorten this text\u201D. The app still treats the result as a summary"+(UsesServer(model) ? "." : ", and splits long text into parts.")
                 : tried is { Form: true } ? " It does not fill in fields yet. The next tab has the code to add." : ""));
             var command = CodeText(create,ModelGuide.MakeAppCommand(model,ownFolder.Length>0 && Within(model,ownFolder) ? ownFolder : ""));
+            if (UsesServer(model) && port!=UsualPort(model.App)) Text(create,$"Your {model.App} uses port {port}, so put that in the new app's model.json.");
             var copy = new Button { Content="Copy command", Style=Look("AccentButtonStyle") };
             copy.Click += (_,_) => { Copy(command.Text,"Command"); state.Text = Status.Text; };
             var copies = Buttons();
@@ -281,6 +283,8 @@ public sealed partial class Shell
         if (guide.Status=="starter" && tried is { Form: true }) steps = ["Use an app made with the command under New app, or add Foundry Local to another .NET app: ./lait add summarize --project PATH --integrate --provider foundry --plan","Add FieldCheck.cs to the project. It asks for the fields and looks for each value in your text.","Save the code below as FindFields.cs in the project.","Put your text in notes.txt, in the folder you run the app from.",
             "In an app made with the command under New app, add this line to Program.cs after the one that starts with await local.LoadAsync: if (command == \"check\") { await FindFields.RunAsync(local, stop.Token); return 0; }","Run ./run.ps1 check. It now fills in the fields instead of sending its test message. The other commands stay the same. In another app, call FindFields.RunAsync after it has loaded the model."];
         if (guide.Files.Count>0 && tried!=null) steps = TriedSteps(model,tried);
+        // The code already has another port.
+        if (port!=UsualPort(model.App)) steps = [.. steps.Where(s=>!s.EndsWith($"uses another port, change {UsualPort(model.App)}."))];
         for (int i=0; i<steps.Length; i++)
         {
             var step = new Grid { ColumnSpacing=10 };
@@ -293,7 +297,7 @@ public sealed partial class Shell
             add.Children.Add(step);
         }
         if (guide.Status=="starter" && tried is { Form: true }) AddFormCode(add,model,tried,state);
-        if (guide.Files.Count>0) AddCode(add,guide,model,state,tried);
+        if (guide.Files.Count>0) AddCode(add,guide,model,state,tried,port);
         if (ready) Text(panel,UsesServer(model) ? $"People who use your app also need {model.App} and this model." : $"The app brings Foundry Local with it. Each PC needs its own copy of the model, {Size(model.Bytes)}.","Note");
         AutomationProperties.SetLiveSetting(state,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         panel.Children.Add(state);
@@ -310,7 +314,7 @@ public sealed partial class Shell
     static string Quoted(string text) => System.Text.Json.JsonSerializer.Serialize(text,new System.Text.Json.JsonSerializerOptions { Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     string[] TriedSteps(InstalledModel model,Tried tried) => [
-        model.App==ModelScan.Ollama ? "Start Ollama." : "In LM Studio, start the local server on the Developer page.",
+        model.App==ModelScan.Ollama ? "Start Ollama." : "Start the server in LM Studio, on the Developer page, or in Bionic, under Settings > Local Model API.",
         "Add the helper to your project: LocalServer.cs for .NET 8 or later, or local-server.mjs for Node.js."+(tried.Summary ? " For C#, also add SummaryCheck.cs, which finds the sentences to check." : tried.Form ? " For C#, also add FieldCheck.cs, which looks for each value in your text." : ""),
         (tried.Job!=null ? $"Put your text in notes.txt, then run the code below. It uses the {(tried.Form ? "fields" : "instruction")} you tried." : "Run the code below with your own question.")
             +(model.App==ModelScan.LmStudio && NameFor(model,tried)==null ? " Replace NAME with the name LM Studio shows." : ""),
@@ -345,10 +349,10 @@ public sealed partial class Shell
         state.Text = Status.Text;
     }
 
-    static (string CSharp,string JavaScript) TriedCode(InstalledModel model,Tried tried,string? serverName)
+    static (string CSharp,string JavaScript) TriedCode(InstalledModel model,Tried tried,string? serverName,int port)
     {
         bool ollama = model.App==ModelScan.Ollama;
-        var (port,name) = (ollama ? 11434 : 1234,Quoted(ollama ? model.Name : serverName ?? "NAME"));
+        var name = Quoted(ollama ? model.Name : serverName ?? "NAME");
         const string Fence = ".replace(/^```(?:json)?\\s*|\\s*```$/gi, '')";
         const string Clean = ".replace(/^\\s*<think>[\\s\\S]*?<\\/think>/, '').trim()";
         if (tried is { Form: true, Job: { } job })
@@ -374,7 +378,7 @@ public sealed partial class Shell
         return code;
     }
 
-    void AddCode(StackPanel panel,ModelGuide guide,InstalledModel model,TextBlock state,Tried? tried)
+    void AddCode(StackPanel panel,ModelGuide guide,InstalledModel model,TextBlock state,Tried? tried,int port)
     {
         var language = new SelectorBar { Margin=new(-12,0,0,0) };
         AutomationProperties.SetName(language,"Language");
@@ -385,8 +389,9 @@ public sealed partial class Shell
         string Helper() => Path.GetFileName(guide.Files[Chosen()]);
         // The name the server accepted is better than the placeholder in the guide.
         var name = NameFor(model,tried);
-        string Named(string code) => code.Replace("\"NAME\"",Quoted(name ?? "NAME"));
-        var (csharp,javascript) = tried==null ? (Named(guide.CSharp),Named(guide.JavaScript)) : TriedCode(model,tried,name);
+        int usual = UsualPort(model.App);
+        string Named(string code) => code.Replace($"Server({usual})",$"Server({port})").Replace($"listModels({usual})",$"listModels({port})").Replace($"ask({usual},",$"ask({port},").Replace("\"NAME\"",Quoted(name ?? "NAME"));
+        var (csharp,javascript) = tried==null ? (Named(guide.CSharp),Named(guide.JavaScript)) : TriedCode(model,tried,name,port);
         string Code() => Chosen()==0 ? csharp : javascript;
         panel.Children.Add(language);
         var code = CodeText(panel,Code());

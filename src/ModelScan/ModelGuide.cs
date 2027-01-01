@@ -78,7 +78,7 @@ namespace Lait.Integration
                     var steps = new List<string>
                     {
                         MakeApp(model),
-                        "Or use it in an app you already have. " + (ollama ? "Start Ollama." : "In LM Studio, start the local server on the Developer page."),
+                        "Or use it in an app you already have. " + (ollama ? "Start Ollama." : "Start the server in LM Studio, on the Developer page, or in Bionic, under Settings > Local Model API."),
                         "Add one helper file to your project: LocalServer.cs for .NET 8 or later, or local-server.mjs for Node.js.",
                         ollama ? "Run the code below. It lists the models Ollama offers, then sends one message."
                             : "Run the listing part of the code below. Replace NAME with the name LM Studio shows, then send a message.",

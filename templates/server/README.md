@@ -14,7 +14,7 @@ You need the .NET SDK 9 or later, and Ollama or LM Studio with a chat model.
 ./run.ps1 models                   # the names Ollama or LM Studio offers
 ```
 
-Start Ollama first, or start the server on LM Studio's Developer page. Loading a large model can take minutes. Ctrl+C cancels.
+Start Ollama first, or start the server on LM Studio's Developer page. In Bionic, it is under Settings > Local Model API. Loading a large model can take minutes. Ctrl+C cancels.
 
 ## Choose the model
 
@@ -24,7 +24,7 @@ Start Ollama first, or start the server on LM Studio's Developer page. Loading a
 { "app": "Ollama", "port": 11434, "model": "qwen3:1.7b", "file": "" }
 ```
 
-LM Studio uses its own short names and the port is usually 1234. If `model` is empty, the app looks for the LM Studio name that matches `file`, including the version, such as `@q4_k_m`. If it is not sure, it lists the names and stops.
+LM Studio uses its own short names and the port is usually 1234. If the app shows another one, put it in `port`. If `model` is empty, the app looks for the LM Studio name that matches `file`, including the version, such as `@q4_k_m`. If it is not sure, it lists the names and stops.
 
 If you see "The server used ... instead", LM Studio already has another model loaded. Unload it in LM Studio and try again.
 
@@ -39,7 +39,7 @@ You can copy the last two files into another .NET 8 or later app.
 ## Before you rely on it
 
 - Small models make mistakes. Compare every summary and answer with the original.
-- Text files can have up to 8,000 characters. Ollama drops the start of a text that is over its limit. The app refuses the answer if that probably happened, but it can miss a case.
+- Text files can have up to 8,000 characters. A model can have a lower limit. In our tests, Ollama and LM Studio Bionic then refused the text, and the app says so. Ollama could also drop the start. The app refuses the answer if that probably happened, but it can miss a case.
 - Ollama and LM Studio can also be set up to use online models. Check their settings before sending private text.
 
 Exit codes: 0 finished, 2 wrong options or file, 3 app not running or model unknown, 4 no complete reply, 5 the request failed, 130 cancelled.

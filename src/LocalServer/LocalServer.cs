@@ -48,7 +48,7 @@ namespace Lait.Integration
         readonly HttpClient client;
         readonly TimeSpan limit;
 
-        /// <param name="port">Usually 11434 for Ollama and 1234 for LM Studio.</param>
+        /// <param name="port">Usually 11434 for Ollama and 1234 for LM Studio. The app shows it if it uses another one.</param>
         /// <param name="timeout">Longest wait for one request. 10 minutes if not given, because loading a large model is slow.</param>
         public LocalServer(int port, TimeSpan? timeout = null)
         {
@@ -94,7 +94,7 @@ namespace Lait.Integration
             catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException) { throw new InvalidDataException("The server sent an unexpected reply."); }
         }
 
-        // Ollama drops the start of a text that is over its limit, with any instruction there, and only its log says so.
+        // Ollama usually refuses a text that is over its limit. It can also drop the start, with any instruction there, and only its log says so.
         // It keeps half the limit and 2 or 3 tokens more, so a prompt of that size was probably cut. Another Ollama version may differ.
         async Task<int> LimitIfCutAsync(string model, JsonElement reply, CancellationToken cancellation)
         {
@@ -142,6 +142,9 @@ namespace Lait.Integration
         /// <summary>Some models write their reasoning before the answer. Removes it.</summary>
         public static string WithoutThinking(string reply) => Regex.Replace(reply, @"\A\s*<think>.*?</think>", "", RegexOptions.Singleline).Trim();
 
+        // Ollama 0.40 and LM Studio Bionic 1.2 both say: request (1240 tokens) exceeds the available context size (1024 tokens).
+        static readonly Regex TooLong = new(@"exceeds the (?:available )?context (?:size|length|window)(?: \((\d{1,9}) tokens\))?", RegexOptions.IgnoreCase);
+
         async Task<JsonDocument> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
             using var clock = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -153,7 +156,6 @@ namespace Lait.Integration
         async Task<JsonDocument> ReadAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
-            if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"The server answered {(int)response.StatusCode}.", null, response.StatusCode);
             using var stream = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
             using var copy = new MemoryStream();
             var buffer = new byte[16_384];
@@ -162,6 +164,9 @@ namespace Lait.Integration
                 if (copy.Length + n > MaxReply) throw new InvalidDataException("The reply was too long.");
                 copy.Write(buffer, 0, n);
             }
+            if (response.StatusCode == HttpStatusCode.BadRequest && TooLong.Match(Encoding.UTF8.GetString(copy.GetBuffer(), 0, (int)copy.Length)) is { Success: true } said)
+                throw new InvalidDataException($"The text is longer than the model's limit{(said.Groups[1].Success ? $" of {said.Groups[1].Value} tokens" : "")}. Use shorter text, or raise the context length in the app that runs the model.");
+            if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"The server answered {(int)response.StatusCode}.", null, response.StatusCode);
             try
             {
                 var json = JsonDocument.Parse(copy.GetBuffer().AsMemory(0, (int)copy.Length));
