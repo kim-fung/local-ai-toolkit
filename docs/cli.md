@@ -15,7 +15,7 @@ From the trusted checkout root on Windows with PowerShell 7.4+, run `./lait setu
 | `./lait setup --goal demo` | No separate SDK or model. Expect notice 2 and one intentional miss. |
 | `./lait setup --goal dotnet` | .NET SDK 9 or later for build and smoke. Expect `PASS: synthetic provider replies`. |
 | `./lait setup --goal electron` | Node 22+ for build and smoke. Expect `PASS: search example` from [Node checks](../templates/electron/README.md), not a desktop window. |
-| `./lait setup --goal explorer` | Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find the ferry time in [Explorer](../examples/local-ai-explorer/README.md). |
+| `./lait setup --goal explorer` | Windows x64, x64 .NET 10 or 11 SDK, Windows SDK target 10.0.26100.0 and eight separately staged archives. Find your saved models in [Explorer](../examples/local-ai-explorer/README.md). |
 
 For either starter, replace `C:\work\Guide` throughout with a new private path outside the checkout. If tools are missing, stop after validation and try the demo. For Explorer, follow the [offline feed instructions](../examples/winui-local-ai/README.md) before building. Check the staged files from the checkout root:
 
@@ -107,7 +107,7 @@ Use `--version` for the checkout version. Full long options such as `--host-name
 | `models status --directory ABSOLUTE_PATH [--json]` | Check the five named files immediately. No folder discovery, cache search, repair or execution. |
 | `agents list`, `agents check --host-name VSCode` | Show [host routes](host-routes.md) and next steps without inspecting a host or project. For managed files, see [Manage one project skill](#manage-one-project-skill). |
 | `export --destination PATH.json` | Preview creating a **blank** redacted report template. `--apply` creates a new file. No data collection, overwrite or upload. |
-| `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). A successful launch confirms process creation only. Check the window and sample ferry lookup separately. Model requests require separate in-app action. |
+| `examples run explorer --run-local` | Launch the prebuilt [Local AI Explorer](../examples/local-ai-explorer/README.md). A successful launch confirms process creation only. Check the window yourself. Model requests require separate in-app action. |
 | `examples run meeting` | Preview the meeting notes app. Only add `--run-local` to launch it, after you have reviewed and built it. |
 
 ## Start with an existing project

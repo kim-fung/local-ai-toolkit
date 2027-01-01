@@ -14,14 +14,14 @@ $expected = @{
     plugin='4F1CD3C6892C2E9BDE9ABAD4C85A987E8F689052C5A4AC0407AFD53FB4073A45'
     catalog='15BCF486B68B07379D6626B5189CF3839C72807B03740800CEE76A501AFE38C1'
     models='1A4E7E3E29BF211E7331DFF661F0BC053A9D0CBD093815EA3F3ADD713BA87D8C'
-    website='100AA17CB5BB83D2DC3278F2EDAC57A3F43CF59A96451CDC8A66AD972BA1418A'
+    website='6FFC831FE4AC9DED2B254E45D78A6F6765ED20B6950EBBAC15D1C2FBAD9443A1'
     starters='5FF5AD49A7F289330870134FCAA3E0CF7CF3C003258D135698E63E60DFA21A7A'
     dotnet='13FDEE94F4A12F3BF8B90BE548C9F29A16BDF4DAD33ADC46BDE9C91964C1BBC2'
     electron='9553A6CC615C0417F4D8D6C3537469EF0E9B7A3B2FAD011944A396FB4D7FA84E'
     foundry='E92143751309A51CF8F40B5E49CE5A2C0E3FF7F93F0B9BC71420416872A7BF18'
     server='DC171159F55E9E910B8AEAD48A7B732BBE2DAA667FAA1E9661E7A6DE5874330A'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='E7A31716A11987EBAAD406DF79C7D9D0CAAC1168CD41DF31A49289F986413DEE'
+    source='B65FD7D59DE8EF7FDD393662091B09E764216A2F1086C7C5260564AABC8CDB04'
     register='1E8A96977ACD25D8933731A3A69B1F2AB78D2CB0AD7D86E789641F4AB2BAE34E'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
@@ -65,7 +65,7 @@ try {
 
     Add-Review models @('models/catalog/catalog.json','examples/pretrained/assets.json','examples/local-caption/assets.ps1','examples/local-caption/Caption.cs',
         'examples/cached-qwen/pins.psd1','examples/cached-qwen/Tokenizer.cs','examples/cached-qwen/README.md') 'Trace metadata, prompt formats, tokenizer code and recorded output separately from external weights.'
-    $site = @('index.html','site.css','site.js','mark.svg','explorer.png','home-light.png','home-dark.png','foundry-light.png','foundry-dark.png','knowledge-light.png','knowledge-dark.png','models-light.png','models-dark.png')
+    $site = @('index.html','site.css','site.js','mark.svg','explorer.png','home-light.png','home-dark.png','foundry-light.png','foundry-dark.png','fields-light.png','fields-dark.png','models-light.png','models-dark.png')
     Assert-Payload "$root/site" $site
     Add-Review website @($site | ForEach-Object { "site/$_" }) 'Confirm screenshot permissions, privacy, controls, icons, fonts and branding before reuse.'
     $routes += Route 'website' 'website'

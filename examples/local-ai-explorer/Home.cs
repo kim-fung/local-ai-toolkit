@@ -26,8 +26,7 @@ public sealed partial class Shell
         };
         HomeSecond.Click += (_,_) => Go(ModelsItem);
         HomeLinks.Children.Add(new TextBlock { Text="More to try", Style=Look("Section") });
-        HomeLinks.Children.Add(Link("\uE721","Search your text","Find words in a text, then compare with a model that finds similar meanings.",()=>Go(ExamplesItem)));
-        HomeLinks.Children.Add(Link("\uE8B9","Look at pictures","See what two small models make of a drawing or your own picture.",()=>Go(ExamplesItem,1)));
+        HomeLinks.Children.Add(Link("\uE8FD","Fill in fields from a text","Pick out a name, a date or an amount, each with the sentence it came from.",()=>Go(TryItem,2)));
         HomeLinks.Children.Add(Link("\uE977","Check this PC","Find out what size of model fits in its memory.",()=>Go(ThisPcItem)));
         ShowHome();
     }
@@ -135,8 +134,7 @@ public sealed partial class Shell
         MarkText.Color = highContrast ? system.UIElementColor(Windows.UI.ViewManagement.UIElementType.HighlightText) : Microsoft.UI.Colors.Black;
     }
 
-    internal static TextBlock Mark(TextBlock block,string sentence,string? find=null) => Mark(block,sentence,find==null ? SummaryCheck.RiskyWords(sentence)
-        : find.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).Select(w=>(Start: sentence.IndexOf(w,StringComparison.OrdinalIgnoreCase),w.Length)).Where(w=>w.Start>=0).ToArray());
+    internal static TextBlock Mark(TextBlock block,string sentence) => Mark(block,sentence,SummaryCheck.RiskyWords(sentence));
 
     internal static TextBlock Mark(TextBlock block,string sentence,IReadOnlyList<(int Start,int Length)> words)
     {

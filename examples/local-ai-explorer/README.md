@@ -61,7 +61,6 @@ Explorer shows the size, license and folder, and starts only after you agree. It
 
 ## Other pages
 
-- **Examples** (Alt+E): **Search text** finds words in your text with no model. **Pictures** shows a small drawing or your own picture. Both can also use [example models](#add-the-example-models).
 - **This PC** (Alt+P): your processor, memory, disk space, GPU, NPU and Windows version, and what you ran this session. Finding a GPU or NPU does not prove that a model works on it.
 - **Privacy** (Alt+I): what stays on this PC, and **Clear session**.
 
@@ -69,26 +68,13 @@ Alt+X cancels what is running.
 
 ## Your data
 
-- Your text, pictures and answers stay in memory and are gone when you close Explorer. They are not saved.
+- Your text and answers stay in memory and are gone when you close Explorer. They are not saved.
 - Foundry Local can contact Microsoft for its model list and send a small usage event without your text.
 - Ollama and LM Studio can be set up to use online models or other computers. Check their settings before you use private text.
-- Pictures and text files are only read, never changed.
 - Clearing the session does not clear the clipboard.
-- The example models use temporary copies in `.local/run-*` folders. Explorer warns you if it cannot remove them. Close Explorer before you look there.
+- Foundry Local models run from a temporary `.local/run-*` folder. Explorer warns you if it cannot remove it. Close Explorer before you look there.
 
 Each model runs in its own process, so a crash does not close the window. This is not a security sandbox.
-
-## Add the example models
-
-The **Examples** page can run three small models. They are optional, run only from the source code and are not downloaded by Explorer. They also need .NET SDK 11.0.101 with runtime 11.0.1, and the cached packages checked by [ort-runtime.ps1](../ort-runtime.ps1).
-
-| Model | Used for | Files | How to get them |
-|---|---|---|---|
-| MiniLM | Finding lines with a similar meaning | `minilm.onnx` and `vocab.txt` in `%TEMP%\local-ai-toolkit\models` | [`Retrieval` task](../pretrained/acquisition.md), about 91 MB |
-| MobileNetV2 | Naming what is in a picture | `mobilenetv2-12.onnx` and `synset.txt` in the same folder | [`Vision` task](../pretrained/acquisition.md), about 14 MB |
-| ViT-GPT-2 | Describing a picture | Six files in `examples/local-caption/.assets` | [Caption example](../local-caption/README.md), about 245 MB |
-
-Explorer checks the files before each run and refuses ones it does not expect. MiniLM compares up to 128 pieces of text. A long line counts as several. Pictures can be JPEG, PNG, BMP, GIF or WebP, up to 25 MB and 60 million pixels. The models see only the middle square, at 224 x 224. They often get pictures wrong, and they do not read text in them.
 
 ## Make a ZIP to run elsewhere
 
@@ -102,7 +88,7 @@ pwsh -NoProfile -File ./examples/local-ai-explorer/package.ps1 -Destination C:\w
 The ZIP is about 90 MB and includes .NET. Unzip it to a folder you can write to and open `Explorer.exe`.
 
 - **It is not signed.** Windows may warn about it or block it.
-- **It has no models.** It finds the ones on that PC. The example models are off.
+- **It has no models.** It finds the ones on that PC.
 - Review the `licenses` folder before you share it. The script publishes nothing.
 
 ## Test it
@@ -111,27 +97,24 @@ Build first, then run these on a PC where you are signed in. Each one opens and 
 
 ```powershell
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1
-pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -RunLocal
 pwsh -NoProfile -File ./examples/local-ai-explorer/test.ps1 -FoundryModel qwen3.5-2b-text-generic-cpu:1
 ```
 
-The first needs no models. It opens every page at two sizes with stand-ins for Foundry Local, downloads and an Ollama or LM Studio server. The second adds the example models, and says so if one is missing. The third runs a Foundry Local model you already have. Add `-OtherModel` with the ID of a second one to compare them.
+The first needs no models. It opens every page at two sizes with stand-ins for Foundry Local, downloads and an Ollama or LM Studio server. The second runs a Foundry Local model you already have. Add `-OtherModel` with the ID of a second one to compare them.
 
-Add `-Dark` for dark mode, `-Picture C:\path\photo.jpg` to try your own picture, `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy. The tests save pictures of each page beside `Explorer.exe`. They can show details of your PC, so look before you share them.
+Add `-Dark` for dark mode, `-FoundryCache` for another model folder, or `-App` with a folder to test an unzipped copy. The tests save pictures of each page beside `Explorer.exe`. They can show details of your PC, so look before you share them.
 
 Results on one Windows x64 virtual machine without a GPU or NPU:
 
 | Check | Result |
 |---|---|
-| Every page, in light and dark mode | Passed on 31 December 2026, with stand-ins |
+| Every page, in light and dark mode | Passed on 1 January 2027, with stand-ins |
 | Summary, questions and cancel with `qwen3.5-2b-text-generic-cpu:1` | Ran on 31 December 2026. Nobody scored the answers |
 | Comparing it with `qwen2.5-0.5b-instruct-generic-cpu:4` on one short note | Ran on 31 December 2026. The smaller model copied the note, and Explorer said so |
 | The instruction "List only the tasks in this text, one per line" with both models | Ran on 31 December 2026. The smaller model listed tasks. The larger one listed keywords |
 | Five fields from a made-up order with both models | Ran on 31 December 2026. The larger model found all five. The smaller one left all five empty |
 | Code to copy for a summary, a question and fields | Ran in C# and Node.js on 31 December 2026, against a made-up server. The Foundry Local code for fields ran in a newly made app with Qwen3.5 2B |
 | Noticing that Ollama dropped the start of a text | **Simulated only**, based on how Ollama 0.40 works |
-| MiniLM, MobileNet and ViT-GPT-2 on the built-in samples | Ran on 31 December 2026 |
 | Unzipped copy with its own .NET | Passed on the same PC, with stand-ins. **Not tried on a PC without .NET** |
-| Three pictures that come with Windows | Ran on 23 December 2026 in an earlier version. A lake got `lakeside`. Two abstract pictures got poor labels, such as `Windsor tie` for folded blue shapes |
 | Ollama and LM Studio | **Simulated in Explorer.** The [same code](../../src/LocalServer/LocalServer.cs) was tested with both apps outside it |
 | Downloading a model, a GPU or NPU, screen readers and high contrast | **Not tested** |

@@ -34,7 +34,6 @@ if ($Destination) {
 "  .NET: $version included, so nothing needs to be installed"
 "  Foundry Local: $(if ($foundry) { 'included' } else { 'not included, because this build does not have it' })"
 "  Models: none included"
-"  Left out: scripts for MiniLM, MobileNet and ViT-GPT-2. Their buttons under Examples are off in this copy."
 "  Destination: $(if ($Destination) { $Destination } else { 'not chosen' })"
 if (!$Apply) {
     'Preview only. Nothing was written. To make the ZIP, add -Destination C:\folder\explorer.zip -Apply.'
@@ -90,7 +89,6 @@ Local AI Explorer
 
 This copy is not signed. Windows may warn you or block it. Only run it if you trust where it came from.
 It includes .NET, but no AI models. Choose Find my models to use the ones already saved on this PC.
-Under Examples, the buttons for MiniLM, MobileNet and ViT-GPT-2 are off, because they need the source code.
 To remove the app, close it and delete this folder. Models are stored elsewhere and stay on this PC.
 Licenses are in the licenses folder.
 

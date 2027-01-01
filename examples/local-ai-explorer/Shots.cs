@@ -58,9 +58,13 @@ public sealed partial class Shell
             Summarize.Focus(FocusState.Pointer);
             await Capture($"shot-try-{suffix}");
 
-            Go(ExamplesItem);
-            UseFieldLog();
-            await Capture($"shot-search-{suffix}");
+            Go(TryItem,2);
+            (Fields.Text,Input.Text) = (SampleFields,SampleOrder);
+            await Task.Delay(300);
+            await RunSummary();
+            if (runs[0].Outcome!="Completed") throw new InvalidOperationException(First.ResultNote.Text);
+            Summarize.Focus(FocusState.Pointer);
+            await Capture($"shot-fields-{suffix}");
             Environment.ExitCode = 0;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),ex.ToString()); }

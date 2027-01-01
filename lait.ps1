@@ -340,7 +340,7 @@ function Show-SetupGoal([string]$Goal,[bool]$Json) {
                 './lait examples run explorer'
                 './lait examples run explorer --run-local'
             )
-            $expected='Launch confirms process creation only. Check that Explorer opens, then choose Examples > Use the sample to find the ferry time without a model.'
+            $expected='Launch confirms process creation only. Check that Explorer opens, then choose Find my models to list the ones on this PC.'
             $recovery='Check the fixed local feed path, request approved replacements and recheck. Never bypass pins or signatures. Without the feed try ./lait setup --goal demo.'
         }
         default { Reject-Usage 'Use setup --goal demo|dotnet|electron|explorer [--json]' }

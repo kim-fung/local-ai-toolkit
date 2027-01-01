@@ -29,7 +29,7 @@ static class Adapters
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         limit.CancelAfter(TimeSpan.FromSeconds(20));
         var info = new ProcessStartInfo(Environment.ProcessPath!,"--list-adapters");
-        var raw = await Task.Run(()=>Semantic.Communicate(info,"{}",limit.Token,o=>Semantic.Drain(o,limit.Token)),limit.Token);
+        var raw = await Task.Run(()=>Worker.Communicate(info,"{}",limit.Token,o=>Worker.Drain(o,limit.Token)),limit.Token);
         return JsonSerializer.Deserialize<Adapter[]>(raw) ?? throw new InvalidDataException();
     }
 

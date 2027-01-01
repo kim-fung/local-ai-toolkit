@@ -13,7 +13,6 @@
             <NavigationViewItem x:Name="HomeItem" Content="Home" AccessKey="H"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem x:Name="ModelsItem" Content="My models" AccessKey="M"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7B8;"/></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem x:Name="TryItem" Content="Try a model" AccessKey="T"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8BD;"/></NavigationViewItem.Icon></NavigationViewItem>
-            <NavigationViewItem x:Name="ExamplesItem" Content="Examples" AccessKey="E"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8A9;"/></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem x:Name="ThisPcItem" Content="This PC" AccessKey="P"><NavigationViewItem.Icon><FontIcon Glyph="&#xE977;"/></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
@@ -24,7 +23,7 @@
                 <Grid x:Name="PageFrame" MaxWidth="1040">
                 <StackPanel x:Name="PageBody" Padding="36,28,36,36" Spacing="16">
                     <InfoBar x:Name="CleanupWarning" Visibility="Collapsed" IsOpen="True" Severity="Warning" IsClosable="False" Title="Temporary files may remain"
-                        Message="Close Explorer before looking in the .local/run-* folders of this example. Do not delete a folder that is in use."/>
+                        Message="Close Explorer before looking in the .local/run-* folders beside its source code, or beside Explorer.exe in an unzipped copy. Do not delete a folder that is in use."/>
                     <StackPanel x:Name="PageTitle" Spacing="4">
                         <TextBlock x:Name="Heading" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
                         <TextBlock x:Name="Lead" Style="{StaticResource Note}"/>
@@ -34,9 +33,6 @@
                     </SelectorBar>
                     <SelectorBar x:Name="TryTabs" Margin="-12,-8,0,0" AutomationProperties.Name="What to try">
                         <SelectorBarItem Text="Summarize"/><SelectorBarItem Text="Ask"/><SelectorBarItem Text="Fill in fields"/>
-                    </SelectorBar>
-                    <SelectorBar x:Name="ExampleTabs" Margin="-12,-8,0,0" AutomationProperties.Name="Example">
-                        <SelectorBarItem Text="Search text"/><SelectorBarItem Text="Pictures"/>
                     </SelectorBar>
                     <Grid x:Name="Pages">
 
@@ -193,52 +189,6 @@
                             <HyperlinkButton x:Name="ClearTry" Content="Clear text and answers" Margin="-12,0,0,0"/>
                         </StackPanel>
 
-                        <Grid x:Name="SearchPage" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
-                            <StackPanel Spacing="12">
-                                <TextBox x:Name="SearchText" Header="Text to search" AcceptsReturn="True" TextWrapping="Wrap" Height="280" CornerRadius="8" MaxLength="262144" IsSpellCheckEnabled="False"/>
-                                <StackPanel x:Name="SearchTextActions" Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="OpenText" Content="Open a text file"/>
-                                    <Button x:Name="SampleText" Content="Use the sample"/>
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Small}" Text="The sample is a made-up field log. Files are only read, never changed: .txt or .md, up to 256 KB."/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="12">
-                                <TextBox x:Name="Query" Header="Find" PlaceholderText="Try: departure" MaxLength="160" CornerRadius="8"/>
-                                <TextBlock x:Name="SearchState" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite"/>
-                                <StackPanel x:Name="Hits" Spacing="6"/>
-                                <Border Style="{StaticResource Divider}" Margin="0,4"/>
-                                <TextBlock Style="{StaticResource Text}" Text="This needs no model, but the words must match. A small search model can also find lines with a similar meaning."/>
-                                <Button x:Name="Rank" Content="Compare with a search model"/>
-                                <TextBlock x:Name="RankHint" Style="{StaticResource Small}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid x:Name="PicturesPage" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
-                            <StackPanel Spacing="12">
-                                <Border Style="{StaticResource Card}" Padding="16">
-                                    <Border CornerRadius="8" HorizontalAlignment="Center"><Image x:Name="Preview" Width="288" Height="288"/></Border>
-                                </Border>
-                                <SelectorBar x:Name="Choice" Margin="-12,0,0,0" AutomationProperties.Name="Picture">
-                                    <SelectorBarItem Text="Clock"/><SelectorBarItem Text="Stop sign"/><SelectorBarItem x:Name="OwnChoice" Text="Your picture" Visibility="Collapsed"/>
-                                </SelectorBar>
-                                <StackPanel x:Name="PictureActions" Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="PickPicture" Content="Choose a picture"/>
-                                    <Button x:Name="PastePicture" Content="Paste"/>
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Small}" Text="Your picture stays on this PC and is not changed. The models see only the middle square, as shown. JPEG, PNG, BMP, GIF or WebP, up to 25 MB."/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="12">
-                                <StackPanel x:Name="VisionActions" Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="Classify" Content="Identify objects" Style="{ThemeResource AccentButtonStyle}"/>
-                                    <Button x:Name="Describe" Content="Describe picture"/>
-                                </StackPanel>
-                                <TextBlock x:Name="VisionHint" Style="{StaticResource Small}"/>
-                                <Border Style="{StaticResource Card}" MinHeight="180">
-                                    <StackPanel x:Name="VisionResult" Spacing="12"/>
-                                </Border>
-                            </StackPanel>
-                        </Grid>
-
                         <StackPanel x:Name="ThisPcPage" Spacing="12">
                             <Border Style="{StaticResource Card}">
                                 <Grid x:Name="PcHead" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
@@ -265,7 +215,7 @@
                                 <FontIcon Glyph="&#xE977;" Style="{StaticResource AccentIcon}" VerticalAlignment="Top"/>
                                 <StackPanel Grid.Column="1" Spacing="6">
                                     <TextBlock Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" Text="What Explorer keeps"/>
-                                    <TextBlock Style="{StaticResource Text}" Text="Your text, pictures, questions and answers. Explorer keeps them in memory only and forgets them when you close it. Text for a model goes to a separate program on this PC, or to Ollama or LM Studio if you choose one of their models."/>
+                                    <TextBlock Style="{StaticResource Text}" Text="Your text, questions and answers. Explorer keeps them in memory only and forgets them when you close it. Text for a model goes to a separate program on this PC, or to Ollama or LM Studio if you choose one of their models."/>
                                 </StackPanel>
                             </Grid></Border>
                             <Border Style="{StaticResource Card}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
@@ -280,7 +230,7 @@
                                 <FontIcon Glyph="&#xE74D;" Style="{StaticResource AccentIcon}" VerticalAlignment="Top"/>
                                 <StackPanel Grid.Column="1" Spacing="6">
                                     <TextBlock Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" Text="Clear this session"/>
-                                    <TextBlock Style="{StaticResource Text}" Text="Removes your text, answers, picture and run times from Explorer. Your files, models and clipboard are not touched."/>
+                                    <TextBlock Style="{StaticResource Text}" Text="Removes your text, answers and run times from Explorer. Your files, models and clipboard are not touched."/>
                                 </StackPanel>
                                 <Button x:Name="ClearAll" Grid.Column="2" Content="Clear session" VerticalAlignment="Center"/>
                             </Grid></Border>

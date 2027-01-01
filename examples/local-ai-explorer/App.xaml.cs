@@ -68,12 +68,11 @@ public sealed partial class Shell : Window
             new(HomeItem,"","",null,[HomePage]),
             new(ModelsItem,"My models","Models that apps on this PC have saved, and more you can get.",ModelTabs,[ModelsPage,GetModelPage]),
             new(TryItem,"Try a model","",TryTabs,[TryPage,TryPage,TryPage]),
-            new(ExamplesItem,"Examples","A simple text search, and three small models you can add.",ExampleTabs,[SearchPage,PicturesPage]),
             new(ThisPcItem,"This PC","What this PC can run, and what you ran so far.",null,[ThisPcPage]),
-            new(PrivacyItem,"Privacy","Where your text and pictures go.",null,[PrivacyPage])];
+            new(PrivacyItem,"Privacy","Where your text goes.",null,[PrivacyPage])];
         actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,EditPrompt,ResetPrompt,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
-            OpenText,SampleText,Rank,Choice,PickPicture,PastePicture,Classify,Describe,CheckPc,ClearRuns,ClearAll];
-        writing = [Input,Prompt,Fields,Question,SearchText,Query];
+            CheckPc,ClearRuns,ClearAll];
+        writing = [Input,Prompt,Fields,Question];
         foreach (var place in places.Where(p=>p.Tabs!=null))
         {
             place.Tabs!.SelectedItem = place.Tabs.Items[0];
@@ -86,13 +85,11 @@ public sealed partial class Shell : Window
         Cancel.Click += (_,_) => Stop();
         Dismiss.Click += (_,_) => HideStatus();
         ClearAll.Click += async (_,_) => {
-            if (await Ask("Clear this session?","This removes your text, answers, picture and run times from Explorer. Your files and models are not touched.","Clear session")) ClearSession();
+            if (await Ask("Clear this session?","This removes your text, answers and run times from Explorer. Your files and models are not touched.","Clear session")) ClearSession();
         };
         InitMyModels();
         InitStorage();
         InitTry();
-        InitExamples();
-        InitPictures();
         InitMachine();
         InitHome();
         HideStatus();
@@ -141,7 +138,7 @@ public sealed partial class Shell : Window
         bool wide = width>=700, roomy = width>=520;
         wideRows = wide;
         foreach (var row in MyModelRows.Children.Concat(HomeModels.Children)) if (row is Border { Tag: Action<bool> fit }) fit(wide);
-        foreach (var pair in new[]{HeroColumns,SearchPage,PicturesPage}) Pair(pair,wide);
+        Pair(HeroColumns,wide);
         ArrangeCards();
         foreach (var head in new[]{ModelsHead,ModelBar,OtherBar,PcHead,ClearHead}) head.RowSpacing = roomy ? 0 : 12;
         HeroColumns.Padding = roomy ? new(36,32,36,32) : new(20,24,20,20);
@@ -205,7 +202,6 @@ public sealed partial class Shell : Window
         foreach (var action in actions) action.IsEnabled = !busy;
         foreach (var rows in new[]{MyModelRows,HomeModels,CatalogRows}) foreach (var button in Inside<Button>(rows)) button.IsEnabled = !busy;
         ShowTry();
-        ShowExamples();
         ScanCopies.IsEnabled &= Saved>1;
         LookUp.IsEnabled &= foundryInstalled;
         ClearRuns.IsEnabled &= runs.Count>0;
@@ -337,7 +333,6 @@ public sealed partial class Shell : Window
         (shownId,other,naming) = (null,null,null);
         serverNames.Clear();
         ClearTryText();
-        ResetExamples();
         ResetMachine();
         ShowHome();
         Refresh();

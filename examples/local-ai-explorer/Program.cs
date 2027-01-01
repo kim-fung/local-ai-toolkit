@@ -23,7 +23,7 @@ static class Program
     }
 }
 
-// A checkout has the model scripts and shared sources. The ZIP made by package.ps1 does not.
+// The ZIP made by package.ps1 keeps everything in one folder. A build in the source code does not.
 static class Layout
 {
     public static readonly bool Packaged = File.Exists(Path.Combine(AppContext.BaseDirectory,"packaged.txt"));

@@ -62,20 +62,13 @@ public sealed partial class Shell
             await CheckFoundry(At);
             await CheckServers(At);
             await CheckStorage(At);
-            await CheckSearch(At);
-            await CheckPictures(At);
             await CheckClearing(At);
             if (Layout.Packaged)
             {
                 At("bundled .NET");
                 Require(typeof(object).Assembly.Location.StartsWith(AppContext.BaseDirectory,StringComparison.OrdinalIgnoreCase),"uses its own .NET");
             }
-            else
-            {
-                await CheckScripts(At);
-                if (Environment.GetCommandLineArgs().Contains("--local")) await CheckLocalModels(At);
-                if (Option("--picture") is { } picture) await CheckRealPicture(At,picture);
-            }
+            await CheckScratch(At);
             if (Option("--foundry-model") is { } model) await CheckRealFoundry(At,Option("--foundry-cache") ?? Foundry.DefaultFolder,model,Option("--other-model"));
             await CheckLockedScratch(At);
             Environment.ExitCode = 0;
@@ -109,18 +102,18 @@ public sealed partial class Shell
         await CheckNarrow("privacy-narrow",PrivacyPage);
 
         at("cancel and late results");
-        Go(ExamplesItem);
-        await Type(SearchText,"Keep this text");
+        Go(TryItem);
+        await Type(Input,"Keep this text");
         bool stale = false;
         var late = new TaskCompletionSource<Action>();
         var work = Run("Synthetic work.","Synthetic",_=>late.Task);
-        Require(Cancel.Visibility==Visibility.Visible && Focused(Cancel) && SearchText.IsReadOnly && SearchText.IsEnabled && !ClearAll.IsEnabled,"busy");
+        Require(Cancel.Visibility==Visibility.Visible && Focused(Cancel) && Input.IsReadOnly && Input.IsEnabled && !ClearAll.IsEnabled,"busy");
         Require(await Run("Second.",null,_=>throw new InvalidOperationException())==null,"one at a time");
         var token = active!.Token;
         await Press(Cancel);
         OnPage(token,()=>stale = true);
         late.SetResult(()=>stale = true);
-        Require(await work=="Cancelled" && !stale && runs[0].Outcome=="Cancelled" && !SearchText.IsReadOnly && SearchText.Text=="Keep this text","cancel");
+        Require(await work=="Cancelled" && !stale && runs[0].Outcome=="Cancelled" && !Input.IsReadOnly && Input.Text=="Keep this text","cancel");
         Require(Status.Text.StartsWith("Cancelled") && Dismiss.Visibility==Visibility.Visible,"message");
         await Press(Dismiss);
         Require(StatusCard.Visibility==Visibility.Collapsed,"dismissed");
@@ -968,57 +961,11 @@ public sealed partial class Shell
         ClearSession();
     }
 
-    async Task CheckSearch(Action<string> at)
-    {
-        at("search text");
-        Go(ExamplesItem);
-        Require(SearchState.Text.StartsWith("Add some text") && !Rank.IsEnabled,"empty");
-        await Press(SampleText);
-        await Task.Delay(200);
-        Require(SearchText.Text.ReplaceLineEndings("\n")==FieldLog && Hits.Children.Count==1 && Words(Hits).Contains("Line 2") && Words(Hits).Contains("08:30"),"sample");
-        Require(Rank.IsEnabled!=Layout.Packaged && Classify.IsEnabled!=Layout.Packaged && (RankHint.Text==NotIncluded)==Layout.Packaged,"example models only from source");
-        await Capture("search");
-        await CheckNarrow("search-narrow",SearchPage);
-        await Type(Query,"snow");
-        Require(Hits.Children.Count==0 && SearchState.Text.StartsWith("No matching"),"no match");
-        at("line search");
-        var row = new string('x',217)+"FerryDock"+new string('y',260);
-        var ranked = LineSearch.Find(new("Log.txt","dock\n"+row+" noon\nFerry\nDock"),"dock noon DOCK");
-        Require(ranked.Length==3 && ranked[0].Line==2 && ranked[0].Text.Contains("Dock") && ranked[0].Text.Length<=220,"best line first");
-        Require(ranked[0].Source.Text.Substring(ranked[0].Offset,ranked[0].Text.Length)==ranked[0].Text,"exact quote");
-        Require(LineSearch.Find(new("Log.txt","Ferry\nDock"),"FerryDock").Length==0,"not across lines");
-        at("text files");
-        var realPick = pickText;
-        var file = Path.Combine(AppContext.BaseDirectory,$"log-{Guid.NewGuid():N}.txt");
-        try
-        {
-            pickText = () => Task.FromResult<string?>(null);
-            await Press(OpenText);
-            Require(SearchText.Text.ReplaceLineEndings("\n")==FieldLog,"picker closed");
-            pickText = () => Task.FromResult<string?>(file);
-            await ReadTextFile();
-            Require(Status.Text.StartsWith("Could not read that file") && SearchText.Text.ReplaceLineEndings("\n")==FieldLog,"missing file");
-            File.WriteAllText(file,"Rain at noon.\r\nSnow later.");
-            await ReadTextFile();
-            await Task.Delay(200);
-            Require(Hits.Children.Count==1 && Words(Hits).Contains("Snow later.") && File.ReadAllText(file)=="Rain at noon.\r\nSnow later.","file read");
-            File.WriteAllBytes(file,[0xFF,0xFE,0x00]);
-            await ReadTextFile();
-            Require(Status.Text.StartsWith("Could not read that file") && SearchText.Text.StartsWith("Rain"),"not text");
-            await Type(SearchText,"My own words");
-            int asked = 0;
-            confirm = (_,_,_) => { asked++; return Task.FromResult(false); };
-            await ReadTextFile();
-            Require(asked==1 && SearchText.Text=="My own words","asks before replacing typed text");
-        }
-        finally { pickText = realPick; confirm = null; File.Delete(file); }
-    }
-
     async Task CheckClearing(Action<string> at)
     {
         at("clear the session");
-        Go(ExamplesItem);
-        await Type(SearchText,"Private note");
+        Go(TryItem);
+        await Type(Input,"Private note");
         Record("Synthetic","Completed",TimeSpan.FromSeconds(1));
         Go(PrivacyItem);
         var press = Press(ClearAll);
@@ -1026,12 +973,12 @@ public sealed partial class Shell
         await Capture("clear-confirm",dialog);
         dialog.Hide();
         await Task.Delay(300);
-        Require(SearchText.Text=="Private note" && runs.Count==1,"kept");
+        Require(Input.Text=="Private note" && runs.Count==1,"kept");
         confirm = (_,_,_) => Task.FromResult(true);
         await Press(ClearAll);
         await Task.Delay(100);
         confirm = null;
-        Require(SearchText.Text=="" && runs.Count==0 && scan==null && Input.Text=="" && ownPicture==null && Status.Text=="Session cleared.","cleared");
+        Require(Input.Text=="" && runs.Count==0 && scan==null && Status.Text=="Session cleared.","cleared");
         Require(ServerName.Items.Count==0 && ServerName.Visibility==Visibility.Collapsed && ModelSearch.Text=="","names cleared");
     }
 
@@ -1055,7 +1002,7 @@ public sealed partial class Shell
                 return ()=>delivered = true;
             });
             Require(!delivered && File.Exists(file),"result discarded");
-            Go(ExamplesItem);
+            Go(TryItem);
             Require(CleanupWarning.Visibility==Visibility.Visible && CleanupWarning.IsOpen && !CleanupWarning.Message.Contains(file!) && runs.Count==0,"warning stays");
             await Capture("cleanup-warning");
         }

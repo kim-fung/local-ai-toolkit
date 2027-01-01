@@ -136,7 +136,6 @@ A Windows 11 app that finds and tries your models, then gives you the command or
 - **My models:** find the models on your PC, see what each can be used for, and get the command and code to use one
 - **Try a model:** summarize your own text, ask a question or find fields such as a name and a date, with Ollama, LM Studio or Foundry Local. Compare two models side by side. Sentences a small model could get wrong are listed next to the summary
 - **This PC:** see your processor, memory, GPU and NPU, and what they mean for local AI
-- **Examples:** search text and look at pictures, with and without a small model
 
 You build it yourself; there is no ready-made download. You need the .NET 10 or 11 SDK and eight packages. [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`. You can also [make a ZIP](examples/local-ai-explorer/README.md#make-a-zip-to-run-elsewhere) that includes .NET. It is not signed, so Windows may warn about it.
 

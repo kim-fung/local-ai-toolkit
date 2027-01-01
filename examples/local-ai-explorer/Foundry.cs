@@ -27,7 +27,7 @@ static class Foundry
             Directory.CreateDirectory(work);
             var info = new ProcessStartInfo(Exe) { WorkingDirectory=work };
             info.Environment["EXPLORER_ANSWER_WORK"] = work;
-            return await Semantic.Communicate(info,JsonSerializer.Serialize(request),token,async output => {
+            return await Worker.Communicate(info,JsonSerializer.Serialize(request),token,async output => {
                 long total = 0;
                 while (await output.ReadLineAsync(token) is { } line)
                 {

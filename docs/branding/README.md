@@ -11,6 +11,6 @@ The [logo](../../site/mark.svg) is an L for "local", with a dot in its corner: A
 
 Keep the shapes and colors as they are, and leave space around the logo of at least the width of its dot.
 
-The Explorer pictures come from the real app. To make them again, build Explorer and run `Explorer.exe --smoke --shots`, adding `--dark` for the dark set. The summary needs `--foundry-model` and `--foundry-cache` for a model you already have. The model list needs `--models` with a folder of made-up models in `foundry`, `lm-studio`, `ollama` and `hugging-face`. The window frame, buttons, shadow and backdrop around them were drawn separately.
+The Explorer pictures come from the real app. To make them again, build Explorer and run `Explorer.exe --smoke --shots`, adding `--dark` for the dark set. The summary and fields need `--foundry-model` and `--foundry-cache` for a model you already have. The model list needs `--models` with a folder of made-up models in `foundry`, `lm-studio`, `ollama` and `hugging-face`. The window frame, buttons, shadow and backdrop around them were drawn separately.
 
 Local AI Toolkit is an independent project. The artwork identifies this project and does not imply Microsoft endorsement. See [NOTICE.md](../../NOTICE.md) and the [source review](../dependency-notices.md) before redistribution.

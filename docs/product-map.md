@@ -37,7 +37,7 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 
 | Path | What you need | What the result tells you |
 |---|---|---|
-| Model-free | The demo above, or **Examples > Search text** in a built [Explorer](../examples/local-ai-explorer/README.md). | A matching line shows keyword retrieval, not inference. |
+| Model-free | The demo above. | A matching line shows keyword retrieval, not inference. |
 | Local model | [MiniLM search](../examples/node-semantic/README.md) with separately supplied runtime and model files for a real run. | Check the returned passage against the question. A successful run can still miss the answer. |
 
 ## Choose one task

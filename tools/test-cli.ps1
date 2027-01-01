@@ -45,7 +45,7 @@ function Check-Setup {
             './lait examples run explorer --run-local'
         )
     }
-    $results=@{demo='notice 2.*No matching notice';dotnet='synthetic provider replies';electron='Node only';explorer='ferry time'}
+    $results=@{demo='notice 2.*No matching notice';dotnet='synthetic provider replies';electron='Node only';explorer='Find my models'}
     foreach ($goal in $commands.Keys) {
         $text=& pwsh -NoProfile -NonInteractive -File $cli setup --goal $goal 2>&1
         if ($LASTEXITCODE) { throw "Setup failed: $goal" }

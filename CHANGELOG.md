@@ -6,7 +6,7 @@
 
 - Create an app for a model already on your PC with `./lait models use --id ID --destination PATH`. It works for models from Ollama, LM Studio and Foundry Local, and the app is already set to that model. `./run.ps1 check` in the new app sends one short message to show that the model runs.
 - Add a small starter for Ollama and LM Studio, `server`, with no packages. It was tested with a real model in both.
-- Redesign [Local AI Explorer](examples/local-ai-explorer/README.md) around the same steps: find a model, try it, check the result and take the code. It now has six pages instead of eleven, and light and dark themes.
+- Redesign [Local AI Explorer](examples/local-ai-explorer/README.md) around the same steps: find a model, try it, check the result and take the code. It now has five pages instead of eleven, and light and dark themes.
 - Try Ollama and LM Studio models in Explorer, not only Foundry Local ones. Words such as "unless" and "not" are highlighted in the sentences to check.
 - Compare two models on the same text in Explorer, side by side, each with its own sentences to check.
 - Find up to five fields in a text in Explorer, such as a name and a date. Each value is shown with its sentence, or marked if the text does not have it. [FieldCheck.cs](src/FieldCheck/FieldCheck.cs) does the same in your app.
@@ -15,6 +15,7 @@
 - Refuse an answer when Ollama probably dropped the start of a long text, in Explorer and in the C# and JavaScript code. Before, the model could answer from the rest without a warning.
 - Add next steps for a wrong or slow answer, and for a PC with no model that Explorer can run.
 - Show the next command for each model in `./lait models installed --inspect`.
+- Remove Explorer's Examples page, with its word search, pictures and three optional models. `./lait demo` still searches text without a model, and the separate samples for [searching by meaning](examples/knowledge-explorer/README.md) and [describing pictures](examples/local-caption/README.md) stay.
 - Remove Explorer's Playground, Qwen chat, Developer and Performance pages, its report export and the manual mode switch. [Beta 6](https://github.com/kim-fung/local-ai-toolkit/tree/v1.0.0-beta.6/examples/local-ai-explorer) still has them.
 - Rewrite the README and website. They start with the models you have, then compare other ways to run AI on Windows, including Foundry Local, Windows ML and Windows AI APIs.
 
