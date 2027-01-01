@@ -24,6 +24,13 @@ test('rejects replies that cannot be trusted', async () => {
   assert.deepEqual(await (await fetch(`http://127.0.0.1:${port}/hits`)).json(), { hits: 0 });
 });
 
+test('says when Ollama probably dropped the start of the text', async () => {
+  await assert.rejects(ask(port, 'dropped', 'hi'), /4096 tokens/);
+  await assert.rejects(ask(port, 'dropped-small', 'hi'), /1024 tokens/);
+  assert.equal(await ask(port, 'fits', 'hi'), 'from all of it');
+  for (const model of ['unlisted', 'other-app']) assert.equal(await ask(port, model, 'hi'), 'not checked');
+});
+
 test('refuses bad input before sending it', async () => {
   for (const bad of [0, 70000, '1234', 'example.com']) await assert.rejects(listModels(bad), RangeError);
   await assert.rejects(ask(port, 'big:120b-cloud', 'hi'), /online/);

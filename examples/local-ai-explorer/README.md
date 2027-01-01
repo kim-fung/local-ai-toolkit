@@ -43,6 +43,12 @@ Open **Try a model** (Alt+T). Choose **Summarize** for up to 8,000 characters of
 
 To see two models side by side, choose **Compare with another model** under **Summarize**. They run one after the other on the same text, and each gets its own summary, time, sentences to check and **Use in my app**. Explorer does not pick a winner. If one fails, the other still runs. A model that is already loaded answers faster, so the times are only a guide.
 
+To try something else with your text, choose **Use your own instruction**, such as "List only the tasks, one per line". It works with one model or two. Explorer can only check summaries, so compare these answers with your text yourself. The model gets the whole text at once, not in parts.
+
+For Ollama and LM Studio, **Use in my app** shows code for what you just did: the same instruction, your model's name and, for a summary in C#, the same check. Your text is not in it. For Foundry Local it gives a command that makes an app, where you can put your own instruction. **Wrong or slow?** beside an answer says what to try next.
+
+Ollama drops the start of a text that is over its limit. Explorer shows no answer if that probably happened. It judges by the number of tokens Ollama reports, so it can miss a case or, rarely, be wrong. We have not checked what LM Studio does.
+
 An answer that is cut off or cancelled is thrown away, because half an answer can lose a "not". Your text stays in the box. Foundry Local gets long text in parts of up to 600 characters. If one part fails, there is no summary.
 
 ## Get another model
@@ -118,6 +124,9 @@ Results on one Windows x64 virtual machine without a GPU or NPU:
 | Every page, in light and dark mode | Passed on 31 December 2026, with stand-ins |
 | Summary, questions and cancel with `qwen3.5-2b-text-generic-cpu:1` | Ran on 31 December 2026. Nobody scored the answers |
 | Comparing it with `qwen2.5-0.5b-instruct-generic-cpu:4` on one short note | Ran on 31 December 2026. The smaller model copied the note, and Explorer said so |
+| The instruction "List only the tasks in this text, one per line" with both models | Ran on 31 December 2026. The smaller model listed tasks. The larger one listed keywords |
+| Code to copy for a summary and a question | Ran in C# and Node.js on 31 December 2026, against a made-up server |
+| Noticing that Ollama dropped the start of a text | **Simulated only**, based on how Ollama 0.40 works |
 | MiniLM, MobileNet and ViT-GPT-2 on the built-in samples | Ran on 31 December 2026 |
 | Unzipped copy with its own .NET | Passed on the same PC, with stand-ins. **Not tried on a PC without .NET** |
 | Three pictures that come with Windows | Ran on 23 December 2026 in an earlier version. A lake got `lakeside`. Two abstract pictures got poor labels, such as `Windsor tie` for folded blue shapes |

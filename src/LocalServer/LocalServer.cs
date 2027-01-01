@@ -87,9 +87,32 @@ namespace Lait.Integration
                 var choice = json.RootElement.GetProperty("choices")[0];
                 if (choice.GetProperty("finish_reason").GetString() != "stop") throw new InvalidDataException("The reply was cut off.");
                 var text = choice.GetProperty("message").GetProperty("content").GetString();
+                if (await LimitIfCutAsync(model, json.RootElement, cancellation).ConfigureAwait(false) is > 0 and var tokens)
+                    throw new InvalidDataException($"Ollama probably dropped the start of the text, because it is longer than its limit of {tokens} tokens. Use shorter text, or raise the context length in Ollama's settings.");
                 return !string.IsNullOrWhiteSpace(text) ? text : throw new InvalidDataException("The reply was empty.");
             }
             catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException) { throw new InvalidDataException("The server sent an unexpected reply."); }
+        }
+
+        // Ollama drops the start of a text that is over its limit, with any instruction there, and only its log says so.
+        // It keeps half the limit and 2 or 3 tokens more, so a prompt of that size was probably cut. Another Ollama version may differ.
+        async Task<int> LimitIfCutAsync(string model, JsonElement reply, CancellationToken cancellation)
+        {
+            if (!reply.TryGetProperty("system_fingerprint", out var maker) || maker.ValueKind != JsonValueKind.String || maker.GetString() != "fp_ollama") return 0;
+            if (!reply.TryGetProperty("usage", out var usage) || usage.ValueKind != JsonValueKind.Object || !usage.TryGetProperty("prompt_tokens", out var count) ||
+                count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out var used)) return 0;
+            using var brief = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            brief.CancelAfter(TimeSpan.FromSeconds(5));
+            try
+            {
+                using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, "api/ps"), brief.Token).ConfigureAwait(false);
+                foreach (var running in json.RootElement.GetProperty("models").EnumerateArray())
+                    if (running.GetProperty("name").GetString() == model && running.GetProperty("context_length").GetInt32() is var limit && Math.Abs(limit / 2 + 2 - used) <= 1) return limit;
+            }
+            // The answer stands if this cannot be checked.
+            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or TimeoutException or KeyNotFoundException or InvalidOperationException or FormatException) { }
+            return 0;
         }
 
         /// <summary>The offered names, without those that look made for search instead of chat. Judged by name, so it can be wrong.</summary>

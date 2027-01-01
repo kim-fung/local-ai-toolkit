@@ -122,6 +122,7 @@ try {
         Ask 0 'false: Name a herb' @('ask','Name a herb')
         Ask 0 'not shorter than your text(.|\n)*swapped names' @('summarize',"$dir/sample.txt")
         Ask 4 'No complete summary' @('summarize',"$dir/sample.txt",'--model','cut')
+        Ask 4 'No complete summary(.|\n)*probably dropped the start' @('summarize',"$dir/sample.txt",'--model','dropped')
         Ask 4 'used good instead' @('check','--model','swapped')
         Ask 5 'answered 500' @('check','--model','fails')
         Ask 3 'does not list nope' @('check','--model','nope')

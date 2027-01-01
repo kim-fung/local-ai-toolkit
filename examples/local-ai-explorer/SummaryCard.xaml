@@ -17,6 +17,7 @@
                     <Button x:Name="UseResult" x:FieldModifier="public" Content="Use in my app"/>
                     <Button x:Name="CopyResult" x:FieldModifier="public" Content="Copy summary"/>
                 </StackPanel>
+                <HyperlinkButton x:Name="Help" x:FieldModifier="public" Content="Wrong or slow?" Margin="-12,0,0,0" Visibility="{x:Bind ResultActions.Visibility, Mode=OneWay}"/>
             </StackPanel>
         </Grid>
     </Border>

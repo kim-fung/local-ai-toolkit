@@ -253,6 +253,17 @@ public sealed partial class Shell
             other = null;
             ShowTry();
         }
+        at("real own instruction");
+        if (second!=null) other = Runnable.First(m=>m.Name==second);
+        await Press(EditPrompt);
+        await Type(Prompt,"List only the tasks in this text, one per line.");
+        await RunSummary();
+        Require(runs[0].Outcome=="Completed" && First.ResultDone.Visibility==Visibility.Visible && First.ResultTitle.Text=="Answer",First.ResultNote.Text+Second.ResultNote.Text);
+        answers.Add($"Own instruction: {First.ResultText.Text}");
+        if (second!=null) answers.Add($"Own instruction, other model: {Second.ResultText.Text}");
+        await Capture("own-instruction-real");
+        other = null;
+        await Press(ResetPrompt);
         at("real summary in parts");
         await Type(Input,"The allotment meeting is on Saturday at 10. Water the tomatoes every evening. Do not water the ferns. Priya has the shed key until Thursday. "+
             "The compost delivery moved from Monday to Wednesday. If it rains on Friday, cancel the bonfire. Leo will repaint the gate in green, not blue. "+

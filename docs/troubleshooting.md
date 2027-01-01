@@ -14,6 +14,7 @@ These messages come from the app made by `./lait models use`. Explorer says the 
 | "The server used ... instead" | LM Studio has another model loaded. Unload it there, then try again. |
 | "No complete reply" or "No complete summary" | The server did not return a complete answer, so it was thrown away. Use shorter text or another model. |
 | It takes minutes | The first answer includes loading the model. Run `check` again. If it is still slow, try a smaller model. |
+| "probably dropped the start of the text" | Ollama reads only so much at once, often 4,096 tokens. Use shorter text, or raise the context length in its settings, which needs more memory. |
 | The summary is wrong | `./run.ps1 sample` shows how one word, "unless" changed to "if", reverses the meaning. Compare the listed sentences with your text, and try a larger model. |
 
 ## The skill is listed but a guide is missing or outdated

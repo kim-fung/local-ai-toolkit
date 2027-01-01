@@ -59,6 +59,20 @@ export async function listModels(port, options = {}) {
   return reply.data.map(model => model?.id).filter(id => typeof id === 'string' && id);
 }
 
+// Ollama drops the start of a text that is over its limit, with any instruction there, and only its log says so.
+// It keeps half the limit and 2 or 3 tokens more, so a prompt of that size was probably cut. Another Ollama version may differ.
+async function limitIfCut(port, model, reply, options) {
+  const used = reply.usage?.prompt_tokens;
+  if (reply.system_fingerprint !== 'fp_ollama' || !Number.isInteger(used)) return 0;
+  try {
+    const { models } = await send(port, '/api/ps', undefined, { ...options, timeoutMs: 5000 });
+    return models.find(item => item.name === model && Math.abs(Math.floor(item.context_length / 2) + 2 - used) <= 1)?.context_length ?? 0;
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    return 0; // The answer stands if this cannot be checked.
+  }
+}
+
 /** Sends one message and returns the whole reply. Throws if the reply was cut off. */
 export async function ask(port, model, message, options = {}) {
   if (typeof model !== 'string' || !model.trim() || typeof message !== 'string' || !message.trim()) throw new TypeError('Give a model name and a message.');
@@ -76,5 +90,7 @@ export async function ask(port, model, message, options = {}) {
   if (typeof choice?.message?.content !== 'string') throw new Error('The server sent an unexpected reply.');
   if (choice.finish_reason !== 'stop') throw new Error('The reply was cut off.');
   if (!choice.message.content.trim()) throw new Error('The reply was empty.');
+  const limit = await limitIfCut(port, model, reply, options);
+  if (limit) throw new Error(`Ollama probably dropped the start of the text, because it is longer than its limit of ${limit} tokens. Use shorter text, or raise the context length in Ollama's settings.`);
   return choice.message.content;
 }

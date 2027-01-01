@@ -30,3 +30,13 @@ static class FoundryLimits
     // Small models drop words such as "not" more easily in longer text.
     public const int PartCharacters = 600;
 }
+
+static class Prompts
+{
+    // The same as in the apps the toolkit makes, so both give the same result. The text follows it.
+    public const string Summary = "Shorten this text. Keep every decision, task, name, date, number, condition and \"not\". " +
+        "If the text says something is unknown, undecided or not done, say so. Leave out small talk. Add nothing. " +
+        "Reply with short sentences only.\nText: ";
+    public const string BeforeText = "\nText: ";
+    public static string Shorten => Summary[..^BeforeText.Length];
+}

@@ -213,17 +213,24 @@ public sealed partial class Shell
         catch (Exception) { Say("Could not open the folder. It may have been moved or removed. Look for your models again.",true); }
     }
 
-    async Task ShowUse(InstalledModel model)
+    // What the person just did with a model, so the code can do the same. A question has no instruction.
+    sealed record Tried(string? Instruction,string? ServerName=null)
+    {
+        public bool Summary => Instruction==Prompts.Shorten;
+        public bool Own => Instruction!=null && !Summary;
+    }
+
+    async Task ShowUse(InstalledModel model,Tried? tried=null)
     {
         var guide = ModelGuide.For(model);
-        var dialog = Dialog(guide.Status is "starter" or "local_server" ? "Use in my app" : "What to do",UseSteps(model,guide),"","Close");
+        var dialog = Dialog(guide.Status is "starter" or "local_server" ? "Use in my app" : "What to do",UseSteps(model,guide,tried),"","Close");
         dialog.Resources["ContentDialogMaxWidth"] = 720d;
         // Closing loses nothing, so it does not need to stand out.
         dialog.DefaultButton = ContentDialogButton.None;
         await dialog.ShowAsync();
     }
 
-    ScrollViewer UseSteps(InstalledModel model,ModelGuide guide)
+    ScrollViewer UseSteps(InstalledModel model,ModelGuide guide,Tried? tried)
     {
         var panel = new StackPanel { Spacing=12, Padding=new(0,0,12,0) };
         StackPanel create = new() { Spacing=12 }, add = new() { Spacing=12 };
@@ -248,14 +255,25 @@ public sealed partial class Shell
             };
             panel.Children.Add(kind);
             panel.Children.Add(create);
-            Text(create,"Run this in your copy of Local AI Toolkit. It shows what it will make. Add --apply to make it.");
+            Text(create,"Open PowerShell in your copy of Local AI Toolkit and paste this. It shows what it will make. Add --apply to make it. The app can answer questions and summarize a text file, with the same instruction as Explorer."
+                +(tried is { Own: true } ? " To use yours, replace the one in its code that starts with \u201CShorten this text\u201D. The app still treats the result as a summary"+(UsesServer(model) ? "." : ", and splits long text into parts.") : ""));
             var command = CodeText(create,ModelGuide.MakeAppCommand(model,ownFolder.Length>0 && Within(model,ownFolder) ? ownFolder : ""));
             var copy = new Button { Content="Copy command", Style=Look("AccentButtonStyle") };
             copy.Click += (_,_) => { Copy(command.Text,"Command"); state.Text = Status.Text; };
-            create.Children.Add(copy);
+            var copies = Buttons();
+            copies.Children.Add(copy);
+            if (tried is { Own: true, Instruction: { } own })
+            {
+                var copyOwn = new Button { Content="Copy my instruction" };
+                copyOwn.Click += (_,_) => { Copy(own,"Instruction"); state.Text = Status.Text; };
+                copies.Children.Add(copyOwn);
+            }
+            create.Children.Add(copies);
         }
         panel.Children.Add(add);
         var steps = guide.Steps.Skip(ready ? 1 : 0).Select(s=>ready && s.StartsWith("Or ") ? s[(s.IndexOf(guide.Files.Count>0 ? ". " : ", ",StringComparison.Ordinal)+2)..] : s).Select(s=>char.ToUpperInvariant(s[0])+s[1..]).ToArray();
+        if (guide.Status=="starter") steps = [.. steps,"To add Foundry Local to another .NET app, preview it in your copy of the toolkit: ./lait add summarize --project PATH --integrate --provider foundry --plan"];
+        if (guide.Files.Count>0 && tried!=null) steps = TriedSteps(model,tried);
         for (int i=0; i<steps.Length; i++)
         {
             var step = new Grid { ColumnSpacing=10 };
@@ -267,10 +285,41 @@ public sealed partial class Shell
             step.Children.Add(text);
             add.Children.Add(step);
         }
-        if (guide.Files.Count>0) AddCode(add,guide,model,state);
+        if (guide.Files.Count>0) AddCode(add,guide,model,state,tried);
+        if (ready) Text(panel,UsesServer(model) ? $"People who use your app also need {model.App} and this model." : $"The app brings Foundry Local with it. Each PC needs its own copy of the model, {Size(model.Bytes)}.","Note");
         AutomationProperties.SetLiveSetting(state,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         panel.Children.Add(state);
         return new() { Content=panel, HorizontalContentAlignment=HorizontalAlignment.Stretch };
+    }
+
+    // Side by side, three of them do not fit in a narrow window.
+    StackPanel Buttons() => new() { Orientation=wideRows ? Orientation.Horizontal : Orientation.Vertical, Spacing=8 };
+
+    // An answer keeps the name it came from, even if another one is chosen later.
+    string? NameFor(InstalledModel model,Tried? tried) => tried?.ServerName ?? serverNames.GetValueOrDefault(model.Id);
+
+    // JSON text is also valid in C# and JavaScript.
+    static string Quoted(string text) => System.Text.Json.JsonSerializer.Serialize(text,new System.Text.Json.JsonSerializerOptions { Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    string[] TriedSteps(InstalledModel model,Tried tried) => [
+        model.App==ModelScan.Ollama ? "Start Ollama." : "In LM Studio, start the local server on the Developer page.",
+        "Add the helper to your project: LocalServer.cs for .NET 8 or later, or local-server.mjs for Node.js."+(tried.Summary ? " For C#, also add SummaryCheck.cs, which finds the sentences to check." : ""),
+        (tried.Instruction!=null ? "Put your text in notes.txt, then run the code below. It uses the instruction you tried." : "Run the code below with your own question.")
+            +(model.App==ModelScan.LmStudio && NameFor(model,tried)==null ? " Replace NAME with the name LM Studio shows." : ""),
+        $"Your code only contacts this PC, but {model.App} can be set up to use online models. Check its settings before sending private text."];
+
+    static (string CSharp,string JavaScript) TriedCode(InstalledModel model,Tried tried)
+    {
+        bool ollama = model.App==ModelScan.Ollama;
+        var (port,name) = (ollama ? 11434 : 1234,Quoted(ollama ? model.Name : "NAME"));
+        const string Clean = ".replace(/^\\s*<think>[\\s\\S]*?<\\/think>/, '').trim()";
+        return tried.Instruction is not { } instruction
+            ? ($"using Lait.Integration;\n\nusing var server = new LocalServer({port});\nvar reply = await server.AskAsync({name}, \"Your question\");\nConsole.WriteLine(LocalServer.WithoutThinking(reply));",
+               $"import {{ ask }} from './local-server.mjs';\n\nconst reply = await ask({port}, {name}, 'Your question');\nconsole.log(reply{Clean});")
+            : ($"using Lait.Integration;\n\nvar text = File.ReadAllText(\"notes.txt\");\nusing var server = new LocalServer({port});\nvar reply = await server.AskAsync({name},\n    {Quoted(instruction+Prompts.BeforeText)} + text);\n" +
+               (tried.Summary ? "var summary = LocalServer.WithoutThinking(reply);\nConsole.WriteLine(summary);\n\n// Sentences to compare with the summary yourself\nforeach (var line in SummaryCheck.Describe(text, summary)) Console.WriteLine(line);"
+                   : "Console.WriteLine(LocalServer.WithoutThinking(reply));"),
+               $"import {{ readFileSync }} from 'node:fs';\nimport {{ ask }} from './local-server.mjs';\n\nconst text = readFileSync('notes.txt', 'utf8');\nconst reply = await ask({port}, {name},\n  {Quoted(instruction+Prompts.BeforeText)} + text);\nconsole.log(reply{Clean});"+(tried.Summary ? "\n// The check for changed sentences is only in C#." : ""));
     }
 
     static TextBlock CodeText(StackPanel panel,string text)
@@ -280,7 +329,7 @@ public sealed partial class Shell
         return code;
     }
 
-    void AddCode(StackPanel panel,ModelGuide guide,InstalledModel model,TextBlock state)
+    void AddCode(StackPanel panel,ModelGuide guide,InstalledModel model,TextBlock state,Tried? tried)
     {
         var language = new SelectorBar { Margin=new(-12,0,0,0) };
         AutomationProperties.SetName(language,"Language");
@@ -289,22 +338,33 @@ public sealed partial class Shell
         language.SelectedItem = language.Items[0];
         int Chosen() => Math.Max(0,language.Items.IndexOf(language.SelectedItem));
         string Helper() => Path.GetFileName(guide.Files[Chosen()]);
+        var (csharp,javascript) = tried==null ? (guide.CSharp,guide.JavaScript) : TriedCode(model,tried);
         // The name the server accepted is better than the placeholder in the guide.
-        string Code() => (Chosen()==0 ? guide.CSharp : guide.JavaScript).Replace("\"NAME\"",serverNames.TryGetValue(model.Id,out var name) ? $"\"{name}\"" : "\"NAME\"");
+        string Code() => (Chosen()==0 ? csharp : javascript).Replace("\"NAME\"",Quoted(NameFor(model,tried) ?? "NAME"));
         panel.Children.Add(language);
         var code = CodeText(panel,Code());
         var copy = new Button { Content="Copy code" };
         var helper = new Button { Content=$"Copy {Helper()}" };
-        language.SelectionChanged += (_,_) => { code.Text = Code(); helper.Content = $"Copy {Helper()}"; state.Text = ""; };
-        copy.Click += (_,_) => { Copy(Code(),"Code"); state.Text = Status.Text; };
-        helper.Click += (_,_) => {
-            using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream("server/"+Helper())!);
-            Copy(reader.ReadToEnd(),$"All of {Helper()}");
-            state.Text = Status.Text;
+        var check = new Button { Content="Copy SummaryCheck.cs", Visibility=tried is { Summary: true } ? Visibility.Visible : Visibility.Collapsed };
+        language.SelectionChanged += (_,_) => {
+            code.Text = Code();
+            helper.Content = $"Copy {Helper()}";
+            check.Visibility = tried is { Summary: true } && Chosen()==0 ? Visibility.Visible : Visibility.Collapsed;
+            state.Text = "";
         };
-        var buttons = new StackPanel { Orientation=Orientation.Horizontal, Spacing=8 };
+        copy.Click += (_,_) => { Copy(Code(),"Code"); state.Text = Status.Text; };
+        void CopyFile(string file)
+        {
+            using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream("server/"+file)!);
+            Copy(reader.ReadToEnd(),$"All of {file}");
+            state.Text = Status.Text;
+        }
+        helper.Click += (_,_) => CopyFile(Helper());
+        check.Click += (_,_) => CopyFile("SummaryCheck.cs");
+        var buttons = Buttons();
         buttons.Children.Add(copy);
         buttons.Children.Add(helper);
+        buttons.Children.Add(check);
         panel.Children.Add(buttons);
     }
 

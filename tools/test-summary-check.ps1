@@ -6,6 +6,12 @@ $cases=0
 function Review([string]$Text,[string]$Summary) { [Lait.Integration.SummaryCheck]::Compare($Text,$Summary) }
 function Assert([bool]$Ok,[string]$What) { if (!$Ok) { throw "Failed: $What" }; $script:cases++ }
 
+# Explorer shows this instruction in the code to copy, so the made apps must use the same one.
+$root=Split-Path $PSScriptRoot
+$instruction=@('examples/local-ai-explorer/Workers/Foundry/Contract.cs','templates/server/Program.cs','src/FoundryAdapter/LocalFoundry.cs' | ForEach-Object {
+    [regex]::Match(([IO.File]::ReadAllText("$root/$_") -replace '" \+\s*"',''),'"Shorten this text\..*?\\nText: "').Value } | Select-Object -Unique)
+Assert ($instruction.Count -eq 1 -and $instruction[0].Length -gt 200) 'one summary instruction'
+
 # Changed meaning: original, summary.
 foreach ($case in @(
     @('The hall opens on Friday unless the lift is broken.','The hall opens on Friday if the lift is broken.'),

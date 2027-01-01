@@ -154,12 +154,17 @@
 
                             <Grid x:Name="SummaryView" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
                                 <StackPanel Spacing="12">
+                                    <StackPanel x:Name="PromptView" Spacing="4" Visibility="Collapsed">
+                                        <TextBox x:Name="Prompt" Header="What should the model do with your text?" MaxLength="1000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="160" CornerRadius="8" PlaceholderText="For example: List only the tasks, one per line."/>
+                                        <HyperlinkButton x:Name="ResetPrompt" Content="Go back to summaries" Margin="-12,0,0,-8"/>
+                                    </StackPanel>
                                     <TextBox x:Name="Input" Header="Your text" MaxLength="8000" AcceptsReturn="True" TextWrapping="Wrap" Height="280" CornerRadius="8" PlaceholderText="Paste notes, an email or a message"/>
                                     <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
                                         <Button x:Name="Summarize" Content="Summarize" Style="{ThemeResource AccentButtonStyle}"/>
                                         <Button x:Name="UseSample" Grid.Column="1" Content="Use sample text"/>
                                         <TextBlock x:Name="InputCount" Grid.Column="2" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
+                                    <HyperlinkButton x:Name="EditPrompt" Content="Use your own instruction" Margin="-12,-6,0,-6"/>
                                     <TextBlock x:Name="InputHint" Style="{StaticResource Small}"/>
                                 </StackPanel>
                                 <Grid x:Name="Cards" Grid.Column="1" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
@@ -179,6 +184,7 @@
                                     <Button x:Name="Send" Grid.Column="1" Content="Send" VerticalAlignment="Bottom" Style="{ThemeResource AccentButtonStyle}"/>
                                 </Grid>
                                 <TextBlock x:Name="AskHint" Style="{StaticResource Small}" AutomationProperties.LiveSetting="Polite"/>
+                                <HyperlinkButton x:Name="AskHelp" Content="Wrong or slow?" Margin="-12,-6,0,-8"/>
                             </StackPanel>
                             <HyperlinkButton x:Name="ClearTry" Content="Clear text and answers" Margin="-12,0,0,0"/>
                         </StackPanel>

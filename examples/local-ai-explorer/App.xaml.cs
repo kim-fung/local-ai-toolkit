@@ -71,9 +71,9 @@ public sealed partial class Shell : Window
             new(ExamplesItem,"Examples","A simple text search, and three small models you can add.",ExampleTabs,[SearchPage,PicturesPage]),
             new(ThisPcItem,"This PC","What this PC can run, and what you ran so far.",null,[ThisPcPage]),
             new(PrivacyItem,"Privacy","Where your text and pictures go.",null,[PrivacyPage])];
-        actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
+        actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,EditPrompt,ResetPrompt,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
             OpenText,SampleText,Rank,Choice,PickPicture,PastePicture,Classify,Describe,CheckPc,ClearRuns,ClearAll];
-        writing = [Input,Question,SearchText,Query];
+        writing = [Input,Prompt,Question,SearchText,Query];
         foreach (var place in places.Where(p=>p.Tabs!=null))
         {
             place.Tabs!.SelectedItem = place.Tabs.Items[0];
@@ -273,7 +273,7 @@ public sealed partial class Shell : Window
             // This warning must survive cancelling, changing page and clearing the session.
             closeAfterCleanup = false;
             CleanupWarning.Visibility = Visibility.Visible;
-            (result,message) = ("Failed","A temporary folder could not be removed, so the result was discarded. See the note at the top.");
+            (result,message) = (request.IsCancellationRequested ? "Cancelled" : "Failed","A temporary folder could not be removed, so the result was discarded. See the note at the top.");
         }
         catch (Exception) when (request.IsCancellationRequested) { (result,message) = ("Cancelled","Cancelled. The unfinished work was discarded."); }
         catch (OperationCanceledException) { (result,message) = ("Timed out","This took too long, so it was stopped. Try again, or use less text."); }

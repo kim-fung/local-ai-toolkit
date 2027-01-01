@@ -222,6 +222,17 @@ public sealed partial class Shell
             Require(GetModelPage.Visibility==Visibility.Visible,"to Get a model");
             Go(TryItem);
             Require(ModelName.Text=="No models that Explorer can run" && FindHere.Visibility==Visibility.Visible && !Summarize.IsEnabled,"nothing to try");
+            await Press(FindHere);
+            Require(GetModelPage.Visibility==Visibility.Visible,"on to Get a model");
+            foundryInstalled = false;
+            Go(TryItem);
+            Refresh();
+            Require((string)FindHere.Content=="Look again" && ModelFacts.Text.StartsWith("Save a small one"),"no way to get one here");
+            Go(HomeItem);
+            ShowHome();
+            Require((string)HomeMain.Content=="Look again" && HomeText.Text.EndsWith("then look again."),"home says so too");
+            foundryInstalled = true;
+            Refresh();
 
             at("My models list");
             const string Tiny = "tiny-text-generic-cpu:1", Long = "A-very-long-model-name-with-many-parts-and-no-spaces-Instruct-Q4_K_M";
@@ -401,7 +412,7 @@ public sealed partial class Shell
             await Task.Delay(400);
             await Type(Input,SampleNote+" More.");
             await Task.Delay(50);
-            Require(First.ResultTitle.Text=="Summary of your earlier text","text changed after the summary");
+            Require(First.ResultTitle.Text=="Earlier summary","text changed after the summary");
             await Type(Input,SampleNote);
             await Task.Delay(50);
             Require(First.ResultTitle.Text=="Summary","same text again");
@@ -560,6 +571,13 @@ public sealed partial class Shell
             await RunSummary();
             Require(fake.Bodies[^1].Contains("two-3b") && First.ResultDone.Visibility==Visibility.Visible,"chosen name");
             await CheckCompare(at,fake,ollama);
+            at("help with an answer");
+            Require(First.Help.Visibility==Visibility.Visible && AskHelp.Visibility==Visibility.Collapsed,"help only beside an answer");
+            var shown = (Flyout)Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase.GetAttachedFlyout(First.Help);
+            await Press(First.Help);
+            await Task.Delay(300);
+            Require(((StackPanel)shown.Content).Children.OfType<TextBlock>().Last().Text.Contains("next one is often faster"),"help for a server");
+            shown.Hide();
             at("questions to a server stand alone");
             Go(TryItem,1);
             await Type(Question,"First?"); await SendQuestion();
@@ -604,9 +622,78 @@ public sealed partial class Shell
         var press = Press(Second.UseResult);
         var dialog = await WaitForDialog();
         Require(Codes(dialog)[0].Text.Contains(two.Id) && Codes(dialog)[1].Text.Contains("other-3b"),"code for the second model");
+        Require(Codes(dialog)[1].Text.Contains("Shorten this text.") && Codes(dialog)[1].Text.Contains("SummaryCheck") && !Codes(dialog)[1].Text.Contains("dogs"),"code for a summary, without the text");
+        string taken = "";
+        copyText = text => { taken = text; return true; };
+        Inside<SelectorBar>(dialog).First().SelectedItem = Inside<SelectorBar>(dialog).First().Items[1];
+        await Task.Delay(200);
+        var check = Inside<Button>(dialog).Single(b=>b.Content as string=="Copy SummaryCheck.cs");
+        await Press(check);
+        Require(taken.Contains("class SummaryCheck") && taken.Contains("MIT License"),"copy the check");
+        await Capture("use-summary-code",dialog);
+        var bar = Inside<SelectorBar>(dialog).Last();
+        bar.SelectedItem = bar.Items[1];
+        await Task.Delay(100);
+        Require(Codes(dialog)[1].Text.Contains("readFileSync") && Codes(dialog)[1].Text.Contains("Shorten this text.") && check.Visibility==Visibility.Collapsed,"the same in JavaScript");
+        copyText = _ => false;
         dialog.Hide();
         await press;
         await Task.Delay(400);
+
+        at("code keeps the name that answered");
+        serverNames[two.Id] = "a\"b\\c";
+        press = Press(Second.UseResult);
+        dialog = await WaitForDialog();
+        Require(Codes(dialog)[1].Text.Contains("AskAsync(\"other-3b\""),"the name of this answer");
+        dialog.Hide();
+        await press;
+        await Task.Delay(400);
+        AppWindow.Resize(new(480,760));
+        await Task.Delay(400);
+        press = ShowUse(two,new(Prompts.Shorten));
+        dialog = await WaitForDialog();
+        Require(Codes(dialog)[1].Text.Contains("AskAsync(\"a\\\"b\\\\c\""),"unusual name is quoted");
+        Inside<SelectorBar>(dialog).First().SelectedItem = Inside<SelectorBar>(dialog).First().Items[1];
+        await Task.Delay(300);
+        foreach (var button in Inside<Button>(dialog).Where(b=>b.Content is string s && s.StartsWith("Copy ") && b.ActualWidth>0))
+            Require(button.TransformToVisual(dialog).TransformPoint(new(button.ActualWidth,0)).X<=dialog.ActualWidth,$"{button.Content} fits");
+        await Capture("use-summary-narrow",dialog);
+        dialog.Hide();
+        await press;
+        AppWindow.Resize(new(1180,820));
+        await Task.Delay(400);
+        serverNames[two.Id] = "other-3b";
+
+        at("own instruction");
+        await Press(EditPrompt);
+        Require(PromptView.Visibility==Visibility.Visible && !Summarize.IsEnabled && Focused(Prompt),"needs an instruction");
+        const string Own = "List only the \"tasks\".";
+        await Type(Prompt,Own);
+        await Task.Delay(50);
+        Require((string)Summarize.Content=="Run with both" && First.ResultTitle.Text=="Earlier summary","ready to run");
+        sent = fake.Bodies.Count;
+        fake.Answers["notes-4b"] = "Bring no dogs.";
+        await RunSummary();
+        Require(fake.Bodies.Count==sent+2 && fake.Bodies.Skip(sent).All(b=>{ using var json = System.Text.Json.JsonDocument.Parse(b); return json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()==$"{Own}\nText: {Input.Text}"; }),"exactly this instruction, to both");
+        Require(First.ResultTitle.Text=="Answer" && First.ResultText.Text=="Bring no dogs." && Words(First.Checks).StartsWith("Explorer can only check summaries") && (string)First.CopyResult.Content=="Copy answer","no summary check");
+        await Capture("own-instruction");
+        await CheckNarrow("own-instruction-narrow",TryPage);
+        press = Press(Second.UseResult);
+        dialog = await WaitForDialog();
+        Require(Codes(dialog)[1].Text.Contains("List only the \\\"tasks\\\".\\nText: ") && !Codes(dialog)[1].Text.Contains("SummaryCheck") && Inside<Button>(dialog).Any(b=>b.Content as string=="Copy my instruction"),"code with this instruction");
+        dialog.Hide();
+        await press;
+        await Task.Delay(400);
+        await Type(Input,new string('x',7990));
+        sent = fake.Bodies.Count;
+        await RunSummary();
+        Require(First.ResultNote.Text.StartsWith("Your instruction and text are longer") && fake.Bodies.Count==sent,"too long together");
+        await Type(Input,"The walk is on Sunday unless it rains. Do not bring dogs.");
+        await Type(Prompt,Prompts.Shorten);
+        await Task.Delay(50);
+        Require((string)Summarize.Content=="Summarize with both","the original is a summary");
+        await Press(ResetPrompt);
+        Require(PromptView.Visibility==Visibility.Collapsed && Prompt.Text=="" && Focused(EditPrompt),"back to summaries");
 
         at("compare, first fails");
         fake.Names = ["other-3b"];
@@ -644,6 +731,30 @@ public sealed partial class Shell
         }
         fake.Hold = false;
         await pending;
+
+        at("compare, cancelled but not cleaned up");
+        var realAsk = askFoundry;
+        int started = 0;
+        askFoundry = async (_,_,_,token) => {
+            started++;
+            try { await Task.Delay(-1,token); } catch (OperationCanceledException) { }
+            throw new ScratchCleanupException();
+        };
+        InstalledModel Saved(string name) => Fake(ModelScan.Foundry,name,name,@"C:\foundry") with { Format=ModelScan.Foundry };
+        UseModels(Saved("a-generic-cpu:1"),Saved("b-generic-cpu:1"));
+        foundryInstalled = true;
+        (chosen,other) = (scan!.Models[0],scan.Models[1]);
+        ShowTry();
+        pending = RunSummary();
+        await Task.Delay(200);
+        Stop();
+        await pending;
+        Require(started==1 && Second.ResultNote.Text=="Not started." && CleanupWarning.Visibility==Visibility.Visible,"the second does not start");
+        CleanupWarning.Visibility = Visibility.Collapsed;
+        askFoundry = realAsk;
+        UseModels(one,two,ollama);
+        (chosen,other) = (one,two);
+        ShowTry();
 
         at("compare, changing models");
         await RunSummary();

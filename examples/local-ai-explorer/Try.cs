@@ -30,13 +30,19 @@ public sealed partial class Shell
     readonly List<(string Text,string Reply)> turns = [];
     Func<string,LocalServer> openServer = app => new(app==ModelScan.Ollama ? 11434 : 1234);
 
+    // What the person wrote in place of the summary instruction, or null.
+    string? OwnInstruction => PromptView.Visibility==Visibility.Visible && Written(Prompt) is var text && text!=Prompts.Shorten ? text : null;
+    static string Written(TextBox box) => box.Text.ReplaceLineEndings("\n").Trim();
     bool Asking => Tab(places[2])==1;
     static bool UsesServer(InstalledModel model) => model.App is ModelScan.Ollama or ModelScan.LmStudio && model.Format=="GGUF";
 
     void InitTry()
     {
-        FindHere.Click += async (_,_) => await FindMyModels();
+        FindHere.Click += async (_,_) => { if (scan!=null && foundryInstalled) Go(ModelsItem,1); else await FindMyModels(); };
         Input.TextChanged += (_,_) => ShowTry();
+        Prompt.TextChanged += (_,_) => ShowTry();
+        EditPrompt.Click += (_,_) => { PromptView.Visibility = Visibility.Visible; ShowTry(); Prompt.Focus(FocusState.Programmatic); };
+        ResetPrompt.Click += (_,_) => { HidePrompt(); ShowTry(); EditPrompt.Focus(FocusState.Programmatic); };
         Question.TextChanged += (_,_) => ShowTry();
         Question.KeyDown += async (_,e) => {
             if (e.Key!=Windows.System.VirtualKey.Enter || !Send.IsEnabled) return;
@@ -53,20 +59,29 @@ public sealed partial class Shell
         Send.Click += async (_,_) => await SendQuestion();
         foreach (var card in new[]{First,Second})
         {
-            card.CopyResult.Click += (_,_) => Copy(card.ResultText.Text,"Summary");
-            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model); };
+            card.CopyResult.Click += (_,_) => Copy(card.ResultText.Text,card.Instruction==null ? "Summary" : "Answer");
+            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model,new(card.Instruction ?? Prompts.Shorten,card.ServerName)); };
+            AddHelp(card.Help,()=>card.Model);
         }
+        AddHelp(AskHelp,()=>chosen);
         AddOther.Flyout = ChangeOther.Flyout = otherMenu;
         RemoveOther.Click += (_,_) => { other = null; ShowTry(); AddOther.Focus(FocusState.Programmatic); };
-        UseInApp.Click += async (_,_) => { if (chosen is { } model) await ShowUse(model); };
+        UseInApp.Click += async (_,_) => { if (chosen is { } model) await ShowUse(model,new(Asking ? null : OwnInstruction is { Length: >0 } own ? own : Prompts.Shorten)); };
         ClearTry.Click += async (_,_) => {
             if (await Ask("Clear text and answers?","This clears the text, the summary and the questions on this page. It cannot be undone.","Clear")) ClearTryText();
         };
         ClearTryText();
     }
 
+    void HidePrompt()
+    {
+        PromptView.Visibility = Visibility.Collapsed;
+        Prompt.Text = "";
+    }
+
     void ClearTryText()
     {
+        HidePrompt();
         turns.Clear();
         Messages.Children.Clear();
         Input.Text = Question.Text = "";
@@ -96,8 +111,10 @@ public sealed partial class Shell
         ModelBadge.Content = chosen==null ? Icon("\uE7B8") : Badge(chosen.App);
         ModelName.Text = chosen!=null ? NameOf(chosen) : scan==null ? "No model chosen yet" : "No models that Explorer can run";
         ModelFacts.Text = chosen==null ? scan==null ? "Find the ones on this PC first. It takes a few seconds."
-                : scan.Models.Any(m=>ModelGuide.For(m).Status=="starter") && !foundryInstalled ? FoundryMissing : "Get a small one under My models, or save one in Ollama or LM Studio."
+                : scan.Models.Any(m=>ModelGuide.For(m).Status=="starter") && !foundryInstalled ? FoundryMissing
+                : foundryInstalled ? "Get a small one, or save one in Ollama or LM Studio and look again under My models." : "Save a small one in Ollama or LM Studio, then look again."
             : RunsWith(chosen);
+        FindHere.Content = scan==null ? "Find my models" : foundryInstalled ? "Get a model" : "Look again";
         FindHere.Visibility = models.Length==0 ? Visibility.Visible : Visibility.Collapsed;
         ChooseModel.Visibility = UseInApp.Visibility = models.Length==0 ? Visibility.Collapsed : Visibility.Visible;
         ChooseModel.Content = "Change model";
@@ -110,14 +127,15 @@ public sealed partial class Shell
         foreach (var item in ModelMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,chosen);
         foreach (var item in otherMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,other);
 
-        var written = Input.Text.ReplaceLineEndings("\n").Trim();
-        ShowOther(models,written);
+        var (written,own) = (Written(Input),OwnInstruction);
+        EditPrompt.Visibility = PromptView.Visibility==Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        ShowOther(models,written,own);
         if (naming!=null && naming.Id!=chosen?.Id && naming.Id!=other?.Id) naming = null;
         if (naming==null) { ServerName.Visibility = Visibility.Collapsed; ServerName.Items.Clear(); }
 
         bool ready = active==null && chosen!=null;
         int length = written.Length;
-        Summarize.IsEnabled = ready && length>0;
+        Summarize.IsEnabled = ready && length>0 && own!="";
         Send.IsEnabled = ready && Question.Text.Trim().Length>0;
         UseSample.Visibility = length==0 ? Visibility.Visible : Visibility.Collapsed;
         InputCount.Text = length==0 ? "" : $"{Input.Text.Length:N0} of {FoundryLimits.Characters:N0}";
@@ -127,8 +145,28 @@ public sealed partial class Shell
         AskHint.Text = active!=null ? "" : askProblem is { } problem && problem.Question==Question.Text.Trim() ? problem.Message
             : chosen!=null && UsesServer(chosen) ? "Each question stands alone. It can sound sure and still be wrong. " + Privacy(chosen)
             : "The model also sees up to three earlier questions and answers. Nothing is saved. It can sound sure and still be wrong.";
+        AskHelp.Visibility = turns.Count>0 ? Visibility.Visible : Visibility.Collapsed;
         AskEmpty.Visibility = Messages.Children.Count==0 ? Visibility.Visible : Visibility.Collapsed;
-        ClearTry.Visibility = length>0 || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        ClearTry.Visibility = length>0 || own is { Length: >0 } || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // What to try next. General advice only, because nothing here knows why an answer is wrong.
+    static void AddHelp(HyperlinkButton link,Func<InstalledModel?> about)
+    {
+        var panel = new StackPanel { Spacing=8, MaxWidth=320 };
+        void Add(string look,string text) => panel.Children.Add(new TextBlock { Text=text, Style=Look(look) });
+        var flyout = new Flyout { Content=panel };
+        flyout.Opening += (_,_) => {
+            panel.Children.Clear();
+            Add("Strong","If it is wrong");
+            Add("Text","Try shorter text or another model. Larger models are often better, but slower.");
+            Add("Strong","If it is slow");
+            Add("Text","Try a smaller model, or close other apps to free memory. "+(about() is { } model && UsesServer(model)
+                ? "The first answer includes loading the model, so the next one is often faster."
+                : "Explorer loads the model again for every answer. Your own app can load it once and keep it ready."));
+        };
+        link.Click += (_,_) => flyout.ShowAt(link);
+        Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase.SetAttachedFlyout(link,flyout);
     }
 
     static string RunsWith(InstalledModel model)
@@ -137,13 +175,13 @@ public sealed partial class Shell
         return UsesServer(model) ? $"{model.App} runs it, so {model.App} must be open  \u00B7  {size}" : $"Runs with Foundry Local  \u00B7  {size}";
     }
 
-    void ShowOther(InstalledModel[] models,string text)
+    void ShowOther(InstalledModel[] models,string text,string? own)
     {
         if (other!=null && (other==chosen || !models.Contains(other))) other = null;
         OtherView.Visibility = models.Length>1 && !Asking ? Visibility.Visible : Visibility.Collapsed;
         AddOther.Visibility = other==null ? Visibility.Visible : Visibility.Collapsed;
         OtherBar.Visibility = Second.Visibility = other==null ? Visibility.Collapsed : Visibility.Visible;
-        Summarize.Content = other==null ? "Summarize" : "Summarize with both";
+        Summarize.Content = (own==null ? "Summarize" : "Run")+(other==null ? "" : " with both");
         if (other!=null)
         {
             OtherBadge.Content = Badge(other.App);
@@ -153,8 +191,8 @@ public sealed partial class Shell
             if (First.Model!=null && First.Model.Id!=chosen?.Id) First.Empty();
         }
         if (Second.Model!=null && Second.Model.Id!=other?.Id) Second.Empty();
-        First.Fit(text,chosen==null ? "" : NameOf(chosen),other!=null);
-        Second.Fit(text,other==null ? "" : NameOf(other),other!=null);
+        First.Fit(text,own,chosen==null ? "" : NameOf(chosen),other!=null);
+        Second.Fit(text,own,other==null ? "" : NameOf(other),other!=null);
         ArrangeCards();
     }
 
@@ -176,26 +214,32 @@ public sealed partial class Shell
     async Task RunSummary()
     {
         if (active!=null || !Summarize.IsEnabled || chosen is not { } model) return;
-        var text = Input.Text.ReplaceLineEndings("\n").Trim();
-        var second = other;
+        var (text,own,second) = (Written(Input),OwnInstruction,other);
         if (second!=null)
         {
             Second.Model = second;
             Second.Say("\uE916",$"Waiting for {NameOf(model)} to finish.");
         }
-        var outcome = await SummarizeWith(First,model,text,null);
+        var outcome = await SummarizeWith(First,model,text,own,null);
         if (second==null || outcome==null) return;
         // One at a time, because two models may not fit in memory. A failure of the first says nothing about the second.
         if (outcome=="Cancelled") Second.Say("\uE711","Not started.");
-        else await SummarizeWith(Second,second,text,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
+        else await SummarizeWith(Second,second,text,own,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
     }
 
     // Returns what happened, or null if the page was cleared or closed. Taken is an LM Studio name that another model on the page has.
-    async Task<string?> SummarizeWith(SummaryCard card,InstalledModel model,string text,string? taken)
+    async Task<string?> SummarizeWith(SummaryCard card,InstalledModel model,string text,string? own,string? taken)
     {
-        card.Model = model;
+        (card.Model,card.ServerName) = (model,null);
         string[] parts = [];
-        if (!UsesServer(model))
+        var prompt = own+Prompts.BeforeText+text;
+        if (own!=null && prompt.Length>FoundryLimits.Characters)
+        {
+            card.Say("\uE7BA",$"Your instruction and text are longer than {FoundryLimits.Characters:N0} characters together. Shorten one of them.");
+            return "Failed";
+        }
+        // Only a summary can be made in parts. Another instruction may need the whole text.
+        if (own==null && !UsesServer(model))
         {
             if (Foundry.Split(text) is not { } split)
             {
@@ -207,12 +251,13 @@ public sealed partial class Shell
         card.Say("\uE916",parts.Length>1 ? $"Starting the model. Your text is in {parts.Length} parts, so this can take a few minutes." : "Starting the model. This can take a minute.");
         var draft = new StringBuilder();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        return await Run($"{NameOf(model)} is writing a summary.",$"Summary \u00B7 {NameOf(model)}",async token => {
-            var (summary,name) = await Answer(model,text,parts,[],part=>OnPage(token,()=>card.Draft(draft.Append(part).ToString())),token,taken);
+        return await Run($"{NameOf(model)} is {(own==null ? "writing a summary" : "answering")}.",$"{(own==null ? "Summary" : "Own instruction")} \u00B7 {NameOf(model)}",async token => {
+            var (summary,name) = await Answer(model,own==null ? text : prompt,own==null,parts,[],part=>OnPage(token,()=>card.Draft(draft.Append(part).ToString())),token,taken);
             return () => {
                 if (name!=null) serverNames[model.Id] = name;
+                card.ServerName = name;
                 // This tells the person which of LM Studio's models was asked.
-                card.Finish(text,summary,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{Seconds(clock.Elapsed)}, with loading");
+                card.Finish(text,own,summary,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{Seconds(clock.Elapsed)}, with loading");
             };
         },message=>card.Say("\uE7BA",message));
     }
@@ -237,7 +282,7 @@ public sealed partial class Shell
         var clock = System.Diagnostics.Stopwatch.StartNew();
         await Run($"{ModelGuide.Clean(model.Name)} is answering.",$"Question \u00B7 {ModelGuide.Clean(model.Name)}",async token => {
             void Write(string value) => ((TextBlock)reply.Child).Text = value;
-            var (answer,name) = await Answer(model,text,[],[.. history],part=>OnPage(token,()=>Write(draft.Append(part).ToString())),token);
+            var (answer,name) = await Answer(model,text,false,[],[.. history],part=>OnPage(token,()=>Write(draft.Append(part).ToString())),token);
             return () => {
                 if (name!=null) serverNames[model.Id] = name;
                 Write(answer);
@@ -264,17 +309,17 @@ public sealed partial class Shell
         return bubble;
     }
 
-    // Parts are for a summary. Without them, the text is a question. The name is the one LM Studio uses.
-    async Task<(string Text,string? Name)> Answer(InstalledModel model,string text,string[] parts,string[] history,Action<string> draft,CancellationToken token,string? taken=null)
+    // Foundry Local gets a summary in parts. Without them, the text is the whole message. The name is the one LM Studio uses.
+    async Task<(string Text,string? Name)> Answer(InstalledModel model,string text,bool summary,string[] parts,string[] history,Action<string> draft,CancellationToken token,string? taken=null)
     {
-        if (UsesServer(model)) return await AskServer(model,text,parts.Length==0 && Asking,token,taken);
+        if (UsesServer(model)) return await AskServer(model,summary ? Prompts.Summary+text : text,token,taken);
         var home = scan?.Folders.FirstOrDefault(f=>f.App==model.App && model.Folder.StartsWith(f.Path.TrimEnd('\\')+'\\',StringComparison.OrdinalIgnoreCase))?.Path ?? Foundry.DefaultFolder;
         var request = new FoundryRequest("answer",home) { Model=model.Name, Text=parts.Length>0 ? "" : text, Parts=parts, History=history };
         var reply = await AskFoundry(request,part => { if (part.Draft!=null) draft(part.Draft); },TimeSpan.FromMinutes(parts.Length>0 ? 15 : 5),token);
         return string.IsNullOrWhiteSpace(reply.Text) ? throw FoundryProblem("empty") : (reply.Text.Trim(),null);
     }
 
-    async Task<(string Text,string? Name)> AskServer(InstalledModel model,string text,bool question,CancellationToken token,string? taken)
+    async Task<(string Text,string? Name)> AskServer(InstalledModel model,string message,CancellationToken token,string? taken)
     {
         using var server = openServer(model.App);
         string[] offered;
@@ -299,11 +344,7 @@ public sealed partial class Shell
         if (naming?.Id==model.Id && !name.Equals(ServerName.SelectedItem)) naming = null;
         try
         {
-            // The same request as the starter app made by ./lait models use, so both give the same result.
-            var reply = LocalServer.WithoutThinking(await server.AskAsync(name,question ? text
-                : "Shorten this text. Keep every decision, task, name, date, number, condition and \"not\". " +
-                  "If the text says something is unknown, undecided or not done, say so. Leave out small talk. Add nothing. " +
-                  "Reply with short sentences only.\nText: " + text,token));
+            var reply = LocalServer.WithoutThinking(await server.AskAsync(name,message,token));
             return reply.Length>0 ? (reply,model.App==ModelScan.Ollama ? null : name) : throw FoundryProblem("empty");
         }
         catch (InvalidDataException ex) { throw new Problem("Failed",$"No complete answer, so it was discarded. {ex.Message}"); }

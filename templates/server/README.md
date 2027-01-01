@@ -39,7 +39,7 @@ You can copy the last two files into another .NET 8 or later app.
 ## Before you rely on it
 
 - Small models make mistakes. Compare every summary and answer with the original.
-- Text files can have up to 8,000 characters. Ollama can quietly drop the start of longer text.
+- Text files can have up to 8,000 characters. Ollama drops the start of a text that is over its limit. The app refuses the answer if that probably happened, but it can miss a case.
 - Ollama and LM Studio can also be set up to use online models. Check their settings before sending private text.
 
 Exit codes: 0 finished, 2 wrong options or file, 3 app not running or model unknown, 4 no complete reply, 5 the request failed, 130 cancelled.

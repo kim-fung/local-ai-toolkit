@@ -9,10 +9,17 @@ namespace Desk;
 // One summary with the sentences to check, or a note about why there is none.
 public sealed partial class SummaryCard : UserControl
 {
-    string about = "", by = "", details = "";
+    string by = "", details = "";
+    (string Text,string? Instruction) about;
 
     // The model this summary or note came from.
     internal InstalledModel? Model { get; set; }
+
+    // The person's own instruction that it followed, or null for a summary.
+    internal string? Instruction => about.Instruction;
+
+    // The name LM Studio used for this answer.
+    internal string? ServerName { get; set; }
 
     public SummaryCard()
     {
@@ -27,7 +34,8 @@ public sealed partial class SummaryCard : UserControl
         ResultDone.Visibility = ResultActions.Visibility = Visibility.Collapsed;
         ResultEmpty.Visibility = Visibility.Visible;
         // Hidden text would still be there after clearing.
-        ResultText.Text = ResultFacts.Text = about = "";
+        ResultText.Text = ResultFacts.Text = "";
+        about = default;
         Checks.Children.Clear();
         ResultIcon.Glyph = glyph;
         ResultNote.Text = text;
@@ -41,24 +49,31 @@ public sealed partial class SummaryCard : UserControl
         ResultText.Text = text;
     }
 
-    internal void Finish(string text,string summary,string name,string facts)
+    internal void Finish(string text,string? instruction,string summary,string name,string facts)
     {
         Draft(summary);
-        (about,by,details) = (text,name,facts);
-        ResultTitle.Text = "Summary";
-        ShowChecks(text,summary);
+        (about,by,details) = ((text,instruction),name,facts);
+        if (instruction==null) ShowChecks(text,summary);
+        else
+        {
+            Checks.Children.Clear();
+            Checks.Children.Add(new TextBlock { Text="Explorer can only check summaries. Compare this answer with your text yourself.", Style=Shell.Look("Small") });
+        }
         ResultFacts.Visibility = Checks.Visibility = ResultActions.Visibility = Visibility.Visible;
     }
 
     // The model is named on top, and has its own way into an app, only when there are two.
-    internal void Fit(string text,string name,bool comparing)
+    internal void Fit(string text,string? instruction,string name,bool comparing)
     {
         Who.Text = name;
         Who.Visibility = UseResult.Visibility = comparing ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(UseResult,$"Use in my app: {name}");
-        AutomationProperties.SetName(CopyResult,comparing ? $"Copy summary from {name}" : "Copy summary");
+        AutomationProperties.SetName(CopyResult,comparing ? $"Copy from {name}" : "Copy");
+        if (Model==null) ResultNote.Text = instruction==null ? "The summary appears here, with the sentences to check." : "The answer appears here.";
         if (ResultActions.Visibility!=Visibility.Visible) return;
-        ResultTitle.Text = text==about ? "Summary" : "Summary of your earlier text";
+        var what = about.Instruction==null ? "summary" : "answer";
+        CopyResult.Content = $"Copy {what}";
+        ResultTitle.Text = (text,instruction)==about ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
         ResultFacts.Text = comparing ? details : $"{by}  \u00B7  {details}";
     }
 

@@ -21,6 +21,7 @@ public sealed partial class Shell
         HomeMain.Click += async (_,_) => {
             if (scan==null) await FindMyModels();
             else if (Runnable.Length>0) Go(TryItem);
+            else if (!foundryInstalled) await FindMyModels();
             else Go(ModelsItem,1);
         };
         HomeSecond.Click += (_,_) => Go(ModelsItem);
@@ -44,10 +45,10 @@ public sealed partial class Shell
         HomeTitle.FontSize = found ? 28 : 32;
         HomeTitle.Text = scan==null ? "Try the AI models already on your PC" : count==0 ? "No models on this PC yet" : count==1 ? "1 model on this PC" : $"{count:N0} models on this PC";
         HomeText.Text = scan==null ? "Find them, run one on your own text, and see which sentences to check before you trust the answer."
-            : count==0 ? "Explorer looked where Foundry Local, LM Studio, Ollama and Hugging Face save theirs. You can get a small one to start with."
-            : runnable.Length==0 ? "Explorer cannot run any of them itself. See what each one needs, or get one that it can."
+            : count==0 ? "Explorer looked where Foundry Local, LM Studio, Ollama and Hugging Face save theirs. "+(foundryInstalled ? "You can get a small one to start with." : "Save a small one in Ollama or LM Studio, then look again.")
+            : runnable.Length==0 ? "Explorer cannot run any of them itself. See what each one needs, or "+(foundryInstalled ? "get one that it can." : "save one in Ollama or LM Studio and look again.")
             : $"{(runnable.Length==count ? "Explorer can try all of them." : $"Explorer can try {runnable.Length:N0} of them.")} All {count:N0} use {Size(scan!.Bytes)} of disk space.";
-        HomeMain.Content = scan==null ? "Find my models" : runnable.Length>0 ? "Try a model" : "Get a model";
+        HomeMain.Content = scan==null ? "Find my models" : runnable.Length>0 ? "Try a model" : foundryInstalled ? "Get a model" : "Look again";
         HomeSecond.Content = "See all models";
         HomeSecond.Visibility = count>0 ? Visibility.Visible : Visibility.Collapsed;
         HomeModels.Visibility = runnable.Length>0 ? Visibility.Visible : Visibility.Collapsed;
