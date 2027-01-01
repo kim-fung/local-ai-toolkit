@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Lait.Integration;
@@ -17,6 +18,9 @@ public sealed partial class Shell
 {
     const string SampleNote = "Garden club, Tuesday. The plant sale is on 14 May at the town hall. Priya will book the tables by Friday. " +
         "We will not sell the old tools. If it rains, the sale moves indoors. Nobody has offered to run the tea stall yet.";
+    const string SampleOrder = "Hi, this is Dana Whitfield. I placed order 48213 on 3 March for two desk lamps. It came to 64.50 euros. " +
+        "Your site says delivery on 11 March, but I will be away until the 14th.";
+    const string SampleFields = "customer, order number, order date, delivery date, total";
     InstalledModel? chosen;
     // A second model for the same text, or null.
     InstalledModel? other;
@@ -34,12 +38,15 @@ public sealed partial class Shell
     string? OwnInstruction => PromptView.Visibility==Visibility.Visible && Written(Prompt) is var text && text!=Prompts.Shorten ? text : null;
     static string Written(TextBox box) => box.Text.ReplaceLineEndings("\n").Trim();
     bool Asking => Tab(places[2])==1;
+    bool Filling => Tab(places[2])==2;
+    Job Wanted => Filling ? new(Fields: Written(Fields)) : new(OwnInstruction);
     static bool UsesServer(InstalledModel model) => model.App is ModelScan.Ollama or ModelScan.LmStudio && model.Format=="GGUF";
 
     void InitTry()
     {
         FindHere.Click += async (_,_) => { if (scan!=null && foundryInstalled) Go(ModelsItem,1); else await FindMyModels(); };
         Input.TextChanged += (_,_) => ShowTry();
+        Fields.TextChanged += (_,_) => ShowTry();
         Prompt.TextChanged += (_,_) => ShowTry();
         EditPrompt.Click += (_,_) => { PromptView.Visibility = Visibility.Visible; ShowTry(); Prompt.Focus(FocusState.Programmatic); };
         ResetPrompt.Click += (_,_) => { HidePrompt(); ShowTry(); EditPrompt.Focus(FocusState.Programmatic); };
@@ -54,24 +61,29 @@ public sealed partial class Shell
         void Newest() => DispatcherQueue.TryEnqueue(()=>TalkScroll.ChangeView(null,TalkScroll.ScrollableHeight,null,true));
         Messages.SizeChanged += (_,_) => Newest();
         TalkScroll.SizeChanged += (_,_) => Newest();
-        UseSample.Click += (_,_) => Input.Text = SampleNote;
+        UseSample.Click += (_,_) => {
+            if (Filling && Written(Fields).Length==0) Fields.Text = SampleFields;
+            Input.Text = Filling ? SampleOrder : SampleNote;
+        };
         Summarize.Click += async (_,_) => await RunSummary();
         Send.Click += async (_,_) => await SendQuestion();
         foreach (var card in new[]{First,Second})
         {
-            card.CopyResult.Click += (_,_) => Copy(card.ResultText.Text,card.Instruction==null ? "Summary" : "Answer");
-            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model,new(card.Instruction ?? Prompts.Shorten,card.ServerName)); };
+            card.CopyResult.Click += (_,_) => Copy(card.ResultText.Text,char.ToUpperInvariant(card.Job.Result[0])+card.Job.Result[1..]);
+            card.UseResult.Click += async (_,_) => { if (card.Model is { } model) await ShowUse(model,new(card.Job,card.ServerName)); };
             AddHelp(card.Help,()=>card.Model);
         }
         AddHelp(AskHelp,()=>chosen);
         AddOther.Flyout = ChangeOther.Flyout = otherMenu;
         RemoveOther.Click += (_,_) => { other = null; ShowTry(); AddOther.Focus(FocusState.Programmatic); };
-        UseInApp.Click += async (_,_) => { if (chosen is { } model) await ShowUse(model,new(Asking ? null : OwnInstruction is { Length: >0 } own ? own : Prompts.Shorten)); };
+        UseInApp.Click += async (_,_) => { if (chosen is { } model) await ShowUse(model,new(Asking ? null : Wanted)); };
         ClearTry.Click += async (_,_) => {
             if (await Ask("Clear text and answers?","This clears the text, the summary and the questions on this page. It cannot be undone.","Clear")) ClearTryText();
         };
         ClearTryText();
     }
+
+    static bool Usable(Job job) => job.Fields!=null ? FieldCheck.Accepts(job.Names) : job.Instruction!="";
 
     void HidePrompt()
     {
@@ -84,7 +96,7 @@ public sealed partial class Shell
         HidePrompt();
         turns.Clear();
         Messages.Children.Clear();
-        Input.Text = Question.Text = "";
+        Input.Text = Question.Text = Fields.Text = "";
         First.Empty();
         Second.Empty();
         askProblem = null;
@@ -127,15 +139,21 @@ public sealed partial class Shell
         foreach (var item in ModelMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,chosen);
         foreach (var item in otherMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,other);
 
-        var (written,own) = (Written(Input),OwnInstruction);
-        EditPrompt.Visibility = PromptView.Visibility==Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        ShowOther(models,written,own);
+        var (written,job) = (Written(Input),Wanted);
+        bool usable = Usable(job);
+        // The box keeps its instruction while another tab is open.
+        OwnView.Visibility = Filling ? Visibility.Collapsed : Visibility.Visible;
+        EditPrompt.Visibility = Filling || PromptView.Visibility==Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        FieldsView.Visibility = Filling ? Visibility.Visible : Visibility.Collapsed;
+        FieldsHint.Text = usable || job.Names.Length==0 ? $"Up to {FieldCheck.MaxFields}, with commas between them." : $"Use up to {FieldCheck.MaxFields} different names of up to 40 characters.";
+        UseInApp.IsEnabled = active==null && (Asking || usable);
+        ShowOther(models,written,job);
         if (naming!=null && naming.Id!=chosen?.Id && naming.Id!=other?.Id) naming = null;
         if (naming==null) { ServerName.Visibility = Visibility.Collapsed; ServerName.Items.Clear(); }
 
         bool ready = active==null && chosen!=null;
         int length = written.Length;
-        Summarize.IsEnabled = ready && length>0 && own!="";
+        Summarize.IsEnabled = ready && length>0 && usable;
         Send.IsEnabled = ready && Question.Text.Trim().Length>0;
         UseSample.Visibility = length==0 ? Visibility.Visible : Visibility.Collapsed;
         InputCount.Text = length==0 ? "" : $"{Input.Text.Length:N0} of {FoundryLimits.Characters:N0}";
@@ -147,7 +165,7 @@ public sealed partial class Shell
             : "The model also sees up to three earlier questions and answers. Nothing is saved. It can sound sure and still be wrong.";
         AskHelp.Visibility = turns.Count>0 ? Visibility.Visible : Visibility.Collapsed;
         AskEmpty.Visibility = Messages.Children.Count==0 ? Visibility.Visible : Visibility.Collapsed;
-        ClearTry.Visibility = length>0 || own is { Length: >0 } || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        ClearTry.Visibility = length>0 || OwnInstruction is { Length: >0 } || Fields.Text.Length>0 || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // What to try next. General advice only, because nothing here knows why an answer is wrong.
@@ -175,13 +193,13 @@ public sealed partial class Shell
         return UsesServer(model) ? $"{model.App} runs it, so {model.App} must be open  \u00B7  {size}" : $"Runs with Foundry Local  \u00B7  {size}";
     }
 
-    void ShowOther(InstalledModel[] models,string text,string? own)
+    void ShowOther(InstalledModel[] models,string text,Job job)
     {
         if (other!=null && (other==chosen || !models.Contains(other))) other = null;
         OtherView.Visibility = models.Length>1 && !Asking ? Visibility.Visible : Visibility.Collapsed;
         AddOther.Visibility = other==null ? Visibility.Visible : Visibility.Collapsed;
         OtherBar.Visibility = Second.Visibility = other==null ? Visibility.Collapsed : Visibility.Visible;
-        Summarize.Content = (own==null ? "Summarize" : "Run")+(other==null ? "" : " with both");
+        Summarize.Content = (job.Fields!=null ? "Fill in" : job.Instruction!=null ? "Run" : "Summarize")+(other==null ? "" : " with both");
         if (other!=null)
         {
             OtherBadge.Content = Badge(other.App);
@@ -191,8 +209,8 @@ public sealed partial class Shell
             if (First.Model!=null && First.Model.Id!=chosen?.Id) First.Empty();
         }
         if (Second.Model!=null && Second.Model.Id!=other?.Id) Second.Empty();
-        First.Fit(text,own,chosen==null ? "" : NameOf(chosen),other!=null);
-        Second.Fit(text,own,other==null ? "" : NameOf(other),other!=null);
+        First.Fit(text,job,chosen==null ? "" : NameOf(chosen),other!=null);
+        Second.Fit(text,job,other==null ? "" : NameOf(other),other!=null);
         ArrangeCards();
     }
 
@@ -214,32 +232,35 @@ public sealed partial class Shell
     async Task RunSummary()
     {
         if (active!=null || !Summarize.IsEnabled || chosen is not { } model) return;
-        var (text,own,second) = (Written(Input),OwnInstruction,other);
+        var (text,job,second) = (Written(Input),Wanted,other);
         if (second!=null)
         {
             Second.Model = second;
             Second.Say("\uE916",$"Waiting for {NameOf(model)} to finish.");
         }
-        var outcome = await SummarizeWith(First,model,text,own,null);
+        // Below the text, the results can be out of sight.
+        if (second!=null || !wideRows) Cards.StartBringIntoView();
+        var outcome = await RunWith(First,model,text,job,null);
         if (second==null || outcome==null) return;
         // One at a time, because two models may not fit in memory. A failure of the first says nothing about the second.
         if (outcome=="Cancelled") Second.Say("\uE711","Not started.");
-        else await SummarizeWith(Second,second,text,own,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
+        else await RunWith(Second,second,text,job,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
     }
 
     // Returns what happened, or null if the page was cleared or closed. Taken is an LM Studio name that another model on the page has.
-    async Task<string?> SummarizeWith(SummaryCard card,InstalledModel model,string text,string? own,string? taken)
+    async Task<string?> RunWith(SummaryCard card,InstalledModel model,string text,Job job,string? taken)
     {
         (card.Model,card.ServerName) = (model,null);
         string[] parts = [];
-        var prompt = own+Prompts.BeforeText+text;
-        if (own!=null && prompt.Length>FoundryLimits.Characters)
+        bool shorten = job.Result=="summary";
+        var prompt = job.Fields!=null ? FieldCheck.Ask(job.Names,text) : job.Instruction+Prompts.BeforeText+text;
+        if (!shorten && prompt.Length>FoundryLimits.Characters)
         {
-            card.Say("\uE7BA",$"Your instruction and text are longer than {FoundryLimits.Characters:N0} characters together. Shorten one of them.");
+            card.Say("\uE7BA",$"Your {(job.Fields!=null ? "fields" : "instruction")} and text are longer than {FoundryLimits.Characters:N0} characters together. Use shorter text.");
             return "Failed";
         }
         // Only a summary can be made in parts. Another instruction may need the whole text.
-        if (own==null && !UsesServer(model))
+        if (shorten && !UsesServer(model))
         {
             if (Foundry.Split(text) is not { } split)
             {
@@ -251,13 +272,20 @@ public sealed partial class Shell
         card.Say("\uE916",parts.Length>1 ? $"Starting the model. Your text is in {parts.Length} parts, so this can take a few minutes." : "Starting the model. This can take a minute.");
         var draft = new StringBuilder();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        return await Run($"{NameOf(model)} is {(own==null ? "writing a summary" : "answering")}.",$"{(own==null ? "Summary" : "Own instruction")} \u00B7 {NameOf(model)}",async token => {
-            var (summary,name) = await Answer(model,own==null ? text : prompt,own==null,parts,[],part=>OnPage(token,()=>card.Draft(draft.Append(part).ToString())),token,taken);
+        return await Run($"{NameOf(model)} is {(shorten ? "writing a summary" : job.Fields!=null ? "filling in the fields" : "answering")}.",$"{(shorten ? "Summary" : job.Fields!=null ? "Fields" : "Own instruction")} \u00B7 {NameOf(model)}",async token => {
+            var (summary,name) = await Answer(model,shorten ? text : prompt,shorten,parts,[],part=>OnPage(token,()=>card.Draft(draft.Append(part).ToString())),token,taken);
+            IReadOnlyList<FieldValue> fields = [];
+            if (job.Fields!=null)
+            {
+                try { fields = FieldCheck.Read(job.Names,text,summary); }
+                catch (InvalidDataException ex) { throw new Problem("Failed",$"{ex.Message.TrimEnd('.')}. Nothing was kept. Try again with another model or other field names."); }
+                summary = JsonSerializer.Serialize(fields.ToDictionary(f=>f.Name,f=>f.Value),new JsonSerializerOptions { WriteIndented=true, Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            }
             return () => {
                 if (name!=null) serverNames[model.Id] = name;
                 card.ServerName = name;
                 // This tells the person which of LM Studio's models was asked.
-                card.Finish(text,own,summary,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{Seconds(clock.Elapsed)}, with loading");
+                card.Finish(text,job,summary,fields,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{Seconds(clock.Elapsed)}, with loading");
             };
         },message=>card.Say("\uE7BA",message));
     }

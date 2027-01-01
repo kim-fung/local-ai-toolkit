@@ -264,6 +264,18 @@ public sealed partial class Shell
         await Capture("own-instruction-real");
         other = null;
         await Press(ResetPrompt);
+        at("real fields");
+        Go(TryItem,2);
+        await Type(Fields,SampleFields);
+        await Type(Input,SampleOrder);
+        if (second!=null) { other = Runnable.First(m=>m.Name==second); ShowTry(); }
+        await RunSummary();
+        Require(runs[0].Outcome is "Completed" or "Failed" && runs[0].Label.StartsWith("Fields"),"fields ran");
+        answers.Add($"Fields: {First.ResultNote.Text}\n{Words(First.Checks)}");
+        if (second!=null) answers.Add($"Fields, other model: {Second.ResultNote.Text}\n{Words(Second.Checks)}");
+        await Capture("fields-real");
+        other = null;
+        Go(TryItem);
         at("real summary in parts");
         await Type(Input,"The allotment meeting is on Saturday at 10. Water the tomatoes every evening. Do not water the ferns. Priya has the shed key until Thursday. "+
             "The compost delivery moved from Monday to Wednesday. If it rains on Friday, cancel the bonfire. Leo will repaint the gate in green, not blue. "+

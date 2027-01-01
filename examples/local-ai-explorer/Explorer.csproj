@@ -35,7 +35,7 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <Compile Remove="Workers/**/*.cs" />
     <Content Include="app.ico;app.png" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="../../src/LocalServer/LocalServer.cs;../../src/LocalServer/local-server.mjs;../../src/SummaryCheck/SummaryCheck.cs" LogicalName="server/%(Filename)%(Extension)" />
-    <Compile Include="../../src/LocalServer/LocalServer.cs;../knowledge-explorer/Library.cs;../knowledge-explorer/WorkerJob.cs;Workers/Foundry/Contract.cs;../../src/ModelScan/ModelScan.cs;../../src/ModelScan/ModelGuide.cs;../../src/SummaryCheck/SummaryCheck.cs" />
+    <EmbeddedResource Include="../../src/LocalServer/LocalServer.cs;../../src/LocalServer/local-server.mjs;../../src/SummaryCheck/SummaryCheck.cs;../../src/FieldCheck/FieldCheck.cs" LogicalName="server/%(Filename)%(Extension)" />
+    <Compile Include="../../src/LocalServer/LocalServer.cs;../knowledge-explorer/Library.cs;../knowledge-explorer/WorkerJob.cs;Workers/Foundry/Contract.cs;../../src/ModelScan/ModelScan.cs;../../src/ModelScan/ModelGuide.cs;../../src/SummaryCheck/SummaryCheck.cs;../../src/FieldCheck/FieldCheck.cs" />
   </ItemGroup>
 </Project>

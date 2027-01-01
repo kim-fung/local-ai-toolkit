@@ -9,6 +9,7 @@
 - Redesign [Local AI Explorer](examples/local-ai-explorer/README.md) around the same steps: find a model, try it, check the result and take the code. It now has six pages instead of eleven, and light and dark themes.
 - Try Ollama and LM Studio models in Explorer, not only Foundry Local ones. Words such as "unless" and "not" are highlighted in the sentences to check.
 - Compare two models on the same text in Explorer, side by side, each with its own sentences to check.
+- Find up to five fields in a text in Explorer, such as a name and a date. Each value is shown with its sentence, or marked if the text does not have it. [FieldCheck.cs](src/FieldCheck/FieldCheck.cs) does the same in your app.
 - Try your own instruction on your text in Explorer, with one model or two side by side.
 - Copy code from Explorer that does what you just tried, with the same instruction and check.
 - Refuse an answer when Ollama probably dropped the start of a long text, in Explorer and in the C# and JavaScript code. Before, the model could answer from the rest without a warning.

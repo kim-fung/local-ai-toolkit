@@ -39,6 +39,7 @@ try {
     if ($IsWindows) { Run-Script 'examples/winui-local-ai/test-feed.ps1' }
     Run-Script 'tools/test-starter.ps1'
     Run-Script 'tools/test-summary-check.ps1'
+    Run-Script 'tools/test-field-check.ps1'
     Run-Script 'tools/test-vision-fixture.ps1'
     Run-Script 'tools/check-sources.ps1'
     Run-Script 'tools/check-sdk-contracts.ps1'

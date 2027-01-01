@@ -650,7 +650,7 @@ public sealed partial class Shell
         await Task.Delay(400);
         AppWindow.Resize(new(480,760));
         await Task.Delay(400);
-        press = ShowUse(two,new(Prompts.Shorten));
+        press = ShowUse(two,new(new Job()));
         dialog = await WaitForDialog();
         Require(Codes(dialog)[1].Text.Contains("AskAsync(\"a\\\"b\\\\c\""),"unusual name is quoted");
         Inside<SelectorBar>(dialog).First().SelectedItem = Inside<SelectorBar>(dialog).First().Items[1];
@@ -675,7 +675,7 @@ public sealed partial class Shell
         fake.Answers["notes-4b"] = "Bring no dogs.";
         await RunSummary();
         Require(fake.Bodies.Count==sent+2 && fake.Bodies.Skip(sent).All(b=>{ using var json = System.Text.Json.JsonDocument.Parse(b); return json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()==$"{Own}\nText: {Input.Text}"; }),"exactly this instruction, to both");
-        Require(First.ResultTitle.Text=="Answer" && First.ResultText.Text=="Bring no dogs." && Words(First.Checks).StartsWith("Explorer can only check summaries") && (string)First.CopyResult.Content=="Copy answer","no summary check");
+        Require(First.ResultTitle.Text=="Answer" && First.ResultText.Text=="Bring no dogs." && Words(First.Checks).StartsWith("Explorer can only check summaries and fields") && (string)First.CopyResult.Content=="Copy answer","no summary check");
         await Capture("own-instruction");
         await CheckNarrow("own-instruction-narrow",TryPage);
         press = Press(Second.UseResult);
@@ -694,6 +694,82 @@ public sealed partial class Shell
         Require((string)Summarize.Content=="Summarize with both","the original is a summary");
         await Press(ResetPrompt);
         Require(PromptView.Visibility==Visibility.Collapsed && Prompt.Text=="" && Focused(EditPrompt),"back to summaries");
+
+        at("fill in fields");
+        await Type(Prompt,"");
+        Go(TryItem,2);
+        await Task.Delay(50);
+        Require(FieldsView.Visibility==Visibility.Visible && OwnView.Visibility==Visibility.Collapsed && EditPrompt.Visibility==Visibility.Collapsed && AskView.Visibility==Visibility.Collapsed && !Summarize.IsEnabled,"needs fields");
+        Require(First.ResultTitle.Text.StartsWith("Earlier "),"an older result says so");
+        foreach (var bad in new[]{"a, A","a,b,c,d,e,f","!"})
+        {
+            await Type(Fields,bad);
+            await Task.Delay(50);
+            Require(!Summarize.IsEnabled && !UseInApp.IsEnabled && FieldsHint.Text.StartsWith("Use up to 5 different"),bad);
+        }
+        await Type(Fields,"");
+        await Type(Input,"");
+        await Task.Delay(50);
+        await Press(UseSample);
+        await Task.Delay(50);
+        Require(Fields.Text==SampleFields && Input.Text==SampleOrder && Summarize.IsEnabled && (string)Summarize.Content=="Fill in with both","sample");
+        sent = fake.Bodies.Count;
+        fake.Answers["notes-4b"] = "<think>Hm.</think>```json\n{\"customer\": \"Dana Whitfield\", \"order_number\": 48213, \"order date\": \"3 April\", \"delivery date\": null, \"total\": \"64.50 euros\"}\n```";
+        fake.Answers["other-3b"] = "{\"customer\": {\"first\": \"Dana\"}}";
+        await RunSummary();
+        Require(fake.Bodies.Count==sent+2 && System.Text.Json.JsonDocument.Parse(fake.Bodies[^1]).RootElement.GetProperty("messages")[0].GetProperty("content").GetString()==FieldCheck.Ask(new Job(Fields: SampleFields).Names,SampleOrder),"the same message as the code to copy");
+        Require(First.ResultTitle.Text=="Fields" && First.ResultText.Visibility==Visibility.Collapsed && (string)First.CopyResult.Content=="Copy as JSON","rows, not JSON");
+        Require(AutomationProperties.GetName(First.CopyResult).StartsWith("Copy as JSON from "),"spoken name of the copy button");
+        var rows = Words(First.Checks);
+        Require(rows.Contains("I placed order 48213 on 3 March") && rows.Contains("Not in your text in these words") && rows.Contains("Left empty") && rows.Contains("wrong field"),rows);
+        using (var copied = System.Text.Json.JsonDocument.Parse(First.ResultText.Text))
+            Require(copied.RootElement.GetProperty("order number").GetString()=="48213" && copied.RootElement.GetProperty("delivery date").ValueKind==System.Text.Json.JsonValueKind.Null,"JSON to copy");
+        Require(Second.ResultNote.Text.StartsWith("The model did not give one plain value for customer. Nothing was kept."),"refused form");
+        await Capture("fields");
+        await CheckNarrow("fields-narrow",TryPage);
+        press = Press(First.UseResult);
+        dialog = await WaitForDialog();
+        Require(Codes(dialog)[1].Text.Contains("FieldCheck.Ask(fields, text)") && Codes(dialog)[1].Text.Contains("\"order number\"") && !Codes(dialog)[1].Text.Contains("Dana"),"code for the fields");
+        Inside<SelectorBar>(dialog).First().SelectedItem = Inside<SelectorBar>(dialog).First().Items[1];
+        await Task.Delay(200);
+        copyText = text => { taken = text; return true; };
+        await Press(Inside<Button>(dialog).Single(b=>b.Content as string=="Copy FieldCheck.cs"));
+        Require(taken.Contains("class FieldCheck") && taken.Contains("MIT License"),"copy the field check");
+        copyText = _ => false;
+        await Capture("use-fields-code",dialog);
+        dialog.Hide();
+        await press;
+        await Task.Delay(400);
+        press = ShowUse(Fake(ModelScan.Foundry,"a-generic-cpu:1","a",@"C:\foundry"),new(First.Job));
+        dialog = await WaitForDialog();
+        Require(Codes(dialog)[1].Text.Contains("ReplyAsync(FieldCheck.Ask") && Codes(dialog)[1].Text.Contains("class FindFields") && Codes(dialog)[1].Text.Contains("text), stop)") && Codes(dialog)[1].Text.Contains("throw new InvalidDataException") && Words(dialog).Contains("if (command == \"check\")") && Words(dialog).Contains("does not fill in fields yet"),"Foundry Local code");
+        dialog.Hide();
+        await press;
+        await Task.Delay(400);
+        foreach (var code in new[]{ TriedCode(one,new(new Job(Fields: "NAME, total")),"notes-4b") }.SelectMany(c=>new[]{c.CSharp,c.JavaScript}))
+            Require(code.Contains("\"NAME\", \"total\"") && code.Contains("\"notes-4b\"") == (one.App==ModelScan.LmStudio),"a field can be called NAME");
+        Require(TriedCode(one,new(new Job(Fields: "total")),null).JavaScript.Contains("```(?:json)?"),"JavaScript takes a fenced form too");
+        Mark(DemoText,"Order 2011 has 11 lamps.",new[]{ (15,2) });
+        Require(DemoText.TextHighlighters[0].Ranges[0].StartIndex==15,"marks the value, not the same digits before it");
+        Mark(DemoText,"The walk goes ahead on Sunday unless it rains.");
+        Go(ModelsItem);
+        await Task.Delay(200);
+        MyModelRows.Children.Add(ModelRow(one));
+        await Task.Delay(200);
+        await Press(Inside<Button>(MyModelRows.Children[^1]).First(b=>b.Content as string=="Try"));
+        await Task.Delay(100);
+        Require(Filling,"stays on the same tab");
+        other = null;
+        ShowTry();
+        await Task.Delay(100);
+        await Capture("fields-one");
+        other = two;
+        Go(TryItem);
+        await Type(Input,"The walk is on Sunday unless it rains. Do not bring dogs.");
+        fake.Answers["notes-4b"] = "The walk is on Sunday if it rains.";
+        fake.Answers["other-3b"] = "The walk is on Sunday unless it rains. Do not bring dogs.";
+        await RunSummary();
+        Require(First.ResultText.Visibility==Visibility.Visible && First.ResultTitle.Text=="Summary","a summary shows its text again");
 
         at("compare, first fails");
         fake.Names = ["other-3b"];

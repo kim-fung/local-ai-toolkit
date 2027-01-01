@@ -72,6 +72,7 @@ jobs:
       - run: pwsh -NoProfile -File src/test.ps1 -WithNode
       - run: pwsh -NoProfile -File tools/test-local-server.ps1
       - run: pwsh -NoProfile -File tools/test-summary-check.ps1
+      - run: pwsh -NoProfile -File tools/test-field-check.ps1
       - run: pwsh -NoProfile -File tools/test-generated.ps1
       - run: pwsh -NoProfile -File tools/test-integration.ps1 -BuildFixtures
       - run: pwsh -NoProfile -File examples/node-semantic/test.ps1

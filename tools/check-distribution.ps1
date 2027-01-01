@@ -21,7 +21,7 @@ $expected = @{
     foundry='E92143751309A51CF8F40B5E49CE5A2C0E3FF7F93F0B9BC71420416872A7BF18'
     server='DC171159F55E9E910B8AEAD48A7B732BBE2DAA667FAA1E9661E7A6DE5874330A'
     winui='B88B7F2FC99230F15067AA846B82CBCAEB47A7B7CBF5BFB7A8AE6A684E559825'
-    source='B0746380E5BDCB5D3E19214F1ED114D5476BEF97536716903BF0DA101E87ABF4'
+    source='E7A31716A11987EBAAD406DF79C7D9D0CAAC1168CD41DF31A49289F986413DEE'
     register='1E8A96977ACD25D8933731A3A69B1F2AB78D2CB0AD7D86E789641F4AB2BAE34E'
 }
 $problem = 'Check the collection manifests, allowlist and nested LICENSE and NOTICE.md copies.'
@@ -99,7 +99,7 @@ try {
         'src/LocalPipeline/PassageSearch.cs','src/LocalPipeline/Pipeline.cs',
         'src/javascript/search.mjs','src/javascript/captions.mjs',
         'src/SearchAdapter/LocalSearch.cs','src/SearchAdapter/local-search.mjs',
-        'src/FoundryAdapter/LocalFoundry.cs','src/SummaryCheck/SummaryCheck.cs',
+        'src/FoundryAdapter/LocalFoundry.cs','src/SummaryCheck/SummaryCheck.cs','src/FieldCheck/FieldCheck.cs',
         'src/LocalServer/LocalServer.cs','src/LocalServer/local-server.mjs',
         'src/FeatureAdapters/LocalChat.cs','src/FeatureAdapters/local-chat.mjs',
         'src/FeatureAdapters/LocalExtraction.cs','src/FeatureAdapters/local-extraction.mjs',

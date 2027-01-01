@@ -174,7 +174,7 @@ public sealed partial class Shell
         {
             var attempt = new Button { Content="Try" };
             AutomationProperties.SetName(attempt,$"Try {spoken}");
-            attempt.Click += (_,_) => { if (active==null) { chosen = model; Go(TryItem,Asking ? 1 : 0); } };
+            attempt.Click += (_,_) => { if (active==null) { chosen = model; Go(TryItem,Math.Max(0,Tab(places[2]))); } };
             buttons.Children.Add(attempt);
         }
         var menu = new MenuFlyout { Placement=Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
@@ -213,11 +213,15 @@ public sealed partial class Shell
         catch (Exception) { Say("Could not open the folder. It may have been moved or removed. Look for your models again.",true); }
     }
 
-    // What the person just did with a model, so the code can do the same. A question has no instruction.
-    sealed record Tried(string? Instruction,string? ServerName=null)
+    // What the person just did with a model, so the code can do the same. A question has no job.
+    sealed record Tried(Job? Job,string? ServerName=null)
     {
-        public bool Summary => Instruction==Prompts.Shorten;
-        public bool Own => Instruction!=null && !Summary;
+        public bool Summary => Job?.Result=="summary";
+        public bool Own => Job?.Result=="answer";
+        public bool Form => Job?.Fields!=null;
+        public string? Instruction => Summary ? Prompts.Shorten : Job?.Instruction;
+        // The C# file that checks the result, if there is one.
+        public string? Check => Summary ? "SummaryCheck.cs" : Form ? "FieldCheck.cs" : null;
     }
 
     async Task ShowUse(InstalledModel model,Tried? tried=null)
@@ -256,7 +260,8 @@ public sealed partial class Shell
             panel.Children.Add(kind);
             panel.Children.Add(create);
             Text(create,"Open PowerShell in your copy of Local AI Toolkit and paste this. It shows what it will make. Add --apply to make it. The app can answer questions and summarize a text file, with the same instruction as Explorer."
-                +(tried is { Own: true } ? " To use yours, replace the one in its code that starts with \u201CShorten this text\u201D. The app still treats the result as a summary"+(UsesServer(model) ? "." : ", and splits long text into parts.") : ""));
+                +(tried is { Own: true } ? " To use yours, replace the one in its code that starts with \u201CShorten this text\u201D. The app still treats the result as a summary"+(UsesServer(model) ? "." : ", and splits long text into parts.")
+                : tried is { Form: true } ? " It does not fill in fields yet. The next tab has the code to add." : ""));
             var command = CodeText(create,ModelGuide.MakeAppCommand(model,ownFolder.Length>0 && Within(model,ownFolder) ? ownFolder : ""));
             var copy = new Button { Content="Copy command", Style=Look("AccentButtonStyle") };
             copy.Click += (_,_) => { Copy(command.Text,"Command"); state.Text = Status.Text; };
@@ -273,6 +278,8 @@ public sealed partial class Shell
         panel.Children.Add(add);
         var steps = guide.Steps.Skip(ready ? 1 : 0).Select(s=>ready && s.StartsWith("Or ") ? s[(s.IndexOf(guide.Files.Count>0 ? ". " : ", ",StringComparison.Ordinal)+2)..] : s).Select(s=>char.ToUpperInvariant(s[0])+s[1..]).ToArray();
         if (guide.Status=="starter") steps = [.. steps,"To add Foundry Local to another .NET app, preview it in your copy of the toolkit: ./lait add summarize --project PATH --integrate --provider foundry --plan"];
+        if (guide.Status=="starter" && tried is { Form: true }) steps = ["Use an app made with the command under New app, or add Foundry Local to another .NET app: ./lait add summarize --project PATH --integrate --provider foundry --plan","Add FieldCheck.cs to the project. It asks for the fields and looks for each value in your text.","Save the code below as FindFields.cs in the project.","Put your text in notes.txt, in the folder you run the app from.",
+            "In an app made with the command under New app, add this line to Program.cs after the one that starts with await local.LoadAsync: if (command == \"check\") { await FindFields.RunAsync(local, stop.Token); return 0; }","Run ./run.ps1 check. It now fills in the fields instead of sending its test message. The other commands stay the same. In another app, call FindFields.RunAsync after it has loaded the model."];
         if (guide.Files.Count>0 && tried!=null) steps = TriedSteps(model,tried);
         for (int i=0; i<steps.Length; i++)
         {
@@ -285,6 +292,7 @@ public sealed partial class Shell
             step.Children.Add(text);
             add.Children.Add(step);
         }
+        if (guide.Status=="starter" && tried is { Form: true }) AddFormCode(add,model,tried,state);
         if (guide.Files.Count>0) AddCode(add,guide,model,state,tried);
         if (ready) Text(panel,UsesServer(model) ? $"People who use your app also need {model.App} and this model." : $"The app brings Foundry Local with it. Each PC needs its own copy of the model, {Size(model.Bytes)}.","Note");
         AutomationProperties.SetLiveSetting(state,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
@@ -303,16 +311,53 @@ public sealed partial class Shell
 
     string[] TriedSteps(InstalledModel model,Tried tried) => [
         model.App==ModelScan.Ollama ? "Start Ollama." : "In LM Studio, start the local server on the Developer page.",
-        "Add the helper to your project: LocalServer.cs for .NET 8 or later, or local-server.mjs for Node.js."+(tried.Summary ? " For C#, also add SummaryCheck.cs, which finds the sentences to check." : ""),
-        (tried.Instruction!=null ? "Put your text in notes.txt, then run the code below. It uses the instruction you tried." : "Run the code below with your own question.")
+        "Add the helper to your project: LocalServer.cs for .NET 8 or later, or local-server.mjs for Node.js."+(tried.Summary ? " For C#, also add SummaryCheck.cs, which finds the sentences to check." : tried.Form ? " For C#, also add FieldCheck.cs, which looks for each value in your text." : ""),
+        (tried.Job!=null ? $"Put your text in notes.txt, then run the code below. It uses the {(tried.Form ? "fields" : "instruction")} you tried." : "Run the code below with your own question.")
             +(model.App==ModelScan.LmStudio && NameFor(model,tried)==null ? " Replace NAME with the name LM Studio shows." : ""),
         $"Your code only contacts this PC, but {model.App} can be set up to use online models. Check its settings before sending private text."];
 
-    static (string CSharp,string JavaScript) TriedCode(InstalledModel model,Tried tried)
+    const string ReadForm = "foreach (var field in FieldCheck.Read(fields, text, reply))\n    Console.WriteLine($\"{field.Name}: {field.Value ?? \"(empty)\"}{(field.Value != null && field.Source == null ? \" (not in the text)\" : \"\")}\");";
+
+    // A file of its own, so its names cannot clash with the app's.
+    static string FormFile(Job job) => "using System.IO;\nusing Lait.Integration;\n\nstatic class FindFields\n{\n    public static async Task RunAsync(LocalFoundry local, CancellationToken stop = default)\n    {\n" +
+        $"        string[] fields = [{string.Join(", ",job.Names.Select(Quoted))}];\n        var text = File.ReadAllText(\"notes.txt\");\n" +
+        "        local.ClearChat();\n        var reply = await local.ReplyAsync(FieldCheck.Ask(fields, text), stop);\n        local.ClearChat();\n" +
+        "        if (reply is null) throw new InvalidDataException(\"No complete reply. Try shorter text or another model.\");\n" +
+        "        "+ReadForm.Replace("\n","\n        ")+"\n    }\n}";
+
+    void AddFormCode(StackPanel panel,InstalledModel model,Tried tried,TextBlock state)
+    {
+        var code = CodeText(panel,FormFile(tried.Job!));
+        var copy = new Button { Content="Copy code" };
+        copy.Click += (_,_) => { Copy(code.Text,"Code"); state.Text = Status.Text; };
+        var check = new Button { Content="Copy FieldCheck.cs" };
+        check.Click += (_,_) => CopyFile("FieldCheck.cs",state);
+        var buttons = Buttons();
+        buttons.Children.Add(copy);
+        buttons.Children.Add(check);
+        panel.Children.Add(buttons);
+    }
+
+    void CopyFile(string file,TextBlock state)
+    {
+        using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream("server/"+file)!);
+        Copy(reader.ReadToEnd(),$"All of {file}");
+        state.Text = Status.Text;
+    }
+
+    static (string CSharp,string JavaScript) TriedCode(InstalledModel model,Tried tried,string? serverName)
     {
         bool ollama = model.App==ModelScan.Ollama;
-        var (port,name) = (ollama ? 11434 : 1234,Quoted(ollama ? model.Name : "NAME"));
+        var (port,name) = (ollama ? 11434 : 1234,Quoted(ollama ? model.Name : serverName ?? "NAME"));
+        const string Fence = ".replace(/^```(?:json)?\\s*|\\s*```$/gi, '')";
         const string Clean = ".replace(/^\\s*<think>[\\s\\S]*?<\\/think>/, '').trim()";
+        if (tried is { Form: true, Job: { } job })
+        {
+            var names = string.Join(", ",job.Names.Select(Quoted));
+            return ($"using Lait.Integration;\n\nstring[] fields = [{names}];\nvar text = File.ReadAllText(\"notes.txt\");\nusing var server = new LocalServer({port});\nvar reply = LocalServer.WithoutThinking(await server.AskAsync({name}, FieldCheck.Ask(fields, text)));\n"+ReadForm,
+                $"import {{ readFileSync }} from 'node:fs';\nimport {{ ask }} from './local-server.mjs';\n\nconst fields = [{names}];\nconst text = readFileSync('notes.txt', 'utf8').trim();\nconst form = `{{${{fields.map(name => `${{JSON.stringify(name)}}: null`).join(', ')}}}}`;\n" +
+                $"const reply = await ask({port}, {name},\n  `Text: ${{text}}\\n\\n{FieldCheck.Instruction}\\n${{form}}`);\nconsole.log(JSON.parse(reply{Clean}{Fence}));\n// Looking for each value in the text is only in C#.");
+        }
         return tried.Instruction is not { } instruction
             ? ($"using Lait.Integration;\n\nusing var server = new LocalServer({port});\nvar reply = await server.AskAsync({name}, \"Your question\");\nConsole.WriteLine(LocalServer.WithoutThinking(reply));",
                $"import {{ ask }} from './local-server.mjs';\n\nconst reply = await ask({port}, {name}, 'Your question');\nconsole.log(reply{Clean});")
@@ -338,29 +383,25 @@ public sealed partial class Shell
         language.SelectedItem = language.Items[0];
         int Chosen() => Math.Max(0,language.Items.IndexOf(language.SelectedItem));
         string Helper() => Path.GetFileName(guide.Files[Chosen()]);
-        var (csharp,javascript) = tried==null ? (guide.CSharp,guide.JavaScript) : TriedCode(model,tried);
         // The name the server accepted is better than the placeholder in the guide.
-        string Code() => (Chosen()==0 ? csharp : javascript).Replace("\"NAME\"",Quoted(NameFor(model,tried) ?? "NAME"));
+        var name = NameFor(model,tried);
+        string Named(string code) => code.Replace("\"NAME\"",Quoted(name ?? "NAME"));
+        var (csharp,javascript) = tried==null ? (Named(guide.CSharp),Named(guide.JavaScript)) : TriedCode(model,tried,name);
+        string Code() => Chosen()==0 ? csharp : javascript;
         panel.Children.Add(language);
         var code = CodeText(panel,Code());
         var copy = new Button { Content="Copy code" };
         var helper = new Button { Content=$"Copy {Helper()}" };
-        var check = new Button { Content="Copy SummaryCheck.cs", Visibility=tried is { Summary: true } ? Visibility.Visible : Visibility.Collapsed };
+        var check = new Button { Content=$"Copy {tried?.Check}", Visibility=tried?.Check!=null ? Visibility.Visible : Visibility.Collapsed };
         language.SelectionChanged += (_,_) => {
             code.Text = Code();
             helper.Content = $"Copy {Helper()}";
-            check.Visibility = tried is { Summary: true } && Chosen()==0 ? Visibility.Visible : Visibility.Collapsed;
+            check.Visibility = tried?.Check!=null && Chosen()==0 ? Visibility.Visible : Visibility.Collapsed;
             state.Text = "";
         };
         copy.Click += (_,_) => { Copy(Code(),"Code"); state.Text = Status.Text; };
-        void CopyFile(string file)
-        {
-            using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream("server/"+file)!);
-            Copy(reader.ReadToEnd(),$"All of {file}");
-            state.Text = Status.Text;
-        }
-        helper.Click += (_,_) => CopyFile(Helper());
-        check.Click += (_,_) => CopyFile("SummaryCheck.cs");
+        helper.Click += (_,_) => CopyFile(Helper(),state);
+        check.Click += (_,_) => CopyFile(tried!.Check!,state);
         var buttons = Buttons();
         buttons.Children.Add(copy);
         buttons.Children.Add(helper);

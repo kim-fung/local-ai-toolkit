@@ -26,7 +26,7 @@ if ($process.ExitCode -ne 0) {
 }
 $pages=@('home','home-narrow','home-found','privacy','privacy-narrow','this-pc-empty','this-pc','this-pc-narrow','this-pc-real')
 $pages+='my-models-empty','my-models','my-models-narrow','use-in-my-app','use-in-my-app-code','use-in-my-app-narrow','my-models-duplicates'
-$pages+='try-empty','try-busy','try','try-narrow','try-failed','ask-empty','ask','ask-narrow','try-ollama','try-choose-name','compare','compare-narrow','use-summary-code','use-summary-narrow','own-instruction','own-instruction-narrow'
+$pages+='try-empty','try-busy','try','try-narrow','try-failed','ask-empty','ask','ask-narrow','try-ollama','try-choose-name','compare','compare-narrow','use-summary-code','use-summary-narrow','own-instruction','own-instruction-narrow','fields','fields-narrow','fields-one','use-fields-code'
 $pages+='get-empty','get','get-narrow','get-confirm','get-downloading','search','search-narrow'
 $pages+='pictures','pictures-narrow','own-picture','own-picture-failed','clear-confirm','cleanup-warning'
 if ($RunLocal) {
@@ -34,7 +34,7 @@ if ($RunLocal) {
     $pages+='pictures-labels','pictures-caption'
 }
 if ($Picture) { $pages+='picture-real' }
-if ($FoundryModel) { $pages+='foundry-real','own-instruction-real','ask-real','get-real' }
+if ($FoundryModel) { $pages+='foundry-real','own-instruction-real','fields-real','ask-real','get-real' }
 if ($OtherModel) { $pages+='compare-real' }
 foreach ($page in $pages) {
     $image=Get-Item -LiteralPath "$dir/$page.png"

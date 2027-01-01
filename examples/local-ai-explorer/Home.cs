@@ -135,12 +135,13 @@ public sealed partial class Shell
         MarkText.Color = highContrast ? system.UIElementColor(Windows.UI.ViewManagement.UIElementType.HighlightText) : Microsoft.UI.Colors.Black;
     }
 
-    internal static TextBlock Mark(TextBlock block,string sentence,string? find=null)
+    internal static TextBlock Mark(TextBlock block,string sentence,string? find=null) => Mark(block,sentence,find==null ? SummaryCheck.RiskyWords(sentence)
+        : find.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).Select(w=>(Start: sentence.IndexOf(w,StringComparison.OrdinalIgnoreCase),w.Length)).Where(w=>w.Start>=0).ToArray());
+
+    internal static TextBlock Mark(TextBlock block,string sentence,IReadOnlyList<(int Start,int Length)> words)
     {
         block.Text = sentence;
         block.TextHighlighters.Clear();
-        var words = find==null ? SummaryCheck.RiskyWords(sentence)
-            : find.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries).Select(w=>(Start: sentence.IndexOf(w,StringComparison.OrdinalIgnoreCase),w.Length)).Where(w=>w.Start>=0).ToArray();
         if (words.Count==0) return block;
         var light = new TextHighlighter { Background=MarkFill, Foreground=MarkText };
         foreach (var (start,length) in words) light.Ranges.Add(new TextRange { StartIndex=start, Length=length });

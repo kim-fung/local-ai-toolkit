@@ -6,17 +6,26 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Desk;
 
-// One summary with the sentences to check, or a note about why there is none.
+// What to do with a text: shorten it, follow the person's own instruction, or find these fields.
+sealed record Job(string? Instruction=null,string? Fields=null)
+{
+    public string[] Names => (Fields ?? "").Split(new[]{',',';','\n'},System.StringSplitOptions.RemoveEmptyEntries|System.StringSplitOptions.TrimEntries);
+    public string Result => Fields!=null ? "fields" : Instruction!=null ? "answer" : "summary";
+    public string Expected => Fields!=null ? "The fields appear here, each with the sentence it came from."
+        : Instruction!=null ? "The answer appears here." : "The summary appears here, with the sentences to check.";
+}
+
+// One result with what to check, or a note about why there is none.
 public sealed partial class SummaryCard : UserControl
 {
     string by = "", details = "";
-    (string Text,string? Instruction) about;
+    (string Text,Job Job) about = ("",new());
 
     // The model this summary or note came from.
     internal InstalledModel? Model { get; set; }
 
-    // The person's own instruction that it followed, or null for a summary.
-    internal string? Instruction => about.Instruction;
+    // What the model was asked to do.
+    internal Job Job => about.Job;
 
     // The name LM Studio used for this answer.
     internal string? ServerName { get; set; }
@@ -27,7 +36,7 @@ public sealed partial class SummaryCard : UserControl
         Empty();
     }
 
-    internal void Empty() { Model = null; Say("\uE8A1","The summary appears here, with the sentences to check."); }
+    internal void Empty() { Model = null; Say("\uE8A1",new Job().Expected); }
 
     internal void Say(string glyph,string text)
     {
@@ -35,7 +44,7 @@ public sealed partial class SummaryCard : UserControl
         ResultEmpty.Visibility = Visibility.Visible;
         // Hidden text would still be there after clearing.
         ResultText.Text = ResultFacts.Text = "";
-        about = default;
+        about = ("",new());
         Checks.Children.Clear();
         ResultIcon.Glyph = glyph;
         ResultNote.Text = text;
@@ -45,36 +54,66 @@ public sealed partial class SummaryCard : UserControl
     {
         ResultEmpty.Visibility = Checks.Visibility = ResultActions.Visibility = ResultFacts.Visibility = Visibility.Collapsed;
         ResultDone.Visibility = Visibility.Visible;
+        ResultText.Visibility = Visibility.Visible;
         ResultTitle.Text = "Draft, not finished";
         ResultText.Text = text;
     }
 
-    internal void Finish(string text,string? instruction,string summary,string name,string facts)
+    internal void Finish(string text,Job job,string result,IReadOnlyList<FieldValue> fields,string name,string facts)
     {
-        Draft(summary);
-        (about,by,details) = ((text,instruction),name,facts);
-        if (instruction==null) ShowChecks(text,summary);
+        Draft(result);
+        (about,by,details) = ((text,job),name,facts);
+        if (job.Fields!=null) ShowFields(fields);
+        else if (job.Instruction==null) ShowChecks(text,result);
         else
         {
             Checks.Children.Clear();
-            Checks.Children.Add(new TextBlock { Text="Explorer can only check summaries. Compare this answer with your text yourself.", Style=Shell.Look("Small") });
+            Checks.Children.Add(new TextBlock { Text="Explorer can only check summaries and fields. Compare this answer with your text yourself.", Style=Shell.Look("Small") });
         }
         ResultFacts.Visibility = Checks.Visibility = ResultActions.Visibility = Visibility.Visible;
     }
 
     // The model is named on top, and has its own way into an app, only when there are two.
-    internal void Fit(string text,string? instruction,string name,bool comparing)
+    internal void Fit(string text,Job job,string name,bool comparing)
     {
         Who.Text = name;
         Who.Visibility = UseResult.Visibility = comparing ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(UseResult,$"Use in my app: {name}");
-        AutomationProperties.SetName(CopyResult,comparing ? $"Copy from {name}" : "Copy");
-        if (Model==null) ResultNote.Text = instruction==null ? "The summary appears here, with the sentences to check." : "The answer appears here.";
+        // Beside a long result, the middle is out of sight.
+        ResultEmpty.VerticalAlignment = comparing ? VerticalAlignment.Top : VerticalAlignment.Center;
+        if (Model==null) ResultNote.Text = job.Expected;
         if (ResultActions.Visibility!=Visibility.Visible) return;
-        var what = about.Instruction==null ? "summary" : "answer";
-        CopyResult.Content = $"Copy {what}";
-        ResultTitle.Text = (text,instruction)==about ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
+        var what = about.Job.Result;
+        CopyResult.Content = about.Job.Fields!=null ? "Copy as JSON" : $"Copy {what}";
+        AutomationProperties.SetName(CopyResult,comparing ? $"{CopyResult.Content} from {name}" : (string)CopyResult.Content);
+        ResultTitle.Text = (text,job)==about ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
         ResultFacts.Text = comparing ? details : $"{by}  \u00B7  {details}";
+    }
+
+    // The JSON stays in ResultText for copying. People read the rows.
+    void ShowFields(IReadOnlyList<FieldValue> fields)
+    {
+        ResultText.Visibility = Visibility.Collapsed;
+        Checks.Children.Clear();
+        foreach (var field in fields)
+        {
+            var row = new StackPanel { Spacing=2 };
+            row.Children.Add(new TextBlock { Text=field.Name, Style=Shell.Look("Note") });
+            row.Children.Add(new TextBlock { Text=field.Value ?? "Left empty", Style=Shell.Look(field.Value==null ? "Note" : "Strong"), IsTextSelectionEnabled=true });
+            if (field.Source!=null) row.Children.Add(Shell.Mark(new TextBlock { Style=Shell.Look("Text"), IsTextSelectionEnabled=true },field.Source,new[]{ (field.Start,field.Length) }));
+            else if (field.Value!=null)
+            {
+                var warning = new StackPanel { Orientation=Orientation.Horizontal, Spacing=8 };
+                var icon = Shell.Icon("\uE7BA","CautionIcon");
+                icon.FontSize = 16;
+                warning.Children.Add(icon);
+                warning.Children.Add(new TextBlock { Text="Not in your text in these words", Style=Shell.Look("Text") });
+                row.Children.Add(warning);
+            }
+            Checks.Children.Add(row);
+            Checks.Children.Add(new Border { Style=Shell.Look("Divider"), Margin=new(0,4,0,4) });
+        }
+        Checks.Children.Add(new TextBlock { Text="A value from your text can still be in the wrong field, and an empty one can be a miss. Check each sentence.", Style=Shell.Look("Small") });
     }
 
     // The part of this page that other apps leave to the reader.

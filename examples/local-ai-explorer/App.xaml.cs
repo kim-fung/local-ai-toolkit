@@ -67,13 +67,13 @@ public sealed partial class Shell : Window
         places = [
             new(HomeItem,"","",null,[HomePage]),
             new(ModelsItem,"My models","Models that apps on this PC have saved, and more you can get.",ModelTabs,[ModelsPage,GetModelPage]),
-            new(TryItem,"Try a model","",TryTabs,[TryPage,TryPage]),
+            new(TryItem,"Try a model","",TryTabs,[TryPage,TryPage,TryPage]),
             new(ExamplesItem,"Examples","A simple text search, and three small models you can add.",ExampleTabs,[SearchPage,PicturesPage]),
             new(ThisPcItem,"This PC","What this PC can run, and what you ran so far.",null,[ThisPcPage]),
             new(PrivacyItem,"Privacy","Where your text and pictures go.",null,[PrivacyPage])];
         actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,EditPrompt,ResetPrompt,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
             OpenText,SampleText,Rank,Choice,PickPicture,PastePicture,Classify,Describe,CheckPc,ClearRuns,ClearAll];
-        writing = [Input,Prompt,Question,SearchText,Query];
+        writing = [Input,Prompt,Fields,Question,SearchText,Query];
         foreach (var place in places.Where(p=>p.Tabs!=null))
         {
             place.Tabs!.SelectedItem = place.Tabs.Items[0];
@@ -173,7 +173,7 @@ public sealed partial class Shell : Window
     {
         Pair(SummaryView,wideRows && other==null);
         Pair(Cards,wideRows && other!=null);
-        Input.Height = other==null ? 280 : 160;
+        Input.Height = other!=null ? 160 : Filling ? 210 : 280;
     }
 
     // The talk scrolls by itself, so the question box stays in view.

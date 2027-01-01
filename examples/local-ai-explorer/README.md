@@ -34,18 +34,20 @@ Explorer **never deletes models**. The page explains how to remove one.
 
 ## Try a model
 
-Open **Try a model** (Alt+T). Choose **Summarize** for up to 8,000 characters of text, or **Ask** for a question.
+Open **Try a model** (Alt+T). Choose **Summarize** for up to 8,000 characters of text, **Ask** for a question, or **Fill in fields** to find values such as a name or a date.
 
 - **Ollama and LM Studio:** open the app first. In LM Studio, also start the server on its Developer page. If its name for your model is not clear, Explorer asks you to choose. Each question stands alone.
 - **Foundry Local:** Explorer runs the model in a [separate program](Workers/Foundry/Program.cs) that ends after each answer. Questions include up to three earlier ones with their answers.
 
 **Check the sentences under each summary.** They are copied from your text because they have words such as "not", "if" or "unless", which small models get wrong. Ones that look changed or missing come first. Numbers, days and months that your text does not have are listed too. This only compares English words, so it misses mistakes such as swapped names.
 
-To see two models side by side, choose **Compare with another model** under **Summarize**. They run one after the other on the same text, and each gets its own summary, time, sentences to check and **Use in my app**. Explorer does not pick a winner. If one fails, the other still runs. A model that is already loaded answers faster, so the times are only a guide.
+**Fill in fields** takes up to five names, such as "customer, order number, delivery date". Each value is shown with the sentence it came from, or marked if your text does not have it in the same words. Part of a number does not count, so 42.50 is marked if your text says -42.50. **A value from your text can still be in the wrong field**, and an empty one can be a miss. Explorer refuses a reply that is not the form it asked for. Small models often miss fields.
 
-To try something else with your text, choose **Use your own instruction**, such as "List only the tasks, one per line". It works with one model or two. Explorer can only check summaries, so compare these answers with your text yourself. The model gets the whole text at once, not in parts.
+To see two models side by side, choose **Compare with another model** under **Summarize** or **Fill in fields**. They run one after the other on the same text, and each gets its own summary, time, things to check and **Use in my app**. Explorer does not pick a winner. If one fails, the other still runs. A model that is already loaded answers faster, so the times are only a guide.
 
-For Ollama and LM Studio, **Use in my app** shows code for what you just did: the same instruction, your model's name and, for a summary in C#, the same check. Your text is not in it. For Foundry Local it gives a command that makes an app, where you can put your own instruction. **Wrong or slow?** beside an answer says what to try next.
+To try something else with your text, choose **Use your own instruction** under **Summarize**, such as "List only the tasks, one per line". It works with one model or two. Explorer can only check summaries and fields, so compare these answers with your text yourself. The model gets the whole text at once, not in parts.
+
+For Ollama and LM Studio, **Use in my app** shows code for what you just did: the same instruction or fields, your model's name and, for a summary or fields in C#, the same check. Your text is not in it. For Foundry Local it gives a command that makes an app, where you can put your own instruction, and a C# file to add for fields. **Wrong or slow?** beside an answer says what to try next.
 
 Ollama drops the start of a text that is over its limit. Explorer shows no answer if that probably happened. It judges by the number of tokens Ollama reports, so it can miss a case or, rarely, be wrong. We have not checked what LM Studio does.
 
@@ -125,7 +127,8 @@ Results on one Windows x64 virtual machine without a GPU or NPU:
 | Summary, questions and cancel with `qwen3.5-2b-text-generic-cpu:1` | Ran on 31 December 2026. Nobody scored the answers |
 | Comparing it with `qwen2.5-0.5b-instruct-generic-cpu:4` on one short note | Ran on 31 December 2026. The smaller model copied the note, and Explorer said so |
 | The instruction "List only the tasks in this text, one per line" with both models | Ran on 31 December 2026. The smaller model listed tasks. The larger one listed keywords |
-| Code to copy for a summary and a question | Ran in C# and Node.js on 31 December 2026, against a made-up server |
+| Five fields from a made-up order with both models | Ran on 31 December 2026. The larger model found all five. The smaller one left all five empty |
+| Code to copy for a summary, a question and fields | Ran in C# and Node.js on 31 December 2026, against a made-up server. The Foundry Local code for fields ran in a newly made app with Qwen3.5 2B |
 | Noticing that Ollama dropped the start of a text | **Simulated only**, based on how Ollama 0.40 works |
 | MiniLM, MobileNet and ViT-GPT-2 on the built-in samples | Ran on 31 December 2026 |
 | Unzipped copy with its own .NET | Passed on the same PC, with stand-ins. **Not tried on a PC without .NET** |
