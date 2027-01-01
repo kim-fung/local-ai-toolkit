@@ -6,7 +6,10 @@
 
 - Create an app for a model already on your PC with `./lait models use --id ID --destination PATH`. It works for models from Ollama, LM Studio and Foundry Local, and the app is already set to that model. `./run.ps1 check` in the new app sends one short message to show that the model runs.
 - Add a small starter for Ollama and LM Studio, `server`, with no packages. It was tested with a real model in both.
-- Put Explorer's My models, Model check and Model storage on one **My models** page. Alt+M opens it. Alt+Y and Alt+L are gone.
+- Redesign [Local AI Explorer](examples/local-ai-explorer/README.md) around the same steps: find a model, try it, check the result and take the code. It now has six pages instead of eleven, and light and dark themes.
+- Try Ollama and LM Studio models in Explorer, not only Foundry Local ones. Words such as "unless" and "not" are highlighted in the sentences to check.
+- Show the next command for each model in `./lait models installed --inspect`.
+- Remove Explorer's Playground, Qwen chat, Developer and Performance pages, its report export and the manual mode switch. [Beta 6](https://github.com/kim-fung/local-ai-toolkit/tree/v1.0.0-beta.6/examples/local-ai-explorer) still has them.
 - Rewrite the README and website. They start with the models you have, then compare other ways to run AI on Windows, including Foundry Local, Windows ML and Windows AI APIs.
 
 **Fixes to the model list**
@@ -39,7 +42,7 @@
 
 **Other changes**
 
-- Build [Local AI Explorer](examples/local-ai-explorer/README.md) with the .NET 10 or .NET 11 SDK. The app is now built in `bin/Release/app`. Its older Qwen, MiniLM, MobileNet and ViT-GPT-2 tools still need .NET SDK 11.0.101.
+- Build [Local AI Explorer](examples/local-ai-explorer/README.md) with the .NET 10 or .NET 11 SDK. The app is now built in `bin/Release/app`. Its MiniLM, MobileNet and ViT-GPT-2 examples still need .NET SDK 11.0.101.
 - Test the C# and JavaScript code for Ollama and LM Studio with the real apps for the first time: Ollama 0.40.26 and LM Studio's background app 0.1.6.
 - Fix a wrong answer from LM Studio. If you choose a model that cannot chat, such as an embedding model, LM Studio replies with whichever model is loaded. The code now stops with an error. To update an existing app, replace its `LocalServer.cs` or `local-server.mjs`.
 - Stop `src/test.ps1` from adding a folder to your Windows PATH. If you ran it before, you can remove the entry ending in `src/.local\.dotnet\tools`.

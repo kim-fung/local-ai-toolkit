@@ -2,6 +2,20 @@
 
 Start with one synthetic input and the first step that differs from expectation. Record the build, OS, process architecture, package and model revisions, active settings, expected result and actual stage of failure. Use existing evidence and doubles first. Get scoped approval before inspecting a device, tracing, running live inference or changing setup. Keep private input, paths and raw logs out of the report.
 
+## Ollama or LM Studio does not answer
+
+These messages come from the app made by `./lait models use`. Explorer says the same in similar words.
+
+| You see | Try this |
+|---|---|
+| "did not answer on port" | Open Ollama. In LM Studio, start the server on the Developer page. If it uses another port, change `port` in `model.json`. |
+| "does not list" the model | Run `./run.ps1 models` and copy the exact name to `model.json`. Ollama may be using another folder, or the model was removed. |
+| "Choose one of these names" | The app could not match your model file to one of LM Studio's names. Put the right one in `model.json`. |
+| "The server used ... instead" | LM Studio has another model loaded. Unload it there, then try again. |
+| "No complete reply" or "No complete summary" | The server did not return a complete answer, so it was thrown away. Use shorter text or another model. |
+| It takes minutes | The first answer includes loading the model. Run `check` again. If it is still slow, try a smaller model. |
+| The summary is wrong | `./run.ps1 sample` shows how one word, "unless" changed to "if", reverses the meaning. Compare the listed sentences with your text, and try a larger model. |
+
 ## The skill is listed but a guide is missing or outdated
 
 1. Check which copy won. A standalone entry ends in `skills/local-ai-toolkit/SKILL.md`; look for a nested folder or a second plugin or project copy. [Both tested clients](maintainers/host-lifecycle.md) listed the skill with a missing guide.

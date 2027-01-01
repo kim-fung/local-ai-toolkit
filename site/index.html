@@ -46,18 +46,18 @@
   <section class="desk" aria-label="Local AI Explorer screenshots">
     <div class="window">
       <div class="views">
-        <picture class="view models"><source media="(prefers-color-scheme: dark)" srcset="models-dark.png"><img src="models-light.png" width="1286" height="950" alt="Explorer showing steps and C# code for using a model saved by Ollama in an app."></picture>
-        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1286" height="950" alt="Local AI Explorer home page with a sample field note and six tasks, starting with My models."></picture>
-        <picture class="view foundry"><source media="(prefers-color-scheme: dark)" srcset="foundry-dark.png"><img src="foundry-light.png" width="1286" height="950" alt="Explorer summarizing a made-up garden club note, then listing three sentences to check against the original."></picture>
-        <picture class="view knowledge"><source media="(prefers-color-scheme: dark)" srcset="knowledge-dark.png"><img src="knowledge-light.png" width="1286" height="950" alt="Explorer finding a ferry departure time on line 2 of a sample log."></picture>
+        <picture class="view models"><source media="(prefers-color-scheme: dark)" srcset="models-dark.png"><img src="models-light.png" width="1364" height="951" alt="Explorer listing five saved models from four apps, each with a button to try it or to use it in an app."></picture>
+        <picture class="view home"><source media="(prefers-color-scheme: dark)" srcset="home-dark.png"><img src="home-light.png" width="1364" height="951" alt="Local AI Explorer home page. It shows how changing unless to if gives a wrong summary, and has a button to find your models."></picture>
+        <picture class="view foundry"><source media="(prefers-color-scheme: dark)" srcset="foundry-dark.png"><img src="foundry-light.png" width="1364" height="951" alt="Explorer summarizing a made-up garden club note, with words such as not and if highlighted in three sentences to check."></picture>
+        <picture class="view knowledge"><source media="(prefers-color-scheme: dark)" srcset="knowledge-dark.png"><img src="knowledge-light.png" width="1364" height="951" alt="Explorer finding a ferry departure time on line 2 of a sample log."></picture>
       </div>
       <svg class="caption" viewBox="0 0 178 41" aria-hidden="true"><path d="M24 21h13M83 15h12v12H83zM143 15l12 12m0-12-12 12"/></svg>
     </div>
     <fieldset class="taskbar">
       <legend>Show in Explorer</legend>
-      <label><input type="radio" name="view" id="view-models" checked><span>Models</span></label>
       <label><input type="radio" name="view" id="view-home"><span>Home</span></label>
-      <label><input type="radio" name="view" id="view-foundry"><span>Summaries</span></label>
+      <label><input type="radio" name="view" id="view-models"><span>Models</span></label>
+      <label><input type="radio" name="view" id="view-foundry" checked><span>Summaries</span></label>
       <label><input type="radio" name="view" id="view-knowledge"><span>Search</span></label>
     </fieldset>
   </section>
@@ -78,7 +78,7 @@ cd local-ai-toolkit
 
 <samp>  qwen3:1.7b  |  1.3 GB  |  GGUF, qwen3
     Should run in Ollama.
-    ID: ollama:qwen3:1.7b</samp>
+    Next: ./lait models use --id ollama:qwen3:1.7b</samp>
 
 $app = "$HOME\MyApp"
 ./lait models use --id ollama:qwen3:1.7b `
@@ -129,7 +129,7 @@ swimming pool: No matching notice.</samp></pre>
     <ul class="rows">
       <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/examples/local-ai-explorer/README.md">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M9 9v10"/></svg>
-        <span><strong>Local AI Explorer</strong>See your saved models, try the Foundry Local ones and check your PC’s hardware in a Windows app. You build it from source.</span><code>WinUI 3</code></a></li>
+        <span><strong>Local AI Explorer</strong>Find your saved models, try one on your own text, see which sentences to check and get the code to use it. You build it from source.</span><code>WinUI 3</code></a></li>
       <li><a href="https://github.com/kim-fung/local-ai-toolkit/blob/main/docs/install.md">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg>
         <span><strong>Agent skills</strong>Teach Copilot, Claude Code, Codex or OpenCode to choose, build and check a local AI feature.</span><code>./lait agents list</code></a></li>

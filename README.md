@@ -21,7 +21,7 @@
 
 <p align="center"><code>1.0.0-beta.6</code> · Source-only beta · Windows x64 · PowerShell 7.4+ · <a href="LICENSE">MIT</a></p>
 
-![Two Local AI Explorer windows: the home page, and steps and code for a model on a made-up list of saved models](site/explorer.png)
+![Two Local AI Explorer windows: the home page, and a summary of a made-up note with the sentences to check](site/explorer.png)
 
 There are many ways to run AI on a Windows PC, and this toolkit isn't tied to one. It finds the models you already have, creates a small app that uses one, and helps you choose between other options. Those include Foundry Local, Windows ML and Windows AI APIs, as well as Ollama, LM Studio, llama.cpp and ONNX Runtime.
 
@@ -30,6 +30,8 @@ There are many ways to run AI on a Windows PC, and this toolkit isn't tied to on
 Ollama, LM Studio, Foundry Local and Hugging Face each keep models in their own folder. The toolkit looks in the usual places for all four. It can create an app for a chat model from the first three, but not from Hugging Face. The model stays where it is.
 
 You need Windows, PowerShell 7.4+, Git and a .NET SDK: 9 or later for Ollama and LM Studio, 10 or 11 for Foundry Local. `lait` is short for **L**ocal **AI** **T**oolkit.
+
+These steps use the latest code. The beta 6 release does not have `models use --destination` yet.
 
 **1. Find your models.** This reads folders and changes nothing.
 
@@ -43,10 +45,10 @@ cd local-ai-toolkit
 Ollama
   qwen3:1.7b  |  1.3 GB  |  GGUF, qwen3
     Should run in Ollama.
-    ID: ollama:qwen3:1.7b
+    Next: ./lait models use --id ollama:qwen3:1.7b
 ```
 
-**2. Create an app for one of them.** Use an ID from your list. Without `--apply` you only see what it would do.
+**2. Create an app for one of them.** Use the ID from your list and add a folder. Without `--apply` you only see what it would do.
 
 ```powershell
 $app = "$HOME\MyApp"   # a new folder inside one that exists
@@ -59,6 +61,11 @@ $app = "$HOME\MyApp"   # a new folder inside one that exists
 & $app/run.ps1 check                       # sends one short message and shows the reply and time
 & $app/run.ps1 summarize $app/sample.txt   # shortens a note and points at likely mistakes
 ```
+
+**4. Make it yours.** The instruction for the model starts with "Shorten this text". Change it, for example to "List only the tasks in this text", and run `summarize` again.
+
+- **Ollama or LM Studio:** it is in `Program.cs`. `run.ps1` rebuilds the app for you.
+- **Foundry Local:** it is in `LocalFoundry.cs`. Run `& $app/build.ps1` before you try it.
 
 If LM Studio's name for the model is not clear, the app lists the names it offers. Put the right one in `model.json` in the new folder.
 
@@ -113,7 +120,7 @@ To get a model, use any of the [options above](#ways-to-run-ai-on-windows). For 
 
 | Part | Use it to |
 |---|---|
-| **[Local AI Explorer](#local-ai-explorer)** | See your saved models in a Windows app, and try the Foundry Local ones |
+| **[Local AI Explorer](#local-ai-explorer)** | Find and try your saved models in a Windows app |
 | **[Agent skills](#try-it-in-a-project)** | Teach your coding agent to build and check local AI features |
 | **[MCP server](mcp/README.md)** | Let your agent see which models you have. Read-only |
 | **[Add to an existing app](#extend-an-existing-app)** | Preview one file that adds search or Foundry Local summaries |
@@ -124,12 +131,12 @@ Your models are never changed. The toolkit downloads no model unless you ask an 
 
 ## Local AI Explorer
 
-A Windows 11 style app for finding and trying local models.
+A Windows 11 app that finds and tries your models, then gives you the command or code to use one.
 
-- **My models:** find the models already on your PC, get steps and code for each, spot duplicates and download another Foundry Local model after you confirm
-- **Foundry Local:** summarize text or chat with one of them, with likely mistakes listed beside the answer
+- **My models:** find the models on your PC, see what each can be used for, and get the command and code to use one
+- **Try a model:** summarize your own text or ask a question with Ollama, LM Studio or Foundry Local. Sentences a small model could get wrong are listed next to the summary
 - **This PC:** see your processor, memory, GPU and NPU, and what they mean for local AI
-- **Chat, Knowledge, Vision and Playground:** compare small models with tools that need no model
+- **Examples:** search text and look at pictures, with and without a small model
 
 You build it yourself; there is no ready-made download. You need the .NET 10 or 11 SDK and eight packages. [Build Explorer](examples/local-ai-explorer/README.md), then open it with `./lait examples run explorer --run-local`. You can also [make a ZIP](examples/local-ai-explorer/README.md#make-a-zip-to-run-elsewhere) that includes .NET. It is not signed, so Windows may warn about it.
 

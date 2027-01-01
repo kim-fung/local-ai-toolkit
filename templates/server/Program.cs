@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Lait.Integration;
 
 const string Usage = """
@@ -69,8 +68,8 @@ if (command == "models")
 }
 if (string.IsNullOrWhiteSpace(model))
 {
-    model = Pick(offered, settings.File ?? "");
-    if (model is null) return Fail(3, $"Choose one of these names. Put it in model.json as \"model\", or add --model NAME.\n{string.Join("\n", ChatNames(offered).Select(n => "  " + n))}");
+    model = LocalServer.FindName(offered, settings.File ?? "");
+    if (model is null) return Fail(3, $"Choose one of these names. Put it in model.json as \"model\", or add --model NAME.\n{string.Join("\n", LocalServer.ChatNames(offered).Select(n => "  " + n))}");
     Console.Error.WriteLine($"Using {model}. To always use it, put that name in model.json.");
 }
 else if (!offered.Contains(model)) return Fail(3, $"{app} does not list {model}. See: models");
@@ -78,7 +77,7 @@ else if (!offered.Contains(model)) return Fail(3, $"{app} does not list {model}.
 try
 {
     var clock = Stopwatch.StartNew();
-    var reply = Clean(await server.AskAsync(model, command switch
+    var reply = LocalServer.WithoutThinking(await server.AskAsync(model, command switch
     {
         "check" => "Reply with one short sentence that says hello.",
         "ask" => text,
@@ -105,24 +104,6 @@ catch (OperationCanceledException) { return Fail(130, "Cancelled."); }
 catch (InvalidDataException e) { return Fail(4, $"{(command == "summarize" ? "No complete summary" : "No complete reply")}. {e.Message}"); }
 catch (Exception e) when (e is HttpRequestException or InvalidOperationException or IOException or TimeoutException) { return Fail(5, e.Message); }
 
-// LM Studio names a model after its file, and adds "@q4_k_m" when it has more than one version of it.
-static string? Pick(string[] offered, string file)
-{
-    static string Plain(string name) => Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]", "");
-    var chat = ChatNames(offered);
-    if (file.Length == 0) return chat.Length == 1 ? chat[0] : null;
-    var target = Plain(file);
-    var close = chat.Select(n => (Name: n, Key: Plain(n.Split('/')[^1]))).Where(n => n.Key.Length > 3 && target.StartsWith(n.Key)).ToArray();
-    close = close.Where(n => n.Key.Length == close.Max(c => c.Key.Length)).ToArray();
-    // The plain name could mean any version, so do not guess.
-    return close.Length == 1 && !chat.Any(n => n.StartsWith(close[0].Name + "@")) ? close[0].Name : null;
-}
-
-static string[] ChatNames(string[] offered) => offered.Where(n => !Regex.IsMatch(n, "embed|bge|rerank", RegexOptions.IgnoreCase)).ToArray();
-
-// Some models write their reasoning before the answer.
-static string Clean(string reply) => Regex.Replace(reply, @"\A\s*<think>.*?</think>", "", RegexOptions.Singleline).Trim();
-
 static int Sample()
 {
     const string note = "The walk goes ahead on Sunday unless it rains.", wrong = "The walk goes ahead on Sunday if it rains.";
@@ -130,8 +111,8 @@ static int Sample()
     Console.WriteLine($"Sample (no model). Summary: {wrong}");
     Console.WriteLine($"The check points at: {SummaryCheck.Compare(note, wrong).Changed.Single()}");
     string[] names = ["maker/tiny-3b", "tiny-3b-long", "text-embedding-x"], versions = ["a-model", "a-model@q4", "a-model@q8"];
-    if (Pick(names, "Tiny-3B-Q4_K_M.gguf") != names[0] || Pick(names, "Tiny-3B-Long-Q4.gguf") != names[1] || Pick(names, "Other.gguf") is not null || Pick(names, "") is not null || Pick(names[1..], "") != names[1] ||
-        Pick(versions, "a-model-q4.gguf") != versions[1] || Pick(versions, "a-model-q6.gguf") is not null || Clean("<think>hm</think>\n Yes.") != "Yes.") return Fail(1, "FAILED: built-in checks");
+    if (LocalServer.FindName(names, "Tiny-3B-Q4_K_M.gguf") != names[0] || LocalServer.FindName(names, "Tiny-3B-Long-Q4.gguf") != names[1] || LocalServer.FindName(names, "Other.gguf") is not null || LocalServer.FindName(names, "Tiny-3B-Notes-Q4.gguf") is not null || LocalServer.FindName(names, "Tiny-3B-UD-IQ2_XXS-00001-of-00003.gguf") != names[0] || LocalServer.FindName(names, "") is not null || LocalServer.FindName(names[1..], "") != names[1] ||
+        LocalServer.FindName(versions, "a-model-q4.gguf") != versions[1] || LocalServer.FindName(versions, "a-model-q6.gguf") is not null || LocalServer.WithoutThinking("<think>hm</think>\n Yes.") != "Yes.") return Fail(1, "FAILED: built-in checks");
     Console.WriteLine("PASS: summary check and model names. No model was started.");
     return 0;
 }

@@ -1,6 +1,6 @@
 # Choose a local AI example
 
-New here? Pick one example below. Older experiments are in the [archive](../ARCHIVE.md).
+Already have a model? [Create an app for it](../README.md#use-a-model-you-already-have) first. To see complete samples, pick one below. Older experiments are in the [archive](../ARCHIVE.md).
 
 Use a checkout you trust and the made-up sample data, never customer data. Each example lists its own requirements.
 
@@ -21,7 +21,7 @@ None of these means the answers are right, or that your PC will behave the same.
 
 | Example | What it does | What you need | Tested |
 |---|---|---|---|
-| [Local AI Explorer](local-ai-explorer/README.md) | Lists your saved models, summarizes, chats and shows what your PC can run, in one Windows app. | .NET 10 or 11 SDK and eight packages. Foundry Local and models are optional. | **Observed** with six models. Picture labels were poor on abstract images. Downloading a model in the app was not tested for real. |
+| [Local AI Explorer](local-ai-explorer/README.md) | Finds your saved models, tries one on your text and gives you the code to use it, in one Windows app. | .NET 10 or 11 SDK and eight packages. Foundry Local and models are optional. | **Observed** with Foundry Local and three small example models. Ollama, LM Studio and downloads were **simulated** in the app. |
 | [Foundry Local starter](foundry-local-starter/README.md) | Summarizes a text file with a model on your PC. Copy it to start your own app. | .NET 10 or 11 SDK, NuGet access (about 270 MB) and a model | **Observed** on CPU. Small models got facts wrong. The full app also ran on one NPU. |
 | [Windows ML hardware choice](windows-ml-providers/README.md) | Tries an NPU or GPU safely, then falls back to the CPU. | .NET 10 or 11 SDK and NuGet access (about 52 MB). The model is built in. | **Observed** on CPU, and on the GPU and NPU of one Snapdragon PC, including the fallback. |
 | [Pretrained models with Windows ML](pretrained/README.md) | Labels drawings or ranks articles with small public ONNX models. | .NET SDK 11.0.101, cached packages and [model files](pretrained/acquisition.md) | **Observed** on CPU. |

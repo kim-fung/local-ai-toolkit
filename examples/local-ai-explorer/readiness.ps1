@@ -30,15 +30,10 @@ function Test-Evaluation($task) {
     } catch { return 'Cannot verify' }
 }
 
-$pins = Import-PowerShellDataFile -LiteralPath "$PSScriptRoot/../cached-qwen/pins.psd1"
-$qwen = $pins.Medium
-$small = $pins.Small
 $caption = @{}
 foreach ($name in $files.Keys) { $caption[$name]=$files[$name][1] }
 @{
-    'Qwen2.5' = Test-Pins (Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($small.Folder)") $small.Files
-    Qwen = Test-Pins (Join-Path $env:USERPROFILE ".foundry/cache/models/Microsoft/$($qwen.Folder)") $qwen.Files
     MiniLM = Test-Evaluation Retrieval
     MobileNet = Test-Evaluation Vision
-    Caption = Test-Pins $root $caption
+    'ViT-GPT-2' = Test-Pins $root $caption
 } | ConvertTo-Json -Compress

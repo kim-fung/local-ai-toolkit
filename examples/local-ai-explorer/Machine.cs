@@ -14,32 +14,42 @@ namespace Desk;
 
 public sealed partial class Shell
 {
-    const string PcCheck = "PC check";
-    sealed record PcFacts(string Processor,int Threads,ulong MemoryBytes,ulong FreeMemoryBytes,int Build,long FreeDiskBytes);
+    sealed record PcReading(string Processor,int Threads,ulong MemoryBytes,ulong FreeMemoryBytes,int Build,long FreeDiskBytes);
+    // Task, model name and time only. Text, answers and paths are never kept here.
+    sealed record PastRun(string Label,string Outcome,TimeSpan Time,DateTime End);
 
     Func<CancellationToken,Task<Adapter[]>> listAdapters = Adapters.Ask;
-    Func<PcFacts> readPc = ReadPc;
+    Func<PcReading> readPc = ReadPc;
+    readonly List<PastRun> runs = [];
 
     void InitMachine()
     {
         CheckPc.Click += async (_,_) => await CheckMachine();
+        ClearRuns.Click += async (_,_) => {
+            if (!await Ask("Clear this list?","This removes the names and times of what you ran. It cannot be undone.","Clear") || active!=null) return;
+            runs.Clear();
+            ShowRuns();
+            Refresh();
+        };
         ResetMachine();
+        ShowRuns();
     }
 
     void ResetMachine()
     {
-        PcFactsList.Children.Clear();
-        PcState.Text = "Not checked yet. Choose Check this PC.";
-        PcSummary.Text = "";
-        PcSummary.Visibility = PcCaution.Visibility = Visibility.Collapsed;
+        PcFacts.Children.Clear();
+        PcSummary.Text = "Find out what size of model fits";
+        PcState.Text = "Looks at the processor, memory, graphics card and NPU. Nothing is run on them.";
+        PcCaution.Visibility = Visibility.Collapsed;
+        CheckPc.Content = "Check this PC";
+        CheckPc.Style = Look("AccentButtonStyle");
     }
 
     async Task CheckMachine()
     {
         if (active!=null) return;
         ResetMachine();
-        PcState.Text = "Checking.";
-        var outcome = await Run(PcCheck,false,async token => {
+        await Run("Checking this PC.",null,async token => {
             var facts = await Task.Run(readPc,token);
             Adapter[]? adapters = null;
             // The rest is still useful if a driver ends the child process.
@@ -47,30 +57,27 @@ public sealed partial class Shell
             catch (Exception) when (!token.IsCancellationRequested) { }
             return () => ShowMachine(facts,adapters);
         });
-        if (outcome is null or "Completed") return;
-        PcState.Text = outcome=="Cancelled" ? "Check cancelled. Choose Check this PC to try again." : "Could not check this PC. Try again.";
     }
 
-    void ShowMachine(PcFacts pc,Adapter[]? adapters)
+    void ShowMachine(PcReading pc,Adapter[]? adapters)
     {
         const long GB = 1L<<30;
-        PcState.Text = $"Checked at {DateTime.Now:T}. Nothing was run on the graphics card or NPU.";
         var room = (long)(pc.FreeMemoryBytes/2);
-        PcFact("Processor",$"{pc.Processor}, {pc.Threads} threads",
-            "All of Explorer's models use this. More threads usually mean faster answers.");
-        PcFact("Memory",$"{Size((long)pc.MemoryBytes)} in total, {Size((long)pc.FreeMemoryBytes)} free now",
-            pc.FreeMemoryBytes<2*GB ? "Very little is free. Close other apps before trying a language model."
-            : $"As a rough guide, choose language models of up to about {Size(room)} on disk. Bigger ones may stop, and large ones can be slow even when they fit.");
-        PcFact("Free disk space",Size(pc.FreeDiskBytes),"Language models take from about 1 GB to more than 10 GB each. This is the drive that holds your user folder.");
-        PcFact("Graphics card (GPU)",Describe("GPU"),Meaning("GPU","Without one, models use the processor. Small ones still work, just more slowly."));
-        PcFact("AI processor (NPU)",Describe("NPU"),Meaning("NPU","Features made only for Copilot+ PCs will not work here. Explorer does not need an NPU."));
-        PcFact("Windows",$"Build {pc.Build}",pc.Build>=26100
-            ? "New enough for Windows to supply GPU and NPU add-ons to apps that ask for them."
-            : "Too old for Windows to supply GPU and NPU add-ons to apps. Those need build 26100 or later. Models on the processor are not affected.");
-        PcSummary.Text = pc.FreeMemoryBytes<2*GB ? "Try sentence extraction, keyword search and the smallest models."
-            : room<4*GB ? "Good for small language models, search and pictures. Large language models are likely to be too big."
-            : "Enough free memory for small and medium language models, as well as search and pictures.";
-        PcSummary.Visibility = PcCaution.Visibility = Visibility.Visible;
+        bool tight = pc.FreeMemoryBytes<2*GB;
+        PcSummary.Text = tight ? "Very little memory is free. Close other apps before you try a model."
+            : $"Rough limit for a model: {Size(room)}";
+        PcState.Text = $"Half of the memory that is free now. Speed and memory use differ by model. Checked at {DateTime.Now:t}.";
+        CheckPc.Content = "Check again";
+        CheckPc.Style = Look("DefaultButtonStyle");
+        Fact("\uE950","Processor",$"{pc.Processor}, {pc.Threads} threads","Explorer runs its own models on this. Ollama and LM Studio choose for themselves.");
+        Fact("\uE964","Memory",$"{Size((long)pc.FreeMemoryBytes)} free of {Size((long)pc.MemoryBytes)}",tight ? "Models that do not fit can stop or become very slow." : "Bigger models may stop, and large ones can be slow even when they fit.");
+        Fact("\uEDA2","Disk",$"{Size(pc.FreeDiskBytes)} free","Language models take from about 1 GB to more than 10 GB each.");
+        Fact("\uE7F4","Graphics card (GPU)",Describe("GPU"),Meaning("GPU","Models use the processor instead. Small ones still work, just more slowly."));
+        Fact("\uE99A","AI processor (NPU)",Describe("NPU"),Meaning("NPU","Features made only for Copilot+ PCs will not work here. Explorer does not need one."));
+        Fact("\uE770","Windows",$"Build {pc.Build}",pc.Build>=26100 ? "New enough for Windows to supply GPU and NPU add-ons to apps that ask."
+            : "Too old for Windows to supply GPU and NPU add-ons to apps. That needs build 26100 or later.");
+        Arrange(Pages.ActualWidth);
+        PcCaution.Visibility = Visibility.Visible;
 
         string Describe(string kind)
         {
@@ -78,31 +85,45 @@ public sealed partial class Shell
             var names = adapters.Where(a=>a.Real && a.Kind==kind).Select(a=>a.Name.Length==0 ? "Unnamed device" : a.Name).ToArray();
             return names.Length==0 ? "None found" : string.Join(", ",names);
         }
-        string Meaning(string kind,string without) => adapters==null ? "The check stopped or took too long, possibly because of a driver. Explorer can still use the processor."
-            : adapters.Any(a=>a.Real && a.Kind==kind) ? "Some apps can use it to run models faster. Explorer uses the processor." : without;
+        string Meaning(string kind,string without) => adapters==null ? "The check stopped or took too long, possibly because of a driver. Models can still use the processor."
+            : adapters.Any(a=>a.Real && a.Kind==kind) ? "Some apps can use it to run models faster. Explorer's own models use the processor." : without;
     }
 
-    void PcFact(string title,string value,string meaning)
+    void Fact(string glyph,string title,string value,string meaning)
     {
-        var row = new StackPanel { Spacing=2, Padding=new Thickness(18,12,18,12) };
-        row.Children.Add(new TextBlock { Text=title, Style=(Style)Nav.Resources["Note"] });
-        row.Children.Add(new TextBlock { Text=value, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap, IsTextSelectionEnabled=true });
-        row.Children.Add(new TextBlock { Text=meaning, TextWrapping=TextWrapping.Wrap });
-        PcFactsList.Children.Add(Card(row,$"{title}. {value}. {meaning}"));
+        var body = new StackPanel { Spacing=4 };
+        var head = new StackPanel { Orientation=Orientation.Horizontal, Spacing=10 };
+        head.Children.Add(Icon(glyph));
+        head.Children.Add(new TextBlock { Text=title, Style=Look("Note"), VerticalAlignment=VerticalAlignment.Center });
+        body.Children.Add(head);
+        body.Children.Add(new TextBlock { Text=value, Style=Look("Strong"), FontSize=16, Margin=new(0,6,0,0), IsTextSelectionEnabled=true });
+        body.Children.Add(new TextBlock { Text=meaning, Style=Look("Note") });
+        var card = Card(body,$"{title}. {value}. {meaning}");
+        card.Padding = new(16);
+        PcFacts.Children.Add(card);
     }
 
-    static Border Card(UIElement content,string name)
+    static string Seconds(TimeSpan time) => $"{time.TotalSeconds.ToString(time.TotalSeconds<10 ? "N1" : "N0")} seconds";
+
+    void Record(string label,string outcome,TimeSpan time)
     {
-        var card = new Border { Child=content, CornerRadius=new CornerRadius(8), BorderThickness=new Thickness(1),
-            Background=(Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
-            BorderBrush=(Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"] };
-        AutomationProperties.SetName(card,name);
-        return card;
+        runs.Insert(0,new(label,outcome,time,DateTime.Now));
+        if (runs.Count>20) runs.RemoveAt(20);
+        ShowRuns();
     }
 
-    static string Size(long bytes) => bytes>=1L<<30 ? $"{bytes/1073741824d:#,0.#} GB" : $"{bytes/1048576d:N0} MB";
+    void ShowRuns()
+    {
+        Runs.Children.Clear();
+        RunsState.Text = runs.Count==0 ? "Nothing yet. Runs of a model are listed here until you close Explorer." : "Times include loading the model. Your text and the answers are not kept here.";
+        foreach (var run in runs)
+        {
+            var detail = $"{run.Outcome}  \u00B7  {Seconds(run.Time)}  \u00B7  {run.End:t}";
+            Runs.Children.Add(Card(Row(run.Outcome switch { "Completed" => Icon("\uE73E"), "Cancelled" => Icon("\uE711","QuietIcon"), _ => Icon("\uE7BA","CautionIcon") },run.Label,detail),$"{run.Label}. {detail}"));
+        }
+    }
 
-    static PcFacts ReadPc()
+    static PcReading ReadPc()
     {
         var memory = new MemoryStatus { Length=(uint)Marshal.SizeOf<MemoryStatus>() };
         if (!GlobalMemoryStatusEx(ref memory)) throw new IOException();

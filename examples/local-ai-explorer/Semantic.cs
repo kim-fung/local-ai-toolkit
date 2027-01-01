@@ -24,51 +24,30 @@ static class Semantic
             .Take(10).Select(x => x.First).ToArray();
     }
 
-    internal static async Task<string> Run(string script, string json, TimeSpan timeout, CancellationToken lifetime,
-        Action<string>? preview = null)
+    internal static async Task<string> Run(string script, string json, TimeSpan timeout, CancellationToken lifetime)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         limit.CancelAfter(timeout);
         var token = limit.Token;
         // Await job disposal and scratch cleanup before allowing another request.
-        return await Task.Run(() => Exchange(script, json, preview, token), token).ConfigureAwait(false);
+        return await Task.Run(() => Exchange(script, json, token), token).ConfigureAwait(false);
     }
 
-    internal static async Task<string> Drain(StreamReader stream, CancellationToken token, Action<string>? preview = null)
+    internal static async Task<string> Drain(StreamReader stream, CancellationToken token)
     {
         // 128 scores fit well below this cap. Reject excessive output on either pipe.
         var buffer = new char[16385];
-        int used = 0, start = 0, frames = 0;
-        string? final = null;
+        int used = 0;
         while (used < buffer.Length)
         {
             int read = await stream.ReadAsync(buffer.AsMemory(used), token).ConfigureAwait(false);
-            if (read == 0)
-            {
-                if (preview == null) return new string(buffer, 0, used);
-                if (start != used || final == null || frames==0) throw new InvalidDataException();
-                return final;
-            }
-            // Only chat uses JSON lines: bounded string snapshots, then one result object.
-            if (preview != null)
-                for (int i=used; i<used+read; i++)
-                {
-                    if (buffer[i]!='\n') continue;
-                    var line = new string(buffer,start,i-start).TrimEnd('\r');
-                    start = i+1;
-                    if (final != null) throw new InvalidDataException();
-                    if (line.StartsWith('{')) { final = line; continue; }
-                    var text = JsonSerializer.Deserialize<string>(line);
-                    if (++frames>64 || string.IsNullOrEmpty(text) || text.Any(c=>c<' ' || c>'~')) throw new InvalidDataException();
-                    token.ThrowIfCancellationRequested();
-                    preview(text);
-                }
+            if (read == 0) return new string(buffer, 0, used);
             used += read;
         }
         throw new InvalidDataException("Excessive worker output");
     }
 
-    static async Task<string> Exchange(string script, string json, Action<string>? preview, CancellationToken token)
+    static async Task<string> Exchange(string script, string json, CancellationToken token)
     {
         script = Path.GetFullPath(script, Desk.Layout.Root);
         var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell/7/pwsh.exe"))
@@ -77,7 +56,7 @@ static class Semantic
         };
         return await WorkerScratch.WithDirectory(work => {
             info.Environment["EXPLORER_ANSWER_WORK"] = work;
-            return Communicate(info, json, token, output => Drain(output, token, preview));
+            return Communicate(info, json, token, output => Drain(output, token));
         }).ConfigureAwait(false);
     }
 

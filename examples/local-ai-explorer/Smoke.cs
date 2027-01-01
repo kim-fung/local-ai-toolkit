@@ -2,756 +2,823 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
+using Lait.Integration;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
-using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Graphics.Imaging;
-using Windows.Storage.Streams;
+using Microsoft.UI.Xaml.Automation.Provider;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace Desk;
 
+// Drives the real window. Models, downloads and the clipboard are fakes unless a run is asked for by name.
 public sealed partial class Shell
 {
-    async void Smoke(object sender, RoutedEventArgs args)
+    static void Require(bool ok,string what) { if (!ok) throw new InvalidOperationException(what); }
+    bool Focused(object target) => FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
+    static async Task Press(Microsoft.UI.Xaml.Controls.Primitives.ButtonBase button)
+    {
+        Require(button.IsEnabled,$"{button.Name} {button.Content} is off");
+        ((IInvokeProvider)FrameworkElementAutomationPeer.CreatePeerForElement(button).GetPattern(PatternInterface.Invoke)).Invoke();
+        await Task.Yield();
+    }
+    async Task Settle() { do await Task.Delay(50); while (active!=null); }
+    // TextChanged arrives after the current turn, as it would for a person typing.
+    static async Task Type(TextBox box,string text)
+    {
+        if (box.Text==text) return;
+        var done = new TaskCompletionSource();
+        void Changed(object sender,TextChangedEventArgs args) => done.TrySetResult();
+        box.TextChanged += Changed;
+        box.Text = text;
+        await Task.WhenAny(done.Task,Task.Delay(5000));
+        box.TextChanged -= Changed;
+    }
+    static string Words(DependencyObject at) => string.Join("\n",Inside<TextBlock>(at).Where(t=>t.Text.Length>0).Select(t=>t.Text));
+    static TextBlock[] Codes(DependencyObject at) => [.. Inside<TextBlock>(at).Where(t=>t.Tag is "code")];
+    ContentDialog? Open() => VisualTreeHelper.GetOpenPopupsForXamlRoot(Nav.XamlRoot).Select(p=>p.Child as ContentDialog ?? Inside<ContentDialog>(p.Child).FirstOrDefault()).FirstOrDefault(d=>d!=null);
+    async Task<ContentDialog> WaitForDialog()
+    {
+        for (int i=0; i<100; i++) { if (Open() is { } dialog) { await Task.Delay(400); return dialog; } await Task.Delay(50); }
+        throw new InvalidOperationException("no dialog");
+    }
+
+    async void Smoke(object sender,RoutedEventArgs args)
     {
         Nav.Loaded -= Smoke;
-        copyText=_=>throw new InvalidOperationException("No system clipboard in smoke tests");
-        bool local = Environment.GetCommandLineArgs().Contains("--local");
-        string stage = "home";
-        string fixture = Path.Combine(AppContext.BaseDirectory,$"log-{Guid.NewGuid():N}.txt");
-        void Check(bool ok) { if (!ok) throw new InvalidOperationException(); }
-        bool HasFocus(object target) => Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
-        async Task Click(Microsoft.UI.Xaml.Controls.Button button)
-        {
-            var peer = new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(button);
-            ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)peer).Invoke();
-            await Task.Yield();
-        }
+        copyText = _ => throw new InvalidOperationException("No system clipboard in smoke tests");
+        string stage = "start";
+        void At(string text) => stage = text;
+        string? Option(string name) => Environment.GetCommandLineArgs().SkipWhile(a=>a!=name).ElementAtOrDefault(1);
         try
         {
-            Check(history.Count==0 && !Manual.IsOn);
-            string? Option(string name) => Environment.GetCommandLineArgs().SkipWhile(a=>a!=name).ElementAtOrDefault(1);
-            async Task RealFoundry()
-            {
-                if (Option("--foundry-model") is { } model)
-                    await CheckRealFoundry(s=>stage=s,Option("--foundry-cache") ?? Foundry.DefaultFolder,model);
-            }
+            await CheckShell(At);
+            await CheckMachinePage(At);
+            await CheckMyModels(At);
+            await CheckFoundry(At);
+            await CheckServers(At);
+            await CheckStorage(At);
+            await CheckSearch(At);
+            await CheckPictures(At);
+            await CheckClearing(At);
             if (Layout.Packaged)
             {
-                await Capture(stage);
-                await CheckPackaged(s=>stage=s);
-                await CheckPages(s=>stage=s);
-                await RealFoundry();
-                Environment.ExitCode=0;
-                return;
+                At("bundled .NET");
+                Require(typeof(object).Assembly.Location.StartsWith(AppContext.BaseDirectory,StringComparison.OrdinalIgnoreCase),"uses its own .NET");
             }
-            Check(AutomationProperties.GetHeadingLevel(Heading)==AutomationHeadingLevel.Level1);
-            await Capture(stage);
-            stage="empty guide destination";
-            Export(GuidePath,Guide.Text,Status);
-            Check(Status.Text.StartsWith("Could not save"));
-            stage="relative report destination";
-            ReportPath.Text="relative.md";
-            Status.Text="";
-            Export(ReportPath,"Synthetic attempt",Status);
-            Check(Status.Text.StartsWith("Could not save"));
-            ReportPath.Text="";
-            stage="failed worker scratch cleanup";
-            string? name=null;
-            bool failed=false;
-            try { await Semantic.Run("scratch-probe.ps1","{}",TimeSpan.FromSeconds(12),default,s=>name=s); }
-            catch (InvalidDataException) { failed=true; }
-            Check(failed && name!=null && name.StartsWith("run-") && Guid.TryParseExact(name[4..],"D",out _));
-            var probe=Path.GetFullPath("../../../.local/"+name,AppContext.BaseDirectory);
-            Check(!Directory.Exists(probe));
-            stage="successful worker scratch cleanup";
-            var scratch=await WorkerScratch.WithDirectory(path=>{
-                Directory.CreateDirectory(path);
-                File.WriteAllText(Path.Combine(path,"probe.txt"),"synthetic");
-                return Task.FromResult(path);
-            });
-            Check(!Directory.Exists(scratch));
-            // Missing optional models are skipped and reported. A damaged or unreadable set still fails.
-            var present = new HashSet<string>();
-            if (local)
+            else
             {
-                stage="which models are here";
-                await CheckModels();
-                Check(readiness.Count==5 && readiness.Values.All(v=>v is "Files verified" or "Missing files"));
-                present = [.. readiness.Where(r=>r.Value=="Files verified").Select(r=>r.Key)];
-                File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"models-run.txt"),readiness.Select(r=>$"{r.Key}={(present.Contains(r.Key) ? "ran" : "missing")}"));
+                await CheckScripts(At);
+                if (Environment.GetCommandLineArgs().Contains("--local")) await CheckLocalModels(At);
+                if (Option("--picture") is { } picture) await CheckRealPicture(At,picture);
             }
-            await CheckStaleDrafts();
-            stage = "file";
-            Go(2);
-            await CheckKnowledgeBounds("first entry",true);
-            Draft.Text = "Pending draft";
-            await ImportFile();
-            Check(sources.Count==0 && Status.Text.StartsWith("Enter a local"));
-            SourcePath.Text = "not-a-file";
-            await ImportFile();
-            Check(sources.Count==0 && Status.Text.StartsWith("Could not") && SourcePath.Text=="not-a-file" && Draft.Text=="Pending draft");
-            File.WriteAllText(fixture,Log);
-            SourcePath.Text = fixture;
-            await ImportFile();
-            Check(Draft.Text=="Pending draft" && SourcePath.Text=="" && sources.Count==1);
-            Query.Text="departure";
-            await Search(false);
-            Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
-            stage="collection clear, keep, leave and confirm";
-            SourcePath.Text="pending.txt";
-            await Click(Delete);
-            Check(HasFocus(KeepCollection) && sources.Count==1);
-            await Click(KeepCollection);
-            Check(HasFocus(Delete) && Draft.Text=="Pending draft" && SourcePath.Text=="pending.txt");
-            await Click(Delete);
-            Go(0); Go(2);
-            Check(CollectionClearPrompt.Visibility==Visibility.Collapsed && Query.Text=="departure" && Citations.Text.Contains("08:30"));
-            await Click(Delete);
-            await Click(ConfirmCollection);
-            Check(HasFocus(Draft) && Draft.Text=="" && SourcePath.Text=="" && Query.Text=="" && sources.Count==0 && Citations.Text=="" && File.ReadAllText(fixture)==Log);
-            stage="keyword across passage split";
-            var row = new string('x',217) + "FerryDock" + new string('y',260);
-            File.WriteAllText(fixture,"Header\r\n" + row + "\r\nNext");
-            SourcePath.Text=fixture;
-            await ImportFile();
-            Query.Text="ferrydock";
-            await Search(false);
-            var quote = Citations.Text.Split('\n').Last();
-            Check(Citations.Text.Contains("line 2") && quote.Contains("FerryDock") && quote.Length<=220 && row.Contains(quote));
-            var ranked = LineSearch.Find(new Source("Log.txt","dock\n"+row+" noon\nFerry\nDock"),"dock noon DOCK");
-            Check(ranked.Length==3 && ranked[0].Line==2 && ranked[0].Text.Contains("Dock"));
-            Check(ranked[0].Source.Text.Substring(ranked[0].Offset,ranked[0].Text.Length)==ranked[0].Text);
-            Check(LineSearch.Find(new Source("Log.txt","Ferry\nDock"),"FerryDock").Length==0);
-            RemoveSource();
-            Draft.Text="Rain at noon.";
-            SourcePath.Text="pending.txt";
-            UseText(); Query.Text="snow";
-            Check(SourcePath.Text=="pending.txt" && sources.Single().Text=="Rain at noon.");
-            SourcePath.Text="";
-            await Search(false);
-            Check(Citations.Text.StartsWith("No match"));
-            stage="sample preserves unsaved draft";
-            Draft.Text="Unsubmitted synthetic note";
-            LoadSample();
-            Check(Draft.Text=="Unsubmitted synthetic note" && sources.Count==2 && sources[1].Text==Log);
-            Draft.Text="";
-            Query.Text="rain departure";
-            await Search(false);
-            Check(Citations.Text.Contains("[1] Pasted text") && Citations.Text.Contains("[2] Field log.txt"));
-            Query.Text="departure";
-            bool rank = present.Contains("MiniLM");
-            stage = rank ? "MiniLM" : "keywords";
-            if (rank)
-            {
-                Query.Text="When is the ferry departure?";
-                var first=Search(true);
-                await Task.Delay(350);
-                Check(active!=null && Cancel.Visibility==Visibility.Visible);
-                Stop();
-                await first;
-                Check(outcomes["MiniLM"]=="Cancelled" && Citations.Text=="");
-            }
-            await Search(rank);
-            if (rank) Check(Citations.Text.Split("Keywords")[0].Contains("08:30") && history[0].Detail.Contains("Keywords"));
-            Check(Citations.Text.Contains("08:30"));
-            await Capture("knowledge");
-            await CheckKnowledgeBounds("populated",true);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            await Capture("knowledge-narrow");
-            await CheckKnowledgeBounds("resize narrow",false);
-            await Click(Delete);
-            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
-            await Capture("knowledge-confirm");
-            await CheckKnowledgeBounds("confirm narrow",false);
-            await Click(KeepCollection);
-            foreach (var (index,page) in new[] { (0,"home"),(3,"vision"),(4,"models"),(6,"settings") })
-            {
-                Go(index);
-                await Capture(page+"-narrow");
-            }
-            await Click(ClearAll);
-            Check(HasFocus(KeepSession));
-            await Capture("session-confirm-narrow");
-            Go(2);
-            Check(SessionClearPrompt.Visibility==Visibility.Collapsed);
-            await CheckKnowledgeBounds("reenter narrow",false);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
-            await CheckKnowledgeBounds("resize wide",true);
-            Go(0);
-            await Task.Delay(400);
-            Go(2);
-            await CheckKnowledgeBounds("reenter wide",true);
-            Check(Citations.Text.Contains("line 2") && Citations.Text.Contains("08:30"));
-            stage="cancel late response";
-            bool stale=false;
-            var late = new TaskCompletionSource<Action>();
-            var pending = Run("Test delay",false,_=>late.Task);
-            Check(Cancel.Visibility==Visibility.Visible && !Scroll.IsEnabled);
-            Stop(); late.SetResult(()=>stale=true);
-            await pending;
-            Check(!stale && history[0].Outcome=="Cancelled" && Scroll.IsEnabled);
-            Go(1);
-            stage="extract";
-            Prompt.Text="Meet at the dock. Bring a map.";
-            await Respond(false);
-            Check(Transcript.Text.EndsWith("Meet at the dock."));
-            if (present.Contains("Qwen"))
-            {
-                stage="Qwen";
-                Prompt.Text="Write only the word MAPLE. No punctuation.";
-                int frames=0;
-                var property=Microsoft.UI.Xaml.Controls.TextBlock.TextProperty;
-                var observer=PartialReply.RegisterPropertyChangedCallback(property,(_,_)=>{
-                    if (PartialReply.Text.Length>0 && active!=null) frames++;
-                });
-                await Respond(true);
-                PartialReply.UnregisterPropertyChangedCallback(property,observer);
-                Check(Transcript.Text.Contains("Qwen    MAPLE") && history[0].Detail.Contains("tokens") && PartialReply.Text=="");
-                stage="Qwen streaming";
-                Check(frames>=2);
-                stage="bounded follow-up";
-                UseContext.IsChecked=true;
-                Prompt.Text="Repeat the previous word only.";
-                Check(WithContext(Prompt.Text,out var count).Contains("Assistant: MAPLE") && count==1);
-                await Respond(true);
-                Check(turns.Count==2 && history[0].Detail.Contains("Prior turns: 1") && history[0].Detail.Contains("First sentence"));
-                Check(turns[0].Contains("Assistant: MAPLE"));
-                Check(WithContext(new string('x',360),out count).Length==360 && count==0);
-            }
-            await Capture("chat");
-            stage="chat clear, keep, leave and confirm";
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            Prompt.Text="Synthetic draft";
-            var savedChat=Transcript.Text;
-            await Click(ClearChat);
-            Check(HasFocus(KeepChat) && Prompt.Text=="Synthetic draft" && Transcript.Text==savedChat);
-            await Capture("chat-narrow");
-            await Click(KeepChat);
-            Check(HasFocus(ClearChat));
-            await Click(ClearChat);
-            Go(2); Go(1);
-            Check(ChatClearPrompt.Visibility==Visibility.Collapsed && Prompt.Text=="Synthetic draft" && Transcript.Text==savedChat);
-            await Click(ClearChat);
-            await Click(ConfirmChat);
-            Check(HasFocus(Prompt) && chat.Count==0 && turns.Count==0 && Prompt.Text=="" && sources.Count==2);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
-            stage="playground";
-            Go(8);
-            var prior=history.Count;
-            Example.SelectedIndex=2; LoadExample();
-            Check(LabPrompt.Text.Contains("08:30"));
-            LabPrompt.Text=""; await RunLab();
-            Check(Status.Text.StartsWith("Enter") && history.Count==prior);
-            Example.SelectedIndex=0; LoadExample();
-            Threads.SelectedIndex=1; TokenLimit.SelectedIndex=0;
-            await Task.Delay(100);
-            Check(history.Count==prior && MediumReply.Text=="Not run");
-            if (present.Contains(Small) && !present.Contains("Qwen"))
-            {
-                TargetModel.SelectedIndex=2;
-                await RunLab();
-                Check(SmallReply.Text=="Maple" && history.Count==prior+1);
-                TargetModel.SelectedIndex=0;
-            }
-            if (present.Contains(Small) && present.Contains("Qwen"))
-            {
-                await RunLab();
-                // Preserve the known case miss from cached-qwen rather than normalizing the response.
-                Check(MediumReply.Text=="MAPLE" && SmallReply.Text=="Maple" && history.Count==prior+2);
-                Check(MediumStats.Text.StartsWith("Exact match") && SmallStats.Text.StartsWith("Not an exact match"));
-                Check(MediumStats.Text.Contains("first token") && SmallStats.Text.Contains("characters") && history[0].Detail.Contains("cap 16 · 2 CPU threads"));
-            }
-            await Capture("playground");
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            await Task.Delay(300);
-            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
-            await Capture("playground-narrow");
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
-            TargetModel.SelectedIndex=2;
-            Check(MediumReply.Text=="Not run" && SmallStats.Text=="");
-            Go(3);
-            stage="pixels";
-            var clock=Pixels.Text;
-            Check(AutomationProperties.GetName(Preview).Contains("3:00"));
-            Choice.SelectedIndex=1;
-            Check(Pixels.Text!=clock && AutomationProperties.GetName(Preview).Contains("STOP sign"));
-            if (present.Contains("MobileNet"))
-            {
-                stage="MobileNet";
-                Choice.SelectedIndex=0;
-                await Analyze(false);
-                Check(VisionResult.Text.Contains("softmax="));
-                await Capture("classification");
-            }
-            if (present.Contains(CaptionModel))
-            {
-                stage="ViT-GPT-2";
-                Choice.SelectedIndex=1;
-                await Analyze(true);
-                Check(VisionResult.Text.Contains("stop sign",StringComparison.OrdinalIgnoreCase));
-            }
-            await Capture("vision");
-            stage="history";
-            Go(4);
-            Check(readiness.Count==0);
-            if (local)
-            {
-                stage="file readiness";
-                await CheckModels();
-            }
-            await Capture("models");
-            if (local)
-            {
-                stage=$"file readiness ({readiness.Count} statuses, {sizes.Count} sizes)";
-                Check(readiness.Count==5 && sizes.Count==present.Count && present.All(sizes.ContainsKey));
-            }
-            stage="catalog filter";
-            Filter.SelectedIndex=1;
-            Check(Models.Children.Count==2);
-            StorageModel.SelectedIndex=0;
-            PreviewStorage(false); Check(PlanText.Text.Contains("Acquisition preview"));
-            StorageModel.SelectedIndex=1;
-            Check(PlanText.Text=="");
-            PreviewStorage(true); Check(PlanText.Text.Contains("Cleanup preview") && PlanText.Text.Contains("Small"));
-            await Capture("storage");
-            stage="performance";
-            Go(5); await Capture("performance");
-            Check(outcomes.Count==present.Count && outcomes.Values.All(o=>o=="Completed") && Report().Contains("Cancelled"));
-            stage="starter previews and exports";
-            Go(7);
-            Check(Guide.Text.Contains("IProvider") && Guide.Text.Contains("Smoke.cs") && Guide.Text.Contains("cites Notice 1"));
-            stage="WinUI rebuild before post-edit smoke";
-            var rebuild=Guide.Text.IndexOf("\"$app/build.ps1\" -Feed $feed",StringComparison.Ordinal);
-            Check(rebuild>=0 && Guide.Text.IndexOf("\"$app/test.ps1\"",rebuild,StringComparison.Ordinal)>rebuild);
-            int writes=0;
-            string copied="";
-            copyText=text=>{
-                if (++writes is 1 or 4) throw new UnauthorizedAccessException();
-                if (writes is 2 or 5) return false;
-                copied=text;
-                return true;
-            };
-            GenerateGuide();
-            await Capture("developer");
-            CheckDeveloperBounds(1100);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            await Capture("developer-narrow");
-            CheckDeveloperBounds(480);
-            stage="explicit preview command denied and retried";
-            Check(writes==0 && NextSteps.Text.Contains("11.0.101") && CopyCommand.Focus(FocusState.Keyboard));
-            await Click(CopyCommand);
-            Check(Status.Text.StartsWith("Could not copy the command") && HasFocus(CopyCommand) && SaveGuide.IsEnabled);
-            await Capture("command-denied");
-            await Click(CopyCommand);
-            Check(Status.Text.StartsWith("Could not copy") && copied=="" && HasFocus(CopyCommand));
-            await Click(CopyCommand);
-            Check(Status.Text.StartsWith("Preview command copied") && copied=="./lait new knowledge --framework winui" && copied==PreviewCommand.Text && writes==3);
-            Check(Guide.Text.Contains("./lait validate --project $app") && Guide.Text.Contains("./lait build --project $app --feed"));
-            stage="explicit guide copy denied and retried";
-            Check(CopyGuide.IsEnabled && CopyGuide.Focus(FocusState.Keyboard));
-            await Click(CopyGuide);
-            Check(Status.Text.StartsWith("Could not copy") && SaveGuide.IsEnabled && HasFocus(CopyGuide));
-            await Capture("copy-denied");
-            await Click(CopyGuide);
-            Check(Status.Text.StartsWith("Could not copy") && copied==PreviewCommand.Text);
-            await Click(CopyGuide);
-            Check(Status.Text.StartsWith("Guide copied") && copied==Guide.Text && writes==6);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
-            Framework.SelectedIndex=2;
-            CopyPreview();
-            CopyPreview(commandOnly:true);
-            Check(!CopyGuide.IsEnabled && !SaveGuide.IsEnabled && Guide.Text=="" && writes==6);
-            Check(!CopyCommand.IsEnabled && PreviewCommand.Text=="" && NextSteps.Text=="" && Status.Text.StartsWith("Selection changed"));
-            Capability.SelectedIndex=1;
-            RuntimeChoice.SelectedIndex=1;
-            Check(writes==6 && NextSteps.Text.Contains("Node 22+") && CopyCommand.IsEnabled);
-            await Click(CopyCommand);
-            Check(writes==7 && copied=="./lait new chat --framework electron" && copied==PreviewCommand.Text);
-            Check(Guide.Text.Contains("test.cjs") && Guide.Text.Contains("LAIT_MODEL"));
-            stage="Ollama shell initializes project path";
-            var sections=Guide.Text.Split("In a fresh shell:");
-            Check(sections.Length==2);
-            var fresh=sections[1];
-            var project=fresh.IndexOf("$app = Read-Host",StringComparison.Ordinal);
-            Check(project>=0 && fresh.IndexOf("\"$app/run.ps1\" -RunLocal",StringComparison.Ordinal)>project);
-            Framework.SelectedIndex=1;
-            Check(Guide.Text.Contains("Program.cs") && Guide.Text.Contains("new chat --framework dotnet"));
-            Check(NextSteps.Text.Contains("SDK 9 or later") && Status.Text.StartsWith("Selection changed"));
-            await Click(CopyCommand);
-            Check(writes==8 && copied=="./lait new chat --framework dotnet");
-            RuntimeChoice.SelectedIndex=2;
-            Check(!SaveGuide.IsEnabled && Guide.Text=="" && !CopyCommand.IsEnabled && PreviewCommand.Text=="");
-            RuntimeChoice.SelectedIndex=0;
-            Capability.SelectedIndex=2;
-            await Click(CopyCommand);
-            Check(writes==9 && copied=="./lait new search --framework dotnet");
-            stage="rules-only search starters";
-            foreach (int framework in new[]{0,2,1})
-            {
-                Framework.SelectedIndex=framework;
-                Check(Guide.Text.Contains("PowerShell 7.4+") && Guide.Text.Contains("deterministic") && !Guide.Text.Contains("-RunLocal"));
-                foreach (int runtime in new[]{1,2})
-                {
-                    RuntimeChoice.SelectedIndex=runtime;
-                    CopyPreview(); CopyPreview(commandOnly:true);
-                    Check(RouteStatus.Text.Contains("Built-in rules") && Guide.Text=="" && PreviewCommand.Text=="" && writes==9);
-                    Check(!CopyCommand.IsEnabled && !CopyGuide.IsEnabled && !SaveGuide.IsEnabled);
-                }
-                RuntimeChoice.SelectedIndex=0;
-            }
-            for (int index=3; index<=5; index++)
-            {
-                Framework.SelectedIndex=index;
-                CopyPreview(commandOnly:true);
-                Check(!CopyCommand.IsEnabled && PreviewCommand.Text=="" && writes==9 && NextSteps.Text.Contains(new[]{"Python 3.13","Node 26","MSVC"}[index-3]));
-                Check(Guide.Text.Contains("[A] Ferry at noon") && Guide.Text.Contains("No match") && SaveGuide.IsEnabled);
-                RuntimeChoice.SelectedIndex=1;
-                Check(!SaveGuide.IsEnabled && Guide.Text=="");
-                RuntimeChoice.SelectedIndex=0;
-            }
-            await Capture("snippet");
-            var export=Path.ChangeExtension(fixture,".md");
-            GuidePath.Text=ReportPath.Text=export;
-            try
-            {
-                Export(GuidePath,Guide.Text,Status);
-                Check(File.ReadAllText(export)==Guide.Text);
-                Export(ReportPath,Report(),Status);
-                Check(Status.Text.StartsWith("Could not") && File.ReadAllText(export)==Guide.Text);
-                ReportPath.Text=export+".md";
-                Export(ReportPath,Report(),Status);
-                var report=File.ReadAllText(ReportPath.Text);
-                Check(report.Contains("Cancelled") && !report.Contains("MAPLE") && !report.Contains("dock") && !report.Contains(fixture));
-            }
-            finally { File.Delete(export); File.Delete(export+".md"); }
-            stage="privacy";
-            Go(6);
-            Manual.IsOn=true;
-            Check(!Compare.IsEnabled);
-            Check(!VerifyFiles.IsEnabled && !Send.IsEnabled && !Rank.IsEnabled && !Describe.IsEnabled && !Classify.IsEnabled && Find.IsEnabled);
-            int before=history.Count;
-            await Run("Blocked test",true,_=>throw new InvalidOperationException());
-            Check(history.Count==before);
-            await Capture("settings");
-            stage="session keep and reentry";
-            var savedReport=Report();
-            Check(ClearAll.Focus(FocusState.Keyboard));
-            await Click(ClearAll);
-            Check(HasFocus(KeepSession) && before>0 && Report()==savedReport);
-            await Capture("session-confirm");
-            await Click(KeepSession);
-            Check(HasFocus(ClearAll) && Report()==savedReport && sources.Count==2);
-            await Click(ClearAll);
-            Go(0); Go(6);
-            await Click(ConfirmSession);
-            Check(SessionClearPrompt.Visibility==Visibility.Collapsed && Report()==savedReport && sources.Count==2);
-            await Click(ClearAll);
-            await Click(ConfirmSession);
-            Check(HasFocus(ClearAll) && Manual.IsOn && AutomationProperties.GetName(Preview).Contains("3:00"));
-            Check(LabPrompt.Text=="" && sizes.Count==0 && PlanText.Text=="");
-            Check(ReportPath.Text=="" && GuidePath.Text=="" && !SaveReport.IsEnabled);
-            Check(history.Count==0 && readiness.Count==0 && chat.Count==0 && turns.Count==0 && sources.Count==0 && Prompt.Text=="" && VisionResult.Text=="");
-            await CheckPerformance();
-            await CheckRecovery();
-            await CheckPages(s=>stage=s);
-            await RealFoundry();
-            if (Option("--picture") is { } picture) await CheckRealPicture(s=>stage=s,picture);
-            stage="residual scratch warning";
-            await CheckLockedScratch();
-            Environment.ExitCode=0;
+            if (Option("--foundry-model") is { } model) await CheckRealFoundry(At,Option("--foundry-cache") ?? Foundry.DefaultFolder,model);
+            await CheckLockedScratch(At);
+            Environment.ExitCode = 0;
         }
         catch (Exception ex)
         {
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),$"{stage}: {ex.GetType().Name} {ex.Message}");
-            Environment.ExitCode=1;
+            try { await Capture("failure"); } catch (Exception) { }
+            Environment.ExitCode = 1;
         }
-        finally { File.Delete(fixture); Close(); }
+        finally { Close(); }
+    }
 
-        async Task CheckPerformance()
+    async Task CheckShell(Action<string> at)
+    {
+        at("home");
+        Require(runs.Count==0 && scan==null && StatusCard.Visibility==Visibility.Collapsed && (string)HomeMain.Content=="Find my models","first state");
+        Require(AutomationProperties.GetHeadingLevel(HomeTitle)==AutomationHeadingLevel.Level1 && AutomationProperties.GetHeadingLevel(Heading)==AutomationHeadingLevel.Level1,"headings");
+        await Capture("home");
+        await CheckNarrow("home-narrow",HomePage);
+        at("every page");
+        foreach (var place in places) for (int tab=0; tab<place.Pages.Length; tab++)
         {
-            bool Focused(object target) => Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
-            stage="empty performance";
-            Go(5);
-            Check(!SaveReport.IsEnabled && !AttemptPicker.IsEnabled && Report()=="" && counts.Count==0);
-            await Capture("performance-empty");
-            stage="performance retention and exclusions";
-            for (int i=0;i<17;i++) RecordAttempt("Keywords","Keywords","Completed",50,"");
-            RecordAttempt("Qwen","Chat · Qwen3 · Prior turns: 0","Completed",500,"");
-            RecordAttempt("Qwen","Playground · Qwen3 · cap 16 · 2 CPU threads","Completed",900,"");
-            RecordAttempt("Qwen","Playground · Qwen3 · cap 32 · 2 CPU threads","Token cap reached",1000,"");
-            RecordAttempt("MiniLM","MiniLM","Completed",20,"");
-            RecordAttempt("MiniLM","MiniLM","Completed",10,"");
-            RecordAttempt("MiniLM","MiniLM","Cancelled",700,"");
-            RecordAttempt("MiniLM","MiniLM","Timed out",800,"");
-            RecordAttempt("MiniLM","MiniLM","Failed",600,"");
-            Check(history.Count==20 && SessionCounts.Text.Contains("25 total") && counts["Completed"]==21);
-            Check(OperationFilter.Items.Count==6 && !Latency.Text.Contains("Mean"));
-            stage="keyboard focus and filtered report";
-            Check(Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(OperationFilter).Contains("task"));
-            Check(Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(AttemptPicker).Contains("attempt"));
-            Check(OperationFilter.Focus(FocusState.Keyboard) && Focused(OperationFilter));
-            OperationFilter.SelectedIndex=2;
-            Check(Latency.Text.StartsWith("No completed") && Advice.Text.Contains("shorter"));
-            OperationFilter.SelectedIndex=1;
-            Check(Focused(OperationFilter) && Latency.Text.StartsWith($"Mean {15d:N1} ms") && ScopeNote.Text.Contains("3 incomplete"));
-            Check(!Report().Contains("Qwen") && Report().Contains("Cancelled") && visible.Length==5);
-            Check((string)SaveReport.Content=="Save report (5)");
-            Check(AttemptPicker.Focus(FocusState.Keyboard) && Focused(AttemptPicker));
-            AttemptPicker.SelectedIndex=1;
-            Check(Metrics.Text.Contains("Timed out") && Advice.Text.Contains("shorter"));
-            AttemptPicker.SelectedIndex=0;
-            Check(Focused(AttemptPicker) && Advice.Text.Contains("Explorer tools"));
-            await Capture("performance-detail");
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            await Capture("performance-narrow");
-            stage="filtered save and confirmation";
-            string snapshot=Report();
-            Check(snapshot.StartsWith("#25 ") && snapshot.Contains("#21 ") && !snapshot.Contains("25 total"));
-            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
-            await Capture("performance-save");
-            await Click(ClearRuns);
-            Check(Focused(KeepRuns) && Report()==snapshot && counts.Values.Sum()==25);
-            await Task.Delay(150);
-            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
-            await Capture("performance-confirm");
-            await Click(KeepRuns);
-            await Click(ConfirmClear);
-            Check(Report()==snapshot && ClearRuns.Visibility==Visibility.Visible);
-            stage="model failure touch route in manual mode";
-            Check(ReviewFiles.Visibility==Visibility.Visible && ReviewFiles.Focus(FocusState.Keyboard));
-            OpenModelsReview();
-            Check(Focused(StorageModel) && StorageModel.SelectedIndex==2 && !VerifyFiles.IsEnabled && Status.Text.Contains("Manual tools"));
-            Go(5);
-            stage="manual recovery from performance";
-            Check(ManualRoute.Focus(FocusState.Keyboard) && Focused(ManualRoute));
-            OpenManualRoute();
-            Check(Focused(Sample) && Manual.IsOn && active==null && !Rank.IsEnabled && history.Count==20);
-            Go(5);
-            await Click(ClearRuns);
-            await Click(ConfirmClear);
-            Check(!SaveReport.IsEnabled && Metrics.Text=="" && Report()=="" && counts.Count==0 && Focused(ManualRoute));
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
+            Go(place.Item,tab);
+            await Task.Delay(50);
+            Require(Pages.Children.Single(p=>p.Visibility==Visibility.Visible)==place.Pages[tab],$"{place.Title} {tab}");
+            Require(places.All(p=>p.Tabs==null || p.Tabs.Visibility==(p==place ? Visibility.Visible : Visibility.Collapsed)),"tabs");
         }
+        Go(PrivacyItem);
+        await Capture("privacy");
+        await CheckNarrow("privacy-narrow",PrivacyPage);
 
-        async Task CheckRecovery()
+        at("cancel and late results");
+        Go(ExamplesItem);
+        await Type(SearchText,"Keep this text");
+        bool stale = false;
+        var late = new TaskCompletionSource<Action>();
+        var work = Run("Synthetic work.","Synthetic",_=>late.Task);
+        Require(Cancel.Visibility==Visibility.Visible && Focused(Cancel) && SearchText.IsReadOnly && SearchText.IsEnabled && !ClearAll.IsEnabled,"busy");
+        Require(await Run("Second.",null,_=>throw new InvalidOperationException())==null,"one at a time");
+        var token = active!.Token;
+        await Press(Cancel);
+        OnPage(token,()=>stale = true);
+        late.SetResult(()=>stale = true);
+        Require(await work=="Cancelled" && !stale && runs[0].Outcome=="Cancelled" && !SearchText.IsReadOnly && SearchText.Text=="Keep this text","cancel");
+        Require(Status.Text.StartsWith("Cancelled") && Dismiss.Visibility==Visibility.Visible,"message");
+        await Press(Dismiss);
+        Require(StatusCard.Visibility==Visibility.Collapsed,"dismissed");
+        at("leaving a page stops its work");
+        late = new();
+        work = Run("Synthetic work.","Synthetic",_=>late.Task);
+        Go(HomeItem);
+        late.SetResult(()=>stale = true);
+        await work;
+        Require(!stale && active==null,"stopped");
+        at("clearing the session while busy");
+        late = new();
+        work = Run("Synthetic work.","Synthetic",_=>late.Task);
+        ClearSession();
+        late.SetResult(()=>stale = true);
+        Require(await work==null && !stale && runs.Count==0,"cleared");
+    }
+
+    async Task CheckMachinePage(Action<string> at)
+    {
+        at("PC page");
+        Go(ThisPcItem);
+        Require(PcFacts.Children.Count==0 && PcCaution.Visibility==Visibility.Collapsed && !ClearRuns.IsEnabled,"empty");
+        await Capture("this-pc-empty");
+        var (realAdapters,realPc) = (listAdapters,readPc);
+        readPc = () => new("Synthetic 16-core processor with an unusually long marketing name (R) (TM)",32,34L<<30,20L<<30,22631,512L<<30);
+        listAdapters = _ => Task.FromResult<Adapter[]>([new("GPU","Microsoft Basic Render Driver",0x1414,0x8C,true),
+            new("GPU","Remote display",0x1234,1,false),new("GPU","Synthetic graphics card",0x10DE,1,true)]);
+        Record("Summary \u00B7 synthetic-model","Completed",TimeSpan.FromSeconds(12.3));
+        Record("Question \u00B7 a-very-long-model-name-with-many-parts-and-no-spaces-instruct-generic-cpu:12","Cancelled",TimeSpan.FromSeconds(3));
+        await Press(CheckPc);
+        await Settle();
+        string Facts() => string.Join("\n",PcFacts.Children.Select(AutomationProperties.GetName));
+        Require(PcSummary.Text=="Rough limit for a model: 10 GB","guide");
+        Require(Facts().Contains("Synthetic graphics card") && !Facts().Contains("Basic Render") && !Facts().Contains("Remote display"),"software adapters");
+        Require(Facts().Contains("(NPU). None found") && Facts().Contains("Too old for Windows") && PcCaution.Text.Contains("does not prove"),"plain results");
+        Require(Runs.Children.Count==2 && runs.Count==2,"runs");
+        await Capture("this-pc");
+        await CheckNarrow("this-pc-narrow",ThisPcPage);
+        confirm = (_,_,_) => Task.FromResult(false);
+        await Press(ClearRuns);
+        Require(runs.Count==2,"runs kept");
+        confirm = (_,_,_) => Task.FromResult(true);
+        await Press(ClearRuns);
+        confirm = null;
+        Require(runs.Count==0 && Runs.Children.Count==0 && !ClearRuns.IsEnabled,"runs cleared");
+        at("PC page when a driver ends the check");
+        listAdapters = _ => throw new InvalidDataException();
+        await CheckMachine();
+        Require(Facts().Contains("(GPU). Could not check") && Facts().Contains("Synthetic 16-core"),"partial result");
+        at("PC page failure and cancel");
+        readPc = () => throw new IOException();
+        await CheckMachine();
+        Require(Status.Text.StartsWith("Something went wrong") && PcFacts.Children.Count==0,"failure");
+        readPc = realPc;
+        listAdapters = async token => { await Task.Delay(-1,token); return []; };
+        var pending = CheckMachine();
+        Stop();
+        await pending;
+        Require(PcFacts.Children.Count==0 && CheckPc.IsEnabled,"cancel");
+        at("real PC check in a child process");
+        listAdapters = realAdapters;
+        await CheckMachine();
+        Require(Facts().Contains("Processor") && !Facts().Contains("Could not check") && !Facts().Contains("Basic Render"),"real check");
+        await Capture("this-pc-real");
+    }
+
+    async Task CheckMyModels(Action<string> at)
+    {
+        var real = (modelFolders,openFolder,copyText,foundryInstalled);
+        var root = Path.Combine(AppContext.BaseDirectory,$"smoke-my-models-{Guid.NewGuid():N}");
+        string In(params string[] parts) { var path = Path.Combine([root,.. parts]); Directory.CreateDirectory(Path.GetDirectoryName(path)!); return path; }
+        // A valid header with no settings, then filler.
+        byte[] Gguf(byte fill,int size=2<<20) { var data = new byte[size]; Array.Fill(data,fill,24,size-24); "GGUF"u8.CopyTo(data); data[4]=3; return data; }
+        IEnumerable<Border> Cards() => MyModelRows.Children.OfType<Border>();
+        Border Card(string name) => Cards().Single(c=>AutomationProperties.GetName(c).StartsWith(name+"."));
+        static Button More(Border card) => (Button)((StackPanel)((Grid)card.Child).Children[2]).Children[^1];
+        static MenuFlyoutItem[] Choices(Border card) => [.. ((MenuFlyout)More(card).Flyout).Items.Cast<MenuFlyoutItem>()];
+        static void Choose(MenuFlyoutItem item) => ((IInvokeProvider)new MenuFlyoutItemAutomationPeer(item)).Invoke();
+        try
         {
-            bool Focused(object target) => Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Nav.XamlRoot)==target;
-            stage="manual mode fallback";
-            Go(4);
-            StorageModel.SelectedIndex=2;
-            Check(Recovery.Text.StartsWith("Manual tools") && Fallback.IsEnabled);
-            OpenFallback();
-            Check(Focused(Sample) && sources.Count==0 && history.Count==0);
-            Go(6);
-            Manual.IsOn=false;
-            Go(4);
-            stage="reject invalid inventory";
-            const string inventory="""{"Qwen":"Files verified|1048576","Qwen2.5":"Cannot verify","MiniLM":"Hash mismatch","MobileNet":"Missing files","Caption":"Not local"}""";
-            await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory.Replace("1048576","-1"))));
-            Check(Status.Text.StartsWith("File check failed") && sizes.Count==0 && readiness.Count==0);
-            stage="file check performance route";
-            Go(5);
-            Check(ManualRoute.Visibility==Visibility.Collapsed && ReviewFiles.Visibility==Visibility.Visible && Advice.Text.Contains("PowerShell"));
-            await Capture("performance-inventory");
-            OpenModelsReview();
-            Check(Focused(VerifyFiles) && active==null && history.Count==1 && Status.Text.Contains("No check started"));
-            OpenRoute(8,Small);
-            Check(Focused(Prompt) && Status.Text.Contains("File check incomplete"));
-            Go(4);
-            Check(CheckedAt.Text.StartsWith("File check failed"));
-            stage="synthetic inventory retry";
-            await Run(Inventory,true,_=>Task.FromResult(InventoryResult(inventory)));
-            Check(CheckedAt.Text.Contains("1 of 5") && sizes["Qwen"]==1048576);
-            Go(5);
-            Check(ManualRoute.Visibility==Visibility.Collapsed && Advice.Text.Contains("individual"));
-            OpenModelsReview();
-            Check(Focused(VerifyFiles) && history.Count==2 && active==null);
-            OpenRoute(1,"Qwen");
-            Check(Focused(Send) && Status.Text.Contains("Files verified"));
-            Go(4);
-            stage="failed file check must not focus a model action";
-            OpenRoute(2,"MiniLM");
-            Check(Focused(Sample) && !Focused(Rank));
-            Go(4);
-            await Run("MiniLM",true,_=>throw new InvalidDataException());
-            Check(ReadinessSummary.Text.Contains("Hash mismatch") && ReadinessSummary.Text.Contains("Failed") && Recovery.Text.Contains("Do not use"));
-            Check(Recovery.FontWeight.Equals(ReadinessSummary.FontWeight));
-            await Capture("recovery");
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(480,760));
-            await Capture("recovery-narrow");
-            Check(NextActions.Orientation==Microsoft.UI.Xaml.Controls.Orientation.Vertical);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(1100,810));
-            stage="keyword recovery preserves input";
-            Draft.Text="Pending note";
-            OpenFallback();
-            Check(Focused(Draft) && Draft.Text=="Pending note" && sources.Count==0);
-            LoadSample();
-            Go(4);
-            OpenFallback();
-            Check(Focused(Find) && Query.Text=="departure" && Citations.Text=="");
-            await Search(false);
-            Check(Citations.Text.Contains("08:30"));
-            var attempts=history.Count;
-            Prompt.Text="Ferry. Dock.";
-            LabPrompt.Text="Separate draft";
-            var oldTarget=TargetModel.SelectedIndex;
-            stage="negative catalog routes preserve drafts and target";
-            foreach (var entry in Catalog.Skip(1))
-            {
-                Go(4);
-                OpenRoute(entry.Page,entry.Key);
-                Check(Focused(entry.Category==1 ? Extract : entry.Category==2 ? Find : Choice));
-                Check(Status.Text.Contains(readiness[entry.Key]) && Status.Text.Contains("Alt+M"));
-                Check(TargetModel.SelectedIndex==oldTarget && history.Count==attempts && active==null);
-            }
-            Framework.SelectedIndex=3;
-            RuntimeChoice.SelectedIndex=2;
-            foreach (var (index,goal) in new[]{(0,"chat"),(1,"chat"),(2,"search"),(3,"vision"),(4,"vision")})
-            {
-                stage=$"fallback and guide {index}";
-                Go(4);
-                StorageModel.SelectedIndex=index;
-                Check(ReadinessSummary.Text.Contains(readiness[Catalog[index].Key]));
-                OpenFallback();
-                Check(Focused(goal=="chat" ? Extract : goal=="search" ? Find : Choice));
-                Check(Prompt.Text=="Ferry. Dock." && LabPrompt.Text=="Separate draft" && Draft.Text=="Pending note");
-                Go(4);
-                OpenRulesGuide();
-                Check(Focused(Guide) && Guide.Text.StartsWith($"# winui / {goal} / Built-in rules"));
-                Check(Status.Text.Contains($"WinUI {goal}") && Status.Text.Contains("Nothing saved") && Status.Text.Contains("Alt+M"));
-                Check(history.Count==attempts && active==null && chat.Count==0 && sources.Count==1);
-            }
-            stage="run recovery guidance";
-            Go(4);
-            await Run("Qwen",true,_=>throw new OutputLimit());
-            Check(Recovery.Text.Contains("shorter answer") && ReadinessSummary.Text.Contains("Token cap reached"));
-            outcomes["Qwen"]="Cleanup incomplete";
-            Refresh();
-            Check(Recovery.Text.Contains("Close Explorer"));
+            at("My models, nothing found");
+            foundryInstalled = true;
+            ModelFolder[] folders = [new(ModelScan.Foundry,Path.Combine(root,"foundry")),new(ModelScan.LmStudio,Path.Combine(root,"lm")),
+                new(ModelScan.Ollama,Path.Combine(root,"ollama")),new(ModelScan.HuggingFace,Path.Combine(root,"hub"))];
+            modelFolders = () => folders;
+            await Type(StorageFolder,Path.Combine(root,"foundry"));
             ClearSession();
-            Check(ReadinessSummary.Text.Contains("Unchecked") && CheckedAt.Text=="" && outcomes.Count==0);
-        }
+            await Type(StorageFolder,Path.Combine(root,"foundry"));
+            Go(ModelsItem);
+            Require(ScanCopies.Visibility==Visibility.Collapsed && MyModelRows.Children.Count==0 && ModelFilters.Visibility==Visibility.Collapsed,"empty");
+            await Capture("my-models-empty");
+            await Press(ScanModels);
+            await Settle();
+            Require(MyModelsState.Text=="No models found" && MyModelsNote.Text.Contains("Foundry Local, LM Studio, Ollama, Hugging Face"),"no apps");
+            Go(HomeItem);
+            Require(HomeTitle.Text=="No models on this PC yet" && (string)HomeMain.Content=="Get a model","home offers one");
+            await Press(HomeMain);
+            Require(GetModelPage.Visibility==Visibility.Visible,"to Get a model");
+            Go(TryItem);
+            Require(ModelName.Text=="No models that Explorer can run" && FindHere.Visibility==Visibility.Visible && !Summarize.IsEnabled,"nothing to try");
 
-        async Task CheckLockedScratch()
-        {
-            string? file=null;
-            FileStream? held=null;
-            try
-            {
-                Check(CleanupWarning.Visibility==Visibility.Collapsed);
-                bool delivered=false;
-                await Run("Cleanup test",false,async _=>{
-                    await WorkerScratch.WithDirectory(path=>{
-                        Directory.CreateDirectory(path);
-                        file=Path.Combine(path,"locked.txt");
-                        held=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None);
-                        ClearSession();
-                        return Task.FromResult("synthetic");
-                    });
-                    return ()=>delivered=true;
-                });
-                Check(!delivered && file!=null && File.Exists(file));
-                Go(0);
-                Check(CleanupWarning.Visibility==Visibility.Visible && !CleanupWarning.Text.Contains(file!));
-                Check(history.Count==0 && Scroll.IsEnabled);
-            }
-            finally
-            {
-                if (held!=null)
-                {
-                    held.Dispose();
-                    File.Delete(file!);
-                    Directory.Delete(Path.GetDirectoryName(file!)!);
-                }
-            }
-        }
-
-        void CheckDeveloperBounds(int width)
-        {
-            double X(FrameworkElement element) => element.TransformToVisual(Nav).TransformPoint(new()).X;
-            var left=X(Scroll);
-            var right=left+Scroll.ViewportWidth;
-            stage=$"Developer {width}: scale={Nav.XamlRoot.RasterizationScale} viewport={left}..{right}";
-            Check(AppWindow.Size.Width==width && Scroll.HorizontalOffset==0 && CommandPanel.Visibility==Visibility.Visible);
-            foreach (var field in new FrameworkElement[] {Framework,Capability,RuntimeChoice,RouteStatus,NextSteps,PreviewCommand,CopyCommand,Guide,CopyGuide,GuidePath,SaveGuide})
-            {
-                var x=X(field);
-                stage+=$" {field.Name}={x}..{x+field.ActualWidth}";
-                Check(field.ActualWidth>0 && x>=left && x+field.ActualWidth<=right);
-            }
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory,$"developer-{width}.txt"),stage);
-        }
-
-        async Task CheckKnowledgeBounds(string step,bool wide)
-        {
+            at("My models list");
+            const string Tiny = "tiny-text-generic-cpu:1", Long = "A-very-long-model-name-with-many-parts-and-no-spaces-Instruct-Q4_K_M";
+            File.WriteAllText(In("foundry","Microsoft","tiny-1","v1","inference_model.json"),$$"""{"Name":"{{Tiny}}"}""");
+            File.WriteAllBytes(In("foundry","Microsoft","tiny-1","v1","model.onnx"),new byte[3<<20]);
+            File.WriteAllBytes(In("lm","maker","One",Long+".gguf"),Gguf(1));
+            File.WriteAllBytes(In("lm","maker","Two","Other.gguf"),Gguf(2));
+            File.WriteAllText(In("lm","maker","Bad","Broken.gguf"),"not a model");
+            File.WriteAllBytes(In("hub","models--org--copy","snapshots","11111111","copy.gguf"),Gguf(1));
+            File.WriteAllBytes(In("hub","models--org--tensors","snapshots","22222222","model.safetensors"),new byte[5000]);
+            File.WriteAllText(In("ollama","manifests","registry.ollama.ai","library","far","cloud"),"""{"schemaVersion":2,"layers":[]}""");
+            Go(HomeItem);
+            Go(ModelsItem);
+            await Press(ScanModels);
+            await Settle();
+            Require(MyModelsState.Text.StartsWith("6 models") && MyModelsNote.Text.StartsWith("1 more runs online") && Cards().Count()==7 && ScanCopies.IsEnabled && AppFilter.Items.Count==5 && StorageLegend.Children.Count==3,"list");
+            Require(!Cards().Any(c=>AutomationProperties.GetName(c).Contains(root)),"no paths");
+            Require(AutomationProperties.GetName(Card("Broken")).Contains("could not be read") && string.Join('|',Runnable.Select(m=>m.Name).Order())==string.Join('|',new[]{Long,"Other",Tiny}.Order()),"only models that can run");
+            Require(Choices(Card("far:cloud")).Length==1 && ((StackPanel)((Grid)Card("Broken").Child).Children[2]).Children.Count==2 && More(Card("far:cloud")).Visibility==Visibility.Collapsed,"no folder online, no Try for a broken file");
+            await Capture("my-models");
+            Button Use(string name) => (Button)((StackPanel)((Grid)Card(name).Child).Children[2]).Children[^2];
+            Require(Use("Other").Visibility==Visibility.Visible && Choices(Card("Other"))[0].Visibility==Visibility.Collapsed,"button when wide");
+            await CheckNarrow("my-models-narrow",ModelsPage);
+            AppWindow.Resize(new(480,760));
             await Task.Delay(400);
-            double X(FrameworkElement element) => element.TransformToVisual(Nav).TransformPoint(new()).X;
-            var left=X(Scroll);
-            var right=left+Scroll.ViewportWidth;
-            stage=$"Knowledge {step}: scale={Nav.XamlRoot.RasterizationScale} viewport={left}..{right}";
-            Check(AppWindow.Size.Width==(wide ? 1100 : 480) && Scroll.HorizontalOffset==0);
-            foreach (var field in new[] { Draft,SourcePath,Query })
-            {
-                var x=X(field);
-                stage+=$" {field.Name}={x}..{x+field.ActualWidth}";
-                Check(field.ActualWidth>0 && x>=left && x+field.ActualWidth<=right);
-            }
-        }
+            Require(Use("Other").Visibility==Visibility.Collapsed && Choices(Card("Other"))[0].Visibility==Visibility.Visible,"menu when narrow");
+            AppWindow.Resize(new(1180,820));
+            await Task.Delay(400);
+            foundryInstalled = false;
+            Require(Runnable.All(m=>m.App==ModelScan.LmStudio) && Runnable.Length==2,"no Foundry Local models without its part");
+            foundryInstalled = true;
+            string? opened = null;
+            openFolder = path => opened = path;
+            Choose(Choices(Card("Other"))[1]);
+            Require(opened==Path.Combine(root,"lm","maker","Two"),"open folder");
+            openFolder = _ => throw new IOException();
+            Choose(Choices(Card("Other"))[1]);
+            Require(Status.Text.StartsWith("Could not open the folder"),"folder gone");
+            AppFilter.SelectedItem = ModelScan.LmStudio;
+            Require(Cards().Count()==3,"filter");
+            await Type(ModelSearch,"other");
+            Require(Cards().Count()==1,"search");
+            await Type(ModelSearch,"");
+            Go(HomeItem);
+            Require(HomeTitle.Text=="6 models on this PC" && Demo.Visibility==Visibility.Collapsed && HomeModels.Children.OfType<Border>().Count()==3,"home lists them");
+            await Capture("home-found");
 
-        async Task CheckStaleDrafts()
+            at("My models code");
+            Go(ModelsItem);
+            AppFilter.SelectedIndex = 0;
+            await Task.Delay(300);
+            var used = Press(Use(Long));
+            var dialog = await WaitForDialog();
+            var code = Codes(dialog).Last();
+            Button Named(string text) => Inside<Button>(dialog).Single(b=>b.Content as string==text);
+            string copied = "";
+            copyText = text => { copied = text; return true; };
+            await Press(Named("Copy command"));
+            Require(copied.StartsWith("./lait models use --id lm-studio:") && copied.EndsWith(@" --destination $HOME\MyApp") && Words(dialog).Contains("Command copied."),"copy command");
+            await Capture("use-in-my-app",dialog);
+            var kind = Inside<SelectorBar>(dialog).First();
+            kind.SelectedItem = kind.Items[1];
+            await Task.Delay(200);
+            Require(code.Text.Contains("LocalServer(1234)") && code.Text.Contains("AskAsync") && Words(dialog).Contains("Developer page"),"C#");
+            await Press(Named("Copy code"));
+            Require(copied.Contains("AskAsync(\"NAME\"") && Words(dialog).Contains("Code copied."),"copy code");
+            await Press(Named("Copy LocalServer.cs"));
+            Require(copied.Contains("class LocalServer") && copied.Contains("MIT License"),"copy helper");
+            await Capture("use-in-my-app-code",dialog);
+            var bar = Inside<SelectorBar>(dialog).Last();
+            bar.SelectedItem = bar.Items[1];
+            await Task.Delay(100);
+            await Press(Named("Copy local-server.mjs"));
+            Require(code.Text.Contains("local-server.mjs") && copied.Contains("export async function ask"),"JavaScript");
+            copyText = _ => throw new InvalidOperationException();
+            await Press(Named("Copy code"));
+            Require(Words(dialog).Contains("Could not copy"),"clipboard failure");
+            AppWindow.Resize(new(480,760));
+            await Capture("use-in-my-app-narrow",dialog);
+            AppWindow.Resize(new(1180,820));
+            dialog.Hide();
+            await Task.Delay(400);
+
+            at("My models duplicates");
+            await Press(ScanCopies);
+            await Settle();
+            string Copies() => string.Join("\n",CopyRows.Children.Select(c=>c is TextBlock t ? t.Text : AutomationProperties.GetName(c)));
+            Require(Copies().Contains("2 copies of one 2 MB file") && Copies().Contains("LM Studio: "+Long) && Copies().Contains("Hugging Face: org/copy") && !Copies().Contains("Other"),"one group");
+            await Capture("my-models-duplicates");
+            var pending = FindCopies();
+            Stop();
+            await pending;
+            Require(CopyRows.Children.Count==0 && Status.Text.StartsWith("Cancelled"),"duplicate cancel");
+            pending = FindMyModels();
+            Stop();
+            await pending;
+            Require(scan==null && Cards().Count()==0 && Status.Text.StartsWith("Cancelled") && (string)ScanModels.Content=="Find my models","cancel");
+            modelFolders = () => throw new IOException();
+            await FindMyModels();
+            Require(Status.Text.StartsWith("Something went wrong") && ScanModels.IsEnabled,"failure");
+
+            at("My models to Try a model");
+            modelFolders = () => folders;
+            await FindMyModels();
+            await Press((Button)((StackPanel)((Grid)Card("Other").Child).Children[2]).Children[0]);
+            Require(TryPage.Visibility==Visibility.Visible && chosen?.Name=="Other" && ModelFacts.Text.StartsWith("LM Studio runs it"),"chosen");
+            Require(ModelMenu.Items.OfType<RadioMenuFlyoutItem>().Count(i=>i.IsChecked)==1 && ModelMenu.Items.OfType<RadioMenuFlyoutItem>().Count()==3,"menu");
+        }
+        finally
         {
-            Go(1);
-            stage="navigate during draft";
-            bool stale=false;
-            var delayed = new TaskCompletionSource<Action>();
-            var work = Run("Draft test",false,_=>delayed.Task);
-            var old = active!.Token;
-            ShowPreview(old,"Provisional");
-            Check(PartialReply.Text.Contains("Provisional"));
-            Go(0);
-            Check(old.IsCancellationRequested && PartialReply.Text=="");
-            delayed.SetResult(()=>stale=true);
-            await work;
-            Go(1);
-            stage="cancel then clear draft in settings";
-            Prompt.Text="Private synthetic draft";
-            delayed = new TaskCompletionSource<Action>();
-            work = Run("Clear test",false,_=>delayed.Task);
-            ShowPreview(old,"Obsolete");
-            Check(PartialReply.Text=="");
-            var current=active!.Token;
-            ShowPreview(current,"New draft");
-            Check(HasFocus(Cancel));
-            await Click(Cancel);
-            Check(current.IsCancellationRequested && PartialReply.Text=="" && !Scroll.IsEnabled);
-            ShowPreview(current,"Late draft");
-            delayed.SetResult(()=>stale=true);
-            await work;
-            Check(Status.Text.Contains("Alt+S") && history[0].Outcome=="Cancelled" && Prompt.Text=="Private synthetic draft");
-            Go(6);
-            await Click(ClearAll);
-            Check(HasFocus(KeepSession) && Prompt.Text=="Private synthetic draft");
-            await Click(ConfirmSession);
-            Check(!stale && history.Count==0 && PartialReply.Text=="" && Prompt.Text=="" && chat.Count==0);
+            (modelFolders,openFolder,copyText,foundryInstalled) = real;
+            Open()?.Hide();
+            if (Directory.Exists(root)) Directory.Delete(root,true);
+        }
+        ClearSession();
+        Require(scan==null && chosen==null && MyModelRows.Children.Count==0 && StorageFolder.Text==Foundry.DefaultFolder,"cleared");
+    }
+
+    static InstalledModel Fake(string app,string name,string file,string folder) => new($"id-{name}",app,name,app==ModelScan.Foundry ? "Foundry Local" : "GGUF","ready","",folder,3<<20,new ModelFile[]{new(Path.Combine(folder,file),name,3<<20)});
+    void UseModels(params InstalledModel[] models)
+    {
+        scan = new(models,new FolderReport[]{new(ModelScan.Foundry,@"C:\models","found",0)});
+        chosen = models[0];
+        Refresh();
+    }
+
+    async Task CheckFoundry(Action<string> at)
+    {
+        var real = (askFoundry,foundryInstalled);
+        const string Good = "tiny-text-generic-cpu:1";
+        var requests = new List<FoundryRequest>();
+        try
+        {
+            at("Try a model, empty");
+            Go(TryItem);
+            Require(ModelName.Text=="No model chosen yet" && !Summarize.IsEnabled && ClearTry.Visibility==Visibility.Collapsed,"empty");
+            await Capture("try-empty");
+            at("Foundry Local not built in");
+            foundryInstalled = false;
+            var tiny = Fake(ModelScan.Foundry,Good,"model.onnx",@"C:\models\Microsoft\tiny\v1");
+            UseModels(tiny,Fake(ModelScan.Ollama,"other:1b","blob",@"C:\ollama"));
+            await Press(UseSample);
+            await Task.Delay(200);
+            Require(chosen?.Name=="other:1b" && Runnable.Length==1,"uses one that works");
+            scan = scan! with { Models=new[]{tiny} };
+            Refresh();
+            Require(ModelFacts.Text==FoundryMissing && !Summarize.IsEnabled && UseInApp.Visibility==Visibility.Collapsed,"missing worker");
+            foundryInstalled = true;
+            UseModels(tiny,Fake(ModelScan.Ollama,"other:1b","blob",@"C:\ollama"));
+            Refresh();
+            Require(Summarize.IsEnabled && Input.Text==SampleNote && UseSample.Visibility==Visibility.Collapsed,"sample");
+
+            at("summary with a fake model");
+            bool drafted = false;
+            askFoundry = async (request,progress,_,token) => {
+                requests.Add(request);
+                progress(new() { Draft="We will " });
+                await Task.Delay(700,token);
+                drafted = ResultTitle.Text.StartsWith("Draft") && ResultText.Text=="We will ";
+                return new() { Done=true, Text="The plant sale is on 15 May. We will sell the old tools. If it rains, it moves indoors. Caf\u00e9 \u2713" };
+            };
+            var running = RunSummary();
+            Require(Cancel.Visibility==Visibility.Visible && ResultNote.Text.StartsWith("Starting") && Input.IsReadOnly,"busy");
+            await Capture("try-busy");
+            await running;
+            Require(drafted,"draft shown");
+            Require(requests.Single() is { Action: "answer", Model: Good, Text: "", Cache: @"C:\models", History.Length: 0 } sent && string.Concat(sent.Parts)==SampleNote,"request");
+            Require(ResultTitle.Text=="Summary" && ResultText.Text.EndsWith("Caf\u00e9 \u2713") && ResultFacts.Text.Contains(Good),"answer");
+            Require(Words(Checks).Contains("We will not sell the old tools.") && Words(Checks).Contains("15 May") && Words(Checks).Contains("Nobody has offered") && Words(Checks).Contains("swapped names"),"sentences to check");
+            Require(runs[0] is { Label: $"Summary \u00B7 {Good}", Outcome: "Completed" },"private list of runs");
+            await Capture("try");
+            await CheckNarrow("try-narrow",TryPage);
+            await Press(UseInApp);
+            var dialog = await WaitForDialog();
+            Require(Codes(dialog).Single().Text.StartsWith("./lait models use") && Words(dialog).Contains("--model"),"next step");
+            dialog.Hide();
+            await Task.Delay(400);
+            await Type(Input,SampleNote+" More.");
+            await Task.Delay(50);
+            Require(ResultTitle.Text=="Summary of your earlier text","text changed after the summary");
+            await Type(Input,SampleNote);
+            await Task.Delay(50);
+            Require(ResultTitle.Text=="Summary","same text again");
+
+            foreach (var (name,answer,outcome,message) in new (string,Func<Task<FoundryReply>>,string,string)[]{
+                ("cut-off answer",()=>Task.FromResult(new FoundryReply { Done=true, Error="cut-off" }),"Failed","discarded"),
+                ("empty answer",()=>Task.FromResult(new FoundryReply { Done=true, Text=" " }),"Failed","without an answer"),
+                ("model not saved",()=>Task.FromResult(new FoundryReply { Done=true, Error="not-saved" }),"Failed","not fully saved"),
+                ("worker crash",()=>throw new InvalidDataException(),"Failed","stopped unexpectedly"),
+                ("worker timeout",()=>throw new OperationCanceledException(),"Timed out","15 minutes")})
+            {
+                at(name);
+                askFoundry = (_,progress,_,_) => { progress(new() { Draft="Roses are ordered" }); return answer(); };
+                await RunSummary();
+                await Task.Delay(50);
+                Require(runs[0].Outcome==outcome && ResultNote.Text.Contains(message) && ResultEmpty.Visibility==Visibility.Visible,name);
+                Require(ResultDone.Visibility==Visibility.Collapsed && Input.Text==SampleNote && Summarize.IsEnabled,"nothing kept");
+                Require(ResultText.Text=="" && ResultFacts.Text=="" && Checks.Children.Count==0,"nothing hidden");
+                if (name=="cut-off answer") await Capture("try-failed");
+            }
+
+            at("text in small parts");
+            var lines = string.Join(" ",Enumerable.Range(1,40).Select(i=>$"Do not water bed number {i} before noon."));
+            var split = Foundry.Split(lines)!;
+            Require(split.Length>2 && split.All(p=>p.Length<=FoundryLimits.PartCharacters && p.EndsWith('.')) && string.Join(" ",split)==lines,"whole sentences");
+            await Type(Input,lines);
+            requests.Clear();
+            askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Error="cut-off" }); };
+            await RunSummary();
+            Require(requests.Single().Parts.Length==split.Length && ResultDone.Visibility==Visibility.Collapsed,"one failed part means no result");
+            await Type(Input,new string('x',FoundryLimits.PartCharacters+1));
+            await RunSummary();
+            Require(requests.Count==1 && ResultNote.Text.StartsWith("One sentence is longer"),"long sentence");
+            at("copied text and clean text");
+            await Type(Input,"The hall opens at seven and closes at nine.");
+            askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true, Text="The hall opens at seven and closes at nine." });
+            await RunSummary();
+            Require(Words(Checks).Contains("Not shorter") ,"copied");
+
+            at("cancelled answer");
+            Action<FoundryReply>? late = null;
+            askFoundry = async (_,progress,_,token) => { late = progress; await Task.Delay(-1,token); return new(); };
+            running = RunSummary();
+            await Task.Delay(100);
+            Require(Focused(Cancel),"cancel has focus");
+            await Press(Cancel);
+            await running;
+            Require(!Focused(Cancel),"focus moves on");
+            late!(new() { Draft="Late" });
+            await Task.Delay(50);
+            Require(ResultNote.Text.StartsWith("Cancelled") && ResultDone.Visibility==Visibility.Collapsed && Input.Text.StartsWith("The hall"),"cancel");
+
+            at("questions with earlier turns");
+            Go(TryItem,1);
+            Require(AskView.Visibility==Visibility.Visible && SummaryView.Visibility==Visibility.Collapsed && !Send.IsEnabled,"ask page");
+            await Capture("ask-empty");
+            requests.Clear();
+            askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Text=$"Reply {requests.Count}" }); };
+            async Task Ask(string text) { await Type(Question,text); await SendQuestion(); }
+            for (int i=1; i<=5; i++) await Ask($"Question {i}");
+            Require(Question.Text=="" && requests[0].History.Length==0 && string.Join('|',requests[4].History)=="Question 2|Reply 2|Question 3|Reply 3|Question 4|Reply 4","history order");
+            await Task.Delay(200);
+            Require(TalkScroll.ScrollableHeight-TalkScroll.VerticalOffset<1 && TalkScroll.ScrollableHeight>0 && Scroll.ScrollableHeight<1,"newest answer and question box in view");
+            await Capture("ask");
+            await CheckNarrow("ask-narrow",TryPage);
+            askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true, Error="cut-off" });
+            int before = Messages.Children.Count;
+            await Ask("Unanswered question");
+            Require(Messages.Children.Count==before && Question.Text=="Unanswered question" && AskHint.Text.Contains("discarded") && Focused(Question),"question given back");
+            Refresh();
+            Require(AskHint.Text.Contains("discarded"),"reason stays");
+            askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Text="Fine" }); };
+            Require(string.Concat(turns.SelectMany(t=>t.Text)).Length>0,"kept turns");
+            await Ask("Short");
+            Require(string.Join('|',requests[^1].History)=="Question 3|Reply 3|Question 4|Reply 4|Question 5|Reply 5","failed turn is not remembered");
+            chosen = scan!.Models[1];
+            Refresh();
+            Require(turns.Count==0 && AskHint.Text.StartsWith("Each question stands alone"),"another model starts fresh");
+            Require(Messages.Children[^1] is TextBlock { Text: var divider } && divider.StartsWith("Now asking other:1b"),"says so");
+
+            at("clear text and answers");
+            chosen = tiny;
+            string? asked = null;
+            confirm = (title,_,_) => { asked = title; return Task.FromResult(false); };
+            await Press(ClearTry);
+            Require(asked=="Clear text and answers?" && Messages.Children.Count>0,"kept");
+            confirm = (_,_,_) => Task.FromResult(true);
+            await Press(ClearTry);
+            await Task.Delay(200);
+            Require(Messages.Children.Count==0 && Input.Text=="" && ResultDone.Visibility==Visibility.Collapsed && ClearTry.Visibility==Visibility.Collapsed,"cleared");
+            Require(ResultText.Text=="" && Checks.Children.Count==0 && summarized=="" && askProblem==null,"nothing hidden after clearing");
+        }
+        finally { (askFoundry,foundryInstalled) = real; confirm = null; }
+        ClearSession();
+    }
+
+    async Task CheckServers(Action<string> at)
+    {
+        var realServer = openServer;
+        using var fake = new FakeServer();
+        openServer = _ => new(fake.Port,TimeSpan.FromSeconds(20));
+        try
+        {
+            at("Ollama with a fake server");
+            var ollama = Fake(ModelScan.Ollama,"tiny:1b","blob",@"C:\ollama");
+            UseModels(ollama,Fake(ModelScan.LmStudio,"Notes-4B-Q4_K_M","Notes-4B-Q4_K_M.gguf",@"C:\lm"));
+            Go(TryItem);
+            Require(ModelFacts.Text.StartsWith("Ollama runs it") && InputHint.Text.Contains("online models"),"told first");
+            await Type(Input,"The walk is on Sunday unless it rains.");
+            fake.Names = ["tiny:1b","text-embedding-x"];
+            fake.Reply = "<think>Hm.</think>\nThe walk is on Sunday if it rains.";
+            Require(fake.Bodies.Count==0,"nothing sent before a click");
+            await RunSummary();
+            Require(ResultText.Text=="The walk is on Sunday if it rains." && Words(Checks).Contains("May be changed or missing"),$"summary: {ResultNote.Text}");
+            Require(fake.Bodies.Single().Contains("Shorten this text.") && fake.Bodies.Single().Contains("tiny:1b"),"request");
+            await Capture("try-ollama");
+            at("Ollama without the model");
+            fake.Names = ["tiny:1b-other"];
+            await RunSummary();
+            Require(ResultNote.Text.StartsWith("Ollama does not list this model") && fake.Bodies.Count==1,"exact name only");
+            at("server reply cut off");
+            fake.Names = ["tiny:1b"];
+            fake.Finish = "length";
+            await RunSummary();
+            Require(ResultNote.Text.Contains("discarded") && ResultDone.Visibility==Visibility.Collapsed,"cut off");
+            fake.Finish = "stop";
+            at("server cancel");
+            fake.Hold = true;
+            var pending = RunSummary();
+            await Task.Delay(400);
+            Stop();
+            await pending;
+            fake.Hold = false;
+            Require(ResultNote.Text.StartsWith("Cancelled") && runs[0].Outcome=="Cancelled","cancel");
+
+            at("LM Studio names");
+            chosen = scan!.Models[1];
+            Refresh();
+            fake.Names = ["maker/notes-4b","other-3b"];
+            fake.Reply = "Rain stops the walk.";
+            await RunSummary();
+            Require(ResultText.Text=="Rain stops the walk." && fake.Bodies[^1].Contains("maker/notes-4b"),"matched by file");
+            Require(ResultFacts.Text.Contains("LM Studio name: maker/notes-4b"),"says which name answered");
+            Require(serverName=="maker/notes-4b","name kept for the code");
+            serverName = null;
+            int asked = fake.Bodies.Count;
+            fake.Names = ["notes"];
+            await RunSummary();
+            Require(ResultNote.Text.StartsWith("Choose the name") && fake.Bodies.Count==asked,"does not guess a shorter name");
+            fake.Names = ["one-3b","two-3b","text-embedding-x"];
+            int sent = fake.Bodies.Count;
+            await RunSummary();
+            Require(ResultNote.Text.StartsWith("Choose the name") && ServerName.Visibility==Visibility.Visible && ServerName.Items.Count==2 && fake.Bodies.Count==sent,"asks when unclear");
+            await Capture("try-choose-name");
+            ServerName.SelectedIndex = 1;
+            await RunSummary();
+            Require(fake.Bodies[^1].Contains("two-3b") && ResultDone.Visibility==Visibility.Visible,"chosen name");
+            at("questions to a server stand alone");
+            Go(TryItem,1);
+            await Type(Question,"First?"); await SendQuestion();
+            await Type(Question,"Second?"); await SendQuestion();
+            Require(!fake.Bodies[^1].Contains("First?") && fake.Bodies[^1].Contains("Second?"),"single turn");
+            at("server not running");
+            fake.Dispose();
+            await Type(Question,"Third?"); await SendQuestion();
+            Require(AskHint.Text.StartsWith("LM Studio did not answer") && Question.Text=="Third?","not running");
+        }
+        finally { openServer = realServer; }
+        ClearSession();
+    }
+
+    async Task CheckStorage(Action<string> at)
+    {
+        var real = (askFoundry,foundryInstalled,freeSpace,modelFolders);
+        var root = Path.Combine(AppContext.BaseDirectory,$"smoke-get-{Guid.NewGuid():N}");
+        const string Saved = "tiny-text-generic-cpu:1", New = "new-text-generic-cpu:2", Big = "big-text-generic-cpu:1", NoTerms = "no-terms-generic-cpu:1";
+        var requests = new List<FoundryRequest>();
+        Button? Get(string id) => ((Grid)CatalogRows.Children.OfType<Border>().Single(c=>AutomationProperties.GetName(c).StartsWith(id+".")).Child).Children.OfType<Button>().SingleOrDefault();
+        try
+        {
+            at("Get a model, empty");
+            foundryInstalled = false;
+            ClearSession();
+            Go(ModelsItem,1);
+            Require(StorageState.Text==FoundryMissing && !LookUp.IsEnabled,"missing worker");
+            foundryInstalled = true;
+            modelFolders = () => [];
+            freeSpace = _ => 100L<<30;
+            await Type(StorageFolder,root);
+            ShowCatalog();
+            Refresh();
+            Require(StorageState.Text.StartsWith("Asks Microsoft") && CatalogRows.Children.Count==0,"empty");
+            await Capture("get-empty");
+            at("model list failure and cancel");
+            askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true, Models=[] });
+            await Press(LookUp);
+            await Settle();
+            Require(StorageState.Text.Contains("could not be reached"),"offline");
+            askFoundry = async (_,_,_,token) => { await Task.Delay(-1,token); return new(); };
+            var pending = LookUpDetails();
+            Stop();
+            await pending;
+            Require(StorageState.Text.StartsWith("Cancelled") && catalogEntries.Length==0,"cancel");
+
+            at("model list");
+            askFoundry = (request,_,_,_) => { requests.Add(request); return Task.FromResult(new FoundryReply { Done=true, Models=[
+                new(Saved,"chat-completion","apache-2.0","Terms at <https://example.com/license>.",3,true,"CPU"),
+                new(New,"chat-completion","MIT","",2048,false,"CPU"), new(Big,"chat-completion","MIT","",95000,false,"CPU"),
+                new(NoTerms,"chat-completion","","",900,false,"CPU"), new("gpu-text:1","chat-completion","MIT","",100,false,"GPU"),
+                new("speech:1","automatic-speech-recognition","MIT","",100,false,"CPU"), new("../bad","chat-completion","MIT","",1,false,"CPU")] }); };
+            var catalog = askFoundry;
+            await LookUpDetails();
+            Require(requests.Single() is { Action: "catalog" } && requests[0].Cache==root,"request");
+            Require(string.Join('|',candidates.Select(c=>c.Id))==$"{NoTerms}|{New}|{Big}","text models only");
+            Require(Get(NoTerms)==null && Get(Big)==null && Get(New)!=null,"no license or no space means no button");
+            await Capture("get");
+            await CheckNarrow("get-narrow",GetModelPage);
+
+            at("download needs a yes");
+            requests.Clear();
+            var press = Press(Get(New)!);
+            var dialog = await WaitForDialog();
+            Require(Words(dialog).Contains("Size: 2 GB") && Words(dialog).Contains("License: MIT") && Words(dialog).Contains(root),"question");
+            Require(dialog.DefaultButton==ContentDialogButton.Close,"safe default");
+            await Capture("get-confirm",dialog);
+            dialog.Hide();
+            await Task.Delay(400);
+            Require(requests.Count==0 && active==null,"declined");
+            confirm = (_,_,_) => { catalogEntries = []; ShowCatalog(); return Task.FromResult(true); };
+            var row = Get(New)!;
+            await Press(row);
+            await Settle();
+            Require(requests.Count==0,"list changed while asking");
+            await LookUpDetails();
+            requests.Clear();
+            confirm = (_,_,_) => Task.FromResult(true);
+            at("fake download, cancelled");
+            askFoundry = async (request,progress,_,token) => { requests.Add(request); progress(new() { Percent=41.6 }); await Task.Delay(-1,token); return new(); };
+            await Press(Get(New)!);
+            await Task.Delay(200);
+            Require(Status.Text.EndsWith("42%") && requests.Single() is { Action: "download", Model: New, ApprovedMb: 2048, ApprovedLicense: "MIT" },"progress");
+            Require(!Get(New)!.IsEnabled,"rows are off while busy");
+            await Capture("get-downloading");
+            Stop();
+            await Settle();
+            Require(Status.Text.StartsWith("Download cancelled") && Get(New)!=null,"download cancel");
+            at("fake download, changed terms");
+            askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true, Error="changed" });
+            await Press(Get(New)!); await Settle();
+            Require(Status.Text.Contains("Nothing was downloaded"),"changed terms");
+            at("fake download, finished");
+            askFoundry = (_,_,_,_) => {
+                var folder = Directory.CreateDirectory(Path.Combine(root,"Microsoft","new-2","v2")).FullName;
+                File.WriteAllText(Path.Combine(folder,"inference_model.json"),$$"""{"Name":"{{New}}"}""");
+                File.WriteAllBytes(Path.Combine(folder,"model.onnx"),new byte[3<<20]);
+                return Task.FromResult(new FoundryReply { Done=true });
+            };
+            await Press(Get(New)!);
+            for (int i=0; i<100 && !Status.Text.Contains("is saved"); i++) await Task.Delay(50);
+            Require(Status.Text.StartsWith($"{New} is saved") && chosen?.Name==New && candidates.All(c=>c.Id!=New),"finished and chosen");
+            Go(ModelsItem);
+            Require(MyModelRows.Children.OfType<Border>().Any(c=>AutomationProperties.GetName(c).Contains("License: MIT")),"license beside a saved model");
+            at("command for a model in a folder of your own");
+            var shownUse = ShowUse(chosen!);
+            dialog = await WaitForDialog();
+            Require(Codes(dialog)[0].Text==$"./lait models use --id other-folder:{New} --directory {ModelGuide.Quote(root)} --destination $HOME\\MyApp","names the folder");
+            dialog.Hide();
+            await shownUse;
+            at("same model in two folders");
+            var other = Path.Combine(root,"other","Microsoft","new-2","v2");
+            Directory.CreateDirectory(other);
+            foreach (var part in Directory.GetFiles(Path.Combine(root,"Microsoft","new-2","v2"))) File.Copy(part,Path.Combine(other,Path.GetFileName(part)));
+            modelFolders = () => [new(ModelScan.Foundry,Path.Combine(root,"other"))];
+            await Type(StorageFolder,Path.Combine(root,"own"));
+            Go(ModelsItem,1);
+            askFoundry = catalog;
+            await LookUpDetails();
+            askFoundry = (_,_,_,_) => Task.FromResult(new FoundryReply { Done=true });
+            confirm = (_,_,_) => Task.FromResult(true);
+            await Press(Get(New)!);
+            for (int i=0; i<100 && !Status.Text.Contains("was downloaded"); i++) await Task.Delay(50);
+            Require(Status.Text.Contains("not in the list yet"),"does not claim the other copy");
+        }
+        finally
+        {
+            (askFoundry,foundryInstalled,freeSpace,modelFolders) = real;
+            confirm = null;
+            Open()?.Hide();
+            if (Directory.Exists(root)) Directory.Delete(root,true);
+        }
+        ClearSession();
+    }
+
+    async Task CheckSearch(Action<string> at)
+    {
+        at("search text");
+        Go(ExamplesItem);
+        Require(SearchState.Text.StartsWith("Add some text") && !Rank.IsEnabled,"empty");
+        await Press(SampleText);
+        await Task.Delay(200);
+        Require(SearchText.Text.ReplaceLineEndings("\n")==FieldLog && Hits.Children.Count==1 && Words(Hits).Contains("Line 2") && Words(Hits).Contains("08:30"),"sample");
+        Require(Rank.IsEnabled!=Layout.Packaged && Classify.IsEnabled!=Layout.Packaged && (RankHint.Text==NotIncluded)==Layout.Packaged,"example models only from source");
+        await Capture("search");
+        await CheckNarrow("search-narrow",SearchPage);
+        await Type(Query,"snow");
+        Require(Hits.Children.Count==0 && SearchState.Text.StartsWith("No matching"),"no match");
+        at("line search");
+        var row = new string('x',217)+"FerryDock"+new string('y',260);
+        var ranked = LineSearch.Find(new("Log.txt","dock\n"+row+" noon\nFerry\nDock"),"dock noon DOCK");
+        Require(ranked.Length==3 && ranked[0].Line==2 && ranked[0].Text.Contains("Dock") && ranked[0].Text.Length<=220,"best line first");
+        Require(ranked[0].Source.Text.Substring(ranked[0].Offset,ranked[0].Text.Length)==ranked[0].Text,"exact quote");
+        Require(LineSearch.Find(new("Log.txt","Ferry\nDock"),"FerryDock").Length==0,"not across lines");
+        at("text files");
+        var realPick = pickText;
+        var file = Path.Combine(AppContext.BaseDirectory,$"log-{Guid.NewGuid():N}.txt");
+        try
+        {
+            pickText = () => Task.FromResult<string?>(null);
+            await Press(OpenText);
+            Require(SearchText.Text.ReplaceLineEndings("\n")==FieldLog,"picker closed");
+            pickText = () => Task.FromResult<string?>(file);
+            await ReadTextFile();
+            Require(Status.Text.StartsWith("Could not read that file") && SearchText.Text.ReplaceLineEndings("\n")==FieldLog,"missing file");
+            File.WriteAllText(file,"Rain at noon.\r\nSnow later.");
+            await ReadTextFile();
+            await Task.Delay(200);
+            Require(Hits.Children.Count==1 && Words(Hits).Contains("Snow later.") && File.ReadAllText(file)=="Rain at noon.\r\nSnow later.","file read");
+            File.WriteAllBytes(file,[0xFF,0xFE,0x00]);
+            await ReadTextFile();
+            Require(Status.Text.StartsWith("Could not read that file") && SearchText.Text.StartsWith("Rain"),"not text");
+            await Type(SearchText,"My own words");
+            int asked = 0;
+            confirm = (_,_,_) => { asked++; return Task.FromResult(false); };
+            await ReadTextFile();
+            Require(asked==1 && SearchText.Text=="My own words","asks before replacing typed text");
+        }
+        finally { pickText = realPick; confirm = null; File.Delete(file); }
+    }
+
+    async Task CheckClearing(Action<string> at)
+    {
+        at("clear the session");
+        Go(ExamplesItem);
+        await Type(SearchText,"Private note");
+        Record("Synthetic","Completed",TimeSpan.FromSeconds(1));
+        Go(PrivacyItem);
+        var press = Press(ClearAll);
+        var dialog = await WaitForDialog();
+        await Capture("clear-confirm",dialog);
+        dialog.Hide();
+        await Task.Delay(300);
+        Require(SearchText.Text=="Private note" && runs.Count==1,"kept");
+        confirm = (_,_,_) => Task.FromResult(true);
+        await Press(ClearAll);
+        await Task.Delay(100);
+        confirm = null;
+        Require(SearchText.Text=="" && runs.Count==0 && scan==null && Input.Text=="" && ownPicture==null && Status.Text=="Session cleared.","cleared");
+        Require(ServerName.Items.Count==0 && ServerName.Visibility==Visibility.Collapsed && ModelSearch.Text=="","names cleared");
+    }
+
+    async Task CheckLockedScratch(Action<string> at)
+    {
+        at("temporary folder that cannot be removed");
+        string? file = null;
+        FileStream? held = null;
+        try
+        {
+            Require(CleanupWarning.Visibility==Visibility.Collapsed,"no warning yet");
+            bool delivered = false;
+            await Run("Synthetic work.","Synthetic",async _=>{
+                await WorkerScratch.WithDirectory(path=>{
+                    Directory.CreateDirectory(path);
+                    file = Path.Combine(path,"locked.txt");
+                    held = new(file,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+                    ClearSession();
+                    return Task.FromResult("synthetic");
+                });
+                return ()=>delivered = true;
+            });
+            Require(!delivered && File.Exists(file),"result discarded");
+            Go(ExamplesItem);
+            Require(CleanupWarning.Visibility==Visibility.Visible && CleanupWarning.IsOpen && !CleanupWarning.Message.Contains(file!) && runs.Count==0,"warning stays");
+            await Capture("cleanup-warning");
+        }
+        finally
+        {
+            if (held!=null) { held.Dispose(); File.Delete(file!); Directory.Delete(Path.GetDirectoryName(file!)!); }
         }
     }
 
-    async Task Capture(string page)
+    // Every control needs a name, keyboard focus and room at the narrow size.
+    async Task CheckNarrow(string capture,FrameworkElement page)
     {
+        AppWindow.Resize(new(480,760));
         await Task.Delay(400);
-        var image = new RenderTargetBitmap();
-        await image.RenderAsync(Content);
-        var pixels = await image.GetPixelsAsync();
-        var data = new byte[pixels.Length];
-        using (var reader = DataReader.FromBuffer(pixels)) reader.ReadBytes(data);
-        using var file = File.Create(Path.Combine(AppContext.BaseDirectory,page+".png"));
-        using var output = file.AsRandomAccessStream();
-        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,output);
-        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
-            (uint)image.PixelWidth,(uint)image.PixelHeight,96,96,data);
-        await encoder.FlushAsync();
+        await Capture(capture);
+        double X(FrameworkElement element) => element.TransformToVisual(Nav).TransformPoint(new()).X;
+        double left = X(Scroll), right = left+Scroll.ViewportWidth;
+        foreach (var element in Visible(page).ToArray())
+        {
+            if (element is TextBlock or Control) Require(X(element)>=left-1 && X(element)+element.ActualWidth<=right+1,$"{capture}: {element.GetType().Name} {element.Name} is outside the page");
+            if (element is not (Button or ComboBox or TextBox)) continue;
+            var name = FrameworkElementAutomationPeer.CreatePeerForElement(element).GetName();
+            Require(!string.IsNullOrWhiteSpace(name),$"{capture}: {element.Name} has no name");
+            if (((Control)element).IsEnabled) Require(((Control)element).Focus(FocusState.Keyboard),$"{capture}: {name} cannot take focus");
+        }
+        AppWindow.Resize(new(1180,820));
+        await Task.Delay(400);
+
+        static IEnumerable<FrameworkElement> Visible(DependencyObject at)
+        {
+            if (at is not FrameworkElement { Visibility: Visibility.Visible } element) yield break;
+            if (element.ActualWidth>0) yield return element;
+            // Parts inside a control are the control's own business.
+            if (element is Button or ComboBox or TextBox or SelectorBar) yield break;
+            for (int i=0; i<VisualTreeHelper.GetChildrenCount(at); i++)
+                foreach (var child in Visible(VisualTreeHelper.GetChild(at,i))) yield return child;
+        }
     }
 }

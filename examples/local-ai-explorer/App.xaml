@@ -1,8 +1,107 @@
 <Application x:Class="Desk.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Microsoft.UI.Xaml.Controls">
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:media="using:Microsoft.UI.Xaml.Media">
     <Application.Resources>
-        <controls:XamlControlsResources />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <controls:XamlControlsResources/>
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <LinearGradientBrush x:Key="HeroFill" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#EAF4FD" Offset="0"/><GradientStop Color="#E3EFFB" Offset="0.55"/><GradientStop Color="#E0F4F0" Offset="1"/>
+                    </LinearGradientBrush>
+                    <media:RadialGradientBrush x:Key="HeroGlowBlue"><GradientStop Color="#8C6CC4FF" Offset="0"/><GradientStop Color="#006CC4FF" Offset="1"/></media:RadialGradientBrush>
+                    <media:RadialGradientBrush x:Key="HeroGlowTeal"><GradientStop Color="#8055D9C4" Offset="0"/><GradientStop Color="#0055D9C4" Offset="1"/></media:RadialGradientBrush>
+                    <SolidColorBrush x:Key="HeroStroke" Color="#14003C6E"/>
+                    <SolidColorBrush x:Key="HeroCard" Color="#F2FFFFFF"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <LinearGradientBrush x:Key="HeroFill" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#14283C" Offset="0"/><GradientStop Color="#132B45" Offset="0.55"/><GradientStop Color="#11332F" Offset="1"/>
+                    </LinearGradientBrush>
+                    <media:RadialGradientBrush x:Key="HeroGlowBlue"><GradientStop Color="#662B88D8" Offset="0"/><GradientStop Color="#002B88D8" Offset="1"/></media:RadialGradientBrush>
+                    <media:RadialGradientBrush x:Key="HeroGlowTeal"><GradientStop Color="#5512A594" Offset="0"/><GradientStop Color="#0012A594" Offset="1"/></media:RadialGradientBrush>
+                    <SolidColorBrush x:Key="HeroStroke" Color="#1FFFFFFF"/>
+                    <SolidColorBrush x:Key="HeroCard" Color="#E62B2B2B"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="HeroFill" Color="{ThemeResource SystemColorWindowColor}"/>
+                    <SolidColorBrush x:Key="HeroGlowBlue" Color="Transparent"/>
+                    <SolidColorBrush x:Key="HeroGlowTeal" Color="Transparent"/>
+                    <SolidColorBrush x:Key="HeroStroke" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                    <SolidColorBrush x:Key="HeroCard" Color="{ThemeResource SystemColorWindowColor}"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Rows made in code use these styles, so they follow a change of theme. -->
+            <Style TargetType="TextBlock" x:Key="Text" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Note" BasedOn="{StaticResource Text}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Small" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Strong" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Result" BasedOn="{StaticResource Text}">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="LineHeight" Value="24"/>
+                <Setter Property="IsTextSelectionEnabled" Value="True"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Section" BasedOn="{StaticResource Strong}">
+                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+                <Setter Property="Margin" Value="0,12,0,0"/>
+            </Style>
+            <Style TargetType="FontIcon" x:Key="AccentIcon">
+                <Setter Property="FontSize" Value="20"/>
+                <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+            </Style>
+            <Style TargetType="FontIcon" x:Key="CautionIcon">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}"/>
+            </Style>
+            <Style TargetType="FontIcon" x:Key="QuietIcon">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </Style>
+            <Style TargetType="Border" x:Key="Card">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="8"/>
+                <Setter Property="Padding" Value="20,16,20,16"/>
+            </Style>
+            <Style TargetType="Border" x:Key="Code" BasedOn="{StaticResource Card}">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+                <Setter Property="Padding" Value="14,12,14,12"/>
+            </Style>
+            <Style TargetType="Border" x:Key="Bubble">
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Setter Property="CornerRadius" Value="12,12,4,12"/>
+                <Setter Property="Padding" Value="14,10,14,10"/>
+                <Setter Property="HorizontalAlignment" Value="Right"/>
+                <Setter Property="Margin" Value="64,0,0,0"/>
+            </Style>
+            <Style TargetType="Border" x:Key="ReplyBubble" BasedOn="{StaticResource Card}">
+                <Setter Property="CornerRadius" Value="12,12,12,4"/>
+                <Setter Property="Padding" Value="14,10,14,10"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="Margin" Value="0,0,64,0"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="BubbleText" BasedOn="{StaticResource Text}">
+                <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+            </Style>
+            <Style TargetType="Border" x:Key="Divider">
+                <Setter Property="Height" Value="1"/>
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+            </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

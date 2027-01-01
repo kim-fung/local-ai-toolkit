@@ -1,6 +1,18 @@
 # Local AI Toolkit: where to start
 
-Start at the root of a [trusted checkout](../README.md#try-offline-search-without-a-model) on Windows in PowerShell 7.4+. No model, provider or separate SDK is needed for these three steps:
+Use Windows, PowerShell 7.4+ and a [copy of the toolkit](../README.md#use-a-model-you-already-have). Run the commands in its folder.
+
+## Start with a model you have
+
+```powershell
+./lait models installed --inspect
+```
+
+This lists the models that Ollama, LM Studio, Foundry Local and Hugging Face saved on your PC, and a next command for each. It changes nothing. Then [create an app for one](cli.md#create-an-app-for-a-model-you-have) and check that it runs. To compare it with other options, see [ways to run AI on Windows](../README.md#ways-to-run-ai-on-windows).
+
+Prefer a window? Find and try models in [Local AI Explorer](../examples/local-ai-explorer/README.md), then copy the command to create your app.
+
+## No model yet?
 
 ```powershell
 ./lait demo
@@ -8,15 +20,7 @@ Start at the root of a [trusted checkout](../README.md#try-offline-search-withou
 ./lait new search --framework dotnet
 ```
 
-The first command previews the demo. The second compiles the adapter in memory: expect a garage charging match in notice 2 and no swimming pool match. The third previews a .NET starter without writing it. Building is separate. For [WinUI](../templates/winui/README.md), plan for .NET SDK **11.0.101** and [eight staged archives](../templates/winui/feed.csv).
-
-## Already have a model?
-
-```powershell
-./lait models installed --inspect
-```
-
-This lists the models that Ollama, LM Studio, Foundry Local and Hugging Face saved on your PC. Then [create an app for one](cli.md#create-an-app-for-a-model-you-have) and check that it runs. To compare it with other options, see [ways to run AI on Windows](../README.md#ways-to-run-ai-on-windows).
+The first command shows what the demo will do. The second runs it: expect garage charging in notice 2 and no match for swimming pool. The third shows a .NET search app without writing it. None of these needs a model or an SDK. To get a model, [create a Foundry Local app](starters.md#generate-a-foundry-local-app).
 
 ## What runs locally?
 
@@ -33,7 +37,7 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 
 | Path | What you need | What the result tells you |
 |---|---|---|
-| Model-free | The demo above, or the keyword mode in a built [Explorer](../examples/local-ai-explorer/README.md). | A matching line shows keyword retrieval, not inference. |
+| Model-free | The demo above, or **Examples > Search text** in a built [Explorer](../examples/local-ai-explorer/README.md). | A matching line shows keyword retrieval, not inference. |
 | Local model | [MiniLM search](../examples/node-semantic/README.md) with separately supplied runtime and model files for a real run. | Check the returned passage against the question. A successful run can still miss the answer. |
 
 ## Choose one task
@@ -42,7 +46,7 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 |---|---|---|
 | Add search to an existing app | [Plan an integration](integration.md) | Compare a separate companion with an in-project adapter. Review the caller change and undo steps before writing files. |
 | Start a new app | [Preview a starter](starters.md) | Pick a framework and an empty destination. Try the built-in sample before adding a model. |
-| Try a working example | [Local AI Explorer](../examples/local-ai-explorer/README.md) | Check a cited line against the sample log. Building the app and running a model are separate steps. |
+| Try a working example | [Local AI Explorer](../examples/local-ai-explorer/README.md) | Try a model on your own text and check the sentences it lists. Building the app and running a model are separate steps. |
 | Get help from a coding agent | [Choose a host](host-routes.md) and [verify the skill](install.md) | Start with `local-ai-toolkit`. Installing a skill does not install the CLI. |
 | Diagnose an unexpected result | [Troubleshoot](troubleshooting.md) | Record the exact build, input, expected result and fallback. Compare with the [support matrix](compatibility.md). |
 | Check a pack before loading a model | [List runtimes and check files](catalog.md) | Separate catalog guidance, verified file bytes and actual execution. |
@@ -55,4 +59,4 @@ If you lack a build tool or model, the demo still works from PowerShell with the
 - **App design:** [Compare options](providers.md) · [Reusable components](components.md) · [Model catalog](catalog.md). Keep a working stack unless a measured requirement justifies changing it.
 - **Evidence:** [What was tested](compatibility.md) · [Target qualification](target-qualification.md). A completed run does not establish answer quality or device placement.
 
-Preview target: `1.0.0-beta.6`. Check `./lait --version` for your checkout. This map describes local use, not a published package.
+This page describes the latest code. Some commands came after the `1.0.0-beta.6` release; the [changelog](../CHANGELOG.md) lists them under "Unreleased".

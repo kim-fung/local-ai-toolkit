@@ -173,6 +173,11 @@ try {
     Put "$scratch/mine/a/net.onnx" ([byte[]]::new(64))
     Assert ((Read-List '--directory',"$scratch/mine").models[0].id -eq 'other-folder:a/net.onnx') 'chosen folder'
     Assert ((Read-List '--directory',"$userHome/.foundry/cache/models").models.id -contains 'other-folder:tiny-cpu:3') 'a chosen Foundry folder keeps its model names'
+    $chosen="$userHome/.foundry/cache/models"
+    $text=(Run 0 @('installed','--inspect','--directory',$chosen)) -join "`n"
+    Assert ($text -cmatch 'Next: \./lait models use --id other-folder:tiny-cpu:3 --directory FOLDER' -and $text -notlike "*$chosen*") 'next command hides the folder'
+    Assert (((Run 0 @('installed','--inspect','--directory',$chosen,'--show-paths')) -join "`n").Contains("--directory '$chosen'") -or ((Run 0 @('installed','--inspect','--directory',$chosen,'--show-paths')) -join "`n").Contains("--directory $chosen")) 'next command shows the folder when asked'
+    Assert (((Run 0 @('use','--id','other-folder:tiny-cpu:3','--directory',$chosen)) -join ' ') -cmatch '--id other-folder:tiny-cpu:3 --directory FOLDER --destination') 'steps keep the folder'
     foreach ($bad in 'relative','\\127.0.0.1\share\models',"$scratch/missing") { $null=Run 1 @('installed','--inspect','--directory',$bad,'--json') }
     $null=Run 2 @('installed','--duplicates'); $null=Run 2 @('installed','--show-paths'); $null=Run 2 @('use'); $null=Run 2 @('installed','--delete')
     Assert (((Run 0 @('installed')) -join ' ') -match 'Dry run') 'preview reads nothing'

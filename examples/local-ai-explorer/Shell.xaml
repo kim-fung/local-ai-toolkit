@@ -7,374 +7,283 @@
         <TitleBar.IconSource><ImageIconSource ImageSource="ms-appx:///app.png"/></TitleBar.IconSource>
     </TitleBar>
     <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" IsPaneToggleButtonVisible="False"
-        OpenPaneLength="222" ExpandedModeThresholdWidth="900">
-        <NavigationView.Resources>
-            <DataTemplate x:Key="CodeHeader">
-                <TextBlock Text="{Binding}" FontFamily="{ThemeResource ContentControlThemeFontFamily}" TextWrapping="Wrap"/>
-            </DataTemplate>
-            <Style TargetType="TextBlock" x:Key="Note">
-                <Setter Property="TextWrapping" Value="Wrap"/>
-                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </Style>
-            <Style TargetType="TextBlock" x:Key="Section" BasedOn="{StaticResource SubtitleTextBlockStyle}">
-                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
-                <Setter Property="Margin" Value="0,14,0,0"/>
-                <Setter Property="TextWrapping" Value="Wrap"/>
-            </Style>
-            <Style TargetType="Border" x:Key="CardBox">
-                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
-                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="CornerRadius" Value="8"/>
-                <Setter Property="Padding" Value="20,18,20,20"/>
-            </Style>
-        </NavigationView.Resources>
+        OpenPaneLength="212" ExpandedModeThresholdWidth="900">
         <NavigationView.MenuItems>
-            <NavigationViewItem Content="Home" Icon="Home" AccessKey="H"/>
-            <NavigationViewItemHeader Content="Try"/>
-            <NavigationViewItem x:Name="FoundryPage" Content="Foundry Local" Icon="Comment" AccessKey="F"/>
-            <NavigationViewItem Content="Chat" Icon="Message" AccessKey="C"/>
-            <NavigationViewItem Content="Knowledge" Icon="Library" AccessKey="K"/>
-            <NavigationViewItem Content="Vision" Icon="Pictures" AccessKey="V"/>
-            <NavigationViewItem x:Name="Lab" Content="Playground" Icon="Switch" AccessKey="G"/>
-            <NavigationViewItemHeader Content="Manage"/>
-            <NavigationViewItem x:Name="MyModelsPage" Content="My models" Icon="AllApps" AccessKey="M"/>
-            <NavigationViewItem x:Name="MachinePage" Content="This PC" AccessKey="T">
-                <NavigationViewItem.Icon><FontIcon Glyph="&#xE977;"/></NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem Content="Performance" Icon="Clock" AccessKey="P"/>
-            <NavigationViewItem x:Name="Developer" Content="Developer" Icon="Edit" AccessKey="D"/>
+            <NavigationViewItem x:Name="HomeItem" Content="Home" AccessKey="H"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem x:Name="ModelsItem" Content="My models" AccessKey="M"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7B8;"/></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem x:Name="TryItem" Content="Try a model" AccessKey="T"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8BD;"/></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem x:Name="ExamplesItem" Content="Examples" AccessKey="E"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8A9;"/></NavigationViewItem.Icon></NavigationViewItem>
+            <NavigationViewItem x:Name="ThisPcItem" Content="This PC" AccessKey="P"><NavigationViewItem.Icon><FontIcon Glyph="&#xE977;"/></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
-            <NavigationViewItem x:Name="Settings" Content="Privacy &amp; settings" Icon="Setting" AccessKey="S"/>
+            <NavigationViewItem x:Name="PrivacyItem" Content="Privacy" AccessKey="I"><NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;"/></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.FooterMenuItems>
         <Grid RowDefinitions="*,Auto">
             <ScrollViewer x:Name="Scroll" HorizontalContentAlignment="Stretch">
-                <Grid x:Name="PageFrame" MaxWidth="850">
-                <StackPanel x:Name="PageBody" Padding="36,28,36,32" Spacing="16">
-                    <TextBlock x:Name="Heading" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="PackagedNote" Visibility="Collapsed" TextWrapping="Wrap" FontWeight="SemiBold"
-                        Text="This copy has no scripts for Qwen, MiniLM, MobileNet or ViT-GPT-2, so their buttons are off. Tools without a model work, and so does Foundry Local (Alt+F)."/>
-                    <SelectorBar x:Name="ModelTabs" Visibility="Collapsed" Margin="-12,-8,0,0" AutomationProperties.Name="My models sections">
-                        <SelectorBarItem Text="On this PC"/><SelectorBarItem Text="Get a model"/><SelectorBarItem Text="Explorer tools"/>
+                <Grid x:Name="PageFrame" MaxWidth="1040">
+                <StackPanel x:Name="PageBody" Padding="36,28,36,36" Spacing="16">
+                    <InfoBar x:Name="CleanupWarning" Visibility="Collapsed" IsOpen="True" Severity="Warning" IsClosable="False" Title="Temporary files may remain"
+                        Message="Close Explorer before looking in the .local/run-* folders of this example. Do not delete a folder that is in use."/>
+                    <StackPanel x:Name="PageTitle" Spacing="4">
+                        <TextBlock x:Name="Heading" AutomationProperties.HeadingLevel="Level1" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Lead" Style="{StaticResource Note}"/>
+                    </StackPanel>
+                    <SelectorBar x:Name="ModelTabs" Margin="-12,-8,0,0" AutomationProperties.Name="My models sections">
+                        <SelectorBarItem Text="On this PC"/><SelectorBarItem Text="Get from Foundry Local"/>
+                    </SelectorBar>
+                    <SelectorBar x:Name="TryTabs" Margin="-12,-8,0,0" AutomationProperties.Name="What to try">
+                        <SelectorBarItem Text="Summarize"/><SelectorBarItem Text="Ask"/>
+                    </SelectorBar>
+                    <SelectorBar x:Name="ExampleTabs" Margin="-12,-8,0,0" AutomationProperties.Name="Example">
+                        <SelectorBarItem Text="Search text"/><SelectorBarItem Text="Pictures"/>
                     </SelectorBar>
                     <Grid x:Name="Pages">
-                        <StackPanel Spacing="10">
-                            <Grid CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="32,30" ColumnDefinitions="*,Auto">
-                                <Grid.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1" Opacity="0.2">
-                                        <GradientStop Color="#4CC2FF" Offset="0"/><GradientStop Color="#0067C0" Offset="0.6"/><GradientStop Color="#12A594" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Grid.Background>
-                                <StackPanel Spacing="10" VerticalAlignment="Center">
-                                    <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" Text="Find an answer in a field note" TextWrapping="Wrap"/>
-                                    <TextBlock TextWrapping="Wrap" Text="Look for the next departure in a sample log. Compare keyword search with a local model, then check the original line."/>
-                                    <Button x:Name="OpenSample" Content="Explore the log" Style="{ThemeResource AccentButtonStyle}" Margin="0,8,0,0"/>
-                                </StackPanel>
-                                <Viewbox x:Name="Chart" Grid.Column="1" Width="124" Margin="40,0,8,0" AutomationProperties.AccessibilityView="Raw">
-                                    <Canvas Width="54" Height="54">
-                                        <Path Data="M9,0h9a9,9 0 0 1 9,9v13a5,5 0 0 0 5,5h13a9,9 0 0 1 9,9v9a9,9 0 0 1 -9,9h-36a9,9 0 0 1 -9,-9v-36a9,9 0 0 1 9,-9Z">
-                                            <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4CC2FF" Offset="0"/><GradientStop Color="#0067C0" Offset="1"/></LinearGradientBrush></Path.Fill>
-                                        </Path>
-                                        <Ellipse Canvas.Left="31" Width="23" Height="23">
-                                            <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5FE3CF" Offset="0"/><GradientStop Color="#12A594" Offset="1"/></LinearGradientBrush></Ellipse.Fill>
-                                        </Ellipse>
-                                    </Canvas>
-                                </Viewbox>
+
+                        <StackPanel x:Name="HomePage" Spacing="8">
+                            <Grid x:Name="Hero" CornerRadius="12" BorderThickness="1" MinHeight="300" Margin="0,0,0,12"
+                                Background="{ThemeResource HeroFill}" BorderBrush="{ThemeResource HeroStroke}">
+                                <Ellipse x:Name="GlowBlue" Width="560" Height="560" Margin="0,-300,-180,0" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HeroGlowBlue}"/>
+                                <Ellipse x:Name="GlowTeal" Width="460" Height="460" Margin="0,0,120,-330" HorizontalAlignment="Right" VerticalAlignment="Bottom" Fill="{ThemeResource HeroGlowTeal}"/>
+                                <Grid x:Name="HeroColumns" Padding="36,32" ColumnSpacing="36" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center" Spacing="12">
+                                        <TextBlock x:Name="HomeTitle" AutomationProperties.HeadingLevel="Level1" FontSize="32" LineHeight="40" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="HomeText" Style="{StaticResource Text}"/>
+                                        <StackPanel x:Name="HomeActions" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                                            <Button x:Name="HomeMain" Style="{ThemeResource AccentButtonStyle}"/>
+                                            <Button x:Name="HomeSecond"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Border x:Name="Demo" Grid.Column="1" VerticalAlignment="Center" CornerRadius="10" Padding="22,20" BorderThickness="1"
+                                        Background="{ThemeResource HeroCard}" BorderBrush="{ThemeResource HeroStroke}">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Style="{StaticResource Small}" Text="Your text"/>
+                                            <TextBlock x:Name="DemoText" Style="{StaticResource Result}" IsTextSelectionEnabled="False"/>
+                                            <TextBlock Style="{StaticResource Small}" Text="A wrong summary" Margin="0,8,0,0"/>
+                                            <TextBlock x:Name="DemoSummary" Style="{StaticResource Result}" IsTextSelectionEnabled="False"/>
+                                            <Border Style="{StaticResource Divider}" Margin="0,12,0,10"/>
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                <FontIcon Glyph="&#xE7BA;" Style="{StaticResource CautionIcon}" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Text}" Text="One word changed the meaning. Explorer points at sentences like this, so you know what to check."/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
                             </Grid>
-                            <TextBlock Style="{StaticResource Section}" Text="Or pick a task"/>
-                            <Grid x:Name="Tiles" ColumnSpacing="12" RowSpacing="12"/>
-                            <TextBlock Style="{StaticResource Section}" Text="This session"/>
-                            <TextBlock x:Name="Latest" Style="{StaticResource Note}"/>
+                            <StackPanel x:Name="HomeModels" Spacing="6" Margin="0,0,0,12"/>
+                            <StackPanel x:Name="HomeLinks" Spacing="6"/>
                         </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Compare the first sentence with a CPU-generated reply. Qwen may be wrong. Use short English prompts (printable ASCII, 360 characters, 64 output tokens)."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <CheckBox x:Name="UseContext" Content="Include recent Qwen exchanges"/>
-                            <TextBlock x:Name="ContextInfo" Style="{StaticResource Note}"/>
-                            <TextBox x:Name="Prompt" Header="Message" MaxLength="360" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100"/>
-                            <StackPanel x:Name="ChatActions" Orientation="Horizontal" Spacing="10">
-                                <Button x:Name="Send" Content="Send to Qwen" Style="{ThemeResource AccentButtonStyle}"/>
-                                <Button x:Name="Extract" Content="First sentence only"/>
-                            </StackPanel>
-                            </StackPanel></Border>
-                            <Button x:Name="ClearChat" Content="Clear conversation…"/>
-                            <StackPanel x:Name="ChatClearPrompt" Spacing="8" Visibility="Collapsed">
-                                <TextBlock TextWrapping="Wrap" Text="Clear all messages, your draft and recent context? This cannot be undone."/>
-                                <Button x:Name="KeepChat" Content="Keep conversation"/>
-                                <Button x:Name="ConfirmChat" Content="Clear conversation"/>
-                            </StackPanel>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Section}" Margin="0" Text="Conversation"/>
-                            <TextBlock x:Name="PartialReply" Visibility="Collapsed" TextWrapping="Wrap" FontSize="16"/>
-                            <TextBlock x:Name="Transcript" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                            </StackPanel></Border>
-                        </StackPanel>
-                        <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Add up to four sources. Files must be UTF-8 .txt or .md on a fixed drive (256 KiB max). Originals stay untouched."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="10">
-                            <TextBox x:Name="Draft" Header="Paste text" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="80" MaxHeight="145" MaxLength="8192"/>
-                            <Button x:Name="Paste" Content="Use text"/>
-                            <TextBox x:Name="SourcePath" Header="Local file path" MaxLength="8192"/>
-                            <StackPanel x:Name="SourceActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="Import" Content="Import file"/>
-                                <Button x:Name="Sample" Content="Load sample"/>
-                            </StackPanel>
-                            <TextBlock x:Name="SourceName" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                            <Button x:Name="Delete" Content="Clear collection…"/>
-                            <StackPanel x:Name="CollectionClearPrompt" Spacing="8" Visibility="Collapsed">
-                                <TextBlock TextWrapping="Wrap" Text="Clear sources, draft, path, search and quotes? Original files stay on disk. This cannot be undone."/>
-                                <Button x:Name="KeepCollection" Content="Keep collection"/>
-                                <Button x:Name="ConfirmCollection" Content="Clear collection"/>
-                            </StackPanel>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="10">
-                            <TextBox x:Name="Query" Header="Search all sources" MaxLength="160"/>
-                            <StackPanel x:Name="SearchActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="Find" Content="Find keywords" Style="{ThemeResource AccentButtonStyle}"/>
-                                <Button x:Name="Rank" Content="Run MiniLM"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="MiniLM compares up to 128 short English passages against the same keyword search."/>
-                            <TextBlock x:Name="Citations" IsTextSelectionEnabled="True" TextWrapping="Wrap" FontSize="16" Margin="0,8,0,0"/>
-                            </StackPanel></Border>
-                        </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Try two models on a drawing or your own picture. Your picture is read on this PC only. The original is not changed, uploaded or saved."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <ComboBox x:Name="Choice" Header="Picture" SelectedIndex="0">
-                                <ComboBoxItem Content="Wall clock"/><ComboBoxItem Content="Stop sign"/><ComboBoxItem x:Name="OwnChoice" Content="Your picture" IsEnabled="False"/>
-                            </ComboBox>
-                            <StackPanel x:Name="PictureActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="PickPicture" Content="Choose a picture"/>
-                                <Button x:Name="PastePicture" Content="Paste picture"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="JPEG, PNG, BMP, GIF or WebP, up to 25 MB. The models see only the middle square, shrunk to 224 × 224 as shown."/>
-                            <Image x:Name="Preview" Width="200" Height="200" HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="Pixels" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <Button x:Name="Classify" Content="Classify with MobileNet" Style="{ThemeResource AccentButtonStyle}"/>
-                            <Button x:Name="Describe" Content="Caption with ViT–GPT-2"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Scores rank ImageNet labels, not accuracy. Generated descriptions can invent details."/>
-                            <TextBlock x:Name="VisionResult" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16" Margin="0,6,0,0"/>
-                            </StackPanel></Border>
-                        </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Explorer's own Chat, Knowledge, Vision and Playground tools need these five exact sets of files. Check them against pinned hashes here. Nothing is downloaded or run."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <Button x:Name="VerifyFiles" Content="Check local files" Style="{ThemeResource AccentButtonStyle}"/>
-                            <TextBlock x:Name="CheckedAt" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite"/>
-                            <ComboBox x:Name="StorageModel" Header="Model to review" SelectedIndex="0">
-                                <ComboBoxItem Content="Qwen3 1.7B"/><ComboBoxItem Content="Qwen2.5 0.5B"/><ComboBoxItem Content="MiniLM"/><ComboBoxItem Content="MobileNet"/><ComboBoxItem Content="ViT-GPT-2"/>
-                            </ComboBox>
-                            <TextBlock x:Name="ReadinessSummary" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="Recovery" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <StackPanel x:Name="NextActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="Fallback"/>
-                                <Button x:Name="RulesGuide"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="The fallback opens a tool without a model. The preview sets Developer to WinUI and built-in rules. Neither runs a task or saves a file."/>
-                            <StackPanel x:Name="PlanActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="Acquire" Content="Preview acquisition"/><Button x:Name="Cleanup" Content="Preview cleanup"/>
-                            </StackPanel>
-                            <TextBlock x:Name="PlanText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            </StackPanel></Border>
-                            <TextBlock Style="{StaticResource Section}" Text="Open a model task"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Select a row to open its task without starting it. Sizes cover verified files only, not runtime memory."/>
-                            <ComboBox x:Name="Filter" Header="Browse catalog" SelectedIndex="0">
-                                <ComboBoxItem Content="All models"/><ComboBoxItem Content="Text generation"/><ComboBoxItem Content="Search"/><ComboBoxItem Content="Vision"/>
-                            </ComboBox>
-                            <StackPanel x:Name="Models" Spacing="8"/>
-                        </StackPanel>
-                        <StackPanel Spacing="12">
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBlock x:Name="SessionCounts" Text="No attempts this session." TextWrapping="Wrap"/>
-                            <ComboBox x:Name="OperationFilter" Header="Task · last 20 attempts" AutomationProperties.Name="Filter recent attempts by task" HorizontalAlignment="Stretch" IsEnabled="False"/>
-                            <TextBlock x:Name="Latency" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="ScopeNote" Style="{StaticResource Note}"/>
-                            <ComboBox x:Name="AttemptPicker" Header="Attempt · newest first" AutomationProperties.Name="Choose an attempt to inspect" HorizontalAlignment="Stretch" IsEnabled="False"/>
-                            <TextBlock x:Name="Metrics" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="Advice" Style="{StaticResource Note}"/>
-                            <Button x:Name="ManualRoute" Content="Open sentence extraction"/>
-                            <Button x:Name="ReviewFiles" Content="Open Explorer tools" Visibility="Collapsed"/>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Section}" Margin="0" Text="Activity report"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Save filtered rows with session numbers, local times, tasks, settings, outcomes, timings and counts. No session totals, prompts, replies, sources or paths. Choose a new file in a private, unsynced folder."/>
-                            <TextBox x:Name="ReportPath" Header="New report (.md)" PlaceholderText="C:\work\session.md"/>
-                            <Button x:Name="SaveReport" Content="Save report" IsEnabled="False"/>
-                            </StackPanel></Border>
-                            <TextBlock Style="{StaticResource Section}" Text="Session history"/>
-                            <Button x:Name="ClearRuns" Content="Clear all activity…" IsEnabled="False"/>
-                            <StackPanel x:Name="ClearPrompt" Spacing="8" Visibility="Collapsed">
-                                <TextBlock TextWrapping="Wrap" Text="Clear history and counts for every task, including hidden attempts? Saved reports stay on disk. This cannot be undone."/>
-                                <Button x:Name="KeepRuns" Content="Keep activity"/>
-                                <Button x:Name="ConfirmClear" Content="Clear all activity"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock AutomationProperties.HeadingLevel="Level2" Style="{ThemeResource SubtitleTextBlockStyle}" Text="On this device"/>
-                            <TextBlock TextWrapping="Wrap" Text="No account, cloud inference or automatic model checks. Foundry Local features can contact Microsoft for the model list and for downloads you approve. Model buttons start a separate process for that request only. Text travels through local pipes, not command arguments."/>
-                            <TextBlock TextWrapping="Wrap" Text="Closing clears session memory. Only Save report writes activity and timings. Save guide writes starter instructions and code, never session inputs. Clearing the session won’t delete exports. Worker assets in .local may remain after a crash."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <ToggleSwitch x:Name="Manual" Header="Manual tools only"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Disable all model buttons for this session. You can still extract a sentence, search text and inspect pixels."/>
-                            </StackPanel></Border>
-                            <Button x:Name="ClearAll" Content="Clear all session data…"/>
-                            <StackPanel x:Name="SessionClearPrompt" Spacing="8" Visibility="Collapsed">
-                                <TextBlock TextWrapping="Wrap" Text="Clear messages, drafts, sources, paths, results and activity on all pages? This cannot be undone. Files, clipboard and manual mode stay unchanged."/>
-                                <Button x:Name="KeepSession" Content="Keep session"/>
-                                <Button x:Name="ConfirmSession" Content="Clear all session data"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Choose an example to adapt. Explorer never runs the commands."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="10">
-                            <StackPanel x:Name="StarterChoices" Orientation="Horizontal" Spacing="12">
-                                <ComboBox x:Name="Framework" Header="Framework" SelectedIndex="0">
-                                    <ComboBoxItem Content="winui"/><ComboBoxItem Content="dotnet"/><ComboBoxItem Content="electron"/><ComboBoxItem Content="Python"/><ComboBoxItem Content="TypeScript"/><ComboBoxItem Content="C++"/>
-                                </ComboBox>
-                                <ComboBox x:Name="Capability" Header="Task" SelectedIndex="0">
-                                    <ComboBoxItem Content="knowledge"/><ComboBoxItem Content="chat"/><ComboBoxItem Content="search"/><ComboBoxItem Content="vision"/><ComboBoxItem Content="ocr"/>
-                                </ComboBox>
-                                <ComboBox x:Name="RuntimeChoice" Header="Runtime" SelectedIndex="0">
-                                    <ComboBoxItem Content="Built-in rules"/><ComboBoxItem Content="Ollama"/><ComboBoxItem Content="ONNX Runtime"/>
-                                </ComboBox>
-                            </StackPanel>
-                            <TextBlock x:Name="RouteStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="NextSteps" TextWrapping="Wrap"/>
-                            <StackPanel x:Name="CommandPanel" Spacing="8" Visibility="Collapsed">
-                                <TextBox x:Name="PreviewCommand" Header="Preview only · PowerShell 7.4+ at the trusted checkout root" HeaderTemplate="{StaticResource CodeHeader}" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap"/>
-                                <Button x:Name="CopyCommand" Content="Copy preview command" AutomationProperties.HelpText="Copy just this one line. It previews the starter without creating files."/>
-                            </StackPanel>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="10">
-                            <TextBox x:Name="Guide" Header="Markdown preview" HeaderTemplate="{StaticResource CodeHeader}" FontFamily="Consolas" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                            <Button x:Name="CopyGuide" Content="Copy guide" AutomationProperties.HelpText="Copy the full Markdown preview to the clipboard."/>
-                            <TextBox x:Name="GuidePath" Header="New guide in a private, unsynced folder (.md)" PlaceholderText="C:\work\starter.md"/>
-                            <Button x:Name="SaveGuide" Content="Save guide" Style="{ThemeResource AccentButtonStyle}"/>
-                            </StackPanel></Border>
-                        </StackPanel>
-                        <StackPanel Spacing="10">
-                            <TextBlock Style="{StaticResource Note}" Text="Compare two cached models in sequence or run one. Each run starts fresh. Use short, synthetic English text (printable ASCII, up to 360 characters)."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="10">
-                            <StackPanel x:Name="TemplateRow" Orientation="Horizontal" Spacing="10">
-                                <ComboBox x:Name="Example" Header="Prompt template" SelectedIndex="0">
-                                    <ComboBoxItem Content="Exact copy"/><ComboBoxItem Content="Summarize"/><ComboBoxItem Content="Extract a time"/>
-                                </ComboBox>
-                                <Button x:Name="InsertExample" VerticalAlignment="Bottom" Content="Replace prompt"/>
-                            </StackPanel>
-                            <TextBox x:Name="LabPrompt" Header="Shared prompt" MaxLength="360" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="74"/>
-                            <StackPanel x:Name="Generation" Orientation="Horizontal" Spacing="12">
-                                <ComboBox x:Name="TargetModel" Header="Run on CPU" SelectedIndex="0">
-                                    <ComboBoxItem Content="Both models"/><ComboBoxItem Content="Qwen3 1.7B"/><ComboBoxItem Content="Qwen2.5 0.5B"/>
-                                </ComboBox>
-                                <ComboBox x:Name="TokenLimit" Header="Token cap" SelectedIndex="2"><ComboBoxItem Content="16"/><ComboBoxItem Content="32"/><ComboBoxItem Content="64"/></ComboBox>
-                                <ComboBox x:Name="Threads" Header="CPU threads" SelectedIndex="2"><ComboBoxItem Content="1"/><ComboBoxItem Content="2"/><ComboBoxItem Content="4"/></ComboBox>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Note}" Text="Greedy decoding. Replies must finish before the cap. Check generated facts against the prompt."/>
-                            <Button x:Name="Compare" Content="Run comparison" Style="{ThemeResource AccentButtonStyle}"/>
-                            </StackPanel></Border>
-                            <StackPanel x:Name="Results" Orientation="Horizontal" Spacing="18">
-                                <StackPanel x:Name="MediumPanel" Spacing="6">
-                                    <TextBlock Style="{StaticResource Section}" Text="Qwen3 1.7B"/>
-                                    <TextBlock x:Name="MediumReply" FontSize="16" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
-                                    <TextBlock x:Name="MediumStats" Style="{StaticResource Note}"/>
+
+                        <StackPanel x:Name="ModelsPage" Spacing="12">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel Spacing="14">
+                                    <Grid x:Name="ModelsHead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock x:Name="MyModelsState" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                            <TextBlock x:Name="MyModelsNote" Style="{StaticResource Note}"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="MyModelActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                            <Button x:Name="ScanCopies" Content="Check for duplicates"/>
+                                            <Button x:Name="ScanModels" Content="Find my models"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel x:Name="Storage" Spacing="10">
+                                        <Grid x:Name="StorageBar" Height="8" CornerRadius="4" ColumnSpacing="2" AutomationProperties.AccessibilityView="Raw"/>
+                                        <StackPanel x:Name="StorageLegend" Orientation="Horizontal" Spacing="20"/>
+                                    </StackPanel>
                                 </StackPanel>
-                                <StackPanel x:Name="SmallPanel" Spacing="6">
-                                    <TextBlock Style="{StaticResource Section}" Text="Qwen2.5 0.5B"/>
-                                    <TextBlock x:Name="SmallReply" FontSize="16" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite"/>
-                                    <TextBlock x:Name="SmallStats" Style="{StaticResource Note}"/>
+                            </Border>
+                            <Grid x:Name="ModelFilters" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                                <TextBox x:Name="ModelSearch" PlaceholderText="Search your models" AutomationProperties.Name="Search your models" MaxLength="120"/>
+                                <ComboBox x:Name="AppFilter" Grid.Column="1" MinWidth="150" AutomationProperties.Name="Show models from"/>
+                            </Grid>
+                            <StackPanel x:Name="CopyRows" Spacing="6"/>
+                            <StackPanel x:Name="MyModelRows" Spacing="6"/>
+                            <Expander x:Name="RemoveHelp" Header="How to remove a model" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                <TextBlock Style="{StaticResource Text}" Text="Explorer never deletes models, because other apps may use them. Remove Ollama, LM Studio and Hugging Face models with those apps. For a Foundry Local model, close the apps that use it, choose Open folder and check that only that model is there. Then go up one level and delete the folder you came from."/>
+                            </Expander>
+                        </StackPanel>
+
+                        <StackPanel x:Name="GetModelPage" Spacing="12">
+                            <Border Style="{StaticResource Card}"><StackPanel Spacing="12">
+                                <TextBox x:Name="StorageFolder" Header="Save in this Foundry Local folder" MaxLength="400"/>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                    <Button x:Name="LookUp" Content="Look up models" Style="{ThemeResource AccentButtonStyle}"/>
+                                    <TextBlock x:Name="StorageState" Grid.Column="1" Style="{StaticResource Text}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                                </Grid>
+                            </StackPanel></Border>
+                            <StackPanel x:Name="CatalogRows" Spacing="6"/>
+                            <TextBlock Style="{StaticResource Note}" Text="To add a model to Ollama or LM Studio, use that app. It then shows up under On this PC."/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="TryPage" Spacing="16">
+                            <Border Style="{StaticResource Card}" Padding="16,14">
+                                <StackPanel Spacing="12">
+                                    <Grid x:Name="ModelBar" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+                                        <ContentControl x:Name="ModelBadge" IsTabStop="False" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="ModelName" Style="{StaticResource Strong}" FontSize="16"/>
+                                            <TextBlock x:Name="ModelFacts" Style="{StaticResource Note}"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="ModelActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button x:Name="FindHere" Content="Find my models" Style="{ThemeResource AccentButtonStyle}"/>
+                                            <DropDownButton x:Name="ChooseModel"><DropDownButton.Flyout><MenuFlyout x:Name="ModelMenu" Placement="BottomEdgeAlignedRight"/></DropDownButton.Flyout></DropDownButton>
+                                            <Button x:Name="UseInApp" Content="Use in my app"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <ComboBox x:Name="ServerName" Header="Which of these LM Studio names is this model?" HorizontalAlignment="Stretch" Visibility="Collapsed" PlaceholderText="Choose a name"/>
                                 </StackPanel>
+                            </Border>
+
+                            <Grid x:Name="SummaryView" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                                <StackPanel Spacing="12">
+                                    <TextBox x:Name="Input" Header="Your text" MaxLength="8000" AcceptsReturn="True" TextWrapping="Wrap" Height="280" CornerRadius="8" PlaceholderText="Paste notes, an email or a message"/>
+                                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                                        <Button x:Name="Summarize" Content="Summarize" Style="{ThemeResource AccentButtonStyle}"/>
+                                        <Button x:Name="UseSample" Grid.Column="1" Content="Use sample text"/>
+                                        <TextBlock x:Name="InputCount" Grid.Column="2" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock x:Name="InputHint" Style="{StaticResource Small}"/>
+                                </StackPanel>
+                                <Border x:Name="ResultCard" Grid.Column="1" Style="{StaticResource Card}" MinHeight="288">
+                                    <Grid>
+                                        <StackPanel x:Name="ResultEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320" Spacing="12" Padding="0,24">
+                                            <FontIcon x:Name="ResultIcon" Style="{StaticResource QuietIcon}" FontSize="32"/>
+                                            <TextBlock x:Name="ResultNote" Style="{StaticResource Note}" HorizontalTextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="ResultDone" Spacing="8" Visibility="Collapsed">
+                                            <TextBlock x:Name="ResultTitle" Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" AutomationProperties.LiveSetting="Polite"/>
+                                            <TextBlock x:Name="ResultText" Style="{StaticResource Result}"/>
+                                            <TextBlock x:Name="ResultFacts" Style="{StaticResource Small}"/>
+                                            <StackPanel x:Name="Checks" Spacing="8" Margin="0,8,0,0"/>
+                                            <StackPanel x:Name="ResultActions" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                                                <Button x:Name="CopyResult" Content="Copy summary"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <StackPanel x:Name="AskView" Spacing="14">
+                                <StackPanel x:Name="AskEmpty" Spacing="12" Padding="0,40" HorizontalAlignment="Center" MaxWidth="420">
+                                    <FontIcon Glyph="&#xE8BD;" Style="{StaticResource QuietIcon}" FontSize="32"/>
+                                    <TextBlock Style="{StaticResource Note}" HorizontalTextAlignment="Center" Text="Ask something you already know the answer to. It is a quick way to see how far you can trust a model."/>
+                                </StackPanel>
+                                <ScrollViewer x:Name="TalkScroll" HorizontalContentAlignment="Stretch" IsTabStop="True" AutomationProperties.Name="Questions and answers"><StackPanel x:Name="Messages" Spacing="8" Padding="0,0,14,0"/></ScrollViewer>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox x:Name="Question" MaxLength="2000" TextWrapping="Wrap" CornerRadius="8" PlaceholderText="Ask a question" AutomationProperties.Name="Your question"/>
+                                    <Button x:Name="Send" Grid.Column="1" Content="Send" VerticalAlignment="Bottom" Style="{ThemeResource AccentButtonStyle}"/>
+                                </Grid>
+                                <TextBlock x:Name="AskHint" Style="{StaticResource Small}" AutomationProperties.LiveSetting="Polite"/>
                             </StackPanel>
+                            <HyperlinkButton x:Name="ClearTry" Content="Clear text and answers" Margin="-12,0,0,0"/>
                         </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Use a language model that Foundry Local has saved on this PC. Your text stays here. Starting a model can contact Microsoft for the model list and send a small usage event without your text."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBox x:Name="FoundryFolder" Header="Folder with your models" MaxLength="400"/>
-                            <Button x:Name="FindModels" Content="Find my models"/>
-                            <TextBlock x:Name="FoundryState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <ComboBox x:Name="FoundryModel" Header="Model" HorizontalAlignment="Stretch" PlaceholderText="No model chosen"/>
-                            <ComboBox x:Name="FoundryGoal" Header="What to do" SelectedIndex="0">
-                                <ComboBoxItem Content="Summarize text"/><ComboBoxItem Content="Chat"/>
-                            </ComboBox>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBox x:Name="FoundryText" Header="Text to summarize" MaxLength="8000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" MaxHeight="220"/>
-                            <TextBlock x:Name="FoundryHint" Style="{StaticResource Note}"/>
-                            <StackPanel x:Name="FoundryActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="FoundryRun" Content="Summarize" Style="{ThemeResource AccentButtonStyle}"/>
-                                <Button x:Name="FoundrySample" Content="Use sample text"/>
+
+                        <Grid x:Name="SearchPage" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                            <StackPanel Spacing="12">
+                                <TextBox x:Name="SearchText" Header="Text to search" AcceptsReturn="True" TextWrapping="Wrap" Height="280" CornerRadius="8" MaxLength="262144" IsSpellCheckEnabled="False"/>
+                                <StackPanel x:Name="SearchTextActions" Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="OpenText" Content="Open a text file"/>
+                                    <Button x:Name="SampleText" Content="Use the sample"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Small}" Text="The sample is a made-up field log. Files are only read, never changed: .txt or .md, up to 256 KB."/>
                             </StackPanel>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBlock x:Name="FoundryAnswers" Style="{StaticResource Section}" Margin="0" Text="Answers"/>
-                            <TextBlock Style="{StaticResource Note}" Text="Small models make mistakes. Check names, dates and anything with &#x201C;if&#x201D; or &#x201C;unless&#x201D; against your text."/>
-                            <TextBlock x:Name="FoundryDraft" TextWrapping="Wrap" AutomationProperties.LiveSetting="Off"/>
-                            <TextBlock x:Name="FoundryAnswer" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="16"/>
-                            </StackPanel></Border>
-                            <Button x:Name="ClearFoundry" Content="Clear answers…"/>
-                            <StackPanel x:Name="FoundryClearPrompt" Spacing="8" Visibility="Collapsed">
-                                <TextBlock TextWrapping="Wrap" Text="Clear all answers and your text on this page? This cannot be undone."/>
-                                <Button x:Name="KeepFoundry" Content="Keep answers"/>
-                                <Button x:Name="ConfirmFoundry" Content="Clear answers"/>
+                            <StackPanel Grid.Column="1" Spacing="12">
+                                <TextBox x:Name="Query" Header="Find" PlaceholderText="Try: departure" MaxLength="160" CornerRadius="8"/>
+                                <TextBlock x:Name="SearchState" Style="{StaticResource Note}" AutomationProperties.LiveSetting="Polite"/>
+                                <StackPanel x:Name="Hits" Spacing="6"/>
+                                <Border Style="{StaticResource Divider}" Margin="0,4"/>
+                                <TextBlock Style="{StaticResource Text}" Text="This needs no model, but the words must match. A small search model can also find lines with a similar meaning."/>
+                                <Button x:Name="Rank" Content="Compare with a search model"/>
+                                <TextBlock x:Name="RankHint" Style="{StaticResource Small}"/>
                             </StackPanel>
-                        </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Download another Foundry Local model after you see its size and license. Looking them up asks the Microsoft model catalog, or uses its last saved copy when offline."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <TextBox x:Name="StorageFolder" Header="Save in this Foundry Local folder" MaxLength="400" Text="{Binding Text, ElementName=FoundryFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                            <Button x:Name="LookUp" Content="Look up models" Style="{ThemeResource AccentButtonStyle}"/>
-                            <TextBlock x:Name="StorageState" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
-                            </StackPanel></Border>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <ComboBox x:Name="Candidate" Header="Text models for the processor, smallest first" HorizontalAlignment="Stretch" PlaceholderText="No model chosen"/>
-                            <TextBlock x:Name="CandidateInfo" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <Button x:Name="GetModel" Content="Download…" IsEnabled="False"/>
-                            <StackPanel x:Name="DownloadPrompt" Spacing="8" Visibility="Collapsed">
-                                <TextBlock x:Name="DownloadQuestion" TextWrapping="Wrap"/>
-                                <Button x:Name="KeepDownload" Content="Do not download"/>
-                                <Button x:Name="ConfirmDownload" Content="Download"/>
+                        </Grid>
+
+                        <Grid x:Name="PicturesPage" ColumnSpacing="16" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                            <StackPanel Spacing="12">
+                                <Border Style="{StaticResource Card}" Padding="16">
+                                    <Border CornerRadius="8" HorizontalAlignment="Center"><Image x:Name="Preview" Width="288" Height="288"/></Border>
+                                </Border>
+                                <SelectorBar x:Name="Choice" Margin="-12,0,0,0" AutomationProperties.Name="Picture">
+                                    <SelectorBarItem Text="Clock"/><SelectorBarItem Text="Stop sign"/><SelectorBarItem x:Name="OwnChoice" Text="Your picture" Visibility="Collapsed"/>
+                                </SelectorBar>
+                                <StackPanel x:Name="PictureActions" Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="PickPicture" Content="Choose a picture"/>
+                                    <Button x:Name="PastePicture" Content="Paste"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Small}" Text="Your picture stays on this PC and is not changed. The models see only the middle square, as shown. JPEG, PNG, BMP, GIF or WebP, up to 25 MB."/>
                             </StackPanel>
-                            </StackPanel></Border>
-                        </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Look at the parts in this PC and what they mean for running AI models. Nothing is sent anywhere."/>
-                            <Button x:Name="CheckPc" Content="Check this PC" Style="{ThemeResource AccentButtonStyle}"/>
-                            <TextBlock x:Name="PcState" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="PcSummary" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/>
-                            <StackPanel x:Name="PcFactsList" Spacing="8"/>
+                            <StackPanel Grid.Column="1" Spacing="12">
+                                <StackPanel x:Name="VisionActions" Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="Classify" Content="Identify objects" Style="{ThemeResource AccentButtonStyle}"/>
+                                    <Button x:Name="Describe" Content="Describe picture"/>
+                                </StackPanel>
+                                <TextBlock x:Name="VisionHint" Style="{StaticResource Small}"/>
+                                <Border Style="{StaticResource Card}" MinHeight="180">
+                                    <StackPanel x:Name="VisionResult" Spacing="12"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel x:Name="ThisPcPage" Spacing="12">
+                            <Border Style="{StaticResource Card}">
+                                <Grid x:Name="PcHead" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                                    <FontIcon Glyph="&#xE977;" Style="{StaticResource AccentIcon}" FontSize="28" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock x:Name="PcSummary" Style="{StaticResource Strong}" FontSize="16" AutomationProperties.LiveSetting="Polite"/>
+                                        <TextBlock x:Name="PcState" Style="{StaticResource Note}"/>
+                                    </StackPanel>
+                                    <Button x:Name="CheckPc" Grid.Column="2" Content="Check this PC" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <Grid x:Name="PcFacts" ColumnSpacing="12" RowSpacing="12"/>
                             <TextBlock x:Name="PcCaution" Style="{StaticResource Note}" Text="Having a part does not prove a model will run on it. The model, the driver and the app must all support it. Only a test run can tell."/>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+                                <TextBlock Style="{StaticResource Section}" Margin="0" Text="What you ran this session" VerticalAlignment="Center"/>
+                                <Button x:Name="ClearRuns" Grid.Column="1" Content="Clear" AutomationProperties.Name="Clear what you ran this session"/>
+                            </Grid>
+                            <TextBlock x:Name="RunsState" Style="{StaticResource Note}"/>
+                            <StackPanel x:Name="Runs" Spacing="6"/>
                         </StackPanel>
-                        <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource Note}" Text="Find the AI models that Foundry Local, LM Studio, Ollama and Hugging Face have saved on this PC, and see how to use them in your own app. Nothing is changed, run or sent anywhere."/>
-                            <Border Style="{StaticResource CardBox}"><StackPanel Spacing="12">
-                            <StackPanel x:Name="MyModelActions" Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="ScanModels" Content="Find models" Style="{ThemeResource AccentButtonStyle}"/>
-                                <Button x:Name="ScanCopies" Content="Check for duplicates" IsEnabled="False"/>
-                            </StackPanel>
-                            <TextBlock x:Name="MyModelsState" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
-                            <TextBlock x:Name="MyModelsNote" Style="{StaticResource Note}"/>
-                            <ComboBox x:Name="AppFilter" Header="Show" MinWidth="200" Visibility="Collapsed"/>
-                            </StackPanel></Border>
-                            <StackPanel x:Name="CopyRows" Spacing="8"/>
-                            <StackPanel x:Name="MyModelRows" Spacing="8"/>
-                            <TextBlock Style="{StaticResource Section}" Text="Remove a model"/>
-                            <TextBlock TextWrapping="Wrap" Text="Explorer never deletes models, because other apps may use them. Remove LM Studio, Ollama and Hugging Face models with those apps. For a Foundry Local model, close the apps that use it, choose Open folder and check that only that model is there. Then go up one level and delete the folder you came from. To use it again you would have to download it again."/>
+
+                        <StackPanel x:Name="PrivacyPage" Spacing="12">
+                            <Border Style="{StaticResource Card}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <FontIcon Glyph="&#xE977;" Style="{StaticResource AccentIcon}" VerticalAlignment="Top"/>
+                                <StackPanel Grid.Column="1" Spacing="6">
+                                    <TextBlock Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" Text="What Explorer keeps"/>
+                                    <TextBlock Style="{StaticResource Text}" Text="Your text, pictures, questions and answers. Explorer keeps them in memory only and forgets them when you close it. Text for a model goes to a separate program on this PC, or to Ollama or LM Studio if you choose one of their models."/>
+                                </StackPanel>
+                            </Grid></Border>
+                            <Border Style="{StaticResource Card}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <FontIcon Glyph="&#xE774;" Style="{StaticResource AccentIcon}" VerticalAlignment="Top"/>
+                                <StackPanel Grid.Column="1" Spacing="6">
+                                    <TextBlock Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" Text="What can use the internet"/>
+                                    <TextBlock Style="{StaticResource Text}" Text="Foundry Local can contact Microsoft for its model list, send a small usage event without your text, and download a model after you agree to its size and license."/>
+                                    <TextBlock Style="{StaticResource Text}" Text="Ollama and LM Studio are separate apps with their own settings. They can be set up to use online models or other computers, so check before you send private text."/>
+                                </StackPanel>
+                            </Grid></Border>
+                            <Border Style="{StaticResource Card}"><Grid x:Name="ClearHead" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                                <FontIcon Glyph="&#xE74D;" Style="{StaticResource AccentIcon}" VerticalAlignment="Top"/>
+                                <StackPanel Grid.Column="1" Spacing="6">
+                                    <TextBlock Style="{StaticResource Strong}" AutomationProperties.HeadingLevel="Level2" Text="Clear this session"/>
+                                    <TextBlock Style="{StaticResource Text}" Text="Removes your text, answers, picture and run times from Explorer. Your files, models and clipboard are not touched."/>
+                                </StackPanel>
+                                <Button x:Name="ClearAll" Grid.Column="2" Content="Clear session" VerticalAlignment="Center"/>
+                            </Grid></Border>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
                 </Grid>
             </ScrollViewer>
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="20,12,28,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                <StackPanel Spacing="6" VerticalAlignment="Center">
-                    <TextBlock x:Name="CleanupWarning" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" TextWrapping="Wrap" FontWeight="SemiBold"
-                        Text="Temporary worker files may remain. Close Explorer before inspecting .local/run-* folders in this example. Do not delete active folders."/>
-                    <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
-                    <ProgressBar x:Name="Progress" Visibility="Collapsed"/>
-                </StackPanel>
-                <Button Grid.Column="1" x:Name="Cancel" Content="Cancel" AccessKey="X" Visibility="Collapsed"/>
-            </Grid>
+            <Border x:Name="StatusCard" Grid.Row="1" Style="{StaticResource Card}" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" Margin="24,8,24,16" Padding="16,10,12,10"
+                MaxWidth="720" Visibility="Collapsed">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <ProgressRing x:Name="Progress" Width="20" Height="20" IsActive="False" VerticalAlignment="Center"/>
+                    <FontIcon x:Name="StatusIcon" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource Text}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    <Button x:Name="Cancel" Grid.Column="2" Content="Cancel" AccessKey="X"/>
+                    <Button x:Name="Dismiss" Grid.Column="2" AutomationProperties.Name="Dismiss" Background="Transparent" BorderThickness="0" Padding="8"><FontIcon Glyph="&#xE711;" FontSize="12"/></Button>
+                </Grid>
+            </Border>
         </Grid>
     </NavigationView>
     </Grid>

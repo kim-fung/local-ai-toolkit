@@ -45,7 +45,14 @@ namespace Lait.Integration
         /// <summary>One word for PowerShell. Names come from files, so anything unusual is quoted.</summary>
         public static string Quote(string text) => Regex.IsMatch(text, @"\A[\w.:/][\w.:/@-]*\z") ? text : $"'{Clean(text).Replace("'", "''")}'";
 
-        static string MakeApp(InstalledModel model) => $"In a copy of Local AI Toolkit, preview a new app that uses this model: ./lait models use --id {Quote(model.Id)} --destination C:\\work\\MyApp";
+        /// <summary>
+        /// Previews a new app that uses this model. Run it in a copy of Local AI Toolkit. A model outside the usual folders
+        /// also needs the folder it was found in, and then has another ID.
+        /// </summary>
+        public static string MakeAppCommand(InstalledModel model, string folder = "") =>
+            $"./lait models use --id {Quote(folder.Length > 0 && model.App != ModelScan.Other ? "other-folder:" + model.Name : model.Id)}{(folder.Length > 0 ? " --directory " + Quote(folder) : "")} --destination $HOME\\MyApp";
+
+        static string MakeApp(InstalledModel model) => $"In a copy of Local AI Toolkit, preview a new app that uses this model: {(model.App == ModelScan.Other ? MakeAppCommand(model, "FOLDER") + " (FOLDER is the one you looked in)" : MakeAppCommand(model))}";
 
         static ModelGuide Only(string status, string route, params string[] steps) => new(status, route, steps, [], "", "");
 

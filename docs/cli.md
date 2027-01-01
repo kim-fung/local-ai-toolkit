@@ -185,7 +185,7 @@ Review paths, hashes and changes. Append **`-Apply`** only to the specific chang
 
 ## Find models already on this PC
 
-Prefer a window? [Local AI Explorer](../examples/local-ai-explorer/README.md#find-the-models-on-this-pc) has the same list on its **My models** page.
+Prefer a window? [Local AI Explorer](../examples/local-ai-explorer/README.md#find-the-models-on-this-pc) has the same list on its **My models** page, and can try a model on your text.
 
 ```powershell
 ./lait models installed --inspect

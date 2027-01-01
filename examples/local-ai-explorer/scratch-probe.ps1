@@ -6,6 +6,4 @@ $leaf=Split-Path -Leaf $work
 if ($leaf -notmatch '^run-[a-f0-9-]{36}$' -or (Split-Path -Parent $work) -ne (Join-Path $PSScriptRoot '.local')) { exit 2 }
 New-Item -ItemType Directory -Path $work | Out-Null
 [IO.File]::WriteAllText((Join-Path $work 'probe.txt'),'synthetic')
-[Console]::WriteLine('"'+$leaf+'"')
-[Console]::WriteLine('{}')
 exit 9

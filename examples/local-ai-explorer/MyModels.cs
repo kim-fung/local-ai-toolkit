@@ -13,29 +13,44 @@ namespace Desk;
 
 public sealed partial class Shell
 {
-    const string ModelSearch = "Model search", CopySearch = "Duplicate check";
     const int MostRows = 200;
     Func<ModelFolder[]> modelFolders = ModelScan.DefaultFolders;
     ScanReport? scan;
-    bool fillingFilter;
+    bool fillingFilter, wideRows = true;
+    // A Foundry Local folder that only Explorer was told about.
+    string ownFolder = "";
+
+    // Models that Try a model can run. Judged by file and name, so a run can still fail.
+    InstalledModel[] Runnable => [.. (scan?.Models ?? []).Where(CanTry)];
+    bool CanTry(InstalledModel model) => ModelGuide.For(model).Status switch { "local_server" => true, "starter" => foundryInstalled && Foundry.IsId(model.Name), _ => false };
+    // Ollama also lists models that it only runs online.
+    int Saved => scan?.Models.Count(m=>m.Status!="online") ?? 0;
 
     void InitMyModels()
     {
         ScanModels.Click += async (_,_) => await FindMyModels();
         ScanCopies.Click += async (_,_) => await FindCopies();
         AppFilter.SelectionChanged += (_,_) => { if (!fillingFilter) ShowMyModels(); };
-        MyModelsNote.RegisterPropertyChangedCallback(TextBlock.TextProperty,(_,_) => MyModelsNote.Visibility = MyModelsNote.Text.Length>0 ? Visibility.Visible : Visibility.Collapsed);
+        ModelSearch.TextChanged += (_,_) => { if (!fillingFilter) ShowMyModels(); };
         ResetMyModels();
     }
 
     void ResetMyModels()
     {
         scan = null;
+        chosen = null;
+        ownFolder = "";
         CopyRows.Children.Clear();
-        MyModelsState.Text = "Not looked yet. Choose Find models.";
-        MyModelsNote.Text = "Checking for duplicates also reads whole files, which can take minutes. You can cancel at any time.";
+        MyModelsState.Text = "Find the models on this PC";
+        Note("Explorer looks where Foundry Local, LM Studio, Ollama and Hugging Face save theirs. It only reads, and sends nothing anywhere.");
         FillFilter();
         ShowMyModels();
+    }
+
+    void Note(string text)
+    {
+        MyModelsNote.Text = text;
+        MyModelsNote.Visibility = text.Length>0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void FillFilter()
@@ -45,29 +60,63 @@ public sealed partial class Shell
         AppFilter.Items.Add("All apps");
         foreach (var app in (scan?.Models ?? []).Select(m=>m.App).Distinct()) AppFilter.Items.Add(app);
         AppFilter.SelectedIndex = 0;
-        AppFilter.Visibility = AppFilter.Items.Count>2 ? Visibility.Visible : Visibility.Collapsed;
+        ModelSearch.Text = "";
         fillingFilter = false;
-        ScanCopies.IsEnabled = scan?.Models.Count>1;
+        bool any = scan?.Models.Count>0;
+        ModelFilters.Visibility = scan?.Models.Count>4 ? Visibility.Visible : Visibility.Collapsed;
+        RemoveHelp.Visibility = Storage.Visibility = ScanCopies.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        ScanModels.Content = scan==null ? "Find my models" : "Look again";
+        // The first search is the main action. Later ones are not.
+        ScanModels.Style = scan==null ? Look("AccentButtonStyle") : Look("DefaultButtonStyle");
+        ShowStorageBar();
     }
 
-    async Task FindMyModels()
+    void ShowStorageBar()
     {
-        if (active!=null) return;
+        StorageBar.Children.Clear();
+        StorageBar.ColumnDefinitions.Clear();
+        StorageLegend.Children.Clear();
+        foreach (var app in (scan?.Models ?? []).GroupBy(m=>m.App))
+        {
+            var bytes = app.SelectMany(m=>m.Files).DistinctBy(f=>f.Identity).Sum(f=>f.Bytes);
+            if (bytes==0) continue;
+            var fill = new SolidColorBrush(AppMark(app.Key).Color);
+            var part = new Border { Background=fill };
+            Grid.SetColumn(part,StorageBar.ColumnDefinitions.Count);
+            StorageBar.ColumnDefinitions.Add(new() { Width=new(bytes,GridUnitType.Star), MinWidth=4 });
+            StorageBar.Children.Add(part);
+            var key = new StackPanel { Orientation=Orientation.Horizontal, Spacing=8 };
+            key.Children.Add(new Border { Width=10, Height=10, CornerRadius=new(3), Background=fill, VerticalAlignment=VerticalAlignment.Center });
+            key.Children.Add(new TextBlock { Text=$"{app.Key}  {Size(bytes)}", Style=Look("Small") });
+            StorageLegend.Children.Add(key);
+        }
+    }
+
+    async Task<bool> FindMyModels()
+    {
+        if (active!=null) return false;
+        var keep = chosen?.Id;
         ResetMyModels();
-        MyModelsState.Text = "Looking.";
-        var outcome = await Run(ModelSearch,false,async token => {
-            var report = await Task.Run(()=>ModelScan.Scan(modelFolders(),token),token);
+        var outcome = await Run("Looking in the folders these apps use.",null,async token => {
+            var folders = modelFolders();
+            var own = StorageFolder.Text.Trim();
+            // A folder typed under Get a model counts too.
+            bool added = Path.IsPathFullyQualified(own) && !folders.Any(f=>f.Path.TrimEnd('\\').Equals(own.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase));
+            if (added) folders = [.. folders,new(ModelScan.Foundry,own,true)];
+            var report = await Task.Run(()=>ModelScan.Scan(folders,token),token);
             return () => {
                 scan = report;
-                int count = report.Models.Count;
-                MyModelsState.Text = count==0 ? "No models found in the usual folders." : $"{count:N0} {(count==1 ? "model" : "models")}, {Size(report.Bytes)} in total.";
-                MyModelsNote.Text = FolderNote(report);
+                ownFolder = added ? own : "";
+                int count = Saved, online = report.Models.Count-count;
+                MyModelsState.Text = count==0 ? "No models found" : $"{count:N0} {(count==1 ? "model" : "models")}, {Size(report.Bytes)}";
+                Note(string.Join("\n",new[]{ online==0 ? "" : $"{online:N0} more {(online==1 ? "runs" : "run")} online and {(online==1 ? "is" : "are")} not saved here.", FolderNote(report) }.Where(s=>s.Length>0)));
+                chosen = Runnable.FirstOrDefault(m=>m.Id==keep);
                 FillFilter();
                 ShowMyModels();
             };
-        },busy:"Looking in the folders these apps use.");
-        if (outcome is null or "Completed") return;
-        MyModelsState.Text = outcome=="Cancelled" ? "Search cancelled. Choose Find models to try again." : "Could not look for models. Try again.";
+        });
+        ShowHome();
+        return outcome=="Completed";
     }
 
     static string FolderNote(ScanReport report)
@@ -86,145 +135,206 @@ public sealed partial class Shell
     {
         MyModelRows.Children.Clear();
         var app = AppFilter.SelectedIndex>0 ? (string)AppFilter.SelectedItem : null;
-        var models = (scan?.Models ?? []).Where(m=>app==null || m.App==app).ToArray();
-        foreach (var group in models.Take(MostRows).GroupBy(m=>m.App))
+        var find = ModelSearch.Text.Trim();
+        var models = (scan?.Models ?? []).Where(m=>(app==null || m.App==app) && m.Name.Contains(find,StringComparison.OrdinalIgnoreCase)).ToArray();
+        // Models that can be tried come first within each app.
+        foreach (var group in models.OrderByDescending(CanTry).Take(MostRows).GroupBy(m=>m.App).OrderBy(g=>g.Key))
         {
-            MyModelRows.Children.Add(new TextBlock { Text=$"{group.Key} ({models.Count(m=>m.App==group.Key):N0})", Style=(Style)Nav.Resources["Section"] });
-            foreach (var model in group) MyModelRow(model);
+            MyModelRows.Children.Add(new TextBlock { Text=$"{group.Key} ({models.Count(m=>m.App==group.Key):N0})", Style=Look("Section") });
+            foreach (var model in group) MyModelRows.Children.Add(ModelRow(model));
         }
-        if (models.Length>MostRows) MyModelRows.Children.Add(new TextBlock { Text=$"Showing the first {MostRows} of {models.Length:N0}. Choose one app above, or use ./lait models installed to list them all.", TextWrapping=TextWrapping.Wrap });
+        if (models.Length>MostRows) MyModelRows.Children.Add(new TextBlock { Text=$"Showing {MostRows} of {models.Length:N0}. Search or choose one app to see others.", Style=Look("Note") });
+        if (models.Length==0 && scan?.Models.Count>0) MyModelRows.Children.Add(new TextBlock { Text="No model matches that search.", Style=Look("Note") });
     }
 
-    void MyModelRow(InstalledModel model)
+    static bool Within(InstalledModel model,string folder) => model.Folder.StartsWith(folder.TrimEnd('\\')+'\\',StringComparison.OrdinalIgnoreCase);
+
+    static string Facts(InstalledModel model) => string.Join("  \u00B7  ",new[]{ model.Bytes>0 ? Size(model.Bytes) : "",
+        model.Format is "None" or "Unknown" || model.Format==model.App ? "" : model.Format, model.Architecture }.Where(s=>s.Length>0));
+
+    // Two saved copies of one Foundry Local model differ only in the end of their ID.
+    static string NameOf(InstalledModel model)
     {
-        var name = ModelGuide.Clean(model.Name);
+        var copy = System.Text.RegularExpressions.Regex.Match(model.Id,@"@(\d+)\z");
+        return ModelGuide.Clean(model.Name)+(copy.Success && !model.Name.EndsWith(copy.Value) ? $" (copy {copy.Groups[1].Value})" : "");
+    }
+
+    Border ModelRow(InstalledModel model)
+    {
+        var name = NameOf(model);
         var guide = ModelGuide.For(model);
-        var facts = string.Join("  \u00B7  ",new[]{ model.Bytes>0 ? Size(model.Bytes) : "", model.Format is "None" or "Unknown" || model.Format==model.App ? "" : model.Format, model.Architecture }.Where(s=>s.Length>0));
-        var row = new StackPanel { Spacing=4, Padding=new Thickness(18,14,18,16) };
-        row.Children.Add(new TextBlock { Text=name, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap });
-        if (facts.Length>0) row.Children.Add(new TextBlock { Text=facts, Style=(Style)Nav.Resources["Note"] });
-        row.Children.Add(new TextBlock { Text=guide.Route+".", TextWrapping=TextWrapping.Wrap });
-        if (model.Format=="Foundry Local" && catalogEntries.FirstOrDefault(e=>e.Id==model.Name) is { } entry)
-            row.Children.Add(new TextBlock { Text=$"License: {Terms(entry)}.", TextWrapping=TextWrapping.Wrap, IsTextSelectionEnabled=true });
-        var actions = new StackPanel { Orientation=Orientation.Horizontal, Spacing=8, Margin=new Thickness(0,8,0,0) };
-        string closed = guide.Status is "unavailable" or "none" or "not_chat" ? "What to do" : "Use in my app";
-        var use = new Button { Content=closed };
-        AutomationProperties.SetName(use,$"{closed}: {name}");
-        StackPanel? steps = null;
-        use.Click += (_,_) => {
-            if (steps==null) row.Children.Add(steps = UseSteps(model,guide));
-            else { row.Children.Remove(steps); steps = null; }
-            use.Content = steps==null ? closed : "Hide steps";
-            AutomationProperties.SetName(use,$"{use.Content}: {name}");
-        };
-        actions.Children.Add(use);
-        if (model.Files.Count>0)
+        var facts = Facts(model);
+        var spoken = $"{name}, {model.App}";
+        // A reason only where the model cannot be tried here.
+        var detail = CanTry(model) ? facts : string.Join("\n",new[]{ facts, guide.Status=="starter" ? "Explorer was built without Foundry Local, but your app can use it." : guide.Route+"." }.Where(s=>s.Length>0));
+        if (model.Format=="Foundry Local" && catalogEntries.FirstOrDefault(e=>e.Id==model.Name) is { } entry) detail += $"  \u00B7  License: {(entry.License.Length==0 ? "not stated" : entry.License)}";
+        var buttons = new StackPanel { Orientation=Orientation.Horizontal, Spacing=4 };
+        if (CanTry(model))
         {
-            var open = new Button { Content="Open folder" };
-            AutomationProperties.SetName(open,$"Open folder for {name}");
-            open.Click += (_,_) => {
-                try { openFolder(model.Folder); Status.Text = "Folder opened in File Explorer."; }
-                catch (Exception) { Status.Text = "Could not open the folder. It may have been moved or removed. Find models again."; }
-            };
-            actions.Children.Add(open);
+            var attempt = new Button { Content="Try" };
+            AutomationProperties.SetName(attempt,$"Try {spoken}");
+            attempt.Click += (_,_) => { if (active==null) { chosen = model; Go(TryItem,Asking ? 1 : 0); } };
+            buttons.Children.Add(attempt);
         }
-        row.Children.Add(actions);
-        MyModelRows.Children.Add(Card(row,$"{name}. {facts}. {guide.Route}."));
+        var menu = new MenuFlyout { Placement=Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
+        MenuFlyoutItem Item(string text,string glyph,Action act)
+        {
+            var item = new MenuFlyoutItem { Text=text, Icon=new FontIcon { Glyph=glyph } };
+            item.Click += (_,_) => act();
+            menu.Items.Add(item);
+            return item;
+        }
+        var what = guide.Files.Count>0 || guide.Status=="starter" ? "Use in my app" : "What to do";
+        var use = new Button { Content=what };
+        AutomationProperties.SetName(use,$"{what}: {spoken}");
+        use.Click += async (_,_) => { if (active==null) await ShowUse(model); };
+        buttons.Children.Add(use);
+        var useItem = Item(what,"\uE943",()=>_ = ShowUse(model));
+        if (model.Files.Count>0) Item("Open folder","\uE838",()=>OpenModelFolder(model));
+        var more = new Button { Content=new FontIcon { Glyph="\uE712", FontSize=14 }, Flyout=menu, Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness=new(0), Padding=new(9) };
+        AutomationProperties.SetName(more,$"More for {spoken}");
+        buttons.Children.Add(more);
+        var card = Card(Row(Badge(model.App),name,detail,buttons),$"{name}. {detail}");
+        // A narrow window has no room for the second button, so it moves into the menu.
+        Action<bool> fit = wide => {
+            use.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
+            useItem.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
+            more.Visibility = wide && model.Files.Count==0 ? Visibility.Collapsed : Visibility.Visible;
+        };
+        card.Tag = fit;
+        fit(wideRows);
+        return card;
     }
 
-    StackPanel UseSteps(InstalledModel model,ModelGuide guide)
+    void OpenModelFolder(InstalledModel model)
     {
-        var panel = new StackPanel { Spacing=10, Margin=new Thickness(0,12,0,0) };
-        panel.Children.Add(new TextBlock { Text=string.Join("\n",guide.Steps.Select((s,i)=>$"{i+1}. {s}")), TextWrapping=TextWrapping.Wrap, IsTextSelectionEnabled=true });
-        if (model.Format=="Foundry Local" && guide.Status=="starter")
+        try { openFolder(model.Folder); }
+        catch (Exception) { Say("Could not open the folder. It may have been moved or removed. Look for your models again.",true); }
+    }
+
+    async Task ShowUse(InstalledModel model)
+    {
+        var guide = ModelGuide.For(model);
+        var dialog = Dialog(guide.Status is "starter" or "local_server" ? "Use in my app" : "What to do",UseSteps(model,guide),"","Close");
+        dialog.Resources["ContentDialogMaxWidth"] = 720d;
+        // Closing loses nothing, so it does not need to stand out.
+        dialog.DefaultButton = ContentDialogButton.None;
+        await dialog.ShowAsync();
+    }
+
+    ScrollViewer UseSteps(InstalledModel model,ModelGuide guide)
+    {
+        var panel = new StackPanel { Spacing=12, Padding=new(0,0,12,0) };
+        StackPanel create = new() { Spacing=12 }, add = new() { Spacing=12 };
+        var state = new TextBlock { Style=Look("Small") };
+        void Text(StackPanel to,string text,string look="Text") => to.Children.Add(new TextBlock { Text=text, Style=Look(look), IsTextSelectionEnabled=true });
+        Text(panel,$"{NameOf(model)}  \u00B7  {model.App}","Note");
+        // The first step of a ready route is the command, which is easier to copy from its own box.
+        bool ready = guide.Status is "starter" or "local_server";
+        if (ready)
         {
-            var attempt = new Button { Content="Try it in Explorer" };
-            attempt.Click += async (_,_) => await TryInFoundry(model);
-            panel.Children.Add(attempt);
+            var kind = new SelectorBar { Margin=new(-12,-4,0,0) };
+            AutomationProperties.SetName(kind,"Kind of app");
+            kind.Items.Add(new() { Text="New app" });
+            kind.Items.Add(new() { Text="An app I have" });
+            kind.SelectedItem = kind.Items[0];
+            add.Visibility = Visibility.Collapsed;
+            kind.SelectionChanged += (_,_) => {
+                bool first = kind.SelectedItem==kind.Items[0];
+                create.Visibility = first ? Visibility.Visible : Visibility.Collapsed;
+                add.Visibility = first ? Visibility.Collapsed : Visibility.Visible;
+                state.Text = "";
+            };
+            panel.Children.Add(kind);
+            panel.Children.Add(create);
+            Text(create,"Run this in your copy of Local AI Toolkit. It shows what it will make. Add --apply to make it.");
+            var command = CodeText(create,ModelGuide.MakeAppCommand(model,ownFolder.Length>0 && Within(model,ownFolder) ? ownFolder : ""));
+            var copy = new Button { Content="Copy command", Style=Look("AccentButtonStyle") };
+            copy.Click += (_,_) => { Copy(command.Text,"Command"); state.Text = Status.Text; };
+            create.Children.Add(copy);
         }
-        if (guide.Files.Count==0) return panel;
-        var language = new ComboBox { Header="Language", MinWidth=160 };
-        language.Items.Add("C#");
-        language.Items.Add("JavaScript");
-        var code = new TextBox { Header="Code", IsReadOnly=true, AcceptsReturn=true, MaxHeight=170, TextWrapping=TextWrapping.Wrap, FontFamily=new FontFamily("Consolas"),
-            HeaderTemplate=(DataTemplate)Nav.Resources["CodeHeader"] };
+        panel.Children.Add(add);
+        var steps = guide.Steps.Skip(ready ? 1 : 0).Select(s=>ready && s.StartsWith("Or ") ? s[(s.IndexOf(guide.Files.Count>0 ? ". " : ", ",StringComparison.Ordinal)+2)..] : s).Select(s=>char.ToUpperInvariant(s[0])+s[1..]).ToArray();
+        for (int i=0; i<steps.Length; i++)
+        {
+            var step = new Grid { ColumnSpacing=10 };
+            step.ColumnDefinitions.Add(new() { Width=GridLength.Auto });
+            step.ColumnDefinitions.Add(new() { Width=new(1,GridUnitType.Star) });
+            if (steps.Length>1) step.Children.Add(new TextBlock { Text=$"{i+1}.", Style=Look("Note") });
+            var text = new TextBlock { Text=steps[i], Style=Look("Text"), IsTextSelectionEnabled=true };
+            Grid.SetColumn(text,1);
+            step.Children.Add(text);
+            add.Children.Add(step);
+        }
+        if (guide.Files.Count>0) AddCode(add,guide,model,state);
+        AutomationProperties.SetLiveSetting(state,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        panel.Children.Add(state);
+        return new() { Content=panel, HorizontalContentAlignment=HorizontalAlignment.Stretch };
+    }
+
+    static TextBlock CodeText(StackPanel panel,string text)
+    {
+        var code = new TextBlock { Text=text, Style=Look("Text"), FontFamily=new("Cascadia Mono, Consolas"), FontSize=13, IsTextSelectionEnabled=true, Tag="code" };
+        panel.Children.Add(new Border { Style=Look("Code"), Child=code });
+        return code;
+    }
+
+    void AddCode(StackPanel panel,ModelGuide guide,InstalledModel model,TextBlock state)
+    {
+        var language = new SelectorBar { Margin=new(-12,0,0,0) };
+        AutomationProperties.SetName(language,"Language");
+        language.Items.Add(new() { Text="C#" });
+        language.Items.Add(new() { Text="JavaScript" });
+        language.SelectedItem = language.Items[0];
+        int Chosen() => Math.Max(0,language.Items.IndexOf(language.SelectedItem));
+        string Helper() => Path.GetFileName(guide.Files[Chosen()]);
+        // The name the server accepted is better than the placeholder in the guide.
+        string Code() => (Chosen()==0 ? guide.CSharp : guide.JavaScript).Replace("\"NAME\"",model.Id==chosen?.Id && serverName!=null ? $"\"{serverName}\"" : "\"NAME\"");
+        panel.Children.Add(language);
+        var code = CodeText(panel,Code());
         var copy = new Button { Content="Copy code" };
-        var helper = new Button();
-        string Helper() => Path.GetFileName(guide.Files[language.SelectedIndex]);
-        language.SelectionChanged += (_,_) => {
-            code.Text = language.SelectedIndex==0 ? guide.CSharp : guide.JavaScript;
-            helper.Content = $"Copy {Helper()}";
-        };
-        language.SelectedIndex = 0;
-        copy.Click += (_,_) => CopyText(language.SelectedIndex==0 ? guide.CSharp : guide.JavaScript,"Code");
+        var helper = new Button { Content=$"Copy {Helper()}" };
+        language.SelectionChanged += (_,_) => { code.Text = Code(); helper.Content = $"Copy {Helper()}"; state.Text = ""; };
+        copy.Click += (_,_) => { Copy(Code(),"Code"); state.Text = Status.Text; };
         helper.Click += (_,_) => {
             using var reader = new StreamReader(typeof(Shell).Assembly.GetManifestResourceStream("server/"+Helper())!);
-            CopyText(reader.ReadToEnd(),$"All of {Helper()}");
+            Copy(reader.ReadToEnd(),$"All of {Helper()}");
+            state.Text = Status.Text;
         };
-        panel.Children.Add(language);
-        panel.Children.Add(code);
-        // Stacked, because the names are too long for one line in a narrow window.
-        panel.Children.Add(copy);
-        panel.Children.Add(helper);
-        return panel;
-    }
-
-    void CopyText(string text,string what)
-    {
-        bool copied;
-        try { copied = copyText(text); }
-        catch (Exception) { copied = false; }
-        Status.Text = copied ? $"{what} copied." : "Could not copy. Try again.";
-    }
-
-    async Task TryInFoundry(InstalledModel model)
-    {
-        if (active!=null) return;
-        // The model can be in another app's folder.
-        if (scan?.Folders.FirstOrDefault(f=>f.App==model.App && model.Folder.StartsWith(f.Path.TrimEnd('\\')+'\\',StringComparison.OrdinalIgnoreCase)) is { } home) FoundryFolder.Text = home.Path;
-        Go(9);
-        await ListSaved();
-        if (FoundryModel.Items.Contains(model.Name)) { FoundryModel.SelectedItem = model.Name; FoundryText.Focus(FocusState.Programmatic); Status.Text = "Model chosen. Add some text to try it."; }
-        else FoundryState.Text = Status.Text = "That model is not in the folder chosen here. Check the folder and choose Find my models.";
+        var buttons = new StackPanel { Orientation=Orientation.Horizontal, Spacing=8 };
+        buttons.Children.Add(copy);
+        buttons.Children.Add(helper);
+        panel.Children.Add(buttons);
     }
 
     async Task FindCopies()
     {
         if (active!=null || scan is not { } report) return;
         CopyRows.Children.Clear();
-        var before = MyModelsNote.Text;
-        MyModelsNote.Text = "Comparing files with matching sizes.";
-        var outcome = await Run(CopySearch,false,async token => {
+        await Run("Comparing files with matching sizes. This can take a few minutes.",null,async token => {
             long shown = 0;
             var found = await Task.Run(()=>ModelScan.FindDuplicates(report.Models,(read,total)=>{
                 var percent = total>0 ? read*100/total : 0;
                 if (percent<shown+5) return;
                 shown = percent;
-                OnPage(token,()=>MyModelsNote.Text = $"Comparing files with matching sizes: {percent}%");
+                OnPage(token,()=>Status.Text = $"Comparing files with matching sizes: {percent}%");
             },token),token);
             return () => ShowCopies(report,found);
-        },busy:"Comparing files. This can take a few minutes. You can cancel.");
-        MyModelsNote.Text = before;
-        if (outcome is null or "Completed") return;
-        CopyNote(outcome=="Cancelled" ? "Duplicate check cancelled. Nothing was changed." : "Could not finish the duplicate check. Nothing was changed.");
+        });
     }
-
-    void CopyNote(string text) => CopyRows.Children.Add(new TextBlock { Text=text, TextWrapping=TextWrapping.Wrap });
 
     void ShowCopies(ScanReport report,DuplicateReport found)
     {
-        CopyRows.Children.Add(new TextBlock { Text="Duplicates", Style=(Style)Nav.Resources["Section"] });
-        if (found.Groups.Count==0) CopyNote("No duplicate model files found.");
-        else CopyNote($"Extra copies use {Size(found.Groups.Sum(g=>g.ExtraBytes))}. Nothing was changed. To free space, remove a model in the app it belongs to.");
+        void Line(string text) => CopyRows.Children.Add(new TextBlock { Text=text, Style=Look("Note") });
+        CopyRows.Children.Add(new TextBlock { Text="Duplicates", Style=Look("Section") });
+        if (found.Groups.Count==0) Line("No duplicate model files found.");
+        else Line($"Extra copies use {Size(found.Groups.Sum(g=>g.ExtraBytes))}. Nothing was changed. To free space, remove a model in the app it belongs to.");
         foreach (var group in found.Groups)
         {
             var title = $"{group.Copies.Count} copies of one {Size(group.Bytes)} file";
             var names = string.Join("\n",report.Models.Where(m=>group.ModelIds.Contains(m.Id)).Select(m=>$"{m.App}: {ModelGuide.Clean(m.Name)}"));
-            var row = new StackPanel { Spacing=4, Padding=new Thickness(18,14,18,16) };
-            row.Children.Add(new TextBlock { Text=title, FontSize=16, FontWeight=Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping=TextWrapping.Wrap });
-            row.Children.Add(new TextBlock { Text=names, TextWrapping=TextWrapping.Wrap });
-            CopyRows.Children.Add(Card(row,$"{title}. {names}"));
+            CopyRows.Children.Add(Card(Row(Icon("\uE8C8"),title,names),$"{title}. {names}"));
         }
-        if (found.Unreadable>0) CopyNote($"{found.Unreadable:N0} {(found.Unreadable==1 ? "file" : "files")} could not be compared.");
+        if (found.Unreadable>0) Line($"{found.Unreadable:N0} {(found.Unreadable==1 ? "file" : "files")} could not be compared.");
     }
 }

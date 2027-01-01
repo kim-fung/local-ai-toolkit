@@ -31,6 +31,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -90,6 +91,33 @@ namespace Lait.Integration
             }
             catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException) { throw new InvalidDataException("The server sent an unexpected reply."); }
         }
+
+        /// <summary>The offered names, without those that look made for search instead of chat. Judged by name, so it can be wrong.</summary>
+        public static string[] ChatNames(IEnumerable<string> offered) => [.. offered.Where(n => !Regex.IsMatch(n, "embed|bge|rerank", RegexOptions.IgnoreCase))];
+
+        // What may follow the name in a file, without signs: "Q4_K_M.gguf", "IQ2_XXS", "BF16" or part 1 of 3.
+        static readonly Regex FileVersion = new(@"\A(ud|i1)?([it]?q\d(k(xxs|xs|s|m|l|xl)?|xxs|xs|s|m|l|xl|nl|0|1|044|048|088)?|bf16|fp?(16|32))?(\d{5}of\d{5})?(gguf)?\z");
+
+        /// <summary>
+        /// Finds the offered name for a model file, or null if that is unclear. LM Studio names a model after its file,
+        /// and adds "@q4_k_m" when it has more than one version of it. Only the version may be missing from the name, so
+        /// "notes-4b" is not taken for Notes-4B-Long-Q4.gguf. With no file, only a single offered name is clear.
+        /// </summary>
+        public static string? FindName(IEnumerable<string> offered, string file)
+        {
+            static string Plain(string name) => Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]", "");
+            var chat = ChatNames(offered);
+            if (file.Length == 0) return chat.Length == 1 ? chat[0] : null;
+            var target = Plain(file);
+            var close = chat.Select(n => (Name: n, Key: Plain(n.Split('/')[^1])))
+                .Where(n => n.Key.Length > 3 && target.StartsWith(n.Key, StringComparison.Ordinal) && FileVersion.IsMatch(target[n.Key.Length..])).ToArray();
+            close = [.. close.Where(n => n.Key.Length == close.Max(c => c.Key.Length))];
+            // The plain name could mean any version, so do not guess.
+            return close.Length == 1 && !chat.Any(n => n.StartsWith(close[0].Name + "@", StringComparison.Ordinal)) ? close[0].Name : null;
+        }
+
+        /// <summary>Some models write their reasoning before the answer. Removes it.</summary>
+        public static string WithoutThinking(string reply) => Regex.Replace(reply, @"\A\s*<think>.*?</think>", "", RegexOptions.Singleline).Trim();
 
         async Task<JsonDocument> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
         {

@@ -101,6 +101,7 @@ if ($groups) {
     })
     $report.duplicatesUnreadable=$groups.Unreadable
 }
+$from=if ($Directory) { " --directory $(if ($ShowPaths) { [Lait.Integration.ModelGuide]::Quote($Directory) } else { 'FOLDER' })" }
 $lines=@(
     foreach ($group in $scan.Models | Group-Object App) {
         "$($group.Name)"
@@ -108,7 +109,7 @@ $lines=@(
             $kind=if ($m.Architecture) { "$($m.Format), $($m.Architecture)" } else { $m.Format }
             "  $(Clean $m.Name)  |  $(Format-Size $m.Bytes)  |  $kind"
             "    $(Get-Route $m)."
-            "    ID: $(Clean $m.Id)"
+            "    Next: ./lait models use --id $([Lait.Integration.ModelGuide]::Quote($m.Id))$from"
             if ($ShowPaths) { "    Folder: $(Clean $m.Folder)" }
         }
         ''
@@ -133,6 +134,6 @@ $lines=@(
         if ($groups.Groups.Count) { 'Nothing was changed. To free space, remove a model in the app it belongs to.' }
         if ($groups.Unreadable) { "$($groups.Unreadable) file(s) could not be compared." }
     }
-    if ($scan.Models.Count) { 'Next: ./lait models use --id ID' }
+    if ($scan.Models.Count) { 'Run a Next line to see how to use that model. It changes nothing.'; if ($Directory -and !$ShowPaths) { 'Replace FOLDER with the folder you looked in.' } }
 )
 Write-Report $report $lines 0

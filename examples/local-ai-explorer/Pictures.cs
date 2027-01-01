@@ -4,8 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -14,7 +13,6 @@ namespace Desk;
 
 public sealed partial class Shell
 {
-    const string PictureTask = "Picture";
     const int Side = 224;
     byte[]? ownPicture;
     Func<Task<string?>> pickPicture = () => Task.FromResult<string?>(null);
@@ -22,11 +20,7 @@ public sealed partial class Shell
 
     void InitPictures()
     {
-        pickPicture = async () => {
-            var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(AppWindow.Id) { CommitButtonText="Use picture" };
-            foreach (var type in new[]{".jpg",".jpeg",".png",".bmp",".gif",".webp"}) picker.FileTypeFilter.Add(type);
-            return (await picker.PickSingleFileAsync())?.Path;
-        };
+        pickPicture = () => PickFile("Use picture",".jpg",".jpeg",".png",".bmp",".gif",".webp");
         PickPicture.Click += async (_,_) => await UsePicture(false);
         PastePicture.Click += async (_,_) => await UsePicture(true);
     }
@@ -39,18 +33,18 @@ public sealed partial class Shell
         {
             PickPicture.IsEnabled = false;
             try { path = await pickPicture(); }
-            catch (Exception) { Status.Text = "Could not open the file window. Copy the picture and choose Paste picture instead."; return; }
+            catch (Exception) { Say("Could not open the file window. Copy the picture and choose Paste instead.",true); return; }
             finally { PickPicture.IsEnabled = true; }
-            if (path==null) { Status.Text = "No picture chosen. The current one is unchanged."; return; }
+            if (path==null) return;
         }
-        await Run(PictureTask,false,async token => {
-            using var source = paste ? await pastePicture() ?? throw new Problem("Failed","No picture on the clipboard. Copy a picture first, then choose Paste picture.")
+        await Run("Opening the picture.",null,async token => {
+            using var source = paste ? await pastePicture() ?? throw new Problem("Failed","There is no picture on the clipboard. Copy one first, then choose Paste.")
                 : await Task.Run(()=>Pictures.Open(path!),token);
             var pixels = await Task.Run(()=>Pictures.Square(source,Side,token),token);
             return () => {
                 ownPicture = pixels;
-                OwnChoice.IsEnabled = true;
-                if (Choice.SelectedIndex==2) Draw(); else Choice.SelectedIndex=2;
+                OwnChoice.Visibility = Visibility.Visible;
+                if (Choice.SelectedItem==OwnChoice) Draw(); else Choice.SelectedItem = OwnChoice;
             };
         });
     }
@@ -58,9 +52,8 @@ public sealed partial class Shell
     void ForgetPicture()
     {
         ownPicture = null;
-        Choice.SelectedIndex = 0;
-        OwnChoice.IsEnabled = false;
-        Draw();
+        OwnChoice.Visibility = Visibility.Collapsed;
+        if (Choice.SelectedItem==Choice.Items[0]) Draw(); else Choice.SelectedItem = Choice.Items[0];
     }
 
     static async Task<Stream?> ReadClipboard()

@@ -5,22 +5,24 @@ using System.Threading.Tasks;
 using Lait.Integration;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 
 namespace Desk;
 
 public sealed partial class Shell
 {
-    const string ShotNote = "Garden club, Tuesday. The plant sale is on 14 May at the town hall. Priya will book the tables by Friday. " +
-        "We will not sell the old tools. If it rains, the sale moves indoors. Nobody has offered to run the tea stall yet.";
-
-    // Pictures for the website and README. The answers come from real runs, with made-up text.
+    // Pictures for the website and README. The answers come from real runs, with made-up text and made-up model folders.
     async void Shots(object sender,RoutedEventArgs args)
     {
         Nav.Loaded -= Shots;
         try
         {
-            string? Option(string name) => Environment.GetCommandLineArgs().SkipWhile(a=>a!=name).ElementAtOrDefault(1);
+            string Option(string name) => Environment.GetCommandLineArgs().SkipWhile(a=>a!=name).ElementAtOrDefault(1) ?? throw new ArgumentException($"Add {name}.");
             var suffix = Environment.GetCommandLineArgs().Contains("--dark") ? "dark" : "light";
+            var (models,cache,run) = (Option("--models"),Option("--foundry-cache"),Option("--foundry-model"));
             // Lay the page out at twice the size, so text is drawn sharp instead of stretched.
             var (width,height) = (Root.ActualWidth,Root.ActualHeight);
             Content = null;
@@ -35,50 +37,48 @@ public sealed partial class Shell
             await Task.Delay(700);
             await Capture($"shot-home-{suffix}");
 
-            Go(2);
-            LoadSample();
-            await Search(false);
-            Find.Focus(FocusState.Pointer);
-            await Capture($"shot-knowledge-{suffix}");
+            // The names of saved models can be private, so the lists come from a made-up folder.
+            modelFolders = () => [new(ModelScan.Foundry,Path.Combine(models,"foundry")),new(ModelScan.LmStudio,Path.Combine(models,"lm-studio")),
+                new(ModelScan.Ollama,Path.Combine(models,"ollama")),new(ModelScan.HuggingFace,Path.Combine(models,"hugging-face"))];
+            StorageFolder.Text = Path.Combine(models,"foundry");
+            await FindMyModels();
+            await Capture($"shot-found-{suffix}");
+            Go(ModelsItem);
+            await Capture($"shot-models-{suffix}");
 
-            Go(9);
-            FoundryFolder.Text = Option("--foundry-cache") ?? Foundry.DefaultFolder;
+            modelFolders = () => [new(ModelScan.Foundry,cache)];
+            StorageFolder.Text = cache;
+            await FindMyModels();
+            chosen = Runnable.Single(m=>m.Name==run);
+            Go(TryItem);
+            Input.Text = SampleNote;
             await Task.Delay(300);
-            await ListSaved();
-            FoundryModel.SelectedItem = Option("--foundry-model");
-            FoundryText.Text = ShotNote;
-            await Task.Delay(300);
-            await RunFoundry();
-            if (history[0].Outcome!="Completed") throw new InvalidOperationException(FoundryDraft.Text);
-            FoundryRun.Focus(FocusState.Pointer);
-            await Task.Delay(300);
-            // Start below the folder box, which can hold a user name.
-            PageBody.Padding = new Thickness(36,28,36,80);
-            await Task.Delay(200);
-            var top = FoundryText.TransformToVisual(PageBody).TransformPoint(new()).Y;
-            Scroll.ChangeView(null,top-32,null,true);
-            await Capture($"shot-foundry-{suffix}");
+            await RunSummary();
+            if (runs[0].Outcome!="Completed") throw new InvalidOperationException(ResultNote.Text);
+            Summarize.Focus(FocusState.Pointer);
+            await Capture($"shot-try-{suffix}");
 
-            // Only a made-up folder, because the names of saved models can be private.
-            if (Option("--models") is { } models)
-            {
-                PageBody.Padding = new Thickness(36,28,36,32);
-                modelFolders = () => [new(ModelScan.Foundry,Path.Combine(models,"foundry")),new(ModelScan.LmStudio,Path.Combine(models,"lm-studio")),
-                    new(ModelScan.Ollama,Path.Combine(models,"ollama")),new(ModelScan.HuggingFace,Path.Combine(models,"hugging-face"))];
-                Go(12);
-                await FindMyModels();
-                AppFilter.SelectedItem = ModelScan.Ollama;
-                await Task.Delay(300);
-                var row = (StackPanel)MyModelRows.Children.OfType<Border>().First().Child;
-                await Press((Button)row.Children.OfType<StackPanel>().First().Children[0]);
-                await Task.Delay(500);
-                Scroll.ChangeView(null,MyModelRows.TransformToVisual(PageBody).TransformPoint(new()).Y-12,null,true);
-                await Task.Delay(300);
-                await Capture($"shot-models-{suffix}");
-            }
+            Go(ExamplesItem);
+            UseFieldLog();
+            await Capture($"shot-search-{suffix}");
             Environment.ExitCode = 0;
         }
-        catch (Exception ex) { File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),ex.Message); }
+        catch (Exception ex) { File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"failure.txt"),ex.ToString()); }
         finally { Close(); }
+    }
+
+    async Task Capture(string page,UIElement? part=null)
+    {
+        await Task.Delay(400);
+        var image = new RenderTargetBitmap();
+        await image.RenderAsync(part ?? Content);
+        var pixels = await image.GetPixelsAsync();
+        var data = new byte[pixels.Length];
+        using (var reader = DataReader.FromBuffer(pixels)) reader.ReadBytes(data);
+        using var file = File.Create(Path.Combine(AppContext.BaseDirectory,page+".png"));
+        using var output = file.AsRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,output);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,(uint)image.PixelWidth,(uint)image.PixelHeight,96,96,data);
+        await encoder.FlushAsync();
     }
 }

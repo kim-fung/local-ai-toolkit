@@ -60,6 +60,9 @@ namespace Lait.Integration
         /// <summary>Sentences with a condition or a negative, such as "unless" or "not". Small models sometimes reverse these.</summary>
         public static IReadOnlyList<string> SentencesToCheck(string text) => Sentences(text).Where(s => Risky.IsMatch(s)).ToArray();
 
+        /// <summary>Where the condition and negative words are in a sentence, for example to highlight them.</summary>
+        public static IReadOnlyList<(int Start, int Length)> RiskyWords(string sentence) => Risky.Matches(sentence).Select(m => (m.Index, m.Length)).ToArray();
+
         public static SummaryReview Compare(string text, string summary)
         {
             var lines = Sentences(summary).Select(s => (Text: s, Words: Content(s))).ToArray();
