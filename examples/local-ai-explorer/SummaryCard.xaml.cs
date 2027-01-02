@@ -21,6 +21,7 @@ sealed record Job(string? Instruction=null,string? Fields=null,bool Test=false)
 public sealed partial class SummaryCard : UserControl
 {
     string by = "", details = "", score = "";
+    bool whole;
     (string Text,Job Job) about = ("",new());
 
     // The model this summary or note came from.
@@ -34,6 +35,9 @@ public sealed partial class SummaryCard : UserControl
 
     // The port it came from, if Ollama or LM Studio gave it.
     internal int Port { get; set; }
+
+    // Whether this is the finished result for exactly this.
+    internal bool Has(string text,Job job,string? id) => whole && ResultActions.Visibility==Visibility.Visible && (text,job)==about && Model?.Id==id;
 
     public SummaryCard()
     {
@@ -67,7 +71,7 @@ public sealed partial class SummaryCard : UserControl
     internal void Finish(string text,Job job,string result,IReadOnlyList<FieldValue> fields,string name,string facts)
     {
         Draft(result);
-        (about,by,details) = ((text,job),name,facts);
+        (about,by,details,whole) = ((text,job),name,facts,true);
         if (job.Fields!=null) ShowFields(fields);
         else if (job.Instruction==null) ShowChecks(text,result);
         else
@@ -82,21 +86,20 @@ public sealed partial class SummaryCard : UserControl
     internal void FinishTest(string text,Job job,IReadOnlyList<TestedText> texts,string name,string facts,string? stopped)
     {
         Draft("");
-        (about,by,details,score) = ((text,job),name,facts,TestedText.Score(texts));
+        (about,by,details,score,whole) = ((text,job),name,facts,TestedText.Score(texts),stopped==null);
         ResultText.Visibility = Visibility.Collapsed;
         Checks.Children.Clear();
         void Put(Panel to,string look,string line) => to.Children.Add(new TextBlock { Text=line, Style=Shell.Look(look), IsTextSelectionEnabled=true });
         void Add(string look,string line) => Put(Checks,look,line);
         void Divide() => Checks.Children.Add(new Border { Style=Shell.Look("Divider"), Margin=new(0,4,0,4) });
         if (stopped!=null) Add("Text",stopped);
-        int empty = texts.Sum(t=>t.Empty);
-        if (empty>0) Add("Text",$"{(empty==1 ? "1 match is a field" : $"{empty} matches are fields")} you expected to be empty. A model that fills in nothing gets those right too.");
+        Add("Text",TestedText.Details(texts));
         foreach (var tested in texts.Where(t=>t.Problem!=null || t.Different.Any()))
         {
             var start = string.Join(' ',tested.Example.Text.Split((char[]?)null,System.StringSplitOptions.RemoveEmptyEntries));
             Divide();
             Add("Note",$"Row {tested.Example.Row}: {(start.Length>70 ? start[..(start.LastIndexOf(' ',70) is > 40 and var word ? word : 70)]+"\u2026" : start)}");
-            if (tested.Problem!=null) Add("Text",$"Not counted. {tested.Problem}");
+            if (tested.Problem!=null) Add("Text",$"No usable answer. {tested.Problem}");
             foreach (var (expected,got) in tested.Different)
             {
                 var value = new StackPanel { Spacing=2 };
@@ -106,7 +109,7 @@ public sealed partial class SummaryCard : UserControl
             }
         }
         Divide();
-        int blank = texts.Where(t=>t.Problem==null).Sum(t=>t.Example.Expected.Length-t.Checked);
+        int blank = texts.Sum(t=>t.Example.Expected.Count(v=>v==null));
         if (blank>0) Add("Small",blank==1 ? "1 blank cell was not checked." : $"{blank} blank cells were not checked.");
         Add("Small","This only compares words, so \u201C14 May\u201D and \u201CMay 14\u201D count as different. Decide for yourself which differences matter. A few texts cannot show that a model is always right.");
         ResultFacts.Visibility = Checks.Visibility = ResultActions.Visibility = Visibility.Visible;
@@ -126,7 +129,8 @@ public sealed partial class SummaryCard : UserControl
         CopyResult.Visibility = about.Job.Test ? Visibility.Collapsed : Visibility.Visible;
         CopyResult.Content = about.Job.Fields!=null ? "Copy as JSON" : $"Copy {what}";
         AutomationProperties.SetName(CopyResult,comparing ? $"{CopyResult.Content} from {name}" : (string)CopyResult.Content);
-        ResultTitle.Text = about.Job.Test ? (text,job)==about && Model?.Id==id ? score : $"Earlier test: {score}" : (text,job)==about ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
+        bool current = (text,job)==about && Model?.Id==id;
+        ResultTitle.Text = about.Job.Test ? current ? score : $"Earlier test: {score}" : current ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
         ResultFacts.Text = comparing ? details : $"{by}  \u00B7  {details}";
     }
 

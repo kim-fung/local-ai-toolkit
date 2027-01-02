@@ -160,12 +160,13 @@
                                         <TextBlock x:Name="FieldsHint" Style="{StaticResource Small}" AutomationProperties.LiveSetting="Polite"/>
                                     </StackPanel>
                                     <StackPanel x:Name="TestView" Spacing="4">
-                                        <TextBox x:Name="Examples" Header="Your examples" MaxLength="60000" AcceptsReturn="True" TextWrapping="NoWrap" Height="210" CornerRadius="8" PlaceholderText="Paste cells from a spreadsheet"
+                                        <TextBox x:Name="Examples" Header="Your examples" MaxLength="60001" AcceptsReturn="True" TextWrapping="NoWrap" Height="210" CornerRadius="8" PlaceholderText="Paste cells from a spreadsheet"
                                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                                         <TextBlock x:Name="ExamplesHint" Style="{StaticResource Small}" AutomationProperties.LiveSetting="Polite"/>
+                                        <TextBlock x:Name="ExamplesRead" Style="{StaticResource Text}" Margin="0,8,0,4"/>
                                         <HyperlinkButton x:Name="EndTest" Content="Go back to one text" Margin="-12,0,0,-8"/>
                                     </StackPanel>
-                                    <TextBox x:Name="Input" Header="Your text" MaxLength="8000" AcceptsReturn="True" TextWrapping="Wrap" Height="280" CornerRadius="8" PlaceholderText="Paste notes, an email or a message"/>
+                                    <TextBox x:Name="Input" Header="Your text" MaxLength="60000" AcceptsReturn="True" TextWrapping="Wrap" Height="280" CornerRadius="8" PlaceholderText="Paste notes, an email or a message"/>
                                     <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
                                         <Button x:Name="Summarize" Content="Summarize" Style="{ThemeResource AccentButtonStyle}"/>
                                         <Button x:Name="UseSample" Grid.Column="1" Content="Use sample text"/>

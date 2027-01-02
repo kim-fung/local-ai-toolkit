@@ -32,6 +32,9 @@ public sealed record FieldTable(string[] Fields,FieldExample[] Rows,int Skipped)
         if (Array.IndexOf(fields,"") is >= 0 and var unnamed) throw new InvalidDataException($"Column {unnamed+2} has no name in the first row.");
         if (fields.Any(f=>f.IndexOfAny([',',';','\n'])>=0)) throw new InvalidDataException("Field names cannot have commas, semicolons or line breaks.");
         if (!FieldCheck.Accepts(fields)) throw new InvalidDataException($"The first row needs up to {FieldCheck.MaxFields} different field names of up to 40 characters.");
+        // Without names, the first example would be lost. Its values are usually in its text, and names have no digits or sentences.
+        if (head[0].Length>20 && head[0].Any(c=>char.IsDigit(c) || ".!?,:;\n".Contains(c)) && fields.All(f=>head[0].Contains(f,StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("The first row looks like an example. Put a row with the field names above it.");
         if (rows.Length==1) throw new InvalidDataException("Add at least one text under the first row.");
         if (rows.Length-1>MaxTexts) throw new InvalidDataException($"Use up to {MaxTexts} texts. This has {rows.Length-1}.");
         var examples = new List<FieldExample>();
@@ -94,16 +97,35 @@ public sealed record FieldTable(string[] Fields,FieldExample[] Rows,int Skipped)
 // What a model gave for one text, or why it gave nothing that can be used.
 public sealed record TestedText(FieldExample Example,IReadOnlyList<FieldValue> Values,string? Problem)
 {
-    public int Checked => Problem==null ? Example.Expected.Count(v=>v!=null) : 0;
-    public int Matched => Checked-Different.Count();
-    // A model that leaves everything empty gets these right too.
-    public int Empty => Checked==0 ? 0 : Example.Expected.Where((v,i)=>v=="" && Values[i].Value==null).Count();
     public IEnumerable<(string Expected,FieldValue Got)> Different => Problem!=null ? [] :
         Values.Select((got,i)=>(Example.Expected[i]!,got)).Where(v=>v.Item1!=null && !FieldTable.Same(v.Item1,v.got.Value));
 
+    // Values to find, or fields to leave empty. Without a usable answer, none of them matched.
+    (int Matched,int All) Count(bool empty)
+    {
+        int all = Example.Expected.Count(v=>v!=null && v.Length==0==empty);
+        return (Problem!=null ? 0 : all-Different.Count(d=>d.Expected.Length==0==empty),all);
+    }
+
+    static (int Matched,int All) Sum(IEnumerable<TestedText> texts,bool empty) =>
+        texts.Select(t=>t.Count(empty)).Aggregate((Matched: 0,All: 0),(sum,c)=>(sum.Matched+c.Matched,sum.All+c.All));
+
     public static string Score(IReadOnlyCollection<TestedText> texts)
     {
-        int all = texts.Sum(t=>t.Checked), failed = texts.Count(t=>t.Problem!=null);
-        return (all==0 ? "No values to count" : $"{texts.Sum(t=>t.Matched)} of {all} values matched")+(failed==0 ? "" : failed==1 ? ", 1 text failed" : $", {failed} texts failed");
+        var (found,empty) = (Sum(texts,false),Sum(texts,true));
+        int failed = texts.Count(t=>t.Problem!=null);
+        return $"{found.Matched+empty.Matched} of {found.All+empty.All} values matched"+(failed==0 ? "" : failed==1 ? ", 1 text failed" : $", {failed} texts failed");
+    }
+
+    // A model that fills in nothing gets every empty field right, so the two are also counted apart.
+    public static string Details(IReadOnlyCollection<TestedText> texts)
+    {
+        var (found,empty) = (Sum(texts,false),Sum(texts,true));
+        int failed = texts.Count(t=>t.Problem!=null);
+        return string.Join('\n',new[]{
+            found.All==0 ? "" : $"Values found: {found.Matched} of {found.All}",
+            empty.All==0 ? "" : $"Correctly left empty: {empty.Matched} of {empty.All}",
+            failed==0 ? "" : failed==1 ? "1 text got no usable answer, so none of its values matched." : $"{failed} texts got no usable answer, so none of their values matched."
+        }.Where(line=>line.Length>0));
     }
 }

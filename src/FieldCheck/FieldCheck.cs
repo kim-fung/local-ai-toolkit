@@ -102,8 +102,9 @@ namespace Lait.Integration
             string before = @"(?<![\p{L}\p{M}\p{N}]|\d[.,:'\u2019])", after = @"(?![\p{L}\p{M}\p{N}]|[.,:'\u2019]\d)";
             // Nor "42" in "-42" or ".42", nor "200" or "1" in "1 200". A hyphen and a space is a dash or a list, not a minus sign.
             if (Regex.IsMatch(value, @"\A\p{Sc}?\.?\d")) before += @"(?<!(?<![\p{L}\p{N}])(?:\u2212\s?|[-\u2013])(?:\p{Sc}\s?)?|(?<![\p{L}\p{N}.])\.)";
-            if (Regex.IsMatch(value, @"\A\d{3}(?!\d)")) before += @"(?<!(?<!\d)\d{1,3}[ \u00A0\u202F])";
-            if (Regex.IsMatch(value, @"(?<!\d)\d{1,3}\z")) after += @"(?![ \u00A0\u202F]\d{3}(?!\d))";
+            // "2 500ml" is two numbers, because the unit is part of the second.
+            if (Regex.IsMatch(value, @"\A\d{3}(?![\d\p{L}])")) before += @"(?<!(?<!\d)\d{1,3}[ \u00A0\u202F])";
+            if (Regex.IsMatch(value, @"(?<!\d)\d{1,3}\z")) after += @"(?![ \u00A0\u202F]\d{3}(?![\d\p{L}]))";
             var found = Regex.Match(text, before + words + after, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (!found.Success) return new(name, value, null);
             int start = 0, end = text.Length;

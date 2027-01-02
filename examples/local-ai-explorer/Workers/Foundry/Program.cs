@@ -112,8 +112,14 @@ async Task<FoundryReply> Answer(IModel model, string text, string[] history, boo
     for (int i = 0; i < history.Length; i++)
         message.AddItem(i % 2 == 0 ? MessageItem.User(history[i]) : MessageItem.Assistant(history[i]));
     message.AddItem(MessageItem.User(summarize ? Prompts.Summary + text : text));
-    message.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = summarize ? 256 : 512, Temperature = 0.0f } });
-    if (!(await session.PreflightRequestAsync(message)).Fits) return new() { Done = true, Error = "too-long" };
+    // Thinking counts too, and can be longer than the answer. A model with less room gets a lower limit.
+    bool fits = false;
+    foreach (int limit in summarize ? new[] { 2048, 512, 256 } : [2048, 512])
+    {
+        message.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = limit, Temperature = 0.0f } });
+        if (fits = (await session.PreflightRequestAsync(message)).Fits) break;
+    }
+    if (!fits) return new() { Done = true, Error = "too-long" };
 
     var draft = new StringBuilder();
     await using var stream = session.ProcessStreamingRequestAsync(message);
@@ -130,7 +136,7 @@ async Task<FoundryReply> Answer(IModel model, string text, string[] history, boo
 
 // A reply cut off at the limit can drop a negation, so it is never returned.
 static FoundryReply Finish(FinishReason reason, string draft) =>
-    reason != FinishReason.Stop ? new() { Done = true, Error = "cut-off" }
+    reason != FinishReason.Stop ? new() { Done = true, Error = reason == FinishReason.Length && draft.Length == 0 ? "no-answer" : "cut-off" }
     : draft.Trim() is { Length: > 0 } text ? new() { Done = true, Text = text } : new() { Done = true, Error = "empty" };
 
 // Runs without the SDK's manager, a model or the network.
@@ -155,6 +161,7 @@ async Task<int> SelfTest()
         var broken = await SummarizeParts(["1", "2"], p => Task.FromResult(p == "1" ? Echo(p) : Finish(FinishReason.Length, "2")));
         Check(broken is { Error: "cut-off", Text: null }, "one failed part");
         Check(Finish(FinishReason.Length, "We will not") is { Error: "cut-off", Text: null }, "cut-off reply");
+        Check(Finish(FinishReason.Length, "") is { Error: "no-answer", Text: null }, "only thinking");
         Check(Finish(FinishReason.Stop, " \n") is { Error: "empty" }, "empty reply");
         Check(Finish(FinishReason.Stop, " Done. ") is { Error: null, Text: "Done." }, "complete reply");
 

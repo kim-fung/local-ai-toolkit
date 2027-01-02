@@ -666,7 +666,7 @@ public sealed partial class Shell
         await Type(Examples,"text\tname\nHello\tAnn\textra");
         await Task.Delay(50);
         Require(!Summarize.IsEnabled && !UseInApp.IsEnabled && ExamplesHint.Text=="Row 2 has more columns than the first row.",ExamplesHint.Text);
-        await Type(Examples,new string('x',60000));
+        await Type(Examples,new string('x',60001));
         await Task.Delay(50);
         Require(!Summarize.IsEnabled && ExamplesHint.Text.StartsWith("That is too much text"),"cut off");
         await Type(Examples,"");
@@ -675,6 +675,7 @@ public sealed partial class Shell
         await Task.Delay(50);
         Require(Summarize.IsEnabled && (string)Summarize.Content=="Run the test with both" && ExamplesHint.Text.StartsWith("5 texts. Fields: customer, order number, delivery date, total. Blank") && Table()!.Rows.Length==5,ExamplesHint.Text);
 
+        Require(ExamplesRead.Text.StartsWith("Row 2, as Explorer read it: Hi, this is Dana Whitfield.") && ExamplesRead.Text.EndsWith("customer: Dana Whitfield\norder number: 48213\ndelivery date: 11 March\ntotal: 64.50 euros"),ExamplesRead.Text);
         fake.Replies["notes-4b"] = new(new[]{ "{\"customer\": \"dana whitfield\", \"order number\": 48213, \"delivery date\": \"March 11\", \"total\": \"64.50 euros\"}",
             "{\"customer\": \"Omar Reyes\", \"order number\": \"51077\", \"delivery date\": null, \"total\": \"120 euros\"}","Sorry, I cannot.",
             "{\"customer\": \"Lucas Meyer\", \"order number\": null, \"delivery date\": \"2 June\", \"total\": \"89.90 euros\"}","{\"customer\": \"Greta Olsen\"}" });
@@ -682,10 +683,10 @@ public sealed partial class Shell
         int sent = fake.Bodies.Count;
         await RunSummary();
         Require(fake.Bodies.Count==sent+10 && System.Text.Json.JsonDocument.Parse(fake.Bodies[sent]).RootElement.GetProperty("messages")[0].GetProperty("content").GetString()==FieldCheck.Ask(new Job(Fields: "customer, order number, delivery date, total").Names,SampleOrder),"one message for each text");
-        Require(First.ResultTitle.Text=="13 of 16 values matched, 1 text failed" && Second.ResultTitle.Text=="6 of 20 values matched",First.ResultTitle.Text+" / "+Second.ResultTitle.Text);
+        Require(First.ResultTitle.Text=="13 of 20 values matched, 1 text failed" && Second.ResultTitle.Text=="6 of 20 values matched",First.ResultTitle.Text+" / "+Second.ResultTitle.Text);
         var words = Words(First.Checks);
-        Require(words.Contains("Row 2: Hi, this is Dana") && words.Contains("You expected: 11 March\nThe model gave: March 11 (not in the text)") && words.Contains("Not counted. The model did not reply with a form.")
-            && words.Contains("You expected: 49560\nThe model gave: (empty)") && words.Contains("You expected: (empty)\nThe model gave: 2 June") && words.Contains("4 matches are fields you expected to be empty.") && !words.Contains("Omar") && !words.Contains("blank cell"),words);
+        Require(words.Contains("Row 2: Hi, this is Dana") && words.Contains("You expected: 11 March\nThe model gave: March 11 (not in the text)") && words.Contains("No usable answer. The model did not reply with a form.")
+            && words.Contains("You expected: 49560\nThe model gave: (empty)") && words.Contains("You expected: (empty)\nThe model gave: 2 June") && words.Contains("Values found: 9 of 14\nCorrectly left empty: 4 of 6\n1 text got no usable answer") && !words.Contains("Omar") && !words.Contains("blank cell"),words);
         Require(First.CopyResult.Visibility==Visibility.Collapsed && First.UseResult.Visibility==Visibility.Visible && First.ResultFacts.Text.Contains("5 of 5 texts") && First.ServerName=="notes-4b" && runs[0].Label.StartsWith("Test") && runs[0].Outcome=="Completed","facts");
         await Capture("examples");
         await CheckNarrow("examples-narrow",TryPage);
@@ -699,7 +700,7 @@ public sealed partial class Shell
         at("test with examples, blank cells");
         await Type(Examples,"text\tcustomer\ttotal\nAnn paid 5 pounds.\tAnn\t");
         await Task.Delay(50);
-        Require(First.ResultTitle.Text=="Earlier test: 13 of 16 values matched, 1 text failed","an older score says so");
+        Require(First.ResultTitle.Text=="Earlier test: 13 of 20 values matched, 1 text failed","an older score says so");
         other = null;
         ShowTry();
         fake.Answers["notes-4b"] = "{\"customer\": \"Ann\", \"total\": \"9\"}";
@@ -712,6 +713,19 @@ public sealed partial class Shell
         Require(First.ResultTitle.Text=="Earlier test: 1 of 1 values matched","a score of another model says so");
         First.Fit(Examples.Text,Wanted,NameOf(one),one.Id+"2",false);
         Require(First.ResultTitle.Text.StartsWith("Earlier test"),"also one with the same name");
+        (chosen,other) = (one,two);
+        fake.Answers["other-3b"] = "{\"customer\": \"Ann\", \"total\": null}";
+        ShowTry();
+        Require((string)Summarize.Content=="Run the second model","the first has run");
+        serverNames[one.Id] = "tiny:1b";
+        ShowTry();
+        Require((string)Summarize.Content=="Run the test with both" && First.ResultTitle.Text.StartsWith("Earlier test"),"another LM Studio name is another model");
+        serverNames[one.Id] = "notes-4b";
+        ShowTry();
+        int only = fake.Bodies.Count;
+        await RunSummary();
+        Require(fake.Bodies.Count==only+1 && fake.Bodies[^1].Contains("other-3b") && First.ResultTitle.Text=="1 of 1 values matched" && Second.ResultTitle.Text=="1 of 1 values matched" && (string)Summarize.Content=="Run the test with both","only the second runs");
+        other = null;
         chosen = one;
         ShowTry();
 
@@ -867,9 +881,11 @@ public sealed partial class Shell
         await press;
         await Task.Delay(400);
         await Type(Input,new string('x',7990));
-        sent = fake.Bodies.Count;
-        await RunSummary();
-        Require(First.ResultNote.Text.StartsWith("Your instruction and text are longer") && fake.Bodies.Count==sent,"too long together");
+        await Task.Delay(50);
+        Require(!Summarize.IsEnabled && InputCount.Text.StartsWith($"{7990:N0} of ") && InputCount.Text.EndsWith("Too long with this instruction"),"too long together");
+        await Type(Input,new string('x',8100));
+        await Task.Delay(50);
+        Require(Input.Text.Length==8100 && !Summarize.IsEnabled,"a long paste is not shortened");
         await Type(Input,"The walk is on Sunday unless it rains. Do not bring dogs.");
         await Type(Prompt,Prompts.Shorten);
         await Task.Delay(50);
@@ -969,6 +985,7 @@ public sealed partial class Shell
         serverNames.Clear();
 
         at("compare, cancelled");
+        First.Empty();
         fake.Names = ["notes-4b","other-3b","tiny:1b"];
         fake.Hold = true;
         var pending = RunSummary();

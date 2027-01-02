@@ -50,7 +50,9 @@ public sealed record LocalAnswer(string Text, int Index, string Passage);
 public sealed class LocalFoundry : IAsyncDisposable
 {
     public const int PartCharacters = 600;
-    const int MaxTokens = 512, MaxTurns = 8;
+    const int MaxTurns = 8;
+    // Thinking counts too, and can be longer than the answer. A model with less room gets the lower limit.
+    static readonly int[] MaxTokens = { 2048, 512 };
     static readonly Regex NamesHardware = new(@"""provider_options""\s*:\s*\[\s*[^\]\s]", RegexOptions.CultureInvariant);
     static readonly HashSet<string> Common = new(("a an and any are as at be been by can could did do does for from had has have how i in is it its " +
         "me my of on or our should so that the their there they this to was we were what when where which who whose why will with would you your").Split(' '));
@@ -245,8 +247,13 @@ public sealed class LocalFoundry : IAsyncDisposable
         session.SetStreaming(true);
         using var request = new Request();
         foreach (var message in messages) request.AddItem(message);
-        request.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = MaxTokens, Temperature = 0f } });
-        if (!(await session.PreflightRequestAsync(request, cancellation).ConfigureAwait(false)).Fits) return null;
+        bool fits = false;
+        foreach (int limit in MaxTokens)
+        {
+            request.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = limit, Temperature = 0f } });
+            if (fits = (await session.PreflightRequestAsync(request, cancellation).ConfigureAwait(false)).Fits) break;
+        }
+        if (!fits) return null;
         var draft = new StringBuilder();
         await using var stream = session.ProcessStreamingRequestAsync(request, cancellation);
         await foreach (var item in stream.ConfigureAwait(false))

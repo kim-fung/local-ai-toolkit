@@ -79,6 +79,7 @@ public sealed partial class Shell
 
     static Problem FoundryProblem(string code) => new("Failed",code switch {
         "cut-off" => "The model ran out of room before finishing, so its answer was discarded. Try shorter text or another model.",
+        "no-answer" => "The model ran out of room before it started its answer. It may have been thinking, which takes up the same room. Try a model that does not think first.",
         "empty" => "The model finished without an answer. Try different text or another model.",
         "too-long" => "That is too long for this model. Shorten the text and try again.",
         "not-saved" => "That model is not fully saved on this PC. Get it again under My models.",
@@ -86,5 +87,5 @@ public sealed partial class Shell
         "changed" => "The size or license no longer matches what you approved. Nothing was downloaded. Look up the models again.",
         "stopped" => "Foundry Local stopped unexpectedly. Close other apps to free memory, or try a smaller model.",
         _ => "Foundry Local could not finish. Check free memory and disk space, then try again."
-    },code is "cut-off" or "empty" or "too-long");
+    },code is "cut-off" or "no-answer" or "empty" or "too-long");
 }

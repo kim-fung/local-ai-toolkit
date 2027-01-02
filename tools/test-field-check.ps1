@@ -26,7 +26,7 @@ foreach ($case in @(
     @("Balance: $([char]0x2212) 42.50.",'42.50',-1), @('Total - 42.50.','42.50',8), @("Total - $([char]0x20AC)42.50.",'42.50',9), @("Soon:`n- 12 May",'12 May',2),
     @("Paid $([char]0x20AC)64.50.",'64.50',6), @('We ate 1 200 eggs.','200',-1), @('We ate 1 200 eggs.','1',-1), @('We ate 1 200 eggs.','1 200',7),
     @("We ate 1'200 eggs.",'200',-1), @('Order 48213 200 pens.','200',12), @('Take .5 mg.','5',-1), @('Take .5 mg.','.5',5), @("Balance: $([char]0x2212).50.",'.50',-1), @('Balance: -.50.','.50',-1), @('Open 10:30 to 12.','30',-1), @('Open 10:30 to 12.','10:30',5),
-    @('On 10-12 June.','12',6), @('Order INV-48213.','48213',10), @('Order 2011 has 11 lamps.','11',15), @("  Soon.`n  Call Leo`n",'leo',5), @('Ask Ann Lee, not Lee.','Lee',8)
+    @('Send 2 500ml bottles.','2',5), @('Send 2 500ml bottles.','500ml',7), @('Suite 12 400 Oak Ave.','400',-1), @('On 10-12 June.','12',6), @('Order INV-48213.','48213',10), @('Order 2011 has 11 lamps.','11',15), @("  Soon.`n  Call Leo`n",'leo',5), @('Ask Ann Lee, not Lee.','Lee',8)
 )) {
     $one=[Lait.Integration.FieldCheck]::Read([string[]]@('a'),$case[0],(@{a=$case[1]} | ConvertTo-Json))[0]
     Assert ($(if ($case[2] -lt 0) { $null -eq $one.Source } else { $one.Start -eq $case[2] -and $one.Source.Substring($one.Start,$one.Length) -eq $case[1] })) "$($case[1]) in $($case[0]): $($one.Source) at $($one.Start)"
@@ -61,6 +61,7 @@ Assert ($table.Rows[1].Text -ceq '"Hi" said Leo' -and $table.Rows[1].Row -eq 4 -
 Assert ((Read-Table "`tname`nHello`tAnn").Rows[0].Expected[0] -ceq 'Ann') 'first name can be blank'
 Assert ((Read-Table "t`ta`n`"Never closed`tx").Rows[0].Text -ceq '"Never closed') 'one quote'
 Assert ((Read-Table ("t`ta" + "`nHello`tx"*20)).Rows.Count -eq 20) 'twenty texts'
+Assert ((Read-Table "Original customer email`tcustomer`temail`nHello`tAnn`t-").Rows.Count -eq 1) 'a name that is part of another'
 Assert ((Read-Table "text`tname`n`"Hello`tAnn`nGoodbye`tBob").Rows[0].Expected[0] -ceq 'Ann') 'a quote that never closes'
 $left=Read-Table "text`tname`nHello`t`nBye`tBob"
 Assert ((Read-Table "text`tname`n$('x'*9000)`t`nBye`tBob").Skipped -eq 1) 'a long text that is left out'
@@ -68,7 +69,7 @@ Assert ($left.Rows.Count -eq 1 -and $left.Skipped -eq 1 -and $left.Rows[0].Row -
 foreach ($bad in @(
     @('',  'at least two columns'), @("t`nHello",'at least two columns'), @("t`ta`t`tb`nHello`tx",'Column 3 has no name'), @("t`ta, b`nHello`tx",'cannot have commas'), @("t`ta`tA`nHello`tx",'different field names'),
     @("t`ta`tb`tc`td`te`tf`nHello`tx",'up to 5 different'), @("t`ta`n",'at least one text'), @(("t`ta" + "`nHello`tx"*21),'up to 20 texts. This has 21'), @("t`ta`nHello`tx`ty",'Row 2 has more columns'),
-    @("t`ta`nHello`tx`n`ty",'Row 3 has no text'), @("t`ta`n$('x'*7990)`tx",'row 2 is too long'), @("t`ta`nHello`t ",'at least one value'),
+    @("t`ta`nHello`tx`n`ty",'Row 3 has no text'), @("t`ta`n$('x'*7990)`tx",'row 2 is too long'), @("t`ta`nHello`t ",'at least one value'), @("Ann Lee paid 5 pounds today.`tann lee`t5 pounds`nBob paid 9.`tBob`t9",'first row looks like an example'),
     @("t`ta`n`"Hello`tAnn`nGoodbye`"`tBob",'Row 2 has a cell that starts with a quotation mark'), @("t`ta`tb`nHi`tx`ty`n`"A`tB`"`tAnn",'Row 3 has a cell that starts')
 )) { Assert-Refused { Read-Table $bad[0] } $bad[1] }
 foreach ($pair in @('14 May','14  may',$true),@('14 May','May 14',$false),@('64.50','64.5',$false),@('',$null,$true),@('','x',$false),@('x',$null,$false),@("caf$([char]0xE9)","cafe$([char]0x301)",$true)) {
@@ -80,8 +81,10 @@ $tested=@(
     [Desk.TestedText]::new($table.Rows[1],[Lait.Integration.FieldCheck]::Read($table.Fields,$table.Rows[1].Text,'{"a": null, "b": 14}'),[NullString]::Value)
     [Desk.TestedText]::new($table.Rows[2],[Lait.Integration.FieldValue[]]@(),'No form.')
 )
-Assert ([Desk.TestedText]::Score([Desk.TestedText[]]$tested) -ceq '1 of 3 values matched, 1 text failed') "score: $([Desk.TestedText]::Score([Desk.TestedText[]]$tested))"
-Assert ([Desk.TestedText]::Score([Desk.TestedText[]]$tested[2,2]) -ceq 'No values to count, 2 texts failed') 'nothing to count'
+Assert ([Desk.TestedText]::Score([Desk.TestedText[]]$tested) -ceq '1 of 5 values matched, 1 text failed') "score: $([Desk.TestedText]::Score([Desk.TestedText[]]$tested))"
+Assert ([Desk.TestedText]::Score([Desk.TestedText[]]$tested[2,2]) -ceq '0 of 4 values matched, 2 texts failed') 'failed texts count'
 Assert (@($tested[0].Different)[0].Item2.Value -ceq '12' -and @($tested[1].Different).Count -eq 1 -and @($tested[2].Different).Count -eq 0) 'differences'
-Assert ($tested[0].Empty -eq 0 -and [Desk.TestedText]::new($table.Rows[0],[Lait.Integration.FieldCheck]::Read($table.Fields,'x','{}'),[NullString]::Value).Empty -eq 1) 'matches that are empty'
+Assert ([Desk.TestedText]::Details([Desk.TestedText[]]$tested) -ceq "Values found: 1 of 4`nCorrectly left empty: 0 of 1`n1 text got no usable answer, so none of its values matched.") "details: $([Desk.TestedText]::Details([Desk.TestedText[]]$tested))"
+$lazy=[Desk.TestedText]::new($table.Rows[0],[Lait.Integration.FieldCheck]::Read($table.Fields,'x','{}'),[NullString]::Value)
+Assert ([Desk.TestedText]::Details([Desk.TestedText[]]@($lazy)) -ceq "Values found: 0 of 1`nCorrectly left empty: 1 of 1") 'a model that fills in nothing'
 "PASS: $cases field checks with made-up replies."

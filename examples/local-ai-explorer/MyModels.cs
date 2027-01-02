@@ -250,8 +250,10 @@ public sealed partial class Shell
             AutomationProperties.SetName(kind,"Kind of app");
             kind.Items.Add(new() { Text="New app" });
             kind.Items.Add(new() { Text="An app I have" });
-            kind.SelectedItem = kind.Items[0];
-            add.Visibility = Visibility.Collapsed;
+            // A new app does not fill in fields, so after that the code comes first.
+            bool code = tried is { Form: true };
+            kind.SelectedItem = kind.Items[code ? 1 : 0];
+            (create.Visibility,add.Visibility) = code ? (Visibility.Collapsed,Visibility.Visible) : (Visibility.Visible,Visibility.Collapsed);
             kind.SelectionChanged += (_,_) => {
                 bool first = kind.SelectedItem==kind.Items[0];
                 create.Visibility = first ? Visibility.Visible : Visibility.Collapsed;
@@ -262,7 +264,7 @@ public sealed partial class Shell
             panel.Children.Add(create);
             Text(create,"Open PowerShell in your copy of Local AI Toolkit and paste this. It shows what it will make. Add --apply to make it. The app can answer questions and summarize a text file, with the same instruction as Explorer."
                 +(tried is { Own: true } ? " To use yours, replace the one in its code that starts with \u201CShorten this text\u201D. The app still treats the result as a summary"+(UsesServer(model) ? "." : ", and splits long text into parts.")
-                : tried is { Form: true } ? " It does not fill in fields yet. The next tab has the code to add." : ""));
+                : tried is { Form: true } ? " It does not fill in fields yet. The other tab has the code to add." : ""));
             var command = CodeText(create,ModelGuide.MakeAppCommand(model,ownFolder.Length>0 && Within(model,ownFolder) ? ownFolder : ""));
             if (UsesServer(model) && port!=UsualPort(model.App)) Text(create,$"Your {model.App} uses port {port}, so put that in the new app's model.json.");
             var copy = new Button { Content="Copy command", Style=Look("AccentButtonStyle") };

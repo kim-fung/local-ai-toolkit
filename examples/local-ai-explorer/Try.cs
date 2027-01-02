@@ -91,6 +91,26 @@ public sealed partial class Shell
         return examples.Table;
     }
 
+    // The first text as Explorer read it, so a column in the wrong place shows.
+    static string FirstRow(FieldTable table)
+    {
+        var row = table.Rows[0];
+        var text = string.Join(' ',row.Text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
+        return $"Row {row.Row}, as Explorer read it: {(text.Length>90 ? text[..90]+"\u2026" : text)}\n"+string.Join('\n',table.Fields.Select((f,i)=>$"{f}: {row.Expected[i] switch { null => "(not checked)", "" => "(should be empty)", var value => value }}"));
+    }
+
+    // How long a text can be beside the instruction or the form.
+    static int Room(Job job) => FoundryLimits.Characters-(job.Test || !Usable(job) ? 0 : job.Fields!=null ? FieldCheck.Ask(job.Names,"x").Length-1 : job.Instruction!=null ? job.Instruction.Length+Prompts.BeforeText.Length : 0);
+    bool tooLong;
+
+    // Another port or LM Studio name can mean another model.
+    bool SameServer(SummaryCard card,InstalledModel? model) => model==null || !UsesServer(model) || card.Port==PortOf(model.App) &&
+        (model.App==ModelScan.Ollama || card.ServerName==serverNames.GetValueOrDefault(model.Id));
+
+    // With a second model added, the first does not have to do the same again.
+    bool OnlySecond(string text,Job job) => chosen!=null && other!=null && First.Has(text,job,chosen.Id) && SameServer(First,chosen) &&
+        !(Second.Has(text,job,other.Id) && SameServer(Second,other));
+
     Job Wanted => Testing ? new(Fields: string.Join(", ",Table()?.Fields ?? []),Test: true) : Filling ? new(Fields: Written(Fields)) : new(OwnInstruction);
     static bool UsesServer(InstalledModel model) => model.App is ModelScan.Ollama or ModelScan.LmStudio && model.Format=="GGUF";
 
@@ -216,6 +236,8 @@ public sealed partial class Shell
         FieldsView.Visibility = StartTest.Visibility = Filling && !testing ? Visibility.Visible : Visibility.Collapsed;
         TestView.Visibility = Testing ? Visibility.Visible : Visibility.Collapsed;
         Input.Visibility = Testing ? Visibility.Collapsed : Visibility.Visible;
+        ExamplesRead.Text = Testing && Table() is { } read ? FirstRow(read) : "";
+        ExamplesRead.Visibility = ExamplesRead.Text.Length>0 ? Visibility.Visible : Visibility.Collapsed;
         if (Testing) ExamplesHint.Text = Table() is { } table ? $"{(table.Rows.Length==1 ? "1 text" : $"{table.Rows.Length} texts")}. Fields: {string.Join(", ",table.Fields)}. Blank cells are not checked, and - means the field should be empty."
                 +(table.Skipped==0 ? "" : table.Skipped==1 ? " 1 text is left out, because it has nothing to check." : $" {table.Skipped} texts are left out, because they have nothing to check.")
             : examples.Problem.Length>0 ? examples.Problem
@@ -231,11 +253,15 @@ public sealed partial class Shell
 
         bool ready = active==null && chosen!=null && PortUsable;
         int length = written.Length;
-        Summarize.IsEnabled = ready && length>0 && usable;
+        int room = Room(job);
+        bool over = !Testing && length>room;
+        if (over && !tooLong) Announce("Your text is too long.");
+        tooLong = over;
+        Summarize.IsEnabled = ready && length>0 && usable && !over;
         Send.IsEnabled = ready && Question.Text.Trim().Length>0;
         UseSample.Content = Testing ? "Use a sample" : "Use sample text";
         UseSample.Visibility = length==0 ? Visibility.Visible : Visibility.Collapsed;
-        InputCount.Text = length==0 || Testing ? "" : $"{Input.Text.Length:N0} of {FoundryLimits.Characters:N0}";
+        InputCount.Text = length==0 || Testing ? "" : $"{length:N0} of {room:N0}{(!over ? "" : room==FoundryLimits.Characters ? "  \u00B7  Too long" : job.Fields!=null ? "  \u00B7  Too long with these fields" : "  \u00B7  Too long with this instruction")}";
         string Privacy(params InstalledModel?[] used) => string.Join(" and ",used.OfType<InstalledModel>().Where(UsesServer).Select(m=>m.App).Distinct()) is { Length: >0 } apps
             ? $"{apps} can be set to use online models. Check the settings there before you use private text." : "Your text stays on this PC and is not saved.";
         InputHint.Text = Privacy(chosen,other)+(other==null ? "" : " The models run one after the other. One that is already loaded answers faster, so the times are only a guide.");
@@ -278,7 +304,7 @@ public sealed partial class Shell
         OtherView.Visibility = models.Length>1 && !Asking ? Visibility.Visible : Visibility.Collapsed;
         AddOther.Visibility = other==null ? Visibility.Visible : Visibility.Collapsed;
         OtherBar.Visibility = Second.Visibility = other==null ? Visibility.Collapsed : Visibility.Visible;
-        Summarize.Content = (job.Test ? "Run the test" : job.Fields!=null ? "Fill in" : job.Instruction!=null ? "Run" : "Summarize")+(other==null ? "" : " with both");
+        Summarize.Content = OnlySecond(text,job) ? "Run the second model" : (job.Test ? "Run the test" : job.Fields!=null ? "Fill in" : job.Instruction!=null ? "Run" : "Summarize")+(other==null ? "" : " with both");
         if (other!=null)
         {
             OtherBadge.Content = Badge(other.App);
@@ -288,8 +314,8 @@ public sealed partial class Shell
             if (First.Model!=null && First.Model.Id!=chosen?.Id) First.Empty();
         }
         if (Second.Model!=null && Second.Model.Id!=other?.Id) Second.Empty();
-        First.Fit(text,job,chosen==null ? "" : NameOf(chosen),chosen?.Id,other!=null);
-        Second.Fit(text,job,other==null ? "" : NameOf(other),other?.Id,other!=null);
+        First.Fit(text,job,chosen==null ? "" : NameOf(chosen),SameServer(First,chosen) ? chosen?.Id : null,other!=null);
+        Second.Fit(text,job,other==null ? "" : NameOf(other),SameServer(Second,other) ? other?.Id : null,other!=null);
         ArrangeCards();
     }
 
@@ -313,14 +339,15 @@ public sealed partial class Shell
         if (active!=null || !Summarize.IsEnabled || chosen is not { } model) return;
         var (text,job,second,port,table) = (Testing ? Examples.Text : Written(Input),Wanted,other,portOf,Testing ? Table() : null);
         Task<string?> Start(SummaryCard card,InstalledModel asked,string? taken) => table!=null ? RunTest(card,asked,text,table,job,taken) : RunWith(card,asked,text,job,taken);
-        if (second!=null)
+        bool onlySecond = OnlySecond(text,job);
+        if (second!=null && !onlySecond)
         {
             Second.Model = second;
             Second.Say("\uE916",$"Waiting for {NameOf(model)} to finish.");
         }
         // Below the text, the results can be out of sight.
         if (second!=null || !wideRows) Cards.StartBringIntoView();
-        var outcome = await Start(First,model,null);
+        var outcome = onlySecond ? "Completed" : await Start(First,model,null);
         if (second==null || outcome==null) { FocusPort(port); return; }
         // One at a time, because two models may not fit in memory. A failure of the first says nothing about the second.
         if (outcome=="Cancelled") Second.Say("\uE711","Not started.");
