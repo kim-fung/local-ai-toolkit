@@ -496,7 +496,7 @@ public sealed partial class Shell
             confirm = (_,_,_) => Task.FromResult(true);
             await Press(ClearTry);
             await Task.Delay(200);
-            Require(Messages.Children.Count==0 && Input.Text=="" && First.ResultDone.Visibility==Visibility.Collapsed && ClearTry.Visibility==Visibility.Collapsed,"cleared");
+            Require(Messages.Children.Count==0 && Input.Text=="" && Examples.Text=="" && !testing && First.ResultDone.Visibility==Visibility.Collapsed && ClearTry.Visibility==Visibility.Collapsed,"cleared");
             Require(First.ResultText.Text=="" && First.Checks.Children.Count==0 && askProblem==null,"nothing hidden after clearing");
         }
         finally { (askFoundry,foundryInstalled) = real; confirm = null; }
@@ -648,6 +648,130 @@ public sealed partial class Shell
             Require(ports.Count==0 && portOf==null && PortOf(ModelScan.LmStudio)==1234,"ports cleared");
         }
         finally { ports.Clear(); }
+    }
+
+    async Task CheckExamples(Action<string> at,FakeServer fake,InstalledModel one,InstalledModel two)
+    {
+        at("test with your own examples");
+        Require(StartTest.Visibility==Visibility.Visible && TestView.Visibility==Visibility.Collapsed,"one text first");
+        await Press(StartTest);
+        await Task.Delay(50);
+        Require(Testing && Focused(Examples) && Input.Visibility==Visibility.Collapsed && FieldsView.Visibility==Visibility.Collapsed && StartTest.Visibility==Visibility.Collapsed && !Summarize.IsEnabled && !UseInApp.IsEnabled && ExamplesHint.Text.StartsWith("First your texts"),"needs examples");
+        Require(First.ResultTitle.Text.StartsWith("Earlier "),"older fields say so");
+        other = null;
+        ShowTry();
+        await Capture("examples-empty");
+        other = two;
+        ShowTry();
+        await Type(Examples,"text\tname\nHello\tAnn\textra");
+        await Task.Delay(50);
+        Require(!Summarize.IsEnabled && !UseInApp.IsEnabled && ExamplesHint.Text=="Row 2 has more columns than the first row.",ExamplesHint.Text);
+        await Type(Examples,new string('x',60000));
+        await Task.Delay(50);
+        Require(!Summarize.IsEnabled && ExamplesHint.Text.StartsWith("That is too much text"),"cut off");
+        await Type(Examples,"");
+        await Task.Delay(50);
+        await Press(UseSample);
+        await Task.Delay(50);
+        Require(Summarize.IsEnabled && (string)Summarize.Content=="Run the test with both" && ExamplesHint.Text.StartsWith("5 texts. Fields: customer, order number, delivery date, total. Blank") && Table()!.Rows.Length==5,ExamplesHint.Text);
+
+        fake.Replies["notes-4b"] = new(new[]{ "{\"customer\": \"dana whitfield\", \"order number\": 48213, \"delivery date\": \"March 11\", \"total\": \"64.50 euros\"}",
+            "{\"customer\": \"Omar Reyes\", \"order number\": \"51077\", \"delivery date\": null, \"total\": \"120 euros\"}","Sorry, I cannot.",
+            "{\"customer\": \"Lucas Meyer\", \"order number\": null, \"delivery date\": \"2 June\", \"total\": \"89.90 euros\"}","{\"customer\": \"Greta Olsen\"}" });
+        fake.Answers["other-3b"] = "{}";
+        int sent = fake.Bodies.Count;
+        await RunSummary();
+        Require(fake.Bodies.Count==sent+10 && System.Text.Json.JsonDocument.Parse(fake.Bodies[sent]).RootElement.GetProperty("messages")[0].GetProperty("content").GetString()==FieldCheck.Ask(new Job(Fields: "customer, order number, delivery date, total").Names,SampleOrder),"one message for each text");
+        Require(First.ResultTitle.Text=="13 of 16 values matched, 1 text failed" && Second.ResultTitle.Text=="6 of 20 values matched",First.ResultTitle.Text+" / "+Second.ResultTitle.Text);
+        var words = Words(First.Checks);
+        Require(words.Contains("Row 2: Hi, this is Dana") && words.Contains("You expected: 11 March\nThe model gave: March 11 (not in the text)") && words.Contains("Not counted. The model did not reply with a form.")
+            && words.Contains("You expected: 49560\nThe model gave: (empty)") && words.Contains("You expected: (empty)\nThe model gave: 2 June") && words.Contains("4 matches are fields you expected to be empty.") && !words.Contains("Omar") && !words.Contains("blank cell"),words);
+        Require(First.CopyResult.Visibility==Visibility.Collapsed && First.UseResult.Visibility==Visibility.Visible && First.ResultFacts.Text.Contains("5 of 5 texts") && First.ServerName=="notes-4b" && runs[0].Label.StartsWith("Test") && runs[0].Outcome=="Completed","facts");
+        await Capture("examples");
+        await CheckNarrow("examples-narrow",TryPage);
+        var press = Press(First.UseResult);
+        var dialog = await WaitForDialog();
+        Require(Codes(dialog)[1].Text.Contains("FieldCheck.Ask(fields, text)") && Codes(dialog)[1].Text.Contains("\"delivery date\"") && !Codes(dialog)[1].Text.Contains("Dana"),"code for these fields");
+        dialog.Hide();
+        await press;
+        await Task.Delay(400);
+
+        at("test with examples, blank cells");
+        await Type(Examples,"text\tcustomer\ttotal\nAnn paid 5 pounds.\tAnn\t");
+        await Task.Delay(50);
+        Require(First.ResultTitle.Text=="Earlier test: 13 of 16 values matched, 1 text failed","an older score says so");
+        other = null;
+        ShowTry();
+        fake.Answers["notes-4b"] = "{\"customer\": \"Ann\", \"total\": \"9\"}";
+        await RunSummary();
+        Require(First.ResultTitle.Text=="1 of 1 values matched" && Words(First.Checks).Contains("1 blank cell was not checked.") && !Words(First.Checks).Contains("You expected"),Words(First.Checks));
+        await Capture("examples-one");
+
+        (chosen,other) = (two,null);
+        ShowTry();
+        Require(First.ResultTitle.Text=="Earlier test: 1 of 1 values matched","a score of another model says so");
+        First.Fit(Examples.Text,Wanted,NameOf(one),one.Id+"2",false);
+        Require(First.ResultTitle.Text.StartsWith("Earlier test"),"also one with the same name");
+        chosen = one;
+        ShowTry();
+
+        at("test with examples, another model answers");
+        await Type(Examples,SampleTable);
+        await Task.Delay(50);
+        fake.Used = "other-3b";
+        int before = fake.Bodies.Count;
+        await RunSummary();
+        fake.Used = null;
+        Require(fake.Bodies.Count==before+1 && First.ResultNote.Text.Contains("The server used other-3b instead") && runs[0].Outcome=="Failed","stops at once");
+        fake.Names = ["notes-4b","other-3b"];
+        before = fake.Bodies.Count;
+        fake.HoldAfter = before+1;
+        var changing = RunSummary();
+        for (int i=0; i<200 && fake.Bodies.Count<fake.HoldAfter; i++) await Task.Delay(20);
+        fake.Names = ["notes-4b-q4_k_m","other-3b"];
+        fake.HoldAfter = int.MaxValue;
+        await changing;
+        Require(fake.Bodies.Count==before+1 && First.ResultFacts.Text.Contains("1 of 5 texts") && Words(First.Checks).Contains("LM Studio now offers this model as notes-4b-q4_k_m, not notes-4b"),First.ResultNote.Text+Words(First.Checks));
+        fake.Names = ["notes-4b","other-3b","tiny:1b"];
+        serverNames.Clear();
+
+        at("test with examples, late answer");
+        var real = (askFoundry,foundryInstalled,scan);
+        int asked = 0;
+        askFoundry = (_,_,_,_) => { if (++asked==2) Stop(); return Task.FromResult(new FoundryReply { Text="{}" }); };
+        foundryInstalled = true;
+        UseModels(Fake(ModelScan.Foundry,"a-generic-cpu:1","a",@"C:\foundry") with { Format=ModelScan.Foundry });
+        await RunSummary();
+        Require(asked==2 && First.ResultFacts.Text.Contains("1 of 5 texts") && runs[0].Outcome=="Cancelled",$"{asked} {First.ResultFacts.Text}");
+        (askFoundry,foundryInstalled,scan) = real;
+        chosen = one;
+        Refresh();
+
+        at("test with examples, cancelled");
+        await Type(Examples,SampleTable);
+        await Task.Delay(50);
+        fake.HoldAfter = fake.Bodies.Count+2;
+        var pending = RunSummary();
+        for (int i=0; i<200 && fake.Bodies.Count<fake.HoldAfter; i++) await Task.Delay(20);
+        await Task.Delay(100);
+        Require(Examples.IsReadOnly && !EndTest.IsEnabled && Status.Text.EndsWith("text 2 of 5."),Status.Text);
+        Stop();
+        await pending;
+        fake.HoldAfter = int.MaxValue;
+        Require(First.ResultTitle.Text.Contains(" of ") && Words(First.Checks).Contains("Stopped after 1 of 5 texts. Cancelled.") && runs[0].Outcome=="Cancelled",First.ResultNote.Text+Words(First.Checks));
+        at("test with examples, server error");
+        fake.Status = 500;
+        sent = fake.Bodies.Count;
+        await RunSummary();
+        fake.Status = 200;
+        Require(First.ResultDone.Visibility==Visibility.Collapsed && First.ResultNote.Text.Contains("answered 500") && fake.Bodies.Count==sent,"does not repeat an error for every text");
+
+        at("back to one text");
+        await Press(EndTest);
+        await Task.Delay(50);
+        Require(!Testing && Focused(StartTest) && Input.Visibility==Visibility.Visible && Fields.Text==SampleFields && Examples.Text.Length>0,"both kept");
+        other = two;
+        ShowTry();
     }
 
     async Task CheckCompare(Action<string> at,FakeServer fake,InstalledModel ollama)
@@ -822,6 +946,8 @@ public sealed partial class Shell
         await Task.Delay(100);
         await Capture("fields-one");
         other = two;
+        ShowTry();
+        await CheckExamples(at,fake,one,two);
         Go(TryItem);
         await Type(Input,"The walk is on Sunday unless it rains. Do not bring dogs.");
         fake.Answers["notes-4b"] = "The walk is on Sunday if it rains.";

@@ -31,7 +31,9 @@ static class Layout
 }
 
 // A failure whose message is already written for the person using the app.
-sealed class Problem(string outcome,string message) : Exception(message)
+sealed class Problem(string outcome,string message,bool oneText=false) : Exception(message)
 {
     public string Outcome => outcome;
+    // Another text may still work with the same model.
+    public bool OneText => oneText;
 }

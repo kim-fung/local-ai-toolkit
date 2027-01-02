@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Lait.Integration;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -7,18 +8,19 @@ using Microsoft.UI.Xaml.Controls;
 namespace Desk;
 
 // What to do with a text: shorten it, follow the person's own instruction, or find these fields.
-sealed record Job(string? Instruction=null,string? Fields=null)
+sealed record Job(string? Instruction=null,string? Fields=null,bool Test=false)
 {
     public string[] Names => (Fields ?? "").Split(new[]{',',';','\n'},System.StringSplitOptions.RemoveEmptyEntries|System.StringSplitOptions.TrimEntries);
-    public string Result => Fields!=null ? "fields" : Instruction!=null ? "answer" : "summary";
-    public string Expected => Fields!=null ? "The fields appear here, each with the sentence it came from."
+    public string Result => Test ? "test" : Fields!=null ? "fields" : Instruction!=null ? "answer" : "summary";
+    public string Expected => Test ? "The number of matches appears here, with each value that differs from yours."
+        : Fields!=null ? "The fields appear here, each with the sentence it came from."
         : Instruction!=null ? "The answer appears here." : "The summary appears here, with the sentences to check.";
 }
 
 // One result with what to check, or a note about why there is none.
 public sealed partial class SummaryCard : UserControl
 {
-    string by = "", details = "";
+    string by = "", details = "", score = "";
     (string Text,Job Job) about = ("",new());
 
     // The model this summary or note came from.
@@ -76,8 +78,42 @@ public sealed partial class SummaryCard : UserControl
         ResultFacts.Visibility = Checks.Visibility = ResultActions.Visibility = Visibility.Visible;
     }
 
+    // Counts only the texts that were finished. Stopped says why there are fewer.
+    internal void FinishTest(string text,Job job,IReadOnlyList<TestedText> texts,string name,string facts,string? stopped)
+    {
+        Draft("");
+        (about,by,details,score) = ((text,job),name,facts,TestedText.Score(texts));
+        ResultText.Visibility = Visibility.Collapsed;
+        Checks.Children.Clear();
+        void Put(Panel to,string look,string line) => to.Children.Add(new TextBlock { Text=line, Style=Shell.Look(look), IsTextSelectionEnabled=true });
+        void Add(string look,string line) => Put(Checks,look,line);
+        void Divide() => Checks.Children.Add(new Border { Style=Shell.Look("Divider"), Margin=new(0,4,0,4) });
+        if (stopped!=null) Add("Text",stopped);
+        int empty = texts.Sum(t=>t.Empty);
+        if (empty>0) Add("Text",$"{(empty==1 ? "1 match is a field" : $"{empty} matches are fields")} you expected to be empty. A model that fills in nothing gets those right too.");
+        foreach (var tested in texts.Where(t=>t.Problem!=null || t.Different.Any()))
+        {
+            var start = string.Join(' ',tested.Example.Text.Split((char[]?)null,System.StringSplitOptions.RemoveEmptyEntries));
+            Divide();
+            Add("Note",$"Row {tested.Example.Row}: {(start.Length>70 ? start[..(start.LastIndexOf(' ',70) is > 40 and var word ? word : 70)]+"\u2026" : start)}");
+            if (tested.Problem!=null) Add("Text",$"Not counted. {tested.Problem}");
+            foreach (var (expected,got) in tested.Different)
+            {
+                var value = new StackPanel { Spacing=2 };
+                Checks.Children.Add(value);
+                Put(value,"Strong",got.Name);
+                Put(value,"Text",$"You expected: {(expected.Length>0 ? expected : "(empty)")}\nThe model gave: {got.Value ?? "(empty)"}{(got.Value!=null && got.Source==null ? " (not in the text)" : "")}");
+            }
+        }
+        Divide();
+        int blank = texts.Where(t=>t.Problem==null).Sum(t=>t.Example.Expected.Length-t.Checked);
+        if (blank>0) Add("Small",blank==1 ? "1 blank cell was not checked." : $"{blank} blank cells were not checked.");
+        Add("Small","This only compares words, so \u201C14 May\u201D and \u201CMay 14\u201D count as different. Decide for yourself which differences matter. A few texts cannot show that a model is always right.");
+        ResultFacts.Visibility = Checks.Visibility = ResultActions.Visibility = Visibility.Visible;
+    }
+
     // The model is named on top, and has its own way into an app, only when there are two.
-    internal void Fit(string text,Job job,string name,bool comparing)
+    internal void Fit(string text,Job job,string name,string? id,bool comparing)
     {
         Who.Text = name;
         Who.Visibility = UseResult.Visibility = comparing ? Visibility.Visible : Visibility.Collapsed;
@@ -87,9 +123,10 @@ public sealed partial class SummaryCard : UserControl
         if (Model==null) ResultNote.Text = job.Expected;
         if (ResultActions.Visibility!=Visibility.Visible) return;
         var what = about.Job.Result;
+        CopyResult.Visibility = about.Job.Test ? Visibility.Collapsed : Visibility.Visible;
         CopyResult.Content = about.Job.Fields!=null ? "Copy as JSON" : $"Copy {what}";
         AutomationProperties.SetName(CopyResult,comparing ? $"{CopyResult.Content} from {name}" : (string)CopyResult.Content);
-        ResultTitle.Text = (text,job)==about ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
+        ResultTitle.Text = about.Job.Test ? (text,job)==about && Model?.Id==id ? score : $"Earlier test: {score}" : (text,job)==about ? char.ToUpperInvariant(what[0])+what[1..] : $"Earlier {what}";
         ResultFacts.Text = comparing ? details : $"{by}  \u00B7  {details}";
     }
 

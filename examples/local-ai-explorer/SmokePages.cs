@@ -98,6 +98,17 @@ public sealed partial class Shell
         answers.Add($"Fields: {First.ResultNote.Text}\n{Words(First.Checks)}");
         if (second!=null) answers.Add($"Fields, other model: {Second.ResultNote.Text}\n{Words(Second.Checks)}");
         await Capture("fields-real");
+        at("real test with examples");
+        await Press(StartTest);
+        await Type(Examples,SampleTable);
+        await RunSummary();
+        foreach (var card in second==null ? new[]{First} : [First,Second])
+        {
+            Require(card.ResultTitle.Text.Contains("values matched") && card.ResultFacts.Text.Contains("5 of 5 texts"),card.ResultNote.Text);
+            answers.Add($"Examples: {card.ResultTitle.Text}\n{card.ResultFacts.Text}\n{Words(card.Checks)}");
+        }
+        await Capture("examples-real");
+        await Press(EndTest);
         other = null;
         Go(TryItem);
         at("real summary in parts");
@@ -216,10 +227,16 @@ public sealed partial class Shell
         public string[] Names = [];
         public string Reply = "", Finish = "stop";
         public bool Hold;
+        // Another model that answers.
+        public string? Used;
         public int Status = 200;
         // A different reply for some models.
         public readonly Dictionary<string,string> Answers = [];
+        // Replies to give one after the other, before the others.
+        public readonly Dictionary<string,Queue<string>> Replies = [];
         public readonly List<string> Bodies = [];
+        // Holds the reply once this many requests came in.
+        public int HoldAfter = int.MaxValue;
 
         public FakeServer()
         {
@@ -243,10 +260,11 @@ public sealed partial class Shell
                         using var reader = new StreamReader(context.Request.InputStream,Encoding.UTF8);
                         var body = await reader.ReadToEndAsync();
                         lock (Bodies) Bodies.Add(body);
-                        while (Hold) await Task.Delay(50);
+                        while (Hold || Bodies.Count>=HoldAfter) await Task.Delay(50);
                         using var json = JsonDocument.Parse(body);
                         var model = json.RootElement.GetProperty("model").GetString()!;
-                        answer = new { model, choices = new[]{ new { finish_reason = Finish, message = new { content = Answers.GetValueOrDefault(model,Reply) } } } };
+                        var reply = Replies.TryGetValue(model,out var next) && next.TryDequeue(out var first) ? first : Answers.GetValueOrDefault(model,Reply);
+                        answer = new { model = Used ?? model, choices = new[]{ new { finish_reason = Finish, message = new { content = reply } } } };
                     }
                     context.Response.StatusCode = Status;
                     context.Response.Close(JsonSerializer.SerializeToUtf8Bytes(answer),false);

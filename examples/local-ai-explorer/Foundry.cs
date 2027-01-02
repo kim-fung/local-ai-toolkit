@@ -86,5 +86,5 @@ public sealed partial class Shell
         "changed" => "The size or license no longer matches what you approved. Nothing was downloaded. Look up the models again.",
         "stopped" => "Foundry Local stopped unexpectedly. Close other apps to free memory, or try a smaller model.",
         _ => "Foundry Local could not finish. Check free memory and disk space, then try again."
-    });
+    },code is "cut-off" or "empty" or "too-long");
 }

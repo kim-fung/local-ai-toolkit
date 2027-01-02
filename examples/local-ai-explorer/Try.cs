@@ -21,6 +21,12 @@ public sealed partial class Shell
     const string SampleOrder = "Hi, this is Dana Whitfield. I placed order 48213 on 3 March for two desk lamps. It came to 64.50 euros. " +
         "Your site says delivery on 11 March, but I will be away until the 14th.";
     const string SampleFields = "customer, order number, order date, delivery date, total";
+    // Two of them have values that are missing, as real ones do.
+    const string SampleTable = "text\tcustomer\torder number\tdelivery date\ttotal\n" + SampleOrder + "\tDana Whitfield\t48213\t11 March\t64.50 euros\n" +
+        "Please cancel order 51077. It was for Omar Reyes, 120 euros, and has not been sent.\tOmar Reyes\t51077\t-\t120 euros\n" +
+        "Order 50931 for Mei Tanaka arrives on 2 June. She has already paid.\tMei Tanaka\t50931\t2 June\t-\n" +
+        "Two chairs for Lucas Meyer, 89.90 euros in all. The order number is 49560. No delivery date yet.\tLucas Meyer\t49560\t-\t89.90 euros\n" +
+        "Hello, when will my lamp come? I ordered it in May. Thanks, Greta Olsen\tGreta Olsen\t-\t-\t-";
     InstalledModel? chosen;
     // A second model for the same text, or null.
     InstalledModel? other;
@@ -69,7 +75,23 @@ public sealed partial class Shell
     static string Written(TextBox box) => box.Text.ReplaceLineEndings("\n").Trim();
     bool Asking => Tab(places[2])==1;
     bool Filling => Tab(places[2])==2;
-    Job Wanted => Filling ? new(Fields: Written(Fields)) : new(OwnInstruction);
+    // Whether Fill in fields shows the examples instead of one text.
+    bool testing;
+    bool Testing => Filling && testing;
+    // The last examples read, and what is wrong with them.
+    (string Text,FieldTable? Table,string Problem) examples = ("",null,"");
+
+    FieldTable? Table()
+    {
+        if (examples.Text==Examples.Text) return examples.Table;
+        examples = (Examples.Text,null,"");
+        if (string.IsNullOrWhiteSpace(examples.Text)) return null;
+        try { examples.Table = examples.Text.Length<Examples.MaxLength ? FieldTable.Read(examples.Text,FoundryLimits.Characters) : throw new InvalidDataException("That is too much text, so the end was left out. Use fewer or shorter texts."); }
+        catch (InvalidDataException ex) { examples.Problem = ex.Message; }
+        return examples.Table;
+    }
+
+    Job Wanted => Testing ? new(Fields: string.Join(", ",Table()?.Fields ?? []),Test: true) : Filling ? new(Fields: Written(Fields)) : new(OwnInstruction);
     static bool UsesServer(InstalledModel model) => model.App is ModelScan.Ollama or ModelScan.LmStudio && model.Format=="GGUF";
 
     void InitTry()
@@ -80,6 +102,9 @@ public sealed partial class Shell
         Prompt.TextChanged += (_,_) => ShowTry();
         EditPrompt.Click += (_,_) => { PromptView.Visibility = Visibility.Visible; ShowTry(); Prompt.Focus(FocusState.Programmatic); };
         ResetPrompt.Click += (_,_) => { HidePrompt(); ShowTry(); EditPrompt.Focus(FocusState.Programmatic); };
+        Examples.TextChanged += (_,_) => ShowTry();
+        StartTest.Click += (_,_) => { testing = true; ShowTry(); Examples.Focus(FocusState.Programmatic); };
+        EndTest.Click += (_,_) => { testing = false; ShowTry(); StartTest.Focus(FocusState.Programmatic); };
         Question.TextChanged += (_,_) => ShowTry();
         Question.KeyDown += async (_,e) => {
             if (e.Key!=Windows.System.VirtualKey.Enter || !Send.IsEnabled) return;
@@ -103,6 +128,7 @@ public sealed partial class Shell
         Messages.SizeChanged += (_,_) => Newest();
         TalkScroll.SizeChanged += (_,_) => Newest();
         UseSample.Click += (_,_) => {
+            if (Testing) { Examples.Text = SampleTable; return; }
             if (Filling && Written(Fields).Length==0) Fields.Text = SampleFields;
             Input.Text = Filling ? SampleOrder : SampleNote;
         };
@@ -119,7 +145,7 @@ public sealed partial class Shell
         RemoveOther.Click += (_,_) => { other = null; ShowTry(); AddOther.Focus(FocusState.Programmatic); };
         UseInApp.Click += async (_,_) => { if (chosen is { } model) await ShowUse(model,new(Asking ? null : Wanted)); };
         ClearTry.Click += async (_,_) => {
-            if (await Ask("Clear text and answers?","This clears the text, the summary and the questions on this page. It cannot be undone.","Clear")) ClearTryText();
+            if (await Ask("Clear text and answers?","This clears your texts, examples, questions and all answers on this page, also under the other tabs. It cannot be undone.","Clear")) ClearTryText();
         };
         ClearTryText();
     }
@@ -135,9 +161,11 @@ public sealed partial class Shell
     void ClearTryText()
     {
         HidePrompt();
+        testing = false;
         turns.Clear();
         Messages.Children.Clear();
-        Input.Text = Question.Text = Fields.Text = "";
+        Input.Text = Question.Text = Fields.Text = Examples.Text = "";
+        examples = ("",null,"");
         First.Empty();
         Second.Empty();
         askProblem = null;
@@ -180,12 +208,18 @@ public sealed partial class Shell
         foreach (var item in ModelMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,chosen);
         foreach (var item in otherMenu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = ReferenceEquals(item.Tag,other);
 
-        var (written,job) = (Written(Input),Wanted);
+        var (written,job) = (Testing ? string.IsNullOrWhiteSpace(Examples.Text) ? "" : Examples.Text : Written(Input),Wanted);
         bool usable = Usable(job);
         // The box keeps its instruction while another tab is open.
         OwnView.Visibility = Filling ? Visibility.Collapsed : Visibility.Visible;
         EditPrompt.Visibility = Filling || PromptView.Visibility==Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        FieldsView.Visibility = Filling ? Visibility.Visible : Visibility.Collapsed;
+        FieldsView.Visibility = StartTest.Visibility = Filling && !testing ? Visibility.Visible : Visibility.Collapsed;
+        TestView.Visibility = Testing ? Visibility.Visible : Visibility.Collapsed;
+        Input.Visibility = Testing ? Visibility.Collapsed : Visibility.Visible;
+        if (Testing) ExamplesHint.Text = Table() is { } table ? $"{(table.Rows.Length==1 ? "1 text" : $"{table.Rows.Length} texts")}. Fields: {string.Join(", ",table.Fields)}. Blank cells are not checked, and - means the field should be empty."
+                +(table.Skipped==0 ? "" : table.Skipped==1 ? " 1 text is left out, because it has nothing to check." : $" {table.Skipped} texts are left out, because they have nothing to check.")
+            : examples.Problem.Length>0 ? examples.Problem
+            : $"First your texts, then a column for each field with the value you expect. The first row has the names. Use - where a text does not say. Blank cells are not checked. Five texts are enough to start, {FieldTable.MaxTexts} is the most.";
         FieldsHint.Text = usable || job.Names.Length==0 ? $"Up to {FieldCheck.MaxFields}, with commas between them." : $"Use up to {FieldCheck.MaxFields} different names of up to 40 characters.";
         if (portOf!=null && portOf!=chosen?.App && (Asking || portOf!=other?.App)) KeepPort();
         ServerPort.Visibility = portOf==null ? Visibility.Collapsed : Visibility.Visible;
@@ -199,8 +233,9 @@ public sealed partial class Shell
         int length = written.Length;
         Summarize.IsEnabled = ready && length>0 && usable;
         Send.IsEnabled = ready && Question.Text.Trim().Length>0;
+        UseSample.Content = Testing ? "Use a sample" : "Use sample text";
         UseSample.Visibility = length==0 ? Visibility.Visible : Visibility.Collapsed;
-        InputCount.Text = length==0 ? "" : $"{Input.Text.Length:N0} of {FoundryLimits.Characters:N0}";
+        InputCount.Text = length==0 || Testing ? "" : $"{Input.Text.Length:N0} of {FoundryLimits.Characters:N0}";
         string Privacy(params InstalledModel?[] used) => string.Join(" and ",used.OfType<InstalledModel>().Where(UsesServer).Select(m=>m.App).Distinct()) is { Length: >0 } apps
             ? $"{apps} can be set to use online models. Check the settings there before you use private text." : "Your text stays on this PC and is not saved.";
         InputHint.Text = Privacy(chosen,other)+(other==null ? "" : " The models run one after the other. One that is already loaded answers faster, so the times are only a guide.");
@@ -209,7 +244,7 @@ public sealed partial class Shell
             : "The model also sees up to three earlier questions and answers. Nothing is saved. It can sound sure and still be wrong.";
         AskHelp.Visibility = turns.Count>0 ? Visibility.Visible : Visibility.Collapsed;
         AskEmpty.Visibility = Messages.Children.Count==0 ? Visibility.Visible : Visibility.Collapsed;
-        ClearTry.Visibility = length>0 || OwnInstruction is { Length: >0 } || Fields.Text.Length>0 || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        ClearTry.Visibility = length>0 || OwnInstruction is { Length: >0 } || Fields.Text.Length>0 || Input.Text.Length>0 || Examples.Text.Length>0 || Messages.Children.Count>0 || Question.Text.Length>0 || First.ResultDone.Visibility==Visibility.Visible || Second.ResultDone.Visibility==Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // What to try next. General advice only, because nothing here knows why an answer is wrong.
@@ -243,7 +278,7 @@ public sealed partial class Shell
         OtherView.Visibility = models.Length>1 && !Asking ? Visibility.Visible : Visibility.Collapsed;
         AddOther.Visibility = other==null ? Visibility.Visible : Visibility.Collapsed;
         OtherBar.Visibility = Second.Visibility = other==null ? Visibility.Collapsed : Visibility.Visible;
-        Summarize.Content = (job.Fields!=null ? "Fill in" : job.Instruction!=null ? "Run" : "Summarize")+(other==null ? "" : " with both");
+        Summarize.Content = (job.Test ? "Run the test" : job.Fields!=null ? "Fill in" : job.Instruction!=null ? "Run" : "Summarize")+(other==null ? "" : " with both");
         if (other!=null)
         {
             OtherBadge.Content = Badge(other.App);
@@ -253,8 +288,8 @@ public sealed partial class Shell
             if (First.Model!=null && First.Model.Id!=chosen?.Id) First.Empty();
         }
         if (Second.Model!=null && Second.Model.Id!=other?.Id) Second.Empty();
-        First.Fit(text,job,chosen==null ? "" : NameOf(chosen),other!=null);
-        Second.Fit(text,job,other==null ? "" : NameOf(other),other!=null);
+        First.Fit(text,job,chosen==null ? "" : NameOf(chosen),chosen?.Id,other!=null);
+        Second.Fit(text,job,other==null ? "" : NameOf(other),other?.Id,other!=null);
         ArrangeCards();
     }
 
@@ -276,7 +311,8 @@ public sealed partial class Shell
     async Task RunSummary()
     {
         if (active!=null || !Summarize.IsEnabled || chosen is not { } model) return;
-        var (text,job,second,port) = (Written(Input),Wanted,other,portOf);
+        var (text,job,second,port,table) = (Testing ? Examples.Text : Written(Input),Wanted,other,portOf,Testing ? Table() : null);
+        Task<string?> Start(SummaryCard card,InstalledModel asked,string? taken) => table!=null ? RunTest(card,asked,text,table,job,taken) : RunWith(card,asked,text,job,taken);
         if (second!=null)
         {
             Second.Model = second;
@@ -284,11 +320,11 @@ public sealed partial class Shell
         }
         // Below the text, the results can be out of sight.
         if (second!=null || !wideRows) Cards.StartBringIntoView();
-        var outcome = await RunWith(First,model,text,job,null);
+        var outcome = await Start(First,model,null);
         if (second==null || outcome==null) { FocusPort(port); return; }
         // One at a time, because two models may not fit in memory. A failure of the first says nothing about the second.
         if (outcome=="Cancelled") Second.Say("\uE711","Not started.");
-        else await RunWith(Second,second,text,job,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
+        else await Start(Second,second,model.App==second.App ? serverNames.GetValueOrDefault(model.Id) : null);
         FocusPort(port);
     }
 
@@ -333,6 +369,47 @@ public sealed partial class Shell
                 card.Finish(text,job,summary,fields,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{Seconds(clock.Elapsed)}, with loading");
             };
         },message=>card.Say("\uE7BA",message));
+    }
+
+    // One text after the other. Finished ones count even if the rest is cancelled or fails.
+    Task<string?> RunTest(SummaryCard card,InstalledModel model,string text,FieldTable table,Job job,string? taken)
+    {
+        (card.Model,card.ServerName,card.Port) = (model,null,PortOf(model.App));
+        var done = new List<TestedText>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        string? name = null;
+        // Called before each text is sent.
+        void Use(string next)
+        {
+            if (name!=null && next!=name) throw new Problem("Failed",$"LM Studio now offers this model as {next}, not {name}, so the rest could be from another model. Run the test again.");
+            name = next;
+        }
+        string Where() => $"Text {done.Count+1} of {table.Rows.Length}";
+        void Finish(string? stopped)
+        {
+            if (name!=null) serverNames[model.Id] = name;
+            card.ServerName = name;
+            card.FinishTest(text,job,done,NameOf(model),$"{(name==null ? "" : $"LM Studio name: {name}  \u00B7  ")}{done.Count} of {table.Rows.Length} texts  \u00B7  {Seconds(clock.Elapsed)}, with loading",stopped);
+        }
+        return Run($"{NameOf(model)}: text 1 of {table.Rows.Length}.",$"Test \u00B7 {NameOf(model)}",async token => {
+            foreach (var row in table.Rows)
+            {
+                token.ThrowIfCancellationRequested();
+                card.Say("\uE916",$"{Where()}. All of them can take a few minutes.");
+                Status.Text = $"{NameOf(model)}: {char.ToLowerInvariant(Where()[0])}{Where()[1..]}.";
+                try
+                {
+                    var (reply,_) = await Answer(model,FieldCheck.Ask(table.Fields,row.Text),false,[],[],_=>{},token,taken,Use);
+                    token.ThrowIfCancellationRequested();
+                    done.Add(new(row,FieldCheck.Read(table.Fields,row.Text,reply),null));
+                }
+                catch (Exception ex) when (!token.IsCancellationRequested && (ex is InvalidDataException or Problem { OneText: true })) { done.Add(new(row,[],ex.Message)); }
+            }
+            return () => Finish(null);
+        },message=>{
+            if (done.Count==0) card.Say("\uE7BA",message);
+            else Finish($"Stopped after {done.Count} of {table.Rows.Length} texts. {message}");
+        });
     }
 
     async Task SendQuestion()
@@ -383,16 +460,16 @@ public sealed partial class Shell
     }
 
     // Foundry Local gets a summary in parts. Without them, the text is the whole message. The name is the one LM Studio uses.
-    async Task<(string Text,string? Name)> Answer(InstalledModel model,string text,bool summary,string[] parts,string[] history,Action<string> draft,CancellationToken token,string? taken=null)
+    async Task<(string Text,string? Name)> Answer(InstalledModel model,string text,bool summary,string[] parts,string[] history,Action<string> draft,CancellationToken token,string? taken=null,Action<string>? use=null)
     {
-        if (UsesServer(model)) return await AskServer(model,summary ? Prompts.Summary+text : text,token,taken);
+        if (UsesServer(model)) return await AskServer(model,summary ? Prompts.Summary+text : text,token,taken,use);
         var home = scan?.Folders.FirstOrDefault(f=>f.App==model.App && model.Folder.StartsWith(f.Path.TrimEnd('\\')+'\\',StringComparison.OrdinalIgnoreCase))?.Path ?? Foundry.DefaultFolder;
         var request = new FoundryRequest("answer",home) { Model=model.Name, Text=parts.Length>0 ? "" : text, Parts=parts, History=history };
         var reply = await AskFoundry(request,part => { if (part.Draft!=null) draft(part.Draft); },TimeSpan.FromMinutes(parts.Length>0 ? 15 : 5),token);
         return string.IsNullOrWhiteSpace(reply.Text) ? throw FoundryProblem("empty") : (reply.Text.Trim(),null);
     }
 
-    async Task<(string Text,string? Name)> AskServer(InstalledModel model,string message,CancellationToken token,string? taken)
+    async Task<(string Text,string? Name)> AskServer(InstalledModel model,string message,CancellationToken token,string? taken,Action<string>? use)
     {
         using var server = new LocalServer(PortOf(model.App));
         string[] offered;
@@ -420,6 +497,7 @@ public sealed partial class Shell
             if (name!=null) throw new Problem("Failed",$"Both models have the LM Studio name {name}, so this would not compare them. Choose the right name for this one at the top, then try again.");
             throw new Problem("Failed",names.Length==0 ? "LM Studio offers no chat models. Load this one there, or check the port at the top, then try again." : "Choose the name LM Studio uses for this model at the top, then try again. If its names are not there, check the port.");
         }
+        if (model.App!=ModelScan.Ollama) use?.Invoke(name);
         // A list of names that no longer includes the one in use would only confuse.
         if (naming?.Id==model.Id && !name.Equals(ServerName.SelectedItem)) naming = null;
         try
@@ -427,7 +505,8 @@ public sealed partial class Shell
             var reply = LocalServer.WithoutThinking(await server.AskAsync(name,message,token));
             return reply.Length>0 ? (reply,model.App==ModelScan.Ollama ? null : name) : throw FoundryProblem("empty");
         }
-        catch (InvalidDataException ex) { throw new Problem("Failed",$"No complete answer, so it was discarded. {ex.Message}"); }
+        // "The server used another model" and the like would go wrong for every text.
+        catch (InvalidDataException ex) { throw new Problem("Failed",$"No complete answer, so it was discarded. {ex.Message}",!ex.Message.StartsWith("The server")); }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or IOException or TimeoutException) { throw new Problem("Failed",$"{model.App} could not answer. {ex.Message}"); }
     }
 

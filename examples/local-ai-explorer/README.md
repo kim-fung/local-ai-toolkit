@@ -43,6 +43,15 @@ Open **Try a model** (Alt+T). Choose **Summarize** for up to 8,000 characters of
 
 **Fill in fields** takes up to five names, such as "customer, order number, delivery date". Each value is shown with the sentence it came from, or marked if your text does not have it in the same words. Part of a number does not count, so 42.50 is marked if your text says -42.50. **A value from your text can still be in the wrong field**, and an empty one can be a miss. Explorer refuses a reply that is not the form it asked for. Small models often miss fields.
 
+To see how often a model gets fields right, choose **Test with your own examples** there. Copy cells from a spreadsheet and paste them:
+
+| text | customer | delivery date |
+|---|---|---|
+| Order 50931 for Mei Tanaka arrives on 2 June. | Mei Tanaka | 2 June |
+| Please cancel the order for Omar Reyes. | Omar Reyes | - |
+
+The first row has the field names. Use `-` where a text does not say, so the model should leave that field empty. Blank cells are not checked, and a text with only blank cells is left out. You can test up to 20 texts and five fields, with one model or two. Explorer then shows a count such as "12 of 15 values matched" and each value that differs from yours. It ignores letter case and spaces only, so "14 May" and "May 14" count as different, and you decide whether that matters. Excel copies a number as the cell shows it, so 64.50 can become 64.5. Format such cells as text to keep them. Texts without a usable answer are not in the count, but are shown. If you cancel, finished texts still count. Nothing is saved, so keep your spreadsheet. **A few texts cannot show that a model is always right.**
+
 To see two models side by side, choose **Compare with another model** under **Summarize** or **Fill in fields**. They run one after the other on the same text, and each gets its own summary, time, things to check and **Use in my app**. Explorer does not pick a winner. If one fails, the other still runs. A model that is already loaded answers faster, so the times are only a guide.
 
 To try something else with your text, choose **Use your own instruction** under **Summarize**, such as "List only the tasks, one per line". It works with one model or two. Explorer can only check summaries and fields, so compare these answers with your text yourself. The model gets the whole text at once, not in parts.
@@ -114,6 +123,8 @@ Results on one Windows x64 virtual machine without a GPU or NPU:
 | Comparing it with `qwen2.5-0.5b-instruct-generic-cpu:4` on one short note | Ran on 31 December 2026. The smaller model copied the note, and Explorer said so |
 | The instruction "List only the tasks in this text, one per line" with both models | Ran on 31 December 2026. The smaller model listed tasks. The larger one listed keywords |
 | Five fields from a made-up order with both models | Ran on 31 December 2026. The larger model found all five. The smaller one left all five empty |
+| Five made-up texts with four fields each, with both models | Ran on 1 January 2027. The larger model matched 20 of 20 values. The smaller one matched 6 of 20, all of them fields that should be empty |
+| Examples copied from Excel | Cells with line breaks, quotes, dates and numbers were read correctly on 1 January 2027, outside the Explorer window. **Google Sheets and other apps were not tried** |
 | Code to copy for a summary and fields | Ran in C# and Node.js on 1 January 2027 with Qwen2.5 1.5B, in both Ollama and LM Studio Bionic. The Foundry Local code for fields ran in a newly made app with Qwen3.5 2B |
 | Text over the limit | Refused with the limit shown, on 1 January 2027: Ollama in Explorer, and both apps outside it |
 | Noticing that Ollama dropped the start of a text | **Simulated only.** Ollama 0.40.26 refused the text instead |

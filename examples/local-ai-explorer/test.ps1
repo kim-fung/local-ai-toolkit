@@ -25,9 +25,9 @@ if ($process.ExitCode -ne 0) {
 }
 $pages=@('home','home-narrow','home-found','privacy','privacy-narrow','this-pc-empty','this-pc','this-pc-narrow','this-pc-real')
 $pages+='my-models-empty','my-models','my-models-narrow','use-in-my-app','use-in-my-app-code','use-in-my-app-narrow','my-models-duplicates'
-$pages+='try-empty','try-busy','try','try-narrow','try-failed','ask-empty','ask','ask-narrow','try-ollama','try-port','try-port-narrow','try-choose-name','compare','compare-narrow','use-summary-code','use-summary-narrow','own-instruction','own-instruction-narrow','fields','fields-narrow','fields-one','use-fields-code'
+$pages+='try-empty','try-busy','try','try-narrow','try-failed','ask-empty','ask','ask-narrow','try-ollama','try-port','try-port-narrow','try-choose-name','compare','compare-narrow','use-summary-code','use-summary-narrow','own-instruction','own-instruction-narrow','fields','fields-narrow','fields-one','examples-empty','examples','examples-narrow','examples-one','use-fields-code'
 $pages+='get-empty','get','get-narrow','get-confirm','get-downloading','clear-confirm','cleanup-warning'
-if ($FoundryModel) { $pages+='foundry-real','own-instruction-real','fields-real','ask-real','get-real' }
+if ($FoundryModel) { $pages+='foundry-real','own-instruction-real','fields-real','examples-real','ask-real','get-real' }
 if ($FoundryModel -and $OtherModel) { $pages+='compare-real' }
 if ($ServerModel) { $pages+='server-summary','server-own','server-fields','server-ask' }
 foreach ($page in $pages) {

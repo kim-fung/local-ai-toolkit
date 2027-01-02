@@ -70,9 +70,9 @@ public sealed partial class Shell : Window
             new(TryItem,"Try a model","",TryTabs,[TryPage,TryPage,TryPage]),
             new(ThisPcItem,"This PC","What this PC can run, and what you ran so far.",null,[ThisPcPage]),
             new(PrivacyItem,"Privacy","Where your text goes.",null,[PrivacyPage])];
-        actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,EditPrompt,ResetPrompt,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
+        actions = [HomeMain,HomeSecond,ModelSearch,AppFilter,ScanModels,ScanCopies,StorageFolder,LookUp,FindHere,ChooseModel,ServerName,Summarize,UseSample,EditPrompt,ResetPrompt,StartTest,EndTest,UseInApp,AddOther,ChangeOther,RemoveOther,First.UseResult,First.CopyResult,Second.UseResult,Second.CopyResult,Send,ClearTry,
             CheckPc,ClearRuns,ClearAll];
-        writing = [Input,Prompt,Fields,Question,ServerPort];
+        writing = [Input,Prompt,Fields,Examples,Question,ServerPort];
         foreach (var place in places.Where(p=>p.Tabs!=null))
         {
             place.Tabs!.SelectedItem = place.Tabs.Items[0];
@@ -171,6 +171,7 @@ public sealed partial class Shell : Window
         Pair(SummaryView,wideRows && other==null);
         Pair(Cards,wideRows && other!=null);
         Input.Height = other!=null ? 160 : Filling ? 210 : 280;
+        Examples.Height = other!=null ? 160 : 210;
     }
 
     // The talk scrolls by itself, so the question box stays in view.
